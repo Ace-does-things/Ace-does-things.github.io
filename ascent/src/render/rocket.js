@@ -19,7 +19,7 @@ export const PALETTE = {
   metal: '#8a9097',
   steel: '#5f656c',
   gunmetal: '#3a3e44',
-  bell: '#33363b',
+  bell: '#3a3d43',
   glass: '#1b2835',
 };
 
@@ -346,6 +346,415 @@ function surface(r) {
   return api;
 }
 
+
+// ---------------------------------------------------------------------------
+// Lit surfaces of revolution. Shading follows the real surface: each thin strip
+// round the part is lit by its own normal, which tilts up where the wall flares
+// (a bell's shoulder catches light from above) and turns away at the edges. The
+// highlight therefore runs down the surface along its curve, not as a straight
+// vertical streak.
+const LIGHT_Y = -0.45; // light comes a little from above
+
+function litColor(c, L, nx, ny, nz, metal) {
+  const lx = L.lx * 0.85;
+  const lz = 0.62;
+  const ln = Math.hypot(lx, LIGHT_Y, lz);
+  const lam = Math.max(0, (nx * lx + ny * LIGHT_Y + nz * lz) / ln);
+  const wrap = (lam + 0.18) / 1.18;
+  let k = (metal ? 0.3 : 0.34) + L.k * (metal ? 0.78 : 0.7) * wrap;
+  const hx = lx / ln;
+  const hy = LIGHT_Y / ln;
+  const hz = lz / ln + 1;
+  const hn = Math.hypot(hx, hy, hz);
+  const spec = Math.pow(Math.max(0, (nx * hx + ny * hy + nz * hz) / hn), metal ? 26 : 12) * L.k * (metal ? 0.5 : 0.18);
+  k *= 0.55 + 0.45 * Math.pow(Math.max(0, nz), 0.35); // form shadow at the silhouette
+  return rgbStr(c, Math.min(1.15, k), 255 * spec);
+}
+
+/** Flat top face (normal pointing up), lit from above. */
+function capColor(c, L, metal) {
+  const lx = L.lx * 0.85;
+  const ln = Math.hypot(lx, LIGHT_Y, 0.62);
+  const lam = Math.max(0, -LIGHT_Y / ln);
+  const k = (metal ? 0.3 : 0.34) + L.k * (metal ? 0.78 : 0.7) * ((lam + 0.18) / 1.18);
+  return rgbStr(c, Math.min(1.15, k * 1.05));
+}
+
+/**
+ * Fill a surface of revolution r(y) between ya and yb (around x = 0; translate to
+ * move it). It is painted in thin bands that follow the ring curvature; each band
+ * gets a smooth gradient across, from the normals at its height. Returns a
+ * function that rebuilds its outline path.
+ *   o.metal     metal (sharper highlight)          default true
+ *   o.top       'back' (we see its top face), 'front' (a band on a larger
+ *               surface), or 'flat' (straight top edge, sits under the part above)
+ *   o.ao(y)     extra darkening 0..1 by height, e.g. under an overhang
+ */
+function revolve(ctx, L, r, ya, yb, color, o = {}) {
+  const metal = o.metal ?? true;
+  const top = o.top ?? 'back';
+  const rc = (y) => r(Math.min(yb, Math.max(ya, y)));
+  const S = surface(rc);
+  const M = 16;
+  const ys = [];
+  for (let i = 0; i <= M; i++) ys.push(ya + ((yb - ya) * i) / M);
+  let rMax = 0;
+  for (const y of ys) rMax = Math.max(rMax, rc(y));
+  const path = () => {
+    ctx.beginPath();
+    if (top === 'flat') ctx.moveTo(-rc(ya), ya);
+    for (const y of ys) ctx.lineTo(-rc(y), y);
+    S.arc(ctx, yb, -Math.PI / 2, Math.PI / 2, false, 24);
+    for (let i = M; i >= 0; i--) ctx.lineTo(rc(ys[i]), ys[i]);
+    if (top === 'back') S.arc(ctx, ya, Math.PI / 2, (Math.PI * 3) / 2, false, 24);
+    else if (top === 'front') S.arc(ctx, ya, Math.PI / 2, -Math.PI / 2, false, 24);
+    ctx.closePath();
+  };
+  const c = rgb(color);
+  const pxR = rMax * L.ppm;
+  if (pxR < 4) {
+    path();
+    ctx.fillStyle = shade(ctx, rMax * 2, color, L, metal);
+    ctx.fill();
+    return path;
+  }
+  const slope = (y) => {
+    const a = Math.max(ya, y - 0.004);
+    const b = Math.min(yb, y + 0.004);
+    return (r(b) - r(a)) / (b - a || 1);
+  };
+  const J = 20; // gradient stops across
+  const B = Math.max(3, Math.min(70, Math.round(((yb - ya) * L.ppm) / 4.5)));
+  const far = rMax + 0.2;
+  ctx.save();
+  path();
+  ctx.clip();
+  if (top === 'back') {
+    ctx.fillStyle = capColor(c, L, metal);
+    ctx.fillRect(-far, ya - far * VIEW_TILT - 0.05, far * 2, far * VIEW_TILT * 2 + 0.1);
+  }
+  for (let i = 0; i < B; i++) {
+    const yA = ya + ((yb - ya) * i) / B;
+    const yZ = i === B - 1 ? yb + 0.2 : ya + ((yb - ya) * (i + 1.7)) / B;
+    const ym = ya + ((yb - ya) * (i + 0.5)) / B;
+    const rm = rc(ym);
+    const sl = slope(ym);
+    const nn = Math.hypot(1, sl);
+    const f = o.ao ? o.ao(ym) : 0;
+    const cc = f > 0 ? c.map((v) => v * (1 - f)) : c;
+    ctx.beginPath();
+    if (i === 0 && top === 'flat') {
+      ctx.moveTo(-far, ya - 0.1);
+      ctx.lineTo(far, ya - 0.1);
+    } else {
+      ctx.moveTo(-far, yA);
+      S.arc(ctx, yA, -Math.PI / 2, Math.PI / 2, false, 20);
+      ctx.lineTo(far, yA);
+    }
+    ctx.lineTo(far, yZ);
+    S.arc(ctx, Math.min(yb, yZ), Math.PI / 2, -Math.PI / 2, false, 20);
+    ctx.lineTo(-far, yZ);
+    ctx.closePath();
+    const g = ctx.createLinearGradient(-rm, 0, rm, 0);
+    for (let j = 0; j <= J; j++) {
+      const phi = -Math.PI / 2 + (Math.PI * j) / J;
+      const sa = Math.sin(phi);
+      const ca = Math.cos(phi);
+      g.addColorStop((sa + 1) / 2, litColor(cc, L, sa / nn, -sl / nn, ca / nn, metal));
+    }
+    ctx.fillStyle = g;
+    ctx.fill();
+  }
+  ctx.restore();
+  return path;
+}
+
+/** Thin outline for small hardware (pipes, valves, actuators). */
+function fineLine(L) {
+  return Math.min(Math.max(px(L, 1.1), 0.02), px(L, 3));
+}
+
+/** Path through pts with rounded bends of radius rad (like bent tube). */
+function routePath(ctx, pts, rad) {
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [ax, ay] = pts[i - 1];
+    const [bx, by] = pts[i];
+    const [cx, cy] = pts[i + 1];
+    const rr = Math.min(rad, Math.hypot(bx - ax, by - ay) * 0.5, Math.hypot(cx - bx, cy - by) * 0.5);
+    ctx.arcTo(bx, by, cx, cy, rr);
+  }
+  const e = pts[pts.length - 1];
+  ctx.lineTo(e[0], e[1]);
+}
+
+/** A flange: a short collar across the pipe at (x, y), pipe running along (ux, uy). */
+function flange(ctx, L, x, y, ux, uy, d) {
+  const ang = Math.atan2(uy, ux);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(ang);
+  const t = Math.max(d * 0.42, 0.014);
+  const w = d * 1.65;
+  ctx.fillStyle = shade(ctx, w, 'metal', L, true);
+  // shade() runs across x; here the collar runs across local y, so rotate once more
+  ctx.rotate(Math.PI / 2);
+  ctx.fillStyle = shade(ctx, w, 'metal', L, true);
+  roundRect(ctx, -w / 2, -t / 2, w, t, t * 0.3);
+  ctx.fill();
+  ctx.lineWidth = fineLine(L);
+  ctx.strokeStyle = PALETTE.outline;
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** A strap clamp round a tube, with its bolt tab. */
+function clamp(ctx, L, x, y, ux, uy, d) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(Math.atan2(uy, ux) + Math.PI / 2);
+  const w = d * 1.3;
+  const t = Math.max(d * 0.3, 0.01);
+  ctx.fillStyle = shade(ctx, w, 'gunmetal', L, true);
+  roundRect(ctx, -w / 2, -t / 2, w, t, t * 0.3);
+  ctx.fill();
+  ctx.lineWidth = fineLine(L);
+  ctx.strokeStyle = PALETTE.outline;
+  ctx.stroke();
+  roundRect(ctx, w / 2 - t * 0.2, -t * 0.7, t * 1.1, t * 1.4, t * 0.3);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Thin instrumentation lead: cable from a connector to a small sensor. */
+function lead(ctx, L, pts, sensorAt = true) {
+  if (L.ppm < 14) return;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const d = 0.012;
+  routePath(ctx, pts, 0.04);
+  ctx.strokeStyle = PALETTE.outline;
+  ctx.lineWidth = d + fineLine(L) * 1.4;
+  ctx.stroke();
+  routePath(ctx, pts, 0.04);
+  ctx.strokeStyle = '#4a4438';
+  ctx.lineWidth = d;
+  ctx.stroke();
+  ctx.lineCap = 'butt';
+  if (sensorAt) {
+    const [x, y] = pts[pts.length - 1];
+    ctx.fillStyle = shade(ctx, 0.03, 'metal', L, true, x - 0.015);
+    roundRect(ctx, x - 0.016, y - 0.012, 0.032, 0.024, 0.006);
+    ctx.fill();
+    ctx.lineWidth = fineLine(L);
+    ctx.strokeStyle = PALETTE.outline;
+    ctx.stroke();
+  }
+}
+
+/**
+ * A metal tube along a route of points. o.flanges: indices of route points that
+ * get a flange (default: both ends). o.bellows: [segment index, t0, t1] for a
+ * corrugated flex joint (lets the engine gimbal). o.color: base metal.
+ */
+function tube(ctx, L, d, pts, o = {}) {
+  const rad = o.bend ?? d * 1.8;
+  const color = o.color ?? 'steel';
+  const draw = () => routePath(ctx, pts, rad);
+  ctx.lineCap = 'butt';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = PALETTE.outline;
+  ctx.lineWidth = d + fineLine(L) * 2;
+  draw();
+  ctx.stroke();
+  const c = rgb(color);
+  ctx.strokeStyle = rgbStr(c, 0.62 + 0.45 * L.k);
+  ctx.lineWidth = d;
+  draw();
+  ctx.stroke();
+  if (d * L.ppm > 3) {
+    // shadow side and highlight, offset across the tube toward / away from the light
+    const ox = L.lx * 0.22 * d;
+    const oy = -0.22 * d;
+    ctx.save();
+    ctx.translate(-ox, -oy);
+    ctx.strokeStyle = rgbStr(c, 0.38 + 0.2 * L.k);
+    ctx.lineWidth = d * 0.42;
+    draw();
+    ctx.stroke();
+    ctx.restore();
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.strokeStyle = `rgba(255,255,255,${0.12 + 0.38 * L.k})`;
+    ctx.lineWidth = d * 0.26;
+    draw();
+    ctx.stroke();
+    ctx.restore();
+  }
+  if (o.bellows && d * L.ppm > 4) {
+    const [si, t0, t1] = o.bellows;
+    const [ax, ay] = pts[si];
+    const [bx, by] = pts[si + 1];
+    const len = Math.hypot(bx - ax, by - ay);
+    const ux = (bx - ax) / len;
+    const uy = (by - ay) / len;
+    const n = Math.max(3, Math.round((len * (t1 - t0)) / (d * 0.32)));
+    ctx.lineWidth = Math.max(px(L, 0.8), d * 0.12);
+    for (let i = 0; i <= n; i++) {
+      const t = t0 + ((t1 - t0) * i) / n;
+      const cx = ax + (bx - ax) * t;
+      const cy = ay + (by - ay) * t;
+      ctx.strokeStyle = i % 2 ? `rgba(255,255,255,${0.15 + 0.3 * L.k})` : 'rgba(0,0,0,0.45)';
+      ctx.beginPath();
+      ctx.moveTo(cx - uy * d * 0.55, cy + ux * d * 0.55);
+      ctx.lineTo(cx + uy * d * 0.55, cy - ux * d * 0.55);
+      ctx.stroke();
+    }
+  }
+  if (o.clamps && d * L.ppm > 4) {
+    for (const [si, t] of o.clamps) {
+      const [ax, ay] = pts[si];
+      const [bx, by] = pts[si + 1];
+      const len = Math.hypot(bx - ax, by - ay) || 1;
+      clamp(ctx, L, ax + (bx - ax) * t, ay + (by - ay) * t, (bx - ax) / len, (by - ay) / len, d);
+    }
+  }
+  if (L.ppm * d > 2.5) {
+    const fl = o.flanges ?? [0, pts.length - 1];
+    for (const i of fl) {
+      const j = i === 0 ? 1 : i - 1;
+      const [x, y] = pts[i];
+      const ux = i === 0 ? pts[j][0] - x : x - pts[j][0];
+      const uy = i === 0 ? pts[j][1] - y : y - pts[j][1];
+      const n = Math.hypot(ux, uy) || 1;
+      flange(ctx, L, x, y, ux / n, uy / n, d);
+    }
+  }
+}
+
+/** Small valve body on a line, with its actuator knob. */
+function valve(ctx, L, x, y, s, accent = false) {
+  ctx.fillStyle = shade(ctx, s, 'gunmetal', L, true, x - s / 2);
+  roundRect(ctx, x - s / 2, y - s * 0.42, s, s * 0.84, s * 0.14);
+  ctx.fill();
+  ctx.lineWidth = fineLine(L);
+  ctx.strokeStyle = PALETTE.outline;
+  ctx.stroke();
+  const k = s * 0.5;
+  ctx.fillStyle = shade(ctx, k, accent ? 'accent' : 'metal', L, !accent, x - k / 2);
+  roundRect(ctx, x - k / 2, y - s * 0.42 - k * 0.55, k, k * 0.6, k * 0.15);
+  ctx.fill();
+  ctx.stroke();
+}
+
+/**
+ * Hydraulic gimbal actuator from (ax, ay) on the thrust structure to (bx, by) on
+ * the engine: clevis eyes at both ends, cylinder body above, chrome rod below.
+ */
+function actuator(ctx, L, ax, ay, bx, by, dia) {
+  const len = Math.hypot(bx - ax, by - ay);
+  const ang = Math.atan2(by - ay, bx - ax) - Math.PI / 2;
+  ctx.save();
+  ctx.translate(ax, ay);
+  ctx.rotate(ang);
+  const lw = fineLine(L);
+  ctx.strokeStyle = PALETTE.outline;
+  ctx.lineWidth = lw;
+  const e = dia * 0.62;
+  // rod
+  const rw = dia * 0.42;
+  ctx.fillStyle = shade(ctx, rw, 'metal', L, true);
+  ctx.fillRect(-rw / 2, len * 0.5, rw, len * 0.5 - e * 0.5);
+  ctx.strokeRect(-rw / 2, len * 0.5, rw, len * 0.5 - e * 0.5);
+  // body
+  ctx.fillStyle = shade(ctx, dia, 'gunmetal', L, true);
+  roundRect(ctx, -dia / 2, e * 0.55, dia, len * 0.58 - e * 0.55, dia * 0.22);
+  ctx.fill();
+  ctx.stroke();
+  // gland nut where the rod leaves the body
+  const gw = dia * 1.12;
+  ctx.fillStyle = shade(ctx, gw, 'steel', L, true);
+  roundRect(ctx, -gw / 2, len * 0.55, gw, dia * 0.34, dia * 0.08);
+  ctx.fill();
+  ctx.stroke();
+  if (L.ppm * dia > 5) seamLine(ctx, L, -dia / 2, len * 0.22, dia / 2, len * 0.22, 0.7);
+  // clevis eyes with pins
+  for (const ey of [0, len]) {
+    ctx.fillStyle = shade(ctx, e * 2, 'gunmetal', L, true, -e);
+    ctx.beginPath();
+    ctx.arc(0, ey, e, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = rgbStr(rgb('metal'), 0.7 + 0.5 * L.k);
+    ctx.beginPath();
+    ctx.arc(0, ey, e * 0.38, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** Where everything sits on an engine (shared by the drawing and its heat glow). */
+function engineGeometry(d, y0, y1) {
+    const h = y1 - y0;
+    const W = d.width / 2;
+    const k = W / 0.625; // scale for hardware sizes (1 on the Heron)
+    const re = d.bellWidth / 2;
+    const vac = !!d.look.vacuum;
+    const gg = d.look.cycle === 'gg';
+    const plateH = 0.1;
+    const yP = y0 + plateH; // underside of the thrust plate
+    const rc = re * (vac ? 0.32 : 0.38); // chamber radius
+    // From slightly above, the plate's front rim hides what sits right under its
+    // middle, so the gimbal bearing is tall enough to show below the rim.
+    const yDome = yP + VIEW_TILT * W + 0.035; // top of the injector dome
+    const yCh = yDome + 0.07; // chamber top
+    const throatY = y0 + h * (vac ? 0.41 : 0.44);
+    const conv = Math.min(0.13, (throatY - yCh) * 0.45);
+    const rth = rc * 0.66;
+    const ycA = throatY - 0.03; // manifold ring hides the throat
+    const ycB = throatY + 0.05;
+    const rcol = rc * 0.9;
+    const yb0 = ycB - 0.012; // bell starts under the ring
+    const rTop = rcol * 0.96;
+
+    // Bell profile: flares fast under the throat, walls straighten toward the exit
+    const bellR = (y) => {
+      const t = Math.min(1, Math.max(0, (y - yb0) / (y1 - yb0)));
+      // wall angle ~35 degrees at the top easing to ~10 at the exit, like a Rao bell
+      const f = vac ? 0.56 * (1 - (1 - t) * (1 - t)) + 0.44 * t : 0.6 * (1 - (1 - t) * (1 - t)) + 0.4 * t;
+      return rTop + (re - rTop) * f;
+    };
+    return { h, W, k, re, vac, gg, plateH, yP, rc, yDome, yCh, throatY, conv, rth, ycA, ycB, rcol, yb0, rTop, bellR };
+}
+
+/** Engine heat glow: drawn every frame over the (possibly cached) engine. */
+function engineGlow(ctx, d, y0, y1, heat) {
+  const { yb0, bellR } = engineGeometry(d, y0, y1);
+  const S = surface(bellR);
+  const g = ctx.createLinearGradient(0, yb0, 0, y1);
+  g.addColorStop(0, `rgba(255,130,50,${0.8 * heat})`);
+  g.addColorStop(0.5, `rgba(255,70,20,${0.5 * heat})`);
+  g.addColorStop(1, `rgba(200,40,10,${0.15 * heat})`);
+  ctx.beginPath();
+  for (let i = 0; i <= 16; i++) {
+    const y = yb0 + ((y1 - yb0) * i) / 16;
+    ctx.lineTo(-bellR(y), y);
+  }
+  S.arc(ctx, y1, -Math.PI / 2, Math.PI / 2, false);
+  for (let i = 16; i >= 0; i--) {
+    const y = yb0 + ((y1 - yb0) * i) / 16;
+    ctx.lineTo(bellR(y), y);
+  }
+  ctx.closePath();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.globalCompositeOperation = 'source-over';
+}
+
 /**
  * The one docking port design, at any standard size (data/docking.js). yFace is
  * the mating face (top), yBottom where the ring meets whatever carries it.
@@ -657,160 +1066,239 @@ const DRAW = {
     if (L.ppm > 8) rivetRow(ctx, L, -w / 2, w / 2, bot + cap * 0.5, 0.14);
   },
 
-  engine(ctx, d, y0, y1, L, heat) {
-    const h = y1 - y0;
-    const w = d.width;
-    const bw = d.bellWidth;
-    const vac = d.look.vacuum;
-    const plate = 0.13;
-    const throatY = y0 + h * (vac ? 0.34 : 0.42);
-    const collarH = 0.08;
-    const bellTop = throatY + collarH;
-    const tw = bw * (vac ? 0.3 : 0.36);
-    const cw = tw * 1.3;
+  engine(ctx, d, y0, y1, L) {
+    // Layout, top to bottom: thrust plate, gimbal bearing, injector dome, combustion
+    // chamber narrowing to the throat, coolant manifold ring, then the bell. The
+    // turbopump hangs on the left; valves and the fuel line to the manifold on the
+    // right. Lines that cross over run behind the chamber.
+    const G = engineGeometry(d, y0, y1);
+    const { h, W, k, re, vac, gg, plateH, yP, rc, yDome, yCh, throatY, conv, rth, ycA, ycB, rcol, yb0, bellR } = G;
+    const fine = L.ppm > 6;
 
-    // Combustion chamber + injector dome
-    ctx.fillStyle = shade(ctx, cw, 'metal', L, true);
-    roundRect(ctx, -cw / 2, y0 + plate - 0.02, cw, throatY - y0 - plate + 0.03, 0.05);
-    ctx.fill();
-    outline(ctx, L);
-    const domeW = cw * 1.18;
-    ctx.fillStyle = shade(ctx, domeW, 'steel', L, true);
-    roundRect(ctx, -domeW / 2, y0 + plate - 0.01, domeW, 0.1, 0.03);
-    ctx.fill();
-    outline(ctx, L);
-    if (L.ppm > 8) seamLine(ctx, L, -cw / 2, (y0 + plate + throatY) / 2 + 0.03, cw / 2, (y0 + plate + throatY) / 2 + 0.03, 0.8);
+    const chamberR = (y) => {
+      const u = (y - (throatY - conv)) / conv;
+      if (u <= 0) return rc;
+      return rth + (rc - rth) * (0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, u)));
+    };
+    const domeR = (y) => {
+      const t = Math.min(1, Math.max(0, (y - yDome) / (yCh - yDome)));
+      return rc * (0.5 + 0.5 * Math.sqrt(1 - (1 - t) * (1 - t)));
+    };
 
-    // Turbopumps on both sides (one on the vacuum engine)
-    const pumps = vac ? [1] : [-1, 1];
-    const pumpX = w * 0.32;
-    const pumpH = (throatY - y0 - plate) * 0.62;
-    for (const s of pumps) {
-      ctx.fillStyle = shade(ctx, 0.16, 'steel', L, true, s * pumpX - 0.08);
-      roundRect(ctx, s * pumpX - 0.08, y0 + plate + 0.03, 0.16, pumpH, 0.05);
-      ctx.fill();
-      outline(ctx, L);
-      if (L.ppm > 8) seamLine(ctx, L, s * pumpX - 0.08, y0 + plate + 0.03 + pumpH * 0.4, s * pumpX + 0.08, y0 + plate + 0.03 + pumpH * 0.4, 0.8);
+    // Hardware positions
+    const pumpX = -W * 0.73;
+    const rp = W * 0.105;
+    const yPu0 = yP + 0.1; // pump top (inlet)
+    const hp = (throatY - yP) * 0.4;
+    const yPu1 = yPu0 + hp; // pump / turbine joint
+    const rT = rp * 1.3;
+    const yT1 = yPu1 + hp * 0.3; // turbine bottom
+    const valveX = W * 0.6;
+    const valveY = yCh + (ycA - yCh) * 0.5;
+    const ggX = W * 0.75;
+    const ggR = W * 0.07;
+    const ggY0 = yP + 0.07;
+    const ggY1 = ggY0 + 0.14 * k;
+    const actTop = W * 0.47;
+    const actBot = rcol + 0.012;
+    const outY = yPu0 + hp * 0.62; // pump outlet height
+
+    // 1. Lines behind the chamber
+    if (fine) {
+      // pump discharge to the main fuel valve
+      tube(ctx, L, 0.05 * k, [[pumpX + rp * 0.8, outY], [valveX, outY], [valveX, valveY - 0.04]], { flanges: [2] });
+      if (gg) {
+        // gas generator exhaust to the turbine
+        tube(ctx, L, 0.04 * k, [[ggX, ggY1], [ggX, yPu1 + hp * 0.16], [pumpX + rT * 0.9, yPu1 + hp * 0.16]], { flanges: [0, 2] });
+      } else {
+        // expander: heated fuel from the jacket drives the turbine, then feeds the injector
+        tube(ctx, L, 0.04 * k, [[pumpX + rT * 0.9, yPu1 + hp * 0.16], [W * 0.78, yPu1 + hp * 0.16], [W * 0.78, yCh + 0.02]], { flanges: [0] });
+      }
     }
-    // Plumbing: loops from the mount plate down to the chamber
-    const pd = vac ? 0.05 : 0.065;
-    for (const s of [-1, 1]) {
-      pipe(ctx, L, pd, () => {
+
+    // 2. Bell
+    const bell = revolve(ctx, L, bellR, yb0, y1, 'bell', {
+      ao: (y) => Math.max(0, 1 - (y - yb0) / 0.12) * 0.35, // shadow under the ring
+    });
+    bell();
+    weather(ctx, L, [-re, yb0, re * 2, y1 - yb0], 0);
+    if (d.look.lip) {
+      revolve(ctx, L, bellR, y1 - 0.07, y1, d.look.lip, { metal: false, top: 'front' });
+      // outline only the lip's top edge
+      const lS = surface(bellR);
+      ctx.beginPath();
+      ctx.moveTo(-bellR(y1 - 0.07), y1 - 0.07);
+      lS.arc(ctx, y1 - 0.07, -Math.PI / 2, Math.PI / 2, false);
+      ctx.lineWidth = fineLine(L);
+      ctx.strokeStyle = PALETTE.outline;
+      ctx.stroke();
+    }
+    bell();
+    outline(ctx, L);
+
+    // 3. Turbine exhaust duct down the side of the bell (gas generator engines)
+    if (gg && fine) {
+      const dd = 0.075 * k;
+      const off = dd / 2 + 0.012;
+      const pts = [];
+      const soft = (a, b) => Math.log(Math.exp(40 * a) + Math.exp(40 * b)) / 40;
+      const yEnd = yb0 + (y1 - yb0) * 0.5;
+      for (let i = 0; i <= 18; i++) {
+        const y = yT1 + ((yEnd - yT1) * i) / 18;
+        pts.push([-soft(-pumpX, y > yb0 ? bellR(y) + off : 0), y]);
+      }
+      tube(ctx, L, dd, pts, { flanges: [0], bend: 0.001, color: 'gunmetal', clamps: [[12, 0.5]] });
+      // flared outlet
+      const [ex, ey] = pts[pts.length - 1];
+      ctx.beginPath();
+      ctx.moveTo(ex - dd * 0.55, ey - 0.005);
+      ctx.lineTo(ex - dd * 0.8, ey + 0.07);
+      ctx.lineTo(ex + dd * 0.8, ey + 0.07);
+      ctx.lineTo(ex + dd * 0.55, ey - 0.005);
+      ctx.closePath();
+      ctx.fillStyle = shade(ctx, dd * 1.6, 'gunmetal', L, true, ex - dd * 0.8);
+      ctx.fill();
+      ctx.lineWidth = fineLine(L);
+      ctx.strokeStyle = PALETTE.outline;
+      ctx.stroke();
+    }
+
+    // 4. Combustion chamber, manifold ring, injector dome, gimbal bearing
+    const ch = revolve(ctx, L, chamberR, yCh - 0.01, ycA + 0.01, 'metal', { top: 'front' });
+    ch();
+    outline(ctx, L);
+    if (fine) {
+      const cS = surface(chamberR);
+      cS.seamRing(ctx, L, yCh + (throatY - conv - yCh) * 0.45, 0.7);
+    }
+    const ringR = (y) => rcol * (1 + 0.07 * Math.sin((Math.PI * (y - ycA)) / (ycB - ycA)));
+    const ring = revolve(ctx, L, ringR, ycA, ycB, 'metal', { top: 'back' });
+    ring();
+    outline(ctx, L);
+    const dome = revolve(ctx, L, domeR, yDome, yCh + 0.005, 'steel', { top: 'back' });
+    dome();
+    outline(ctx, L);
+    if (L.ppm > 14) {
+      surface(() => rc * 1.0).rivetRing(ctx, L, yCh - 0.012, 0.3);
+      surface(ringR).rivetRing(ctx, L, (ycA + ycB) / 2, 0.3);
+    }
+    const gb = revolve(ctx, L, () => rc * 0.42, yP - 0.01, yDome + 0.012, 'gunmetal', { top: 'flat' });
+    gb();
+    outline(ctx, L);
+    if (fine) {
+      // gimbal pin ends
+      for (const sx of [-1, 1]) {
+        ctx.fillStyle = shade(ctx, 0.05, 'metal', L, true, sx * rc * 0.42 - 0.025);
         ctx.beginPath();
-        ctx.moveTo(s * w * 0.44, y0 + plate);
-        ctx.bezierCurveTo(s * w * 0.56, y0 + plate + 0.18, s * w * 0.5, throatY - 0.04, s * cw * 0.5, throatY - 0.1);
-      });
-      if (!vac || s === 1) {
-        pipe(ctx, L, pd * 0.8, () => {
-          ctx.beginPath();
-          ctx.moveTo(s * pumpX, y0 + plate + 0.03 + pumpH);
-          ctx.quadraticCurveTo(s * pumpX * 1.02, throatY + 0.02, s * tw * 0.62, throatY + 0.03);
+        ctx.arc(sx * rc * 0.42, (yP + yDome) / 2, 0.022 * k, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = fineLine(L);
+        ctx.strokeStyle = PALETTE.outline;
+        ctx.stroke();
+      }
+    }
+
+    // 5. Gimbal actuators (pitch and yaw), plate to the manifold ring
+    if (fine && d.gimbal > 0) {
+      for (const sx of [-1, 1]) {
+        // lug on the ring
+        ctx.fillStyle = shade(ctx, 0.06, 'steel', L, true, sx * actBot - 0.03);
+        roundRect(ctx, sx * actBot - 0.03 * k, ycA - 0.025, 0.06 * k, 0.05, 0.01);
+        ctx.fill();
+        ctx.lineWidth = fineLine(L);
+        ctx.strokeStyle = PALETTE.outline;
+        ctx.stroke();
+        actuator(ctx, L, sx * actTop, yP + 0.025, sx * actBot, ycA, 0.065 * k);
+        // hydraulic hose from the actuator to the plate
+        tube(ctx, L, 0.018 * k, [[sx * (actTop + 0.02), yP + 0.12 * k], [sx * (actTop + 0.06 * k), yP + 0.1 * k], [sx * (actTop + 0.07 * k), yP + 0.004]], {
+          color: 'gunmetal',
+          flanges: [],
+          bend: 0.03,
         });
       }
     }
-    // Valve blocks on the main lines
-    if (L.ppm > 6) {
-      for (const s of [-1, 1]) {
-        const vx = s * w * 0.5;
-        const vy = y0 + plate + 0.16;
-        ctx.fillStyle = shade(ctx, 0.1, 'gunmetal', L, true, vx - 0.05);
-        roundRect(ctx, vx - 0.05, vy, 0.1, 0.08, 0.015);
-        ctx.fill();
-        outline(ctx, L);
-        if (d.look.lip) {
-          ctx.fillStyle = shade(ctx, 0.1, 'accent', L, false, vx - 0.05);
-          ctx.fillRect(vx - 0.05, vy, 0.1, 0.025);
-        }
-      }
-    }
 
-    // Mount plate with bolt bumps at the ends
-    ctx.fillStyle = shade(ctx, w, 'gunmetal', L, true);
-    roundRect(ctx, -w / 2, y0, w, plate, 0.025);
-    ctx.fill();
-    outline(ctx, L);
-    if (d.look.lip) {
-      ctx.fillStyle = shade(ctx, w, 'accent', L);
-      ctx.fillRect(-w / 2 + 0.01, y0 + plate - 0.035, w - 0.02, 0.03);
-    }
-    for (const s of [-1, 1]) {
-      ctx.fillStyle = shade(ctx, 0.09, 'steel', L, true, s * (w / 2 + 0.01) - 0.045);
-      roundRect(ctx, s * (w / 2 + 0.005) - 0.045, y0 + 0.02, 0.09, plate - 0.04, 0.02);
+    // 6. Turbopump: pump on top (with its volute), bolted flange, turbine below
+    if (fine) {
+      ctx.save();
+      ctx.translate(pumpX, 0);
+      const volute = (y) => rp * (1 + 0.22 * Math.exp(-Math.pow((y - (yPu0 + hp * 0.62)) / (hp * 0.18), 2)));
+      revolve(ctx, L, volute, yPu0, yPu1, 'metal', { top: 'back' })();
+      outline(ctx, L);
+      // inducer housing where the feed line comes in
+      const ih = (y) => rp * (0.62 + 0.38 * Math.min(1, (y - (yPu0 - 0.045)) / 0.045));
+      revolve(ctx, L, ih, yPu0 - 0.045, yPu0 + 0.008, 'steel', { top: 'back' })();
+      outline(ctx, L);
+      if (L.ppm > 14) surface(volute).seamRing(ctx, L, yPu0 + hp * 0.3, 0.7);
+      revolve(ctx, L, () => rT * 1.04, yPu1 - 0.012, yPu1 + 0.02, 'steel', { top: 'back' })();
+      outline(ctx, L);
+      revolve(ctx, L, (y) => rT * (1 - 0.25 * Math.max(0, (y - (yT1 - 0.03)) / 0.03)), yPu1 + 0.02, yT1, 'gunmetal', { top: 'front' })();
+      outline(ctx, L);
+      if (L.ppm > 14) surface(() => rT * 1.04).rivetRing(ctx, L, yPu1 + 0.004, 0.5);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = shade(ctx, rp * 2, 'metal', L, true, pumpX - rp);
+      roundRect(ctx, pumpX - rp, yPu0, rp * 2, yT1 - yPu0, rp * 0.5);
       ctx.fill();
       outline(ctx, L);
     }
-    if (L.ppm > 10) rivetRow(ctx, L, -w / 2 + 0.08, w / 2 - 0.08, y0 + plate * 0.42, 0.13);
-
-    // Throat collar (light metal ring)
-    ctx.fillStyle = shade(ctx, tw * 1.25, 'metal', L, true);
-    roundRect(ctx, -tw * 0.62, throatY, tw * 1.24, collarH, 0.02);
-    ctx.fill();
-    outline(ctx, L);
-
-    // Bell
-    const bell = () => {
-      ctx.beginPath();
-      ctx.moveTo(-tw / 2, bellTop);
-      ctx.bezierCurveTo(-tw / 2, bellTop + (y1 - bellTop) * 0.4, -bw / 2, y1 - (y1 - bellTop) * 0.36, -bw / 2, y1);
-      ctx.lineTo(bw / 2, y1);
-      ctx.bezierCurveTo(bw / 2, y1 - (y1 - bellTop) * 0.36, tw / 2, bellTop + (y1 - bellTop) * 0.4, tw / 2, bellTop);
-      ctx.closePath();
-    };
-    const bellWidthAt = (y) => {
-      const t = (y - bellTop) / (y1 - bellTop);
-      // matches the bezier closely enough for rib placement
-      const e = t * t * (3 - 2 * t);
-      return tw + (bw - tw) * (0.15 * t + 0.85 * e);
-    };
-    bell();
-    ctx.fillStyle = shade(ctx, bw, 'bell', L, true);
-    ctx.fill();
-    if (L.ppm > 4) {
+    if (gg && fine) {
       ctx.save();
-      bell();
-      ctx.clip();
-      const n = vac ? 11 : 8;
-      for (let i = 1; i < n; i++) {
-        const y = bellTop + ((y1 - bellTop) * i) / n;
-        const bwy = bellWidthAt(y);
-        const sag = 0.025 + 0.02 * (i / n);
-        ctx.lineWidth = Math.max(px(L, 1), 0.014);
-        ctx.strokeStyle = 'rgba(0,0,0,0.5)';
-        ctx.beginPath();
-        ctx.moveTo(-bwy / 2 - 0.05, y);
-        ctx.quadraticCurveTo(0, y + sag, bwy / 2 + 0.05, y);
-        ctx.stroke();
-        ctx.strokeStyle = `rgba(255,255,255,${0.08 + 0.16 * L.k})`;
-        ctx.beginPath();
-        ctx.moveTo(-bwy / 2 - 0.05, y + ctx.lineWidth * 1.3);
-        ctx.quadraticCurveTo(0, y + sag + ctx.lineWidth * 1.3, bwy / 2 + 0.05, y + ctx.lineWidth * 1.3);
-        ctx.stroke();
-      }
+      ctx.translate(ggX, 0);
+      revolve(ctx, L, () => ggR, ggY0 + 0.02, ggY1, 'steel', { top: 'back' })();
+      outline(ctx, L);
+      const capR = (y) => ggR * (0.55 + 0.45 * Math.sqrt(Math.max(0, 1 - Math.pow((ggY0 + 0.025 - y) / 0.03, 2))));
+      revolve(ctx, L, capR, ggY0 - 0.005, ggY0 + 0.025, 'metal', { top: 'back' })();
+      outline(ctx, L);
       ctx.restore();
     }
-    bell();
-    weather(ctx, L, [-bw / 2, bellTop, bw, y1 - bellTop], 0);
+
+    // 7. Lines in front
+    if (fine) {
+      // propellant feeds from the plate into the pump, with flex bellows for gimbaling
+      tube(ctx, L, 0.07 * k, [[pumpX, yP + 0.008], [pumpX, yPu0 - 0.04]], { bellows: [0, 0.35, 0.85] });
+      const fx = pumpX - rp - 0.05 * k;
+      tube(ctx, L, 0.055 * k, [[fx, yP + 0.008], [fx, outY - 0.06], [pumpX - rp * 0.7, outY - 0.06]], { bellows: [0, 0.15, 0.45] });
+      // pump discharge to the injector dome, through the main oxidizer valve
+      const lox = [[pumpX + rp * 0.75, yPu0 + 0.035], [-(rc + 0.05 * k), yPu0 + 0.035], [-(rc + 0.05 * k), (yDome + yCh) / 2], [-rc * 0.8, (yDome + yCh) / 2]];
+      tube(ctx, L, 0.05 * k, lox);
+      valve(ctx, L, (lox[0][0] + lox[1][0]) / 2, lox[0][1], 0.075 * k, !!d.look.lip);
+      // main fuel valve, then down to the coolant manifold ring
+      const fy = ycA + 0.045;
+      tube(ctx, L, 0.045 * k, [[valveX, valveY + 0.03], [valveX, fy], [ringR(ycA + 0.045) * 0.98, fy]], { clamps: [[0, 0.55]] });
+      // chamber pressure and turbine temperature sensors
+      lead(ctx, L, [[rc * 0.55, yP + VIEW_TILT * W * 0.8], [rc * 0.55, yCh + 0.03], [rc * 0.7, yCh + 0.09]]);
+      lead(ctx, L, [[pumpX - rp * 0.4, yP + 0.03], [pumpX - rT - 0.02, yPu1 - 0.02], [pumpX - rT * 0.85, yPu1 + 0.03]]);
+      valve(ctx, L, valveX, valveY, 0.085 * k, !!d.look.lip);
+      if (gg) {
+        // gas generator propellant taps and valves
+        for (const [dx, yy] of [[-0.028, 0.6], [0.03, 0.35]]) {
+          const x = ggX + dx * k;
+          tube(ctx, L, 0.024 * k, [[x, yP + 0.006], [x, ggY0 + 0.005]], { flanges: [0] });
+          valve(ctx, L, x, yP + (ggY0 - yP) * yy, 0.04 * k);
+        }
+      } else {
+        // turbine exhaust into the injector
+        tube(ctx, L, 0.04 * k, [[W * 0.78, yCh + 0.02], [W * 0.78, (yDome + yCh) / 2], [rc * 0.8, (yDome + yCh) / 2]], { flanges: [2] });
+        valve(ctx, L, W * 0.78, yCh + 0.045, 0.06 * k, !!d.look.lip);
+      }
+    }
+
+    // 8. Thrust plate on top, bolt tabs at the ends
+    const plate = revolve(ctx, L, () => W, y0, yP, 'gunmetal', { top: 'back' });
+    plate();
+    outline(ctx, L);
+    const pS = surface(() => W);
     if (d.look.lip) {
-      ctx.fillStyle = shade(ctx, bw, d.look.lip, L);
-      ctx.beginPath();
-      ctx.rect(-bw / 2, y1 - 0.08, bw, 0.08);
+      revolve(ctx, L, () => W, yP - 0.036, yP - 0.008, 'accent', { metal: false, top: 'front' });
+    }
+    for (const sx of [-1, 1]) {
+      ctx.fillStyle = shade(ctx, 0.09, 'steel', L, true, sx * (W + 0.005) - 0.045);
+      roundRect(ctx, sx * (W + 0.005) - 0.045, y0 + 0.018, 0.09, plateH - 0.03, 0.02);
       ctx.fill();
       outline(ctx, L);
     }
-    // Heat glow after firing
-    if (heat > 0.01) {
-      const g = ctx.createLinearGradient(0, bellTop, 0, y1);
-      g.addColorStop(0, `rgba(255,130,50,${0.8 * heat})`);
-      g.addColorStop(0.5, `rgba(255,70,20,${0.5 * heat})`);
-      g.addColorStop(1, `rgba(200,40,10,${0.15 * heat})`);
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = g;
-      bell();
-      ctx.fill();
-      ctx.globalCompositeOperation = 'source-over';
-    }
-    bell();
-    outline(ctx, L);
+    if (L.ppm > 10) pS.rivetRing(ctx, L, y0 + plateH * 0.38, 0.22);
   },
 
   /** Standalone docking port: the standard port on a slightly wider mounting flange. */
@@ -951,9 +1439,51 @@ export function drawVessel(ctx, v, light, heat = 0) {
     const d = p.def;
     const y0 = p.s - v.com;
     const y1 = y0 + d.height;
+    if (d.kind === 'engine') {
+      drawCached(ctx, d, y0, y1, light);
+      // only the engines that have been firing (the bottom section) glow
+      if (heat > 0.01 && v.bottomSection.includes(p)) engineGlow(ctx, d, y0, y1, heat);
+      continue;
+    }
     const fn = DRAW[d.kind];
-    if (fn) fn(ctx, d, y0, y1, light, d.kind === 'engine' ? heat : 0);
+    if (fn) fn(ctx, d, y0, y1, light);
   }
+}
+
+// Engines are the most detailed parts, so they are drawn once into an offscreen
+// sprite per (part, resolution step, lighting step) and reused until the zoom or
+// the light changes enough to need a new one.
+const spriteCache = new Map();
+const SPRITE_STEP = 1.12; // resolution steps: at most ~6% scaling between them
+function drawCached(ctx, d, y0, y1, L) {
+  const m = ctx.getTransform();
+  const s = Math.hypot(m.a, m.b); // device pixels per meter
+  const h = y1 - y0;
+  const halfW = Math.max(d.width, d.bellWidth ?? d.width) / 2 + 0.1;
+  const top = -VIEW_TILT * (d.width / 2) - 0.08;
+  const bottom = h + VIEW_TILT * ((d.bellWidth ?? d.width) / 2) + 0.08;
+  const sb = Math.pow(SPRITE_STEP, Math.round(Math.log(Math.max(1, s)) / Math.log(SPRITE_STEP)));
+  const cw = Math.ceil(halfW * 2 * sb);
+  const chh = Math.ceil((bottom - top) * sb);
+  if (cw > 3000 || chh > 3000 || cw < 2 || chh < 2) {
+    DRAW[d.kind](ctx, d, y0, y1, L);
+    return;
+  }
+  const lx = Math.round(L.lx * 20) / 20;
+  const k = Math.round(L.k * 20) / 20;
+  const key = `${d.id}|${sb.toFixed(3)}|${lx}|${k}`;
+  let c = spriteCache.get(key);
+  if (c) {
+    spriteCache.delete(key);
+  } else {
+    c = makeCanvas(cw, chh);
+    const g = c.getContext('2d');
+    g.setTransform(sb, 0, 0, sb, halfW * sb, -top * sb);
+    DRAW[d.kind](g, d, 0, h, { k, lx, ppm: (L.ppm * sb) / s });
+    if (spriteCache.size >= 24) spriteCache.delete(spriteCache.keys().next().value);
+  }
+  spriteCache.set(key, c);
+  ctx.drawImage(c, -halfW, y0 + top, halfW * 2, bottom - top);
 }
 
 /** Distance from CoM to the nozzle exit of the bottom engine (meters, +y). */

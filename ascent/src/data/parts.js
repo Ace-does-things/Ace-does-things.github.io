@@ -14,7 +14,8 @@
 //   tank:      fuel (kg of propellant); look.bands = [{ at: 0..1 down the tank, h: meters, fill: 'accent' | 'dark' | 'checker' }]
 //   fins:      RADIAL part (attached to a stack part, drawn on both sides): span, overhang, stability
 //   engine:    thrustVac (N), ispVac, ispSL (s), gimbal (radians), bellWidth;
-//              look.vacuum = long narrow-throat bell, one turbopump; look.lip = colored nozzle lip
+//              look.vacuum = long narrow-throat bell; look.lip = colored nozzle lip;
+//              look.cycle = 'gg' (gas generator: turbine exhaust duct down the bell) | 'expander'
 //   decoupler: (separates everything below it when its stage fires)
 
 import { DOCK_SIZES, dockGeometry } from './docking.js';
@@ -100,7 +101,7 @@ export const PARTS = {
     gimbal: 2 * DEG,
     drag: 0.05,
     maxImpact: 7,
-    look: { vacuum: true },
+    look: { vacuum: true, cycle: 'expander' },
   },
   'engine-heron': {
     id: 'engine-heron',
@@ -116,7 +117,7 @@ export const PARTS = {
     gimbal: 3 * DEG,
     drag: 0.1,
     maxImpact: 7,
-    look: { lip: 'accent' },
+    look: { lip: 'accent', cycle: 'gg' },
   },
   'decoupler-td12': {
     id: 'decoupler-td12',

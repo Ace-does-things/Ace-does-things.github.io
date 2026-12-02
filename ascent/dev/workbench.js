@@ -14,6 +14,16 @@ const ITEMS = [
   { id: 'fl1600', label: 'FL-1600', spec: ['tank-fl1600'], ref: 'tanks' },
   { id: 'spark', label: 'Spark', spec: ['engine-spark'], ref: 'engines' },
   { id: 'heron', label: 'Heron', spec: ['engine-heron'], ref: 'engines' },
+  {
+    id: 'mounts',
+    label: 'Engine mounts',
+    group: [
+      { spec: ['tank-fl400', 'engine-spark'], label: 'Spark under FL-400' },
+      { spec: ['tank-fl400', 'engine-heron'], label: 'Heron under FL-400' },
+    ],
+    note: 'Engines where they meet the tank above, as they sit on the rocket.',
+    ref: null,
+  },
   { id: 'decoupler', label: 'Decoupler', spec: ['decoupler-td12'], ref: 'misc' },
   { id: 'fins', label: 'Fins', spec: [{ part: 'tank-fl400', radial: 'fins-delta' }], ref: 'fins' },
   {
@@ -42,9 +52,10 @@ let state = { sel: 'heron', scale: 0, lx: -0.55, k: 1, heat: false, ref: true };
 
 function vesselsFor(item) {
   if (item.group) {
-    return item.group.map((id) => {
-      const d = PARTS[id];
-      return { v: new Vessel([id]), label: `${d.dock}, ${d.width} m` };
+    return item.group.map((g) => {
+      if (typeof g === 'object') return { v: new Vessel(g.spec), label: g.label };
+      const d = PARTS[g];
+      return { v: new Vessel([g]), label: `${d.dock}, ${d.width} m` };
     });
   }
   if (item.id === 'all') return ITEMS.filter((i) => i.spec && i.id !== 'rocket').map((i) => ({ v: new Vessel(i.spec), label: i.label }));
