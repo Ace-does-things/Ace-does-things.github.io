@@ -1,7 +1,7 @@
 // Tunables and key bindings. The help overlay is generated from KEYBINDS,
 // so changing a binding here updates the in-game controls list automatically.
 
-export const VERSION = '0.2.1';
+export const VERSION = '0.2.2';
 
 export const PHYSICS = {
   dt: 1 / 120, // fixed physics step (s of game time)

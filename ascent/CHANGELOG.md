@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.2 (2026-12-01)
+- Real material textures (CC0, ambientCG): soil grain in the ground cross-section (pinned to the surface so it scrolls with the planet), concrete on the launch complex, powder-coat grain on the console panels. Converted to lightweight grain layers so they cost almost nothing to draw. Credits in assets/CREDITS.md.
+
 ## 0.2.1 (2026-12-01)
 - Fix: after landing away from the pad, throttling up slowly could never take off. A barely-lifting rocket re-triggered a landing every step and the landing zeroed the throttle. Ground contact while thrusting upward is now a resting contact, and landing keeps your throttle setting. Regression tests added.
 

@@ -73,7 +73,10 @@ Writing: plain, active voice, no em dashes.
 - **New rocket**: add a stack to `data/rockets.js`.
 - **New key**: add to `KEYBINDS` in `config.js`, then handle the action in `main.js handleInput`.
 
+## Textures
+`assets/` holds small grayscale detail maps derived from CC0 ambientCG materials (credits in `assets/CREDITS.md`). esbuild inlines them (`loader: dataurl`); `render/assets.js` loads them and turns soil/concrete into transparent grain layers drawn with normal blending (overlay blending was too slow). The console uses the panel map via the `--panel-tex` CSS variable with `background-blend-mode: overlay`. To add one: download from ambientCG / Poly Haven (both reachable from the workspace), process to a seamless detail map with PIL (wrap-padded blur high-pass), keep files small, credit it.
+
 ## Hosting status
-GitHub push from Claude sessions needs the Claude GitHub App installed on Corin's GitHub account (Ace-does-things). Without it, deliver `dist/ascent.html` as a file and keep a source backup in his Google Drive ("Ascent" folder).
+Live on GitHub Pages at https://ace-does-things.github.io/ascent/ (deployed from the repo's default branch). Claude sessions can push since Dec 2026. Work on a branch, then merge to the default branch to publish; Pages updates about a minute later. Also keep sending `dist/ascent.html` when Corin wants an offline copy; a source backup lives in his Google Drive folder "Ascent (game source backup)".
 
 See `ROADMAP.md` for the full-game plan.

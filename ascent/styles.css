@@ -46,6 +46,7 @@
   --console-h: 214px;
   --ui-zoom: 1;
   --noise: none; /* set at startup to a pre-rendered PNG tile (cheap to repaint) */
+  --panel-tex: none; /* powder-coat grain detail map (assets/tex-panel.jpg), blended with overlay */
 }
 
 * { box-sizing: border-box; }
@@ -90,8 +91,9 @@ canvas#view.grabbing { cursor: grabbing; }
     radial-gradient(circle at calc(100% - 7px) 7px, #9aa0a4 0 1.6px, #2a2d30 2.2px 3.2px, transparent 3.6px),
     radial-gradient(circle at 7px calc(100% - 7px), #9aa0a4 0 1.6px, #2a2d30 2.2px 3.2px, transparent 3.6px),
     radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), #9aa0a4 0 1.6px, #2a2d30 2.2px 3.2px, transparent 3.6px),
-    var(--noise),
+    var(--panel-tex),
     linear-gradient(180deg, var(--module-a), var(--module-b));
+  background-blend-mode: normal, normal, normal, normal, overlay, normal;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.16),
     inset 0 -2px 0 rgba(0, 0, 0, 0.28),
@@ -269,8 +271,9 @@ canvas#view.grabbing { cursor: grabbing; }
   bottom: 0;
   pointer-events: auto;
   background:
-    var(--noise),
+    var(--panel-tex),
     linear-gradient(180deg, #2a2e31 0, #3e4448 7px, var(--panel) 14px, var(--panel-lo));
+  background-blend-mode: overlay, normal;
   box-shadow: 0 -10px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   border-top: 1px solid #0d0f10;
 }

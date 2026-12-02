@@ -10,6 +10,7 @@ import { Camera } from './render/camera.js';
 import { SceneRenderer } from './render/scene.js';
 import { MapRenderer } from './render/map.js';
 import { Hud } from './ui/hud.js';
+import { loadTextures, TEX_URLS, TEX } from './render/assets.js';
 
 const canvas = document.getElementById('view');
 const ctx = canvas.getContext('2d', { alpha: false });
@@ -356,6 +357,7 @@ function frame(now) {
   input.endFrame();
   window.__ascent = { world, cam, mapCam, mode, fps: fpsAvg, version: VERSION };
   window.__ascentScene = scene;
+  window.__ascentTex = TEX;
   requestAnimationFrame(frame);
 }
 
@@ -376,6 +378,9 @@ function makePanelNoise() {
 
 async function start() {
   makePanelNoise();
+  await loadTextures();
+  // Powder-coat grain from a real material scan replaces the generated noise
+  document.documentElement.style.setProperty('--panel-tex', `url(${TEX_URLS.panel})`);
   const { w, resumed } = bootWorld();
   world = w;
   try {

@@ -7,6 +7,7 @@ import { drawLaunchpad } from './launchpad.js';
 import { Particles, P } from './particles.js';
 import { makeStarfield, planetTextureJob, makeCanvas } from './textures.js';
 import { makeNoise2D } from '../core/noise.js';
+import { TEX } from './assets.js';
 import { PAD_DECK } from '../sim/world.js';
 
 const hexRGB = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
@@ -575,6 +576,21 @@ export class SceneRenderer {
       ctx.lineTo(inner.x, inner.y);
       ctx.closePath();
       ctx.fill();
+      // Soil texture detail, pinned to the planet's surface so it scrolls with it
+      if (closeUp && !isWater && TEX.soilGrain) {
+        if (!this.patSoil) this.patSoil = ctx.createPattern(TEX.soilGrain, 'repeat');
+        const T = 7; // meters per texture tile
+        const k = (z * T) / TEX.soilGrain.width;
+        const sCam = (a0 - rot) * b.radius;
+        const A = cam.cx + (((sCam % T) + T) % T) * z;
+        this.patSoil.setTransform(new DOMMatrix([-k, 0, 0, k, A, gyC]));
+        ctx.save();
+        ctx.clip();
+        ctx.globalAlpha = clamp((z - 0.3) / 1.5, 0, 1) * 0.55 * (0.4 + 0.6 * light);
+        ctx.fillStyle = this.patSoil;
+        ctx.fillRect(0, Math.max(0, gyC - 40), cam.w, cam.h);
+        ctx.restore();
+      }
       i0 = i1;
     }
 
@@ -660,7 +676,11 @@ export class SceneRenderer {
     const light = clamp(0.1 + 0.9 * env.D * (0.4 + 0.6 * env.sunVis), 0, 1);
     const sunAng = Math.atan2(world.system.root.y - wy, world.system.root.x - wx);
     const lx = -Math.sin(sunAng - a);
-    drawLaunchpad(ctx, PAD_DECK, light, performance.now() / 1000, this.armRetract, lx);
+    if (TEX.concreteGrain && !this.patConcrete) {
+      this.patConcrete = ctx.createPattern(TEX.concreteGrain, 'repeat');
+      this.patConcrete.setTransform(new DOMMatrix([1 / 64, 0, 0, 1 / 64, 0, 0])); // 256 px = 4 m
+    }
+    drawLaunchpad(ctx, PAD_DECK, light, performance.now() / 1000, this.armRetract, lx, this.patConcrete);
   }
 
   drawVesselFull(world, v, cam, t, star) {

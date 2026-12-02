@@ -29,6 +29,7 @@ const opts = {
   minify: !watch,
   sourcemap: true,
   outfile: join(root, 'game.js'),
+  loader: { '.jpg': 'dataurl', '.png': 'dataurl' },
   logLevel: 'warning',
   plugins: [{ name: 'stamp', setup(b) { b.onEnd((r) => { if (!r.errors.length) stamp(); }); } }],
 };

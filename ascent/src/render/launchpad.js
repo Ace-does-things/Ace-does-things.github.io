@@ -8,7 +8,19 @@ function shade(hex, k) {
   return `rgb(${(r * k) | 0},${(g * k) | 0},${(b * k) | 0})`;
 }
 
-export function drawLaunchpad(ctx, deck, light, t, armRetract, lx) {
+/** Overlay concrete grain onto a shape. `path` builds the shape's path. */
+function concrete(ctx, pat, path, alpha = 0.9) {
+  if (!pat) return;
+  ctx.save();
+  path();
+  ctx.clip();
+  ctx.globalAlpha = alpha * 0.7;
+  ctx.fillStyle = pat;
+  ctx.fillRect(-60, -60, 120, 70);
+  ctx.restore();
+}
+
+export function drawLaunchpad(ctx, deck, light, t, armRetract, lx, pat) {
   const k = 0.22 + 0.78 * light; // overall light
   const side = (base, lit) => shade(base, k * (lit ? 1 : 0.78));
 
@@ -17,6 +29,10 @@ export function drawLaunchpad(ctx, deck, light, t, armRetract, lx) {
   ctx.fillRect(-36, -0.5, 72, 0.6);
   ctx.fillStyle = side('#6f6c66', true);
   ctx.fillRect(-36, -0.5, 72, 0.12);
+  concrete(ctx, pat, () => {
+    ctx.beginPath();
+    ctx.rect(-36, -0.5, 72, 0.6);
+  });
   ctx.fillStyle = shade('#1d1b19', k);
   ctx.fillRect(-2.6, -0.45, 5.2, 0.55);
   // flame deflector wedge
@@ -32,6 +48,11 @@ export function drawLaunchpad(ctx, deck, light, t, armRetract, lx) {
   for (const x of [-6.2, -3.2, 2.6, 5.6]) ctx.fillRect(x, -deck, 0.6, deck - 0.4);
   ctx.fillStyle = side('#a29f97', true);
   ctx.fillRect(-7, -deck, 14, 0.55);
+  concrete(ctx, pat, () => {
+    ctx.beginPath();
+    for (const x of [-6.2, -3.2, 2.6, 5.6]) ctx.rect(x, -deck, 0.6, deck - 0.4);
+    ctx.rect(-7, -deck, 14, 0.55);
+  });
   ctx.fillStyle = side('#5d5a55', false);
   ctx.fillRect(-7, -deck + 0.45, 14, 0.1);
   // exhaust hole in the deck
@@ -128,6 +149,13 @@ export function drawLaunchpad(ctx, deck, light, t, armRetract, lx) {
   ctx.quadraticCurveTo(-25, -5.6, -19, -3.4);
   ctx.lineTo(-19, -0.5);
   ctx.fill();
+  concrete(ctx, pat, () => {
+    ctx.beginPath();
+    ctx.moveTo(-31, -0.5);
+    ctx.lineTo(-31, -3.4);
+    ctx.quadraticCurveTo(-25, -5.6, -19, -3.4);
+    ctx.lineTo(-19, -0.5);
+  });
   ctx.fillStyle = light < 0.35 ? 'rgba(255,214,140,0.95)' : shade('#2c3640', k);
   ctx.fillRect(-27.4, -2.4, 0.9, 0.5);
   ctx.fillRect(-24.4, -2.4, 0.9, 0.5);
