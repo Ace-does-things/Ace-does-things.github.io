@@ -9,6 +9,7 @@
 // To add a new part kind: add a function to DRAW (stack parts) or RADIAL.
 import { makeCanvas } from './textures.js';
 import { rng } from '../core/math.js';
+import { dockGeometry } from '../data/docking.js';
 
 export const PALETTE = {
   outline: '#141518',
@@ -345,6 +346,74 @@ function surface(r) {
   return api;
 }
 
+/**
+ * The one docking port design, at any standard size (data/docking.js). yFace is
+ * the mating face (top), yBottom where the ring meets whatever carries it.
+ * Slim gunmetal ring, a lit mating collar, the face seen from slightly above with
+ * the open tunnel in it. Bolts appear when it is drawn large enough to read.
+ */
+export function drawDockingPort(ctx, L, size, yFace, yBottom) {
+  const g = dockGeometry(size);
+  const R = g.R;
+  const S = surface(() => R);
+  const ring = () => {
+    ctx.beginPath();
+    ctx.moveTo(-R, yFace);
+    ctx.lineTo(-R, yBottom);
+    S.arc(ctx, yBottom, -Math.PI / 2, Math.PI / 2, false);
+    ctx.lineTo(R, yFace);
+    S.arc(ctx, yFace, Math.PI / 2, (Math.PI * 3) / 2, false);
+    ctx.closePath();
+  };
+  ring();
+  ctx.fillStyle = shade(ctx, R * 2, 'gunmetal', L, true);
+  ctx.fill();
+  // Mating collar: the top slice of the ring, bare steel
+  ctx.save();
+  ring();
+  ctx.clip();
+  const yc = yFace + g.collar;
+  ctx.beginPath();
+  ctx.moveTo(-R - 0.05, yc);
+  S.arc(ctx, yc, -Math.PI / 2, Math.PI / 2, false);
+  ctx.lineTo(R + 0.05, yc);
+  ctx.lineTo(R + 0.05, yFace - R);
+  ctx.lineTo(-R - 0.05, yFace - R);
+  ctx.closePath();
+  ctx.fillStyle = shade(ctx, R * 2, 'metal', L, true);
+  ctx.fill();
+  if (R * L.ppm > 14) S.seamRing(ctx, L, yc, 0.8);
+  if (R * L.ppm > 45) S.rivetRing(ctx, L, yc + (yBottom - yc) * 0.5, 0.36);
+  ctx.restore();
+  ring();
+  outline(ctx, L);
+  // Mating face, lit from above
+  ctx.beginPath();
+  ctx.ellipse(0, yFace, R, R * VIEW_TILT, 0, 0, Math.PI * 2);
+  ctx.fillStyle = rgbStr(rgb('metal'), 0.7 + 0.45 * L.k);
+  ctx.fill();
+  outline(ctx, L);
+  // Tunnel: the far inside wall shows as a crescent above the dark opening
+  const hr = g.hole;
+  const hv = hr * VIEW_TILT;
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(0, yFace, hr, hv, 0, 0, Math.PI * 2);
+  ctx.fillStyle = rgbStr(rgb('gunmetal'), 0.55 + 0.35 * L.k);
+  ctx.fill();
+  ctx.clip();
+  ctx.beginPath();
+  ctx.ellipse(0, yFace + hv * 0.75, hr, hv, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#0a0b0d';
+  ctx.fill();
+  ctx.restore();
+  ctx.beginPath();
+  ctx.ellipse(0, yFace, hr, hv, 0, 0, Math.PI * 2);
+  ctx.lineWidth = Math.min(Math.max(px(L, 0.9), 0.016), px(L, 2.5));
+  ctx.strokeStyle = PALETTE.outline;
+  ctx.stroke();
+}
+
 // ---------------------------------------------------------------------------
 const DRAW = {
   capsule(ctx, d, y0, y1, L) {
@@ -353,30 +422,32 @@ const DRAW = {
     // ellipse, and windows follow the cone's taper.
     const h = y1 - y0;
     const lipH = 0.09;
-    const yTop = y0 + 0.14; // top ring of the cone
+    const port = dockGeometry(d.dock ?? 'D0');
+    const yTop = y0 + port.h - 0.004; // top ring of the cone, tucked under the port
     const yBase = y1 - lipH; // bottom ring of the cone
     const rt = d.topWidth / 2;
     const rb = d.width / 2;
+    const shoulder = 0.16; // the last stretch below the port rounds in to meet it
     const r = (y) => {
       const t = Math.min(1, Math.max(0, (y - yTop) / (yBase - yTop)));
-      return rt + (rb - rt) * t * (1.12 - 0.12 * t); // slightly convex flanks
+      const line = rt + (rb - rt) * t * (1.12 - 0.12 * t); // slightly convex flanks
+      const u = (y - yTop) / shoulder;
+      if (u >= 1) return line;
+      return port.R + (line - port.R) * Math.sin((Math.max(0, u) * Math.PI) / 2);
     };
     const S = surface(r);
     const darkH = h * 0.3;
     const dTop = yBase - darkH;
+    // Profile samples, packed toward the top where the shoulder curves
+    const N = 30;
+    const ys = Array.from({ length: N + 1 }, (_, i) => yTop + (yBase - yTop) * Math.pow(i / N, 1.7));
 
     const silhouette = () => {
       ctx.beginPath();
-      ctx.moveTo(-rt, yTop);
-      for (let i = 1; i <= 12; i++) {
-        const y = yTop + ((yBase - yTop) * i) / 12;
-        ctx.lineTo(-r(y), y);
-      }
+      ctx.moveTo(-r(yTop), yTop);
+      for (let i = 1; i <= N; i++) ctx.lineTo(-r(ys[i]), ys[i]);
       S.arc(ctx, yBase, -Math.PI / 2, Math.PI / 2, false);
-      for (let i = 11; i >= 0; i--) {
-        const y = yTop + ((yBase - yTop) * i) / 12;
-        ctx.lineTo(r(y), y);
-      }
+      for (let i = N - 1; i >= 0; i--) ctx.lineTo(r(ys[i]), ys[i]);
       S.arc(ctx, yTop, Math.PI / 2, (Math.PI * 3) / 2, false); // back of the top ring
       ctx.closePath();
     };
@@ -390,6 +461,20 @@ const DRAW = {
       ctx.lineTo(-rb - 0.2, y1 + 0.4);
       ctx.closePath();
     };
+
+    // Base lip: a short cylinder drawn first, so the cone stands on its top face
+    const rl = rb + 0.025;
+    const lipS = surface(() => rl);
+    ctx.beginPath();
+    ctx.moveTo(-rl, yBase);
+    ctx.lineTo(-rl, y1);
+    lipS.arc(ctx, y1, -Math.PI / 2, Math.PI / 2, false);
+    ctx.lineTo(rl, yBase);
+    lipS.arc(ctx, yBase, Math.PI / 2, (Math.PI * 3) / 2, false);
+    ctx.closePath();
+    ctx.fillStyle = shade(ctx, rl * 2, 'dark', L, true);
+    ctx.fill();
+    outline(ctx, L);
 
     // Body
     silhouette();
@@ -408,7 +493,7 @@ const DRAW = {
       // Ring seams follow the curvature; meridian seams run up the cone
       S.seamRing(ctx, L, y0 + h * 0.28, 1);
       S.seamRing(ctx, L, dTop + darkH * 0.5, 0.6);
-      for (const phi of [-0.75, 0.75]) S.seamMeridian(ctx, L, phi, yTop + 0.02, dTop - 0.07, 0.7);
+      for (const phi of [-0.75, 0.75]) S.seamMeridian(ctx, L, phi, yTop + 0.03, dTop - 0.07, 0.7);
       if (L.ppm >= 10) {
         S.rivetRing(ctx, L, y0 + h * 0.28 + 0.035, 0.24);
         S.rivetRing(ctx, L, dTop + 0.05, 0.3);
@@ -480,45 +565,8 @@ const DRAW = {
     silhouette();
     outline(ctx, L);
 
-    // Base lip: a short cylinder, its bottom edge on the same curve
-    const rl = rb + 0.025;
-    const lipS = surface(() => rl);
-    ctx.beginPath();
-    ctx.moveTo(-rl, yBase);
-    ctx.lineTo(-rl, y1);
-    lipS.arc(ctx, y1, -Math.PI / 2, Math.PI / 2, false);
-    ctx.lineTo(rl, yBase);
-    lipS.arc(ctx, yBase, Math.PI / 2, -Math.PI / 2, true);
-    ctx.closePath();
-    ctx.fillStyle = shade(ctx, rl * 2, 'dark', L, true);
-    ctx.fill();
-    outline(ctx, L);
-
-    // Docking collar: a cylinder whose top face we can see, with the hatch in it
-    const rc = rt * 0.86;
-    const yc0 = y0 - 0.03;
-    const yc1 = yTop + 0.03;
-    const cS = surface(() => rc);
-    ctx.beginPath();
-    ctx.moveTo(-rc, yc0);
-    ctx.lineTo(-rc, yc1);
-    cS.arc(ctx, yc1, -Math.PI / 2, Math.PI / 2, false);
-    ctx.lineTo(rc, yc0);
-    cS.arc(ctx, yc0, Math.PI / 2, -Math.PI / 2, true);
-    ctx.closePath();
-    ctx.fillStyle = shade(ctx, rc * 2, 'dark', L, true);
-    ctx.fill();
-    outline(ctx, L);
-    // top face (light rim) and the open hatch
-    ctx.beginPath();
-    ctx.ellipse(0, yc0, rc, rc * VIEW_TILT, 0, 0, Math.PI * 2);
-    ctx.fillStyle = rgbStr(rgb('steel'), 0.55 + 0.45 * L.k);
-    ctx.fill();
-    outline(ctx, L);
-    ctx.beginPath();
-    ctx.ellipse(0, yc0 + rc * VIEW_TILT * 0.08, rc * 0.68, rc * 0.68 * VIEW_TILT, 0, 0, Math.PI * 2);
-    ctx.fillStyle = '#0b0c0e';
-    ctx.fill();
+    // Standard docking port on top (see data/docking.js)
+    drawDockingPort(ctx, L, d.dock ?? 'D0', y0, y0 + port.h);
   },
 
   tank(ctx, d, y0, y1, L) {
@@ -763,6 +811,26 @@ const DRAW = {
     }
     bell();
     outline(ctx, L);
+  },
+
+  /** Standalone docking port: the standard port on a slightly wider mounting flange. */
+  dock(ctx, d, y0, y1, L) {
+    const g = dockGeometry(d.dock);
+    const fh = y1 - y0 - g.h; // flange height
+    const rf = d.width / 2;
+    const fS = surface(() => rf);
+    ctx.beginPath();
+    ctx.moveTo(-rf, y1 - fh);
+    ctx.lineTo(-rf, y1);
+    fS.arc(ctx, y1, -Math.PI / 2, Math.PI / 2, false);
+    ctx.lineTo(rf, y1 - fh);
+    fS.arc(ctx, y1 - fh, Math.PI / 2, (Math.PI * 3) / 2, false);
+    ctx.closePath();
+    ctx.fillStyle = shade(ctx, rf * 2, 'dark', L, true);
+    ctx.fill();
+    outline(ctx, L);
+    if (g.R * L.ppm > 30) fS.rivetRing(ctx, L, y1 - fh * 0.45, 0.42);
+    drawDockingPort(ctx, L, d.dock, y0, y1 - fh + 0.004);
   },
 
   decoupler(ctx, d, y0, y1, L) {

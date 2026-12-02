@@ -1,7 +1,7 @@
 // Part catalog. Every rocket is a stack of these. Adding a part = adding an entry.
 //
 // Common fields
-//   id, name, kind ('capsule' | 'tank' | 'engine' | 'decoupler')
+//   id, name, kind ('capsule' | 'tank' | 'engine' | 'decoupler' | 'dock')
 //   height, width            meters (width = diameter at the base)
 //   dryMass                  kg
 //   drag                     drag coefficient contribution (dimensionless, frontal)
@@ -9,14 +9,36 @@
 //   look                     render hints (colors, details). Sim ignores these.
 //
 // Kind-specific
-//   capsule:   topWidth, torque (N·m reaction wheel)
+//   capsule:   topWidth, torque (N·m reaction wheel), dock (built-in port size on top, see docking.js)
+//   dock:      dock (port size 'D0'..'D3'); width = mounting flange = stack diameter
 //   tank:      fuel (kg of propellant); look.bands = [{ at: 0..1 down the tank, h: meters, fill: 'accent' | 'dark' | 'checker' }]
 //   fins:      RADIAL part (attached to a stack part, drawn on both sides): span, overhang, stability
 //   engine:    thrustVac (N), ispVac, ispSL (s), gimbal (radians), bellWidth;
 //              look.vacuum = long narrow-throat bell, one turbopump; look.lip = colored nozzle lip
 //   decoupler: (separates everything below it when its stage fires)
 
+import { DOCK_SIZES, dockGeometry } from './docking.js';
+
 const DEG = Math.PI / 180;
+
+/** Standalone docking port parts, one per standard size. */
+const DOCK_MASS = { D0: 15, D1: 40, D2: 120, D3: 380 };
+function dockPart(size) {
+  const g = dockGeometry(size);
+  const flange = Math.max(0.03, g.h * 0.45);
+  return {
+    id: `dock-${size.toLowerCase()}`,
+    name: `${size} Docking Port`,
+    kind: 'dock',
+    dock: size,
+    height: Math.round((g.h + flange) * 1000) / 1000,
+    width: g.d, // the flange matches the stack it mounts on
+    dryMass: DOCK_MASS[size],
+    drag: 0.02,
+    maxImpact: 10,
+    look: {},
+  };
+}
 
 export const PARTS = {
   'capsule-mk1': {
@@ -26,6 +48,7 @@ export const PARTS = {
     height: 1.7,
     width: 1.25,
     topWidth: 0.42,
+    dock: 'D0',
     dryMass: 840,
     torque: 60_000,
     drag: 0.3,
@@ -121,4 +144,5 @@ export const PARTS = {
     maxImpact: 10,
     look: {},
   },
+  ...Object.fromEntries(Object.keys(DOCK_SIZES).map((k) => [`dock-${k.toLowerCase()}`, dockPart(k)])),
 };

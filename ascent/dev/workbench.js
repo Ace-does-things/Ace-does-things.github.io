@@ -3,6 +3,8 @@
 import { Vessel } from '../src/sim/vessel.js';
 import { drawVessel } from '../src/render/rocket.js';
 import { ROCKETS } from '../src/data/rockets.js';
+import { PARTS } from '../src/data/parts.js';
+import { DOCK_SIZES } from '../src/data/docking.js';
 import { rng } from '../src/core/math.js';
 import { REVISIONS } from './revisions.js';
 
@@ -14,6 +16,13 @@ const ITEMS = [
   { id: 'heron', label: 'Heron', spec: ['engine-heron'], ref: 'engines' },
   { id: 'decoupler', label: 'Decoupler', spec: ['decoupler-td12'], ref: 'misc' },
   { id: 'fins', label: 'Fins', spec: [{ part: 'tank-fl400', radial: 'fins-delta' }], ref: 'fins' },
+  {
+    id: 'docks',
+    label: 'Docking ports',
+    group: Object.keys(DOCK_SIZES).map((k) => `dock-${k.toLowerCase()}`),
+    note: 'One port design in four standard sizes. Each size doubles the last and only docks with its own size.',
+    ref: null,
+  },
   { id: 'rocket', label: 'Pathfinder I', spec: ROCKETS.pathfinder.stack, ref: null },
   { id: 'all', label: 'All parts', spec: null, ref: null },
 ];
@@ -32,6 +41,12 @@ const ctx = stage.getContext('2d');
 let state = { sel: 'heron', scale: 0, lx: -0.55, k: 1, heat: false, ref: true };
 
 function vesselsFor(item) {
+  if (item.group) {
+    return item.group.map((id) => {
+      const d = PARTS[id];
+      return { v: new Vessel([id]), label: `${d.dock}, ${d.width} m` };
+    });
+  }
   if (item.id === 'all') return ITEMS.filter((i) => i.spec && i.id !== 'rocket').map((i) => ({ v: new Vessel(i.spec), label: i.label }));
   return [{ v: new Vessel(item.spec), label: item.label }];
 }
@@ -76,6 +91,8 @@ function draw() {
   $('zoomVal').textContent = `${Math.round(scale)} px/m`;
   const L = { k: state.k, lx: state.lx, ppm: scale };
   let x = W / 2 - (totalW * scale) / 2;
+  // round parts dip below their base line by the ellipse of their bottom ring
+  const dip = Math.max(...list.map((o) => 0.14 * (widthOf(o.v) / 2) * scale));
   const base = H / 2 + (maxH * scale) / 2 - labelSpace / 2 + 6;
   for (const o of list) {
     const v = o.v;
@@ -83,11 +100,13 @@ function draw() {
     const cx = x + w / 2;
     const bottom = base + (v.parts.some((p) => p.radial) ? 0.35 * scale : 0);
     // Soft dark halo behind the part, as on the reference sheet
-    const g = ctx.createRadialGradient(cx, base - (v.length * scale) / 2, 0, cx, base - (v.length * scale) / 2, Math.max(w, v.length * scale) * 0.75);
+    const hy = base - (v.length * scale) / 2;
+    const hr = Math.max(w, v.length * scale) * 0.75;
+    const g = ctx.createRadialGradient(cx, hy, 0, cx, hy, hr);
     g.addColorStop(0, 'rgba(20,20,22,0.35)');
     g.addColorStop(1, 'rgba(20,20,22,0)');
     ctx.fillStyle = g;
-    ctx.fillRect(cx - w * 2, base - v.length * scale * 1.4, w * 4, v.length * scale * 1.8);
+    ctx.fillRect(cx - hr, hy - hr, hr * 2, hr * 2);
     ctx.setTransform(scale * dpr, 0, 0, scale * dpr, cx * dpr, (base - (v.length - v.com) * scale) * dpr);
     drawVessel(ctx, v, L, state.heat ? 0.85 : 0);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -95,7 +114,7 @@ function draw() {
       ctx.fillStyle = '#1b1c1e';
       ctx.font = '600 13px Archivo, system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(o.label, cx, bottom + 22);
+      ctx.fillText(o.label, cx, bottom + 22 + dip);
     }
     x += w + gap * scale;
   }
@@ -105,6 +124,10 @@ function draw() {
 
 function info(item, list) {
   const el = $('specs');
+  if (item.note) {
+    el.textContent = item.note;
+    return;
+  }
   if (list.length !== 1 || item.id === 'rocket') {
     const v = list[0].v;
     el.textContent = item.id === 'rocket' ? `${v.length.toFixed(1)} m tall, ${(v.mass / 1000).toFixed(1)} t fueled, ${Math.round(v.totalDeltaV).toLocaleString('en-US')} m/s of delta-v` : `${list.length} parts at the same scale`;
