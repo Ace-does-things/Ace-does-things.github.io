@@ -119,3 +119,48 @@ test('save round trip', () => {
   assert.ok(Math.abs(w2.active.x - v.x) < 1e-6);
   assert.ok(Math.abs(w2.active.mass - v.mass) < 1e-6);
 });
+
+test('takes off again after landing, even with a slow throttle-up', () => {
+  // Regression: thrust barely above weight used to re-trigger a landing on the
+  // next step and zero the throttle, so the rocket could never leave the ground.
+  for (const lonOffset of [0.3, 0.45]) {
+    const w = new World(SYSTEM);
+    const v = w.spawnOnPad(DEFAULT_ROCKET, 'verda', 'lc1');
+    v.onPad = null;
+    v.state = 'landed';
+    v.landedLon = Math.PI / 2 + lonOffset;
+    v.landedAlt = 0;
+    v.ignited = true;
+    v.throttle = 0;
+    w.poseLanded(v);
+    for (let i = 0; i < 60 * 12; i++) {
+      v.throttle = Math.min(1, v.throttle + 0.9 / 60);
+      w.update(1 / 60);
+    }
+    assert.equal(v.state, 'flying');
+    assert.ok(w.altitude(v) - v.comToBottom > 20, 'should have climbed away from the ground');
+  }
+});
+
+test('landing keeps the throttle setting', () => {
+  const w = new World(SYSTEM);
+  const v = w.spawnOnPad(DEFAULT_ROCKET, 'verda', 'lc1');
+  v.onPad = null;
+  v.landedLon = Math.PI / 2 + 0.3;
+  v.landedAlt = 1; // hold it 1 m up, then let it drop
+  v.ignited = true;
+  w.poseLanded(v);
+  const r = Math.hypot(v.x, v.y);
+  v.vx -= (v.x / r) * 2; // 2 m/s down
+  v.vy -= (v.y / r) * 2;
+  v.state = 'flying';
+  v.throttle = 0.3; // thrust well under weight
+  let landed = false;
+  for (let i = 0; i < 60 * 5 && !landed; i++) {
+    w.update(1 / 60);
+    for (const e of w.events.splice(0)) if (e.type === 'landed' || e.type === 'splashdown') landed = true;
+  }
+  assert.ok(landed, 'should touch down');
+  assert.notEqual(v.state, 'destroyed');
+  assert.ok(Math.abs(v.throttle - 0.3) < 1e-9, 'throttle should not be zeroed by landing');
+});

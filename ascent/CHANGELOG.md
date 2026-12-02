@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.1 (2026-12-01)
+- Fix: after landing away from the pad, throttling up slowly could never take off. A barely-lifting rocket re-triggered a landing every step and the landing zeroed the throttle. Ground contact while thrusting upward is now a resting contact, and landing keeps your throttle setting. Regression tests added.
+
 ## 0.2.0 (2026-12-01)
 - 1970s rocket-interior UI: an instrument console of painted panel modules with screws and engraved placards. Green electroluminescent 7-segment readouts (DSEG7), 14-segment status and message display (DSEG14), a throttle lever you can drag, a lit IGNITE / STAGE push-button, an analog fuel gauge, an attitude ball (FDAI) with a prograde marker, caution and warning annunciators, and a checklist-card controls panel.
 - Game clock: year, day and time of day on Verda's calendar (6-hour solar day, 426-day year), plus mission elapsed time and warp.

@@ -354,12 +354,27 @@ export class World {
     const limit = Math.min(...v.bottomSection.map((p) => p.def.maxImpact ?? 8), PHYSICS.landingSpeed);
 
     if (bottomDown && speed < limit && tilt < PHYSICS.landingTilt) {
+      // Surface-relative radial speed: > 0 means moving away from the ground.
+      const r = Math.hypot(v.x, v.y);
+      const vrad = (svx * v.x + svy * v.y) / r;
+      if (v.thrusting && vrad > -0.5) {
+        // Resting contact while the engine is pushing (e.g. just lifted off with
+        // thrust barely above weight): hold the craft on the surface, stay flying.
+        const push = b.radius - rb + 1e-4;
+        v.x += (v.x / r) * push;
+        v.y += (v.y / r) * push;
+        if (vrad < 0) {
+          v.vx -= (v.x / r) * vrad;
+          v.vy -= (v.y / r) * vrad;
+        }
+        return;
+      }
+      // Touchdown. The throttle is left alone so you can take straight off again.
       v.state = water ? 'splashed' : 'landed';
       v.landedLon = lon;
       v.landedAlt = 0;
       v.landedTilt = 0;
       v.orbit = null;
-      v.throttle = 0;
       this.poseLanded(v);
       this.emit(water ? 'splashdown' : 'landed', { vessel: v, speed });
     } else {
