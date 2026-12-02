@@ -64,6 +64,9 @@ export class SceneRenderer {
     g.fillStyle = rg;
     g.fillRect(0, 0, c.width, c.height);
     this.vignette = c;
+    // Half-resolution buffer for smoke (see Particles.draw)
+    const pb = makeCanvas(Math.max(1, Math.round(w / 2)), Math.max(1, Math.round(h / 2)));
+    this.smokeBuf = { canvas: pb, ctx: pb.getContext('2d'), dirty: true };
   }
 
   // ------------------------------------------------------------ effects input
@@ -167,12 +170,12 @@ export class SceneRenderer {
           const gx = ux * r;
           const gy = uy * r;
           const om = b.omega;
-          const nb = Math.min(50, 160 * t * k * steps + Math.random());
+          const nb = Math.min(24, 80 * t * k * steps + Math.random());
           for (let i = 0; i < nb; i++) {
             const side = Math.random() < 0.5 ? -1 : 1;
             const sp = (25 + Math.random() * 70) * k * side;
             const kind = o.onPad || ga < 25 ? (Math.random() < 0.6 ? P.STEAM : P.SMOKE) : P.SMOKE;
-            p.emit(kind, gx + -uy * side * 3, gy + ux * side * 3, -om * gy + -uy * sp + ux * (2 + Math.random() * 6), om * gx + ux * sp + uy * (2 + Math.random() * 6), 5 + Math.random() * 7, 2 + Math.random() * 2, 2.5 + Math.random() * 2, 0.5, 0.9);
+            p.emit(kind, gx + -uy * side * 3, gy + ux * side * 3, -om * gy + -uy * sp + ux * (2 + Math.random() * 6), om * gx + ux * sp + uy * (2 + Math.random() * 6), 4 + Math.random() * 5, 2.5 + Math.random() * 2, 1.6 + Math.random() * 1.2, 0.5, 0.9);
           }
           this.shake = Math.max(this.shake ?? 0, 0.25 * k * t);
         }
@@ -251,7 +254,7 @@ export class SceneRenderer {
     // ---- particles (behind vessels)
     if (this.particles.frame) {
       const f = this.particles.frame;
-      this.particles.draw(ctx, dpr, cam, f.x, f.y, clamp(0.25 + 0.75 * env.D * sunVis, 0, 1));
+      this.particles.draw(ctx, dpr, cam, f.x, f.y, clamp(0.25 + 0.75 * env.D * sunVis, 0, 1), this.smokeBuf);
     }
 
     // ---- vessels
@@ -332,9 +335,9 @@ export class SceneRenderer {
     const { ctx, dpr } = this;
     const env = this.env;
     const a = sunAng + cam.rot;
-    const r = Math.min(W, H) * 0.42;
-    const x = W / 2 + Math.cos(a) * r;
-    const y = H / 2 - Math.sin(a) * r;
+    const r = Math.min(W, cam.cy * 2) * 0.42;
+    const x = cam.cx + Math.cos(a) * r;
+    const y = cam.cy - Math.sin(a) * r;
     const look = world.system.root.look;
     const scatter = env.A;
     const red = clamp(env.sunset * scatter, 0, 1);
@@ -675,7 +678,7 @@ export class SceneRenderer {
     const vis = this.sunVisibility(world, wx, wy, sunAng);
     const env = this.env;
     const ambient = 0.06 + 0.25 * env.A * env.D;
-    const L = { k: clamp(vis * (0.75 + 0.25 * (1 - env.sunset * env.A)) + ambient, 0, 1.1), lx: -Math.sin(sunAng - v.angle) };
+    const L = { k: clamp(vis * (0.75 + 0.25 * (1 - env.sunset * env.A)) + ambient, 0, 1.1), lx: -Math.sin(sunAng - v.angle), ppm: cam.zoom };
 
     if (sizePx < 4) {
       // Too small to draw: a marker dot

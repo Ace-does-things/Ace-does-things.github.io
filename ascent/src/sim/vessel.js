@@ -7,17 +7,21 @@ let nextId = 1;
 
 export class Vessel {
   /**
-   * @param {string[]} partIds  stack top -> bottom
+   * @param {(string|{part:string, radial?:string})[]} partIds  stack top -> bottom
    * @param {object} opts       { name, controllable }
    */
   constructor(partIds, opts = {}) {
     this.id = nextId++;
     this.name = opts.name ?? 'Vessel';
     this.controllable = opts.controllable ?? true;
-    this.parts = partIds.map((id) => {
+    this.parts = partIds.map((spec) => {
+      const id = typeof spec === 'string' ? spec : spec.part;
       const def = PARTS[id];
       if (!def) throw new Error(`Unknown part "${id}"`);
-      return { def, fuel: def.fuel ?? 0 };
+      const radialId = typeof spec === 'string' ? null : spec.radial;
+      const radial = radialId ? PARTS[radialId] : null;
+      if (radialId && !radial) throw new Error(`Unknown radial part "${radialId}"`);
+      return { def, radial, fuel: def.fuel ?? 0 };
     });
 
     // Physical state, relative to `frame` body center, inertial axes.
@@ -71,7 +75,8 @@ export class Vessel {
     this.maxWidth = maxW;
     this.frontArea = Math.PI * (maxW / 2) ** 2;
     this.sideArea = this.length * maxW;
-    this.dragSum = this.parts.reduce((a, p) => a + (p.def.drag ?? 0.05), 0);
+    this.dragSum = this.parts.reduce((a, p) => a + (p.def.drag ?? 0.05) + (p.radial?.drag ?? 0), 0);
+    this.stability = 1 + this.parts.reduce((a, p) => a + (p.radial?.stability ?? 0), 0);
     this.torque = this.parts.reduce((a, p) => a + (p.def.torque ?? 0), 0);
     this.updateMass();
   }
@@ -106,7 +111,7 @@ export class Vessel {
     let m = 0;
     let ms = 0;
     for (const p of this.parts) {
-      const pm = p.def.dryMass + p.fuel;
+      const pm = p.def.dryMass + p.fuel + (p.radial?.dryMass ?? 0);
       p.mass = pm;
       m += pm;
       ms += pm * (p.s + p.def.height / 2);
@@ -167,7 +172,7 @@ export class Vessel {
       let isp = 0;
       let thr = 0;
       for (const p of sec) {
-        wet += p.def.dryMass + p.fuel;
+        wet += p.def.dryMass + p.fuel + (p.radial?.dryMass ?? 0);
         if (p.def.kind === 'tank') fuel += p.fuel;
         if (p.def.kind === 'engine') {
           isp += p.def.ispVac * p.def.thrustVac;
@@ -191,7 +196,7 @@ export class Vessel {
     return {
       name: this.name,
       stagesTotal: this.stagesTotal,
-      parts: this.parts.map((p) => ({ id: p.def.id, fuel: p.fuel })),
+      parts: this.parts.map((p) => ({ id: p.def.id, radial: p.radial?.id, fuel: p.fuel })),
       frame: this.frame?.id,
       x: this.x, y: this.y, vx: this.vx, vy: this.vy,
       angle: this.angle, angVel: this.angVel,
@@ -201,7 +206,7 @@ export class Vessel {
   }
 
   static deserialize(d, system) {
-    const v = new Vessel(d.parts.map((p) => p.id), { name: d.name, stagesTotal: d.stagesTotal });
+    const v = new Vessel(d.parts.map((p) => (p.radial ? { part: p.id, radial: p.radial } : p.id)), { name: d.name, stagesTotal: d.stagesTotal });
     d.parts.forEach((p, i) => (v.parts[i].fuel = p.fuel));
     Object.assign(v, {
       frame: system.byId[d.frame], x: d.x, y: d.y, vx: d.vx, vy: d.vy,
@@ -211,4 +216,9 @@ export class Vessel {
     v.updateMass();
     return v;
   }
+}
+
+/** Stack spec for a vessel part (round-trips through new Vessel). */
+export function partSpec(p) {
+  return p.radial ? { part: p.def.id, radial: p.radial.id } : p.def.id;
 }

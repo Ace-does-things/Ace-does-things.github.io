@@ -1,19 +1,37 @@
-// DOM heads-up display. Only writes to the DOM when a value actually changes.
-import { KEYBINDS, KEY_NAMES, WARP_LEVELS, PHYSICS_WARP_MAX } from '../config.js';
-import { fmtDist, fmtSpeed, fmtTime, clamp, wrapAngle, TAU } from '../core/math.js';
-import { trueAt, timeToTrue } from '../core/orbit.js';
+// Retro instrument console. Writes to the DOM only when a value changes.
+// Segment displays: values use DSEG fonts; each window's unlit "ghost" segments
+// are generated from the value's own shape so digits, colons and points line up.
+import { KEYBINDS, KEY_NAMES, PHYSICS_WARP_MAX } from '../config.js';
+import { fmtSpeed, clamp, wrapAngle, TAU } from '../core/math.js';
+import { timeToTrue, elementsFromState, trueAtRadius, trueAt } from '../core/orbit.js';
 
 const $ = (id) => document.getElementById(id);
+const STATUS_WIDTH = 20;
+
+/** h:mm:ss style with fixed hour digits, clamped. */
+function hms(s, hourDigits = 2) {
+  if (!isFinite(s) || s < 0) return '-'.repeat(hourDigits) + ':--:--';
+  const max = 10 ** hourDigits - 1;
+  const h = Math.min(max, Math.floor(s / 3600));
+  const m = Math.floor((s % 3600) / 60);
+  const sec = Math.floor(s % 60);
+  return `${String(h).padStart(hourDigits, '0')}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+}
 
 export class Hud {
   constructor() {
     this.el = {};
-    for (const id of ['hud', 'alt', 'altUnit', 'spd', 'spdLabel', 'vs', 'gf', 'situation', 'met', 'warp', 'orbitBox', 'ap', 'apT', 'pe', 'peT', 'thrFill', 'thr', 'stageLbl', 'fuelFill', 'fuel', 'dv', 'twr', 'hints', 'toasts', 'intro', 'loading', 'loadFill', 'loadText', 'cta', 'help', 'helpGrid', 'pause', 'crash', 'crashTitle', 'crashText']) {
+    for (const id of ['hud', 'situation', 'sitGhost', 'message', 'msgGhost', 'clkY', 'clkD', 'clkT', 'met', 'warp', 'mapctl', 'btnShip', 'focusName', 'focusGhost', 'console', 'throttleSlot', 'lever', 'thr', 'stageBtn', 'stageLegend', 'stageNum', 'needle', 'dv', 'twr', 'alt', 'uM', 'uKM', 'uMM', 'spdLabel', 'spd', 'vs', 'gf', 'fdai', 'pitch', 'ap', 'apT', 'pe', 'peT', 'annunciators', 'intro', 'loading', 'ledbar', 'loadText', 'cta', 'help', 'helpGrid', 'pause', 'crash', 'crashTitle', 'crashText']) {
       this.el[id] = $(id);
     }
     this.cache = new Map();
+    this.ann = {};
+    for (const a of this.el.annunciators.querySelectorAll('.ann')) this.ann[a.dataset.k] = a;
+    this.fdaiCtx = this.el.fdai.getContext('2d');
     this.buildHelp();
     this.flameoutShown = new Set();
+    this.msg = { text: '', until: 0, offset: 0, lastStep: 0 };
+    for (let i = 0; i < 20; i++) this.el.ledbar.appendChild(document.createElement('i'));
   }
 
   set(id, text) {
@@ -27,6 +45,33 @@ export class Hud {
     if (this.cache.get(k) === value) return;
     this.cache.set(k, value);
     this.el[id].style[prop] = value;
+  }
+
+  setClass(el, cls) {
+    if (el.className !== cls) el.className = cls;
+  }
+
+  /** 7-segment window: right-aligned in `width` digit cells. */
+  seg(id, text, width) {
+    const cells = text.replace(/[.:]/g, '').length;
+    const pad = Math.max(0, width - cells);
+    const value = '!'.repeat(pad) + text;
+    if (this.cache.get(id) === value) return;
+    this.cache.set(id, value);
+    const el = this.el[id];
+    el.textContent = value;
+    const ghost = el.previousElementSibling;
+    if (ghost && ghost.classList.contains('ghost')) ghost.textContent = value.replace(/[^.:]/g, '8');
+  }
+
+  /** 14-segment text line, left-aligned, `width` cells. */
+  seg14(id, ghostId, text, width = STATUS_WIDTH) {
+    const clean = text.toUpperCase().replace(/[^A-Z0-9 \-./]/g, '').slice(0, width);
+    const value = clean.replace(/ /g, '!').padEnd(width, '!');
+    if (this.cache.get(id) === value) return;
+    this.cache.set(id, value);
+    this.el[id].textContent = value;
+    this.el[ghostId].textContent = '~'.repeat(width);
   }
 
   buildHelp() {
@@ -56,7 +101,7 @@ export class Hud {
           if (seen.has(n)) continue;
           seen.add(n);
           const kb = document.createElement('span');
-          kb.className = 'key';
+          kb.className = 'kbd';
           kb.textContent = n;
           keys.appendChild(kb);
         }
@@ -68,7 +113,9 @@ export class Hud {
   }
 
   setLoading(p, text) {
-    this.el.loadFill.style.transform = `scaleX(${p})`;
+    const leds = this.el.ledbar.children;
+    const n = Math.round(p * leds.length);
+    for (let i = 0; i < leds.length; i++) leds[i].classList.toggle('on', i < n);
     if (text) this.el.loadText.textContent = text;
   }
 
@@ -83,23 +130,19 @@ export class Hud {
     this.el.intro.classList.add('gone');
   }
 
+  get introVisible() {
+    return !this.el.intro.classList.contains('gone');
+  }
+
   toggle(id, show) {
     const e = this.el[id];
     e.hidden = show === undefined ? !e.hidden : !show;
     return !e.hidden;
   }
 
-  toast(text, kind = '', ms = 2600) {
-    const t = document.createElement('div');
-    t.className = `toast ${kind}`;
-    t.textContent = text;
-    const box = this.el.toasts;
-    // Replace an identical toast instead of stacking duplicates
-    for (const c of box.children) if (c.textContent === text) c.remove();
-    box.appendChild(t);
-    while (box.children.length > 3) box.firstChild.remove();
-    setTimeout(() => t.classList.add('out'), ms);
-    setTimeout(() => t.remove(), ms + 450);
+  /** Show a message on the amber line of the status display. */
+  toast(text, kind = '', ms = 3200) {
+    this.msg = { text: text.toUpperCase().replace(/[^A-Z0-9 \-./]/g, ''), until: performance.now() + ms + Math.max(0, text.length - STATUS_WIDTH) * 180, offset: 0, lastStep: performance.now() + 900, kind };
   }
 
   handleEvents(world, events) {
@@ -107,13 +150,13 @@ export class Hud {
       switch (e.type) {
         case 'ignite':
           this.hideIntro();
-          this.toast('Engines ignited');
+          this.toast('Ignition');
           break;
         case 'liftoff':
-          this.toast('Liftoff', 'good');
+          this.toast('Liftoff');
           break;
         case 'stage':
-          this.toast('Stage separated');
+          this.toast('Stage separation');
           this.flameoutShown.clear();
           break;
         case 'flameout': {
@@ -121,18 +164,18 @@ export class Hud {
           const key = `${v.id}:${v.sections.length}`;
           if (v === world.active && !this.flameoutShown.has(key)) {
             this.flameoutShown.add(key);
-            this.toast(v.sections.length > 1 ? 'Stage out of fuel. Press Space to separate' : 'Out of fuel', 'warn', 4000);
+            this.toast(v.sections.length > 1 ? 'Stage dry - press space to separate' : 'Propellant depleted', 'warn', 4200);
           }
           break;
         }
         case 'soi':
-          if (e.vessel === world.active) this.toast(e.to.type === 'star' ? `Left ${e.from.name}'s gravity, now orbiting ${e.to.name}` : `Entered ${e.to.name}'s gravity`, 'good', 4200);
+          if (e.vessel === world.active) this.toast(e.to.type === 'star' ? `Left ${e.from.name} SOI` : `Entered ${e.to.name} SOI`, 'good', 4200);
           break;
         case 'landed':
-          if (e.vessel === world.active) this.toast(`Landed at ${e.speed.toFixed(1)} m/s`, 'good', 4000);
+          if (e.vessel === world.active) this.toast(`Touchdown ${e.speed.toFixed(1)} m/s`, 'good', 4200);
           break;
         case 'splashdown':
-          if (e.vessel === world.active) this.toast(`Splashdown at ${e.speed.toFixed(1)} m/s`, 'good', 4000);
+          if (e.vessel === world.active) this.toast(`Splashdown ${e.speed.toFixed(1)} m/s`, 'good', 4200);
           break;
         case 'crash':
           if (e.vessel === world.active) {
@@ -150,240 +193,280 @@ export class Hud {
     }
   }
 
-  update(world, mode, focusName) {
+  updateMessage(now) {
+    const m = this.msg;
+    if (!m.text || now > m.until) {
+      this.seg14('message', 'msgGhost', '');
+      return;
+    }
+    let shown = m.text;
+    if (m.text.length > STATUS_WIDTH) {
+      if (now - m.lastStep > 170) {
+        m.offset = Math.min(m.offset + 1, m.text.length - STATUS_WIDTH);
+        m.lastStep = now;
+      }
+      shown = m.text.slice(m.offset, m.offset + STATUS_WIDTH);
+    }
+    this.seg14('message', 'msgGhost', shown);
+  }
+
+  /** Verda calendar from the home body: solar day and year length. */
+  calendar(world) {
+    const home = world.system.bodies.find((b) => b.launchpads) ?? world.system.bodies[1];
+    if (!this._cal) {
+      const sid = Math.abs(TAU / home.omega);
+      const year = home.el.period;
+      const solar = (sid * year) / (year - sid);
+      this._cal = { day: solar, year };
+    }
+    const t = Math.max(0, world.t);
+    const y = Math.floor(t / this._cal.year);
+    const inYear = t - y * this._cal.year;
+    const d = Math.floor(inYear / this._cal.day);
+    const tod = inYear - d * this._cal.day;
+    return { year: y + 1, day: d + 1, tod };
+  }
+
+  update(world, mode, focusName, freeLook, now = performance.now()) {
     const v = world.active;
     if (!v) return;
+    // Lever, attitude ball and message scroll run every frame; readouts at ~15 Hz.
+    this.setStyle('lever', 'transform', `translateY(${((1 - v.throttle) * 102).toFixed(1)}px)`);
+    this.updateMessage(now);
     const tel = world.telemetry(v);
+    this.drawFdai(world, v, tel);
+    if (now - (this.lastReadout ?? 0) < 66) return;
+    this.lastReadout = now;
     this.el.hud.dataset.mode = mode;
+
+    // Status display
+    this.seg14('situation', 'sitGhost', tel.status);
+
+    // Clocks
+    const cal = this.calendar(world);
+    this.seg('clkY', String(cal.year).padStart(2, '0'), 2);
+    this.seg('clkD', String(cal.day).padStart(3, '0'), 3);
+    this.seg('clkT', hms(cal.tod, 2), 6);
+    this.seg('met', world.launchTime === null ? '000:00:00' : hms(world.t - world.launchTime, 3), 7);
+    this.seg('warp', world.paused ? '0' : String(world.warp), 6);
+
+    // Map controls
+    this.seg14('focusName', 'focusGhost', freeLook ? 'Free look' : focusName, 14);
+    this.setClass(this.el.btnShip, `pushbtn wide${freeLook || focusName !== v.name ? ' amberlit' : ''}`);
+
+    // Throttle
+    this.seg('thr', String(Math.round(v.throttle * 100)), 3);
+
+    // Stage button + number
+    const sf = v.stageFuel;
+    const frac = sf.capacity > 0 ? sf.fuel / sf.capacity : 0;
+    const total = v.stagesTotal ?? v.sections.length;
+    const stageNum = 1 + (total - v.sections.length);
+    const destroyed = v.state === 'destroyed';
+    let legend = 'Stage';
+    let btn = 'pushbtn big';
+    if (!destroyed) {
+      if (!v.ignited) {
+        legend = 'Ignite';
+        btn += ' lit pulse';
+      } else if (v.sections.length > 1) {
+        btn += frac <= 0 ? ' lit pulse' : ''; // lights up when the current stage runs dry
+      }
+    }
+    this.set('stageLegend', legend);
+    this.setClass(this.el.stageBtn, btn);
+    this.seg('stageNum', `${v.ignited ? stageNum : 0}-${total}`, 2);
+
+    // Propellant
+    this.setStyle('needle', 'transform', `rotate(${(-90 + frac * 180).toFixed(1)}deg)`);
+    this.seg('dv', String(Math.min(99999, Math.round(v.totalDeltaV))), 5);
+    this.seg('twr', tel.twr > 0 ? Math.min(99.9, tel.twr).toFixed(2) : '-.--', 3);
 
     // Altitude
     const a = tel.alt;
+    let altText;
+    let unit;
     if (Math.abs(a) < 100_000) {
-      this.set('alt', Math.round(a).toLocaleString('en-US'));
-      this.set('altUnit', 'm');
+      altText = String(Math.round(a));
+      unit = 'uM';
     } else if (Math.abs(a) < 100_000_000) {
-      this.set('alt', (a / 1000).toLocaleString('en-US', { maximumFractionDigits: 1, minimumFractionDigits: 1 }));
-      this.set('altUnit', 'km');
+      altText = (a / 1000).toFixed(1);
+      unit = 'uKM';
     } else {
-      this.set('alt', (a / 1e6).toLocaleString('en-US', { maximumFractionDigits: 2, minimumFractionDigits: 2 }));
-      this.set('altUnit', 'Mm');
+      altText = (a / 1e6).toFixed(1);
+      unit = 'uMM';
     }
-    this.set('spdLabel', tel.useSurface ? 'Surface speed' : 'Orbital speed');
-    this.set('spd', fmtSpeed(tel.useSurface ? tel.surfSpeed : tel.orbSpeed));
-    const vs = v.state === 'flying' ? tel.vSpeed : 0;
-    this.set('vs', `${vs > 0.5 ? '↑ ' : vs < -0.5 ? '↓ ' : ''}${fmtSpeed(Math.abs(vs))}`);
-    this.set('gf', `${(v.state === 'flying' ? v.gForce ?? 0 : 1).toFixed(1)} g`);
+    this.seg('alt', altText, 7);
+    for (const u of ['uM', 'uKM', 'uMM']) this.setClass(this.el[u], u === unit ? 'unit on' : 'unit');
 
-    // Status
-    this.set('situation', tel.situation);
-    if (world.launchTime === null) this.set('met', 'Ready to launch');
-    else this.set('met', `T+ ${fmtTime(world.t - world.launchTime)}`);
-    const w = world.warp;
-    this.el.warp.hidden = w === 1 && !world.paused;
-    if (world.paused) this.set('warp', 'Paused');
-    else this.set('warp', `${w.toLocaleString('en-US')}×`);
-    this.el.warp.classList.toggle('physics', world.warpIndex <= PHYSICS_WARP_MAX && !world.paused);
+    this.set('spdLabel', tel.useSurface ? 'Surface' : 'Orbital');
+    this.seg('spd', String(Math.min(99999, Math.round(tel.useSurface ? tel.surfSpeed : tel.orbSpeed))), 5);
+    const vs = v.state === 'flying' ? tel.vSpeed : 0;
+    this.seg('vs', String(clamp(Math.round(vs), -9999, 99999)), 5);
+    this.seg('gf', (v.state === 'flying' ? v.gForce ?? 0 : 1).toFixed(1), 3);
 
     // Orbit
-    const flying = v.state === 'flying';
-    this.el.orbitBox.classList.toggle('dim', !flying);
-    if (flying && tel.el) {
+    const flying = v.state === 'flying' && tel.el;
+    if (flying) {
       const el = tel.el;
       const b = tel.body;
       const soi = b.parentBody ? b.soi : Infinity;
       if (el.e < 1 && el.ra < soi) {
-        this.set('ap', fmtDist(tel.apAlt));
-        this.set('apT', `in ${fmtTime(timeToTrue(el, world.t, Math.PI))}`);
+        this.seg('ap', (tel.apAlt / 1000).toFixed(1), 7);
+        this.seg('apT', hms(timeToTrue(el, world.t, Math.PI), 2), 6);
       } else {
-        this.set('ap', el.e >= 1 ? 'Escape' : 'Beyond SOI');
-        this.set('apT', '');
+        this.seg('ap', '-------', 7);
+        this.seg('apT', '--:--:--', 6);
       }
-      this.set('pe', fmtDist(tel.peAlt));
-      this.set('peT', tel.peAlt > 0 ? `in ${fmtTime(timeToTrue(el, world.t, 0))}` : 'below the surface');
+      this.seg('pe', (tel.peAlt / 1000).toFixed(1), 7);
+      this.seg('peT', tel.peAlt > 0 ? hms(timeToTrue(el, world.t, 0), 2) : '--:--:--', 6);
     } else {
-      this.set('ap', '–');
-      this.set('apT', '');
-      this.set('pe', '–');
-      this.set('peT', '');
+      for (const id of ['ap', 'pe']) this.seg(id, '-------', 7);
+      for (const id of ['apT', 'peT']) this.seg(id, '--:--:--', 6);
     }
 
-    // Propulsion
-    this.setStyle('thrFill', 'transform', `scaleY(${v.throttle.toFixed(3)})`);
-    this.set('thr', `${Math.round(v.throttle * 100)}%`);
-    const stageNum = 1 + (this.initialStages(v) - v.sections.length);
-    this.set('stageLbl', v.ignited ? `Stage ${stageNum} of ${this.initialStages(v)}` : `${v.sections.length} stages ready`);
-    const sf = v.stageFuel;
-    const frac = sf.capacity > 0 ? sf.fuel / sf.capacity : 0;
-    this.setStyle('fuelFill', 'transform', `scaleX(${frac.toFixed(3)})`);
-    this.el.fuelFill.classList.toggle('low', frac < 0.15 && frac > 0);
-    this.el.fuelFill.classList.toggle('empty', frac <= 0);
-    this.set('fuel', `${Math.round(frac * 100)}%`);
-    this.set('dv', `${Math.round(v.totalDeltaV).toLocaleString('en-US')} m/s`);
-    this.set('twr', tel.twr > 0 ? tel.twr.toFixed(2) : '–');
-
-    // Hints
-    const hints = [];
-    if (mode === 'map') {
-      hints.push(['Tab', `Focus: ${focusName}`]);
-      hints.push(['M', 'Back to flight']);
-    } else {
-      if (v.state !== 'destroyed') {
-        if (!v.ignited && this.el.intro.classList.contains('gone')) hints.push(['Space', 'Ignite engines', 'accent']);
-        else if (sf.fuel <= 0 && v.sections.length > 1) hints.push(['Space', 'Separate stage', 'accent']);
-      }
-      hints.push(['M', 'Map']);
-    }
-    hints.push(['H', 'Controls']);
-    const sasOn = v.sas;
-    const sig = hints.map((h) => h.join('|')).join(';') + sasOn;
-    if (this.cache.get('hints') !== sig) {
-      this.cache.set('hints', sig);
-      const box = this.el.hints;
-      box.innerHTML = '';
-      const sas = document.createElement('div');
-      sas.className = `hint${sasOn ? ' on' : ''}`;
-      sas.innerHTML = `<span class="dot"></span><span>Stability assist ${sasOn ? 'on' : 'off'}</span><span class="key">T</span>`;
-      box.appendChild(sas);
-      for (const [k, label, cls] of hints) {
-        const d = document.createElement('div');
-        d.className = 'hint';
-        const kb = document.createElement('span');
-        kb.className = `key${cls ? ' ' + cls : ''}`;
-        kb.textContent = k;
-        const sp = document.createElement('span');
-        sp.textContent = label;
-        d.append(sp, kb);
-        box.appendChild(d);
+    // Annunciators
+    const b = tel.body;
+    const inAtmo = v.state === 'flying' && b.atmosphere && tel.alt < b.atmosphere.height;
+    let impactSoon = false;
+    if (v.state === 'flying' && tel.el && tel.el.rp < b.radius && tel.vSpeed < -30) {
+      const ni = trueAtRadius(tel.el, b.radius);
+      if (!isNaN(ni)) {
+        const nu = trueAt(tel.el, world.t);
+        if (nu < -ni) impactSoon = timeToTrue(tel.el, world.t, -ni) < 15 && !v.thrusting;
       }
     }
+    const A = (k, cls, text) => {
+      const el = this.ann[k];
+      this.setClass(el, `ann${cls ? ' ' + cls : ''}`);
+      if (text && el.firstChild.textContent !== text) el.firstChild.textContent = text;
+    };
+    A('engine', v.thrusting ? 'green' : '');
+    A('sas', v.sas && !destroyed ? 'green' : '');
+    A('stage', !destroyed && (!v.ignited || (v.sections.length > 1 && frac <= 0)) ? 'amber blink' : '');
+    A('fuel', v.ignited && frac < 0.15 && !destroyed ? 'amber' : '');
+    A('atmo', inAtmo ? 'green' : '');
+    A('orbit', tel.status.startsWith('ORBIT') ? 'green' : '');
+    if (world.paused) A('warp', 'amber blink', 'Hold');
+    else A('warp', world.warp > 1 ? (world.warpIndex > PHYSICS_WARP_MAX ? 'amber' : 'green') : '', 'Warp');
+    A('alarm', destroyed || impactSoon ? 'red blink' : '');
   }
 
-  initialStages(v) {
-    return v.stagesTotal ?? v.sections.length;
-  }
-}
+  /** Flight director attitude indicator: the ball turns, the vehicle symbol stays put. */
+  drawFdai(world, v, tel) {
+    const c = this.el.fdai;
+    const ctx = this.fdaiCtx;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const S = 104;
+    if (c.width !== S * dpr) {
+      c.width = S * dpr;
+      c.height = S * dpr;
+    }
+    const R = S / 2;
+    ctx.setTransform(dpr, 0, 0, dpr, R * dpr, R * dpr);
+    ctx.clearRect(-R, -R, S, S);
+    const up = Math.atan2(v.y, v.x);
+    const tilt = wrapAngle(v.angle - up);
+    const pitchDeg = 90 - (Math.abs(tilt) * 180) / Math.PI;
+    this.seg('pitch', String(Math.round(pitchDeg)), 3);
 
-/** Attitude dial: rocket heading vs. the local horizon, plus prograde marker. */
-export function drawAttitude(ctx, dpr, cam, world) {
-  const v = world.active;
-  if (!v || v.state === 'destroyed') return;
-  const b = v.frame;
-  const W = cam.w;
-  const H = cam.h;
-  const R = Math.min(58, Math.max(40, W * 0.035));
-  const cx = W / 2;
-  const cy = H - R - 26;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const up = Math.atan2(v.y, v.x);
-  // Dial body
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(cx, cy, R, 0, TAU);
-  ctx.clip();
-  // Horizon rotates so screen-up is the local "up" the camera uses
-  const camUp = cam.angle;
-  const horizTilt = -wrapAngle(up - camUp);
-  ctx.translate(cx, cy);
-  ctx.rotate(horizTilt);
-  ctx.fillStyle = 'rgba(64,128,196,0.55)';
-  ctx.fillRect(-R, -R, R * 2, R);
-  ctx.fillStyle = 'rgba(110,84,56,0.6)';
-  ctx.fillRect(-R, 0, R * 2, R);
-  ctx.strokeStyle = 'rgba(238,242,245,0.75)';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(-R, 0);
-  ctx.lineTo(R, 0);
-  ctx.stroke();
-  // Pitch ticks every 30 degrees around the rim
-  ctx.strokeStyle = 'rgba(238,242,245,0.45)';
-  ctx.lineWidth = 1;
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * TAU;
+    ctx.save();
     ctx.beginPath();
-    ctx.moveTo(Math.cos(a) * R * 0.86, Math.sin(a) * R * 0.86);
-    ctx.lineTo(Math.cos(a) * R, Math.sin(a) * R);
+    ctx.arc(0, 0, R, 0, TAU);
+    ctx.clip();
+    ctx.rotate(tilt);
+    // Sky (light) and ground (black), shaded like a sphere
+    const sky = ctx.createLinearGradient(0, -R, 0, 0);
+    sky.addColorStop(0, '#9a9a94');
+    sky.addColorStop(1, '#e4e2da');
+    ctx.fillStyle = sky;
+    ctx.fillRect(-R, -R, S, R);
+    const gnd = ctx.createLinearGradient(0, 0, 0, R);
+    gnd.addColorStop(0, '#2a2a2a');
+    gnd.addColorStop(1, '#0a0a0a');
+    ctx.fillStyle = gnd;
+    ctx.fillRect(-R, 0, S, R);
+    // Pitch ladder across the ball
+    ctx.lineWidth = 1;
+    for (let d = -60; d <= 60; d += 30) {
+      if (d === 0) continue;
+      const y = -(d / 90) * R * 0.95;
+      ctx.strokeStyle = d > 0 ? 'rgba(20,20,20,0.6)' : 'rgba(230,230,220,0.5)';
+      ctx.beginPath();
+      ctx.moveTo(-R * 0.32, y);
+      ctx.lineTo(R * 0.32, y);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#f0731c';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-R, 0);
+    ctx.lineTo(R, 0);
     ctx.stroke();
-  }
-  ctx.restore();
+    ctx.restore();
 
-  ctx.strokeStyle = v.sas ? 'rgba(142,230,168,0.8)' : 'rgba(238,242,245,0.35)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(cx, cy, R, 0, TAU);
-  ctx.stroke();
+    // Sphere shading
+    const sh = ctx.createRadialGradient(-R * 0.3, -R * 0.35, R * 0.1, 0, 0, R);
+    sh.addColorStop(0, 'rgba(255,255,255,0.18)');
+    sh.addColorStop(0.7, 'rgba(0,0,0,0)');
+    sh.addColorStop(1, 'rgba(0,0,0,0.55)');
+    ctx.fillStyle = sh;
+    ctx.beginPath();
+    ctx.arc(0, 0, R, 0, TAU);
+    ctx.fill();
 
-  const toScreenAng = (worldAng) => -(worldAng + cam.rot);
-  // Prograde marker (surface-relative in atmosphere, orbital above)
-  const tel = world.telemetry(v);
-  if (v.state === 'flying') {
-    let vx = v.vx;
-    let vy = v.vy;
-    if (tel.useSurface) {
-      vx += b.omega * v.y;
-      vy -= b.omega * v.x;
+    // Prograde marker on the ball
+    if (v.state === 'flying') {
+      const b = v.frame;
+      let vx = v.vx;
+      let vy = v.vy;
+      if (tel.useSurface) {
+        vx += b.omega * v.y;
+        vy -= b.omega * v.x;
+      }
+      if (Math.hypot(vx, vy) > 1) {
+        const th = Math.atan2(vy, vx) - v.angle + Math.PI / 2;
+        const px = Math.cos(th) * R * 0.62;
+        const py = -Math.sin(th) * R * 0.62;
+        ctx.strokeStyle = '#9bff7a';
+        ctx.shadowColor = 'rgba(155,255,122,0.8)';
+        ctx.shadowBlur = 4;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(px, py, 5, 0, TAU);
+        ctx.moveTo(px, py - 5);
+        ctx.lineTo(px, py - 9);
+        ctx.moveTo(px - 5, py);
+        ctx.lineTo(px - 9, py);
+        ctx.moveTo(px + 5, py);
+        ctx.lineTo(px + 9, py);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
     }
-    if (Math.hypot(vx, vy) > 1) {
-      const pa = toScreenAng(Math.atan2(vy, vx));
-      const px = cx + Math.cos(pa) * R * 0.62;
-      const py = cy + Math.sin(pa) * R * 0.62;
-      ctx.strokeStyle = '#8fd3ff';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(px, py, 6, 0, TAU);
-      ctx.moveTo(px, py - 6);
-      ctx.lineTo(px, py - 11);
-      ctx.moveTo(px - 6, py);
-      ctx.lineTo(px - 11, py);
-      ctx.moveTo(px + 6, py);
-      ctx.lineTo(px + 11, py);
-      ctx.stroke();
-      const ra = pa + Math.PI;
-      const rx = cx + Math.cos(ra) * R * 0.62;
-      const ry = cy + Math.sin(ra) * R * 0.62;
-      ctx.strokeStyle = 'rgba(143,211,255,0.55)';
-      ctx.beginPath();
-      ctx.arc(rx, ry, 5, 0, TAU);
-      ctx.moveTo(rx - 3.5, ry - 3.5);
-      ctx.lineTo(rx + 3.5, ry + 3.5);
-      ctx.moveTo(rx + 3.5, ry - 3.5);
-      ctx.lineTo(rx - 3.5, ry + 3.5);
-      ctx.stroke();
-    }
-  }
-  // Rocket needle
-  const na = toScreenAng(v.angle);
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(na);
-  ctx.fillStyle = '#ff5a1f';
-  ctx.strokeStyle = 'rgba(4,6,13,0.8)';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(R * 0.8, 0);
-  ctx.lineTo(-R * 0.25, -5);
-  ctx.lineTo(-R * 0.12, 0);
-  ctx.lineTo(-R * 0.25, 5);
-  ctx.closePath();
-  ctx.stroke();
-  ctx.fill();
-  ctx.restore();
-  ctx.fillStyle = '#eef2f5';
-  ctx.beginPath();
-  ctx.arc(cx, cy, 2.5, 0, TAU);
-  ctx.fill();
 
-  // Pitch readout: degrees above the horizon, and which way it leans
-  const tilt = wrapAngle(v.angle - up);
-  const pitch = 90 - Math.abs(tilt) * (180 / Math.PI);
-  const dirLabel = Math.abs(tilt) < 0.01 ? '' : tilt < 0 ? ' east' : ' west';
-  ctx.font = '600 13px Archivo, system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'top';
-  ctx.fillStyle = 'rgba(4,6,13,0.7)';
-  const label = `Pitch ${pitch.toFixed(0)}°${dirLabel}`;
-  ctx.fillText(label, cx + 1, cy + R + 7);
-  ctx.fillStyle = '#eef2f5';
-  ctx.fillText(label, cx, cy + R + 6);
-  ctx.textAlign = 'start';
+    // Fixed vehicle symbol (points at the nose)
+    ctx.fillStyle = '#f0731c';
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(0, -R * 0.42);
+    ctx.lineTo(6, -6);
+    ctx.lineTo(R * 0.36, 4);
+    ctx.lineTo(6, 2);
+    ctx.lineTo(0, 8);
+    ctx.lineTo(-6, 2);
+    ctx.lineTo(-R * 0.36, 4);
+    ctx.lineTo(-6, -6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Index pointer at the top of the bezel
+    ctx.fillStyle = '#ece7da';
+    ctx.beginPath();
+    ctx.moveTo(0, -R + 1);
+    ctx.lineTo(-4, -R + 8);
+    ctx.lineTo(4, -R + 8);
+    ctx.fill();
+  }
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 (2026-12-01)
+- 1970s rocket-interior UI: an instrument console of painted panel modules with screws and engraved placards. Green electroluminescent 7-segment readouts (DSEG7), 14-segment status and message display (DSEG14), a throttle lever you can drag, a lit IGNITE / STAGE push-button, an analog fuel gauge, an attitude ball (FDAI) with a prograde marker, caution and warning annunciators, and a checklist-card controls panel.
+- Game clock: year, day and time of day on Verda's calendar (6-hour solar day, 426-day year), plus mission elapsed time and warp.
+- Map view restyled as a phosphor navigation screen (green vectors, amber markers, polar range grid, scanlines). Drag to pan, scroll zooms toward the cursor, Return to ship (F or the button), Tab cycles focus.
+- Parts redrawn in the illustrated style of Corin's reference sheet: outlines, rivets, panel seams, orange/black/checker bands, weathering, ribbed engine bells with plumbing. New radial part: delta fins (Pathfinder I's booster carries a pair).
+- Performance: smoke renders at half resolution, launch billows trimmed, HUD readouts refresh at 15 Hz.
+
 ## 0.1.0 (2026-12-01)
 Foundation release.
 - Aurel star system: one star (Aurel) and one Kerbin-scale planet (Verda) with a rotating, procedurally textured surface, clouds, oceans, and a 70 km atmosphere.

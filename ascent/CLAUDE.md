@@ -53,9 +53,18 @@ tools/              build.mjs, build-single.mjs, serve.mjs
 ### Scale and balance (Kerbin-like)
 Verda: R 600 km, mu 3.5316e12, 70 km atmosphere (scale height 5.6 km), sidereal day 21,549 s. Aurel: the star, 13.6 Gm away. Pathfinder I has about 5,080 m/s of vacuum dv. The autopilot reaches orbit with about 1,600 m/s to spare, enough to escape Verda.
 
+## UI theme: 1970s rocket interior (since v0.2)
+- Bottom instrument console (`index.html` footer) of `.module` panels: painted grey with corner screws, engraved `.placard` labels (the one place ALL CAPS is used, as on real panels).
+- Readouts are `.seg7` / `.seg14` windows using DSEG fonts (`fonts/`, OFL). Use `hud.seg(id, text, width)` / `hud.seg14(...)`: they pad with DSEG's blank `!` and build the unlit ghost segments from the value's shape. DSEG14 can't show commas or apostrophes.
+- Colour roles: EL green `--el` = data, amber = caution/messages, red = alarm, international orange `--accent` = anything you act on (throttle knob, lit buttons).
+- Annunciators in `.caution` must each reflect a real state (see `Hud.update`).
+- The console scales with CSS `zoom` (`--ui-zoom`) to fit the window; the cameras center the view above it (`Camera.resize(w, h, insetBottom)`).
+- Map = phosphor nav screen (`render/map.js`): drag pans (free look), F / button returns to ship.
+- Parts follow Corin's reference sheet (white riveted hulls, orange/black/checker bands, dark ribbed engines with plumbing). Palette in `render/rocket.js PALETTE`.
+
 ## Design rules (Corin's standing preference, apply to every UI change)
 Run every visual change through his 20 "unslop" rules: delete filler badges; drop redundant labels; no random italics; mono font only where needed (currently none); use the design system (tokens in `styles.css :root`); show the actual product; enlarge the main feature; group with spacing; specific headlines; emphasize the CTA; one accent colour (`--accent` international orange #ff5a1f; `--nav` cyan is only for navigation markers); consistent icons; no embellishments; inner radius = outer radius minus padding (`--r-inner`); good text contrast; headlines wrap well; align by eye; tabular nums (global); loading states; animate useful feedback.
-Type: Archivo variable (self-hosted in `fonts/`, wdth 62–125). Expanded 125% for the wordmark, ~92–112% for readouts. Sentence case labels, no ALL CAPS, no middle-dot meta strings.
+Type: Archivo variable (self-hosted in `fonts/`, wdth 62–125) for words; DSEG7/DSEG14 for instrument readouts. Wordmark expanded 125%. Panel placards are engraved caps by design; everything else sentence case. No middle-dot meta strings.
 Writing: plain, active voice, no em dashes.
 
 ## Adding things (quick recipes)

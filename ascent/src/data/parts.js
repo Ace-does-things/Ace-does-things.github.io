@@ -10,7 +10,8 @@
 //
 // Kind-specific
 //   capsule:   topWidth, torque (N·m reaction wheel)
-//   tank:      fuel (kg of propellant)
+//   tank:      fuel (kg of propellant); look.bands = [{ at: 0..1 down the tank, h: meters, fill: 'accent' | 'dark' | 'checker' }]
+//   fins:      RADIAL part (attached to a stack part, drawn on both sides): span, overhang, stability
 //   engine:    thrustVac (N), ispVac, ispSL (s), gimbal (radians), bellWidth
 //   decoupler: (separates everything below it when its stage fires)
 
@@ -28,7 +29,7 @@ export const PARTS = {
     torque: 60_000,
     drag: 0.3,
     maxImpact: 12,
-    look: { hull: '#e6e2d8', trim: '#2b2f36', window: '#9fd3ff', heatshield: '#5a4636' },
+    look: {},
   },
   'tank-fl400': {
     id: 'tank-fl400',
@@ -40,7 +41,7 @@ export const PARTS = {
     fuel: 1600,
     drag: 0.05,
     maxImpact: 8,
-    look: { hull: '#f2f0ea', band: '#ff5a1f', seam: '#c9c6bd' },
+    look: { bands: [{ at: 0.72, h: 0.3, fill: 'accent' }] },
   },
   'tank-fl1600': {
     id: 'tank-fl1600',
@@ -52,7 +53,14 @@ export const PARTS = {
     fuel: 8000,
     drag: 0.08,
     maxImpact: 8,
-    look: { hull: '#f2f0ea', band: '#2b2f36', seam: '#c9c6bd', roll: true },
+    look: {
+      hatch: true,
+      bands: [
+        { at: 0.06, h: 0.42, fill: 'checker' },
+        { at: 0.52, h: 0.2, fill: 'dark' },
+        { at: 0.86, h: 0.3, fill: 'accent' },
+      ],
+    },
   },
   'engine-spark': {
     id: 'engine-spark',
@@ -68,7 +76,7 @@ export const PARTS = {
     gimbal: 2 * DEG,
     drag: 0.05,
     maxImpact: 7,
-    look: { housing: '#3a3f47', bell: '#7a6a5c', bellInner: '#2a2522' },
+    look: {},
   },
   'engine-heron': {
     id: 'engine-heron',
@@ -84,7 +92,7 @@ export const PARTS = {
     gimbal: 3 * DEG,
     drag: 0.1,
     maxImpact: 7,
-    look: { housing: '#2f343b', bell: '#8a7867', bellInner: '#231f1c' },
+    look: { lip: 'accent' },
   },
   'decoupler-td12': {
     id: 'decoupler-td12',
@@ -95,6 +103,21 @@ export const PARTS = {
     dryMass: 50,
     drag: 0.02,
     maxImpact: 8,
-    look: { body: '#4a4f57', stripe: '#ffcc33' },
+    look: {},
+  },
+  'fins-delta': {
+    id: 'fins-delta',
+    name: 'Delta Fins (pair)',
+    kind: 'fins',
+    radial: true,
+    height: 1.9, // root chord along the host
+    span: 0.95,
+    overhang: 0.45, // how far the fin hangs below its host
+    width: 0,
+    dryMass: 80,
+    drag: 0.04,
+    stability: 1.2, // extra weathervane stability in atmosphere
+    maxImpact: 10,
+    look: {},
   },
 };

@@ -72,7 +72,7 @@ export const SYSTEM = {
         atmosphereRim: '#7fc2ff',
       },
       surface: { seed: 1337, oceanBias: 0.06 },
-      launchpads: [{ id: 'lc1', name: 'Launch Complex 1', lon: 90 * DEG }],
+      launchpads: [{ id: 'lc1', name: 'Launch Complex 1', short: 'LC-1', lon: 90 * DEG }],
     },
   ],
 };

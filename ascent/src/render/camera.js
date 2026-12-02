@@ -20,11 +20,20 @@ export class Camera {
     this.shake = 0;
   }
 
-  resize(w, h) {
+  /** insetBottom: pixels covered by the instrument console, so the view centers above it. */
+  resize(w, h, insetBottom = 0) {
     this.w = w;
     this.h = h;
     this.cx = w / 2;
-    this.cy = h / 2;
+    this.cy = (h - insetBottom) / 2;
+  }
+
+  /** Screen point -> world point. */
+  screenToWorld(sx, sy, out) {
+    this.screenToWorldOffset(sx - this.cx, sy - this.cy, out);
+    out.x += this.x;
+    out.y += this.y;
+    return out;
   }
 
   /** Call once per frame after setting x/y/angle/zoom. */

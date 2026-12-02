@@ -12,6 +12,12 @@ export class Input {
       this.byCode.get(k).push(b.action);
     }
     this.wheel = 0;
+    this.mouseX = 0;
+    this.mouseY = 0;
+    target.addEventListener('pointermove', (e) => {
+      this.mouseX = e.clientX;
+      this.mouseY = e.clientY;
+    });
     target.addEventListener('keydown', (e) => {
       const acts = this.byCode.get(e.code);
       if (!acts) return;
@@ -29,7 +35,10 @@ export class Input {
     target.addEventListener(
       'wheel',
       (e) => {
+        if (e.target && e.target.closest && e.target.closest('.panel')) return; // let panels scroll
         e.preventDefault();
+        this.mouseX = e.clientX;
+        this.mouseY = e.clientY;
         this.wheel += Math.sign(e.deltaY) * Math.min(3, Math.abs(e.deltaY) / 60 + 0.5);
       },
       { passive: false },

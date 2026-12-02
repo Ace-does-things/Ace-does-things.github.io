@@ -5,94 +5,189 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ascent</title>
   <meta name="description" content="A 2D rocketry and orbital mechanics game. Fly from the launch pad to orbit with your keyboard.">
-  <meta name="theme-color" content="#04060d">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2304060d'/%3E%3Cpath d='M16 4c3 3 4.5 7 4.5 11v6h-9v-6C11.5 11 13 7 16 4z' fill='%23eef2f5'/%3E%3Cpath d='M13 23h6l-3 6z' fill='%23ff5a1f'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#16191c">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316191c'/%3E%3Cpath d='M16 4c3 3 4.5 7 4.5 11v6h-9v-6C11.5 11 13 7 16 4z' fill='%23e8e6e0'/%3E%3Cpath d='M13 23h6l-3 6z' fill='%23f0731c'/%3E%3C/svg%3E">
   <link rel="preload" href="fonts/archivo-wdth.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=eb70422847">
+  <link rel="preload" href="fonts/dseg7.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css?v=481a4817d5">
 </head>
 <body>
   <canvas id="view" aria-label="Flight view"></canvas>
+  <div class="window-frame" aria-hidden="true"></div>
 
   <div id="hud" class="hud" data-mode="flight" hidden>
-    <section class="readout flightdata" aria-label="Flight data">
-      <div class="alt"><span id="alt" class="big">0</span><span id="altUnit" class="unit">m</span></div>
-      <div class="lbl">Altitude</div>
-      <dl class="rows">
-        <div><dt id="spdLabel">Surface speed</dt><dd id="spd">0 m/s</dd></div>
-        <div><dt>Vertical speed</dt><dd id="vs">0 m/s</dd></div>
-        <div><dt>Acceleration</dt><dd id="gf">0.0 g</dd></div>
-      </dl>
-    </section>
-
-    <section class="status" aria-live="polite">
-      <div id="situation" class="situation">On the pad</div>
-      <div class="met"><span id="met">T−0:00</span><span id="warp" class="warp" hidden>1×</span></div>
-    </section>
-
-    <section class="readout orbit" id="orbitBox" aria-label="Orbit">
-      <dl class="rows">
-        <div><dt>Apoapsis</dt><dd id="ap">–</dd><dd id="apT" class="sub"></dd></div>
-        <div><dt>Periapsis</dt><dd id="pe">–</dd><dd id="peT" class="sub"></dd></div>
-      </dl>
-    </section>
-
-    <section class="propulsion" aria-label="Propulsion">
-      <div class="throttle">
-        <div class="track"><div id="thrFill" class="fill"></div></div>
-        <div class="thrtext"><span id="thr" class="val">0%</span><span class="lbl">Throttle</span></div>
-      </div>
-      <div class="stage">
-        <div id="stageLbl" class="stagename">Stage 1 of 2</div>
-        <div class="fuel" title="Fuel in the current stage"><div id="fuelFill" class="fuelfill"></div></div>
-        <dl class="rows compact">
-          <div><dt>Fuel</dt><dd id="fuel">100%</dd></div>
-          <div><dt>Δv left</dt><dd id="dv">–</dd></div>
-          <div><dt>Thrust-to-weight</dt><dd id="twr">–</dd></div>
-        </dl>
+    <!-- Top center: status display -->
+    <section class="module status" aria-live="polite">
+      <div class="placard">Flight status</div>
+      <div class="screen">
+        <div class="seg14 line"><span class="ghost" id="sitGhost"></span><span id="situation"></span></div>
+        <div class="seg14 line amber"><span class="ghost" id="msgGhost"></span><span id="message"></span></div>
       </div>
     </section>
 
-    <section class="hints" id="hints" aria-label="Key hints"></section>
-    <div class="toasts" id="toasts" aria-live="polite"></div>
+    <!-- Top right: clocks -->
+    <section class="module clock" aria-label="Clocks">
+      <div class="clockrow">
+        <div class="field"><div class="placard">Year</div><div class="seg7 screen"><span class="ghost">88</span><span id="clkY"></span></div></div>
+        <div class="field"><div class="placard">Day</div><div class="seg7 screen"><span class="ghost">888</span><span id="clkD"></span></div></div>
+        <div class="field grow"><div class="placard">Game time</div><div class="seg7 screen"><span class="ghost">88:88:88</span><span id="clkT"></span></div></div>
+      </div>
+      <div class="clockrow">
+        <div class="field grow"><div class="placard">Mission elapsed</div><div class="seg7 screen"><span class="ghost">888:88:88</span><span id="met"></span></div></div>
+        <div class="field"><div class="placard">Warp <span class="kbd">, .</span></div><div class="seg7 screen amber"><span class="ghost">888888</span><span id="warp"></span></div></div>
+      </div>
+    </section>
+
+    <!-- Map controls (map mode only) -->
+    <div class="mapctl" id="mapctl">
+      <button class="pushbtn wide" id="btnShip" type="button"><span class="legend">Return to ship</span><span class="kbd">F</span></button>
+      <div class="module focusbox">
+        <div class="placard">Focus <span class="kbd">Tab</span></div>
+        <div class="seg14 screen small"><span class="ghost" id="focusGhost"></span><span id="focusName"></span></div>
+      </div>
+      <div class="maphint">Drag to pan, scroll to zoom</div>
+    </div>
+
+    <!-- Bottom: instrument console -->
+    <footer class="console" id="console">
+      <div class="console-inner">
+        <section class="module throttle" aria-label="Throttle">
+          <div class="placard">Throttle <span class="kbd">W S</span></div>
+          <div class="throttle-body">
+            <div class="slot" id="throttleSlot">
+              <div class="scale"><span>100</span><span>75</span><span>50</span><span>25</span><span>0</span></div>
+              <div class="track"></div>
+              <div class="lever" id="lever"><div class="knob"></div></div>
+            </div>
+          </div>
+          <div class="seg7 screen small"><span class="ghost">888</span><span id="thr"></span></div>
+        </section>
+
+        <section class="module stage" aria-label="Staging">
+          <div class="placard">Stage <span class="kbd">Space</span></div>
+          <button class="pushbtn big" id="stageBtn" type="button"><span class="legend" id="stageLegend">Ignite</span></button>
+          <div class="field">
+            <div class="placard sub">Stage</div>
+            <div class="seg7 screen small"><span class="ghost">8-8</span><span id="stageNum"></span></div>
+          </div>
+        </section>
+
+        <section class="module prop" aria-label="Propellant">
+          <div class="placard">Propellant</div>
+          <svg class="gauge" viewBox="0 0 160 96" aria-hidden="true">
+            <defs>
+              <radialGradient id="dial" cx="50%" cy="100%" r="100%">
+                <stop offset="0" stop-color="#f1ede2"/><stop offset="1" stop-color="#d9d3c3"/>
+              </radialGradient>
+            </defs>
+            <path d="M12 86 A68 68 0 0 1 148 86 Z" fill="url(#dial)" stroke="#111" stroke-width="2"/>
+            <path d="M24 86 A56 56 0 0 1 41 46" fill="none" stroke="#d8362a" stroke-width="7"/>
+            <g stroke="#1b1b1b" stroke-width="2">
+              <line x1="20" y1="86" x2="30" y2="86"/><line x1="32" y1="46" x2="39" y2="52"/><line x1="80" y1="24" x2="80" y2="34"/><line x1="128" y1="46" x2="121" y2="52"/><line x1="140" y1="86" x2="130" y2="86"/>
+            </g>
+            <text x="30" y="80" class="dialtxt">E</text><text x="123" y="80" class="dialtxt">F</text><text x="80" y="66" class="dialtxt small" text-anchor="middle">Fuel</text>
+            <g id="needle" style="transform-origin: 80px 86px; transform: rotate(-90deg)">
+              <line x1="80" y1="86" x2="80" y2="28" stroke="#f0731c" stroke-width="3" stroke-linecap="round"/>
+            </g>
+            <circle cx="80" cy="86" r="6" fill="#222" stroke="#000"/>
+          </svg>
+          <div class="pair">
+            <div class="field"><div class="placard sub">Δv m/s</div><div class="seg7 screen small"><span class="ghost">8888</span><span id="dv"></span></div></div>
+            <div class="field"><div class="placard sub">TWR</div><div class="seg7 screen small"><span class="ghost">8.88</span><span id="twr"></span></div></div>
+          </div>
+        </section>
+
+        <section class="module flight" aria-label="Flight data">
+          <div class="placard">Altitude</div>
+          <div class="altrow">
+            <div class="seg7 screen big"><span class="ghost">8888888</span><span id="alt"></span></div>
+            <div class="units">
+              <span class="unit" id="uM">M</span><span class="unit" id="uKM">KM</span><span class="unit" id="uMM">MM</span>
+            </div>
+          </div>
+          <div class="trio">
+            <div class="field"><div class="placard sub"><span id="spdLabel">Surface</span> m/s</div><div class="seg7 screen"><span class="ghost">88888</span><span id="spd"></span></div></div>
+            <div class="field"><div class="placard sub">Vert m/s</div><div class="seg7 screen"><span class="ghost">-8888</span><span id="vs"></span></div></div>
+            <div class="field"><div class="placard sub">Accel g</div><div class="seg7 screen"><span class="ghost">88.8</span><span id="gf"></span></div></div>
+          </div>
+        </section>
+
+        <section class="module attitude" aria-label="Attitude">
+          <div class="placard">Attitude <span class="kbd">A D</span></div>
+          <div class="fdai-bezel"><canvas id="fdai" width="150" height="150"></canvas></div>
+          <div class="field"><div class="placard sub">Pitch</div><div class="seg7 screen small"><span class="ghost">-888</span><span id="pitch"></span></div></div>
+        </section>
+
+        <section class="module orbit" aria-label="Orbit">
+          <div class="placard">Orbit</div>
+          <div class="orbitgrid">
+            <div class="placard sub">Apoapsis km</div><div class="placard sub">Time to</div>
+            <div class="seg7 screen"><span class="ghost">-88888.8</span><span id="ap"></span></div>
+            <div class="seg7 screen dim"><span class="ghost">888:88</span><span id="apT"></span></div>
+            <div class="placard sub">Periapsis km</div><div class="placard sub">Time to</div>
+            <div class="seg7 screen"><span class="ghost">-88888.8</span><span id="pe"></span></div>
+            <div class="seg7 screen dim"><span class="ghost">888:88</span><span id="peT"></span></div>
+          </div>
+        </section>
+
+        <section class="module caution" aria-label="Caution and warning">
+          <div class="placard">Caution and warning</div>
+          <div class="annunciators" id="annunciators">
+            <div class="ann" data-k="engine">Engine</div>
+            <div class="ann" data-k="sas">SAS <small>T</small></div>
+            <div class="ann" data-k="stage">Stage</div>
+            <div class="ann" data-k="fuel">Fuel low</div>
+            <div class="ann" data-k="atmo">Atmo</div>
+            <div class="ann" data-k="orbit">Orbit</div>
+            <div class="ann" data-k="warp">Warp</div>
+            <div class="ann" data-k="alarm">Master alarm</div>
+          </div>
+          <div class="keyrow"><span class="kbd">M</span> Map <span class="kbd">H</span> Controls</div>
+        </section>
+      </div>
+    </footer>
   </div>
 
   <div id="intro" class="intro">
     <h1 class="wordmark">Ascent</h1>
     <p class="brief">Fly Pathfinder&nbsp;I from Launch Complex&nbsp;1 into orbit around Verda.</p>
     <div id="loading" class="loading">
-      <div class="bar"><div id="loadFill" class="barfill"></div></div>
-      <span id="loadText">Generating Verda</span>
+      <div class="ledbar" id="ledbar"></div>
+      <span id="loadText">Systems check</span>
     </div>
     <div id="cta" class="cta" hidden>
-      <span class="key accent">Space</span><span>Ignite engines</span>
-      <span class="key">H</span><span class="ghost">Controls</span>
+      <span class="kbd big accent">Space</span><span>Ignite engines</span>
+      <span class="kbd big">H</span><span class="ghosttxt">Controls</span>
     </div>
   </div>
 
   <div id="help" class="panel" hidden role="dialog" aria-label="Controls">
-    <div class="panel-inner">
+    <div class="card">
+      <div class="card-tab">Flight data file</div>
       <h2>Controls</h2>
       <div id="helpGrid" class="helpgrid"></div>
-      <p class="foot">Mouse wheel zooms. Your flight saves itself in this browser.</p>
+      <p class="foot">Mouse wheel zooms. Drag the map to look around. Your flight saves itself in this browser.</p>
     </div>
   </div>
 
   <div id="pause" class="panel" hidden role="dialog" aria-label="Paused">
-    <div class="panel-inner small">
-      <h2>Paused</h2>
-      <p><span class="key">Esc</span> Resume <span class="spacer"></span><span class="key">H</span> Controls</p>
+    <div class="module plate">
+      <div class="placard">Countdown</div>
+      <div class="holdlamp">Hold</div>
+      <p><span class="kbd">Esc</span> Resume <span class="spacer"></span><span class="kbd">H</span> Controls</p>
     </div>
   </div>
 
   <div id="crash" class="panel" hidden role="dialog" aria-label="Vessel destroyed">
-    <div class="panel-inner small">
+    <div class="module plate alarm">
+      <div class="placard">Master alarm</div>
       <h2 id="crashTitle">Pathfinder I was destroyed</h2>
       <p id="crashText">It hit the ground too fast.</p>
-      <p><span class="key accent">R</span> Revert to launch <span class="spacer"></span><span class="key">M</span> Map view</p>
+      <p><span class="kbd accent">R</span> Revert to launch <span class="spacer"></span><span class="kbd">M</span> Map view</p>
     </div>
   </div>
 
   <noscript>Ascent needs JavaScript to run.</noscript>
-  <script src="game.js?v=eb70422847"></script>
+  <script src="game.js?v=481a4817d5"></script>
 </body>
 </html>

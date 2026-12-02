@@ -93,10 +93,12 @@ export class Particles {
   }
 
   /**
-   * Draw all particles. toScreen maps body-relative coords to screen px.
+   * Draw all particles. Smoke and steam go into `buf`, a half-resolution canvas,
+   * and are scaled up onto the main canvas: soft smoke looks the same and costs
+   * a quarter of the fill. Fire and sparks are small and drawn at full resolution.
    * light: 0..1 ambient light for smoke shading.
    */
-  draw(ctx, dpr, cam, originX, originY, light) {
+  draw(ctx, dpr, cam, originX, originY, light, buf) {
     const n = this.n;
     if (!n) return;
     const s = { x: 0, y: 0 };
@@ -104,21 +106,44 @@ export class Particles {
     const W = cam.w;
     const H = cam.h;
     const { smoke, smokeDark, fire, hot, steam } = this.sprites;
-    // Smoke first (normal blend), then fire (additive)
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.globalCompositeOperation = 'source-over';
+
+    let sctx = ctx;
+    if (buf) {
+      sctx = buf.ctx;
+      sctx.setTransform(1, 0, 0, 1, 0, 0);
+      if (buf.dirty) sctx.clearRect(0, 0, buf.canvas.width, buf.canvas.height);
+      const sc = buf.canvas.width / W;
+      sctx.setTransform(sc, 0, 0, sc, 0, 0);
+    } else sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    sctx.globalCompositeOperation = 'source-over';
+    let drew = 0;
     for (let i = 0; i < n; i++) {
       const k = this.kind[i];
       if (k !== P.SMOKE && k !== P.STEAM) continue;
       cam.toScreen(originX + this.x[i], originY + this.y[i], s);
-      const r = this.size[i] * z;
+      // Cap on-screen size: giant translucent sprites cost a lot of fill and add little.
+      const r = Math.min(this.size[i] * z, 260);
       if (r < 0.4 || s.x < -r || s.y < -r || s.x > W + r || s.y > H + r) continue;
       const t = this.life[i] / this.maxLife[i];
       const a = k === P.STEAM ? t * 0.5 : Math.min(1, t * 1.6) * 0.55;
-      ctx.globalAlpha = a * (0.35 + 0.65 * light);
+      if (a < 0.02) continue;
+      sctx.globalAlpha = a * (0.35 + 0.65 * light);
       const spr = k === P.STEAM ? steam : this.shade[i] < 0.5 ? smokeDark : smoke;
-      ctx.drawImage(spr, s.x - r, s.y - r, r * 2, r * 2);
+      sctx.drawImage(spr, s.x - r, s.y - r, r * 2, r * 2);
+      drew++;
     }
+    sctx.globalAlpha = 1;
+    if (buf) {
+      buf.dirty = drew > 0;
+      if (drew) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.drawImage(buf.canvas, 0, 0, ctx.canvas.width, ctx.canvas.height);
+      }
+    }
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < n; i++) {
       const k = this.kind[i];

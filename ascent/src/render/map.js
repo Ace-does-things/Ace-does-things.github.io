@@ -3,10 +3,12 @@
 import { elementsFromState, stateAtTrue, trueAt, trueAtRadius, timeToTrue, stateAt } from '../core/orbit.js';
 import { fmtDist, fmtTime, TAU, clamp } from '../core/math.js';
 
-const ACCENT = '#ff5a1f';
-const NAV = '#8fd3ff';
-const INK = 'rgba(238,242,245,0.92)';
-const INK2 = 'rgba(169,180,190,0.9)';
+// Phosphor navigation screen palette
+const ACCENT = '#9bff7a'; // trajectory (EL green)
+const NAV = '#ffb03a'; // apsis markers (amber)
+const INK = 'rgba(205,255,190,0.95)';
+const INK2 = 'rgba(155,255,122,0.62)';
+const GRID = 'rgba(155,255,122,0.07)';
 
 export class MapRenderer {
   constructor(ctx, scene) {
@@ -25,10 +27,14 @@ export class MapRenderer {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
-    ctx.fillStyle = '#04060d';
+    const bg = ctx.createRadialGradient(cam.cx, cam.cy, 0, cam.cx, cam.cy, Math.hypot(W, H) * 0.6);
+    bg.addColorStop(0, '#04100a');
+    bg.addColorStop(1, '#010302');
+    ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
-    this.scene.drawStars(cam, W, H, 0.7);
+    this.scene.drawStars(cam, W, H, 0.4);
     this.labels.length = 0;
+    if (world.active) this.drawGrid(world.active.frame, cam);
 
     const sys = world.system;
     // Orbits of bodies
@@ -64,10 +70,12 @@ export class MapRenderer {
       const f = v.frame;
       // Reference rings for the craft's current body
       if (f.atmosphere) this.ring(f, f.radius + f.atmosphere.height, cam, 'rgba(127,194,255,0.22)', []);
-      if (f.parentBody) this.ring(f, f.soi, cam, 'rgba(238,242,245,0.16)', [6, 6]);
+      if (f.parentBody) this.ring(f, f.soi, cam, 'rgba(155,255,122,0.22)', [6, 6]);
       if (v.state === 'flying') this.drawTrajectory(world, v, cam);
       this.drawVesselMarker(world, v, cam);
     }
+
+    this.drawScanlines(cam);
 
     // Labels last so they sit on top; nudge overlapping ones apart.
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -82,17 +90,78 @@ export class MapRenderer {
       placed.push({ x: l.x, y: l.y, w, h });
     }
     for (const l of this.labels) {
-      ctx.font = `${l.weight ?? 600} ${l.size ?? 12}px Archivo, system-ui, sans-serif`;
-      ctx.fillStyle = 'rgba(4,6,13,0.75)';
-      ctx.fillText(l.text, l.x + 1, l.y + 1);
+      ctx.font = `${l.weight ?? 650} ${l.size ?? 12}px Archivo, system-ui, sans-serif`;
+      if ('fontStretch' in ctx) ctx.fontStretch = 'semi-condensed';
+      if ('letterSpacing' in ctx) ctx.letterSpacing = '0.06em';
+      const text = l.text.toUpperCase();
+      ctx.fillStyle = 'rgba(1,4,2,0.8)';
+      ctx.fillText(text, l.x + 1, l.y + 1);
+      ctx.shadowColor = l.color;
+      ctx.shadowBlur = 6;
       ctx.fillStyle = l.color;
-      ctx.fillText(l.text, l.x, l.y);
+      ctx.fillText(text, l.x, l.y);
+      ctx.shadowBlur = 0;
       if (l.sub) {
         ctx.font = `500 11px Archivo, system-ui, sans-serif`;
         ctx.fillStyle = INK2;
-        ctx.fillText(l.sub, l.x, l.y + 15);
+        ctx.fillText(l.sub.toUpperCase(), l.x, l.y + 15);
       }
     }
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+    if ('fontStretch' in ctx) ctx.fontStretch = 'normal';
+  }
+
+  /** Polar range grid around a body: rings at round distances, spokes every 30°. */
+  drawGrid(body, cam) {
+    const { ctx } = this;
+    const dpr = this.scene.dpr;
+    const s = cam.toScreen(body.x, body.y, { x: 0, y: 0 });
+    const span = Math.hypot(cam.w, cam.h) / cam.zoom;
+    const step = Math.pow(10, Math.floor(Math.log10(span / 4)));
+    const nice = span / step > 20 ? step * 5 : span / step > 8 ? step * 2 : step;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.strokeStyle = GRID;
+    ctx.lineWidth = 1;
+    const far = Math.hypot(cam.x - body.x, cam.y - body.y) + span;
+    let n = 0;
+    for (let r = nice; r < far && n < 60; r += nice, n++) {
+      const rp = r * cam.zoom;
+      if (rp > 2e6) break;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, rp, 0, TAU);
+      ctx.stroke();
+    }
+    const R = Math.min(far * cam.zoom, 2e6);
+    ctx.beginPath();
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * TAU;
+      ctx.moveTo(s.x, s.y);
+      ctx.lineTo(s.x + Math.cos(a) * R, s.y + Math.sin(a) * R);
+    }
+    ctx.stroke();
+    this.labels.push({ x: 14, y: cam.h - this.consoleInset(cam) - 14, text: `Grid ${fmtDist(nice)}`, color: INK2, size: 11 });
+  }
+
+  consoleInset(cam) {
+    return cam.h - cam.cy * 2;
+  }
+
+  drawScanlines(cam) {
+    const { ctx } = this;
+    const dpr = this.scene.dpr;
+    if (!this.scan) {
+      const c = document.createElement('canvas');
+      c.width = 4;
+      c.height = 3;
+      const g = c.getContext('2d');
+      g.fillStyle = 'rgba(0,0,0,0.32)';
+      g.fillRect(0, 2, 4, 1);
+      this.scan = ctx.createPattern(c, 'repeat');
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = this.scan;
+    ctx.fillRect(0, 0, cam.w * dpr, cam.h * dpr);
+    if (this.scene.vignette) ctx.drawImage(this.scene.vignette, 0, 0);
   }
 
   ring(body, radius, cam, color, dash) {
@@ -144,7 +213,7 @@ export class MapRenderer {
     const span = el.a * cam.zoom;
     if (span < 4 || span > Math.max(cam.w, cam.h) * 40) return; // too small, or a straight line through the view
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.strokeStyle = 'rgba(238,242,245,0.2)';
+    ctx.strokeStyle = 'rgba(155,255,122,0.28)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     const st = this._st;
@@ -206,6 +275,8 @@ export class MapRenderer {
     ctx.lineWidth = 2;
     ctx.lineJoin = 'round';
     ctx.strokeStyle = ACCENT;
+    ctx.shadowColor = 'rgba(155,255,122,0.8)';
+    ctx.shadowBlur = 8;
     ctx.beginPath();
     const N = 400;
     for (let i = 0; i <= N; i++) {
@@ -216,6 +287,7 @@ export class MapRenderer {
       else ctx.lineTo(s.x, s.y);
     }
     ctx.stroke();
+    ctx.shadowBlur = 0;
 
     // Apsis markers
     const ahead = (nu) => {
@@ -252,7 +324,7 @@ export class MapRenderer {
         const pEnd = pel.e < 1 ? pn0 + TAU : Math.acos(-1 / pel.e) * 0.98;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.setLineDash([5, 5]);
-        ctx.strokeStyle = 'rgba(255,90,31,0.7)';
+        ctx.strokeStyle = 'rgba(155,255,122,0.55)';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         for (let i = 0; i <= 360; i++) {
@@ -274,7 +346,7 @@ export class MapRenderer {
     if (s.x < -50 || s.y < -50 || s.x > cam.w + 50 || s.y > cam.h + 50) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.strokeStyle = color;
-    ctx.fillStyle = '#04060d';
+    ctx.fillStyle = '#010302';
     ctx.lineWidth = 2;
     if (cross) {
       ctx.beginPath();
@@ -299,8 +371,8 @@ export class MapRenderer {
     const a = -(v.angle + cam.rot); // screen rotation for a world angle (y-down canvas)
     ctx.setTransform(dpr, 0, 0, dpr, s.x * dpr, s.y * dpr);
     ctx.rotate(a);
-    ctx.fillStyle = ACCENT;
-    ctx.strokeStyle = '#fff';
+    ctx.fillStyle = '#f0731c';
+    ctx.strokeStyle = '#d8ffd0';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(9, 0);

@@ -1,7 +1,7 @@
 // Tunables and key bindings. The help overlay is generated from KEYBINDS,
 // so changing a binding here updates the in-game controls list automatically.
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 
 export const PHYSICS = {
   dt: 1 / 120, // fixed physics step (s of game time)
@@ -47,6 +47,7 @@ export const KEYBINDS = [
   { action: 'zoomIn', keys: ['Equal', 'NumpadAdd'], label: 'Zoom in (or mouse wheel)', group: 'View', hold: true },
   { action: 'zoomOut', keys: ['Minus', 'NumpadSubtract'], label: 'Zoom out', group: 'View', hold: true },
   { action: 'focus', keys: ['Tab'], label: 'Map: cycle focus', group: 'View' },
+  { action: 'returnShip', keys: ['KeyF'], label: 'Map: return to ship (or drag to pan)', group: 'View' },
   { action: 'warpUp', keys: ['Period'], label: 'Time warp faster', group: 'Time' },
   { action: 'warpDown', keys: ['Comma'], label: 'Time warp slower', group: 'Time' },
   { action: 'warpStop', keys: ['Slash'], label: 'Stop time warp', group: 'Time' },

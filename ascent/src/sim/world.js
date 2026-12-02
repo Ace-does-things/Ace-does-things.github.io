@@ -2,7 +2,7 @@
 // DOM-free on purpose so it runs in Node for tests and headless autopilots.
 import { PHYSICS, WARP_LEVELS, PHYSICS_WARP_MAX } from '../config.js';
 import { StarSystem } from './bodies.js';
-import { Vessel } from './vessel.js';
+import { Vessel, partSpec } from './vessel.js';
 import { Terrain } from './terrain.js';
 import { ROCKETS } from '../data/rockets.js';
 import { elementsFromState, stateAt } from '../core/orbit.js';
@@ -104,7 +104,7 @@ export class World {
     // Detach the bottom section as debris.
     const dropped = v.sections[v.sections.length - 1];
     const keep = v.parts.slice(0, v.parts.length - dropped.length);
-    const debris = new Vessel(dropped.map((p) => p.def.id), { name: `${v.name} debris`, controllable: false });
+    const debris = new Vessel(dropped.map(partSpec), { name: `${v.name} debris`, controllable: false });
     dropped.forEach((p, i) => (debris.parts[i].fuel = p.fuel));
     debris.updateMass();
 
@@ -321,7 +321,7 @@ export class World {
       if (spd > 1) {
         const q = 0.5 * rho * spd * spd;
         const err = wrapAngle(v.angle - Math.atan2(avy, avx));
-        const tau = -PHYSICS.aeroStability * q * v.frontArea * 0.6 * Math.sin(err);
+        const tau = -PHYSICS.aeroStability * (v.stability ?? 1) * q * v.frontArea * 0.6 * Math.sin(err);
         v.angVel += (tau / v.inertia) * dt;
         // light aerodynamic damping
         v.angVel *= 1 - Math.min(0.5, q * 2e-6) * dt * 10;
@@ -514,6 +514,17 @@ export class World {
     else if (!b.parentBody) situation = `Orbiting ${b.name}`;
     else situation = `Suborbital, ${b.name}`;
 
+    // Short form for the 14-segment status display (20 characters max)
+    const N = b.name.toUpperCase();
+    let status;
+    if (v.state === 'destroyed') status = 'VEHICLE LOST';
+    else if (v.state === 'landed') status = v.onPad ? `ON PAD ${v.onPad.short ?? ''}` : `LANDED ${N}`;
+    else if (v.state === 'splashed') status = `SPLASHDOWN ${N}`;
+    else if (situation.startsWith('Flying')) status = `ATMO FLIGHT ${N}`;
+    else if (situation.startsWith('Orbiting')) status = `ORBIT ${N}`;
+    else if (situation.startsWith('Escaping')) status = `ESCAPE ${N}`;
+    else status = `SUBORBITAL ${N}`;
+
     return {
       alt,
       r,
@@ -528,6 +539,7 @@ export class World {
       thrust: out.thrust,
       mass: v.mass,
       situation,
+      status,
       body: b,
       q: v.q ?? 0,
     };
