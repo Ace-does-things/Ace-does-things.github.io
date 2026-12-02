@@ -159,7 +159,8 @@ function weather(ctx, L, box, soot = 0.22) {
 function outline(ctx, L) {
   ctx.lineJoin = 'round';
   ctx.strokeStyle = PALETTE.outline;
-  ctx.lineWidth = Math.max(px(L, 1.3), 0.034);
+  // ~0.034 m, but never thinner than 1.3 px or heavier than 4.5 px on screen
+  ctx.lineWidth = Math.min(Math.max(px(L, 1.3), 0.034), px(L, 4.5));
   ctx.stroke();
 }
 

@@ -1,0 +1,92 @@
+<title>Parts workbench</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a design-review bench for Ascent's rocket parts
+   IDEA the inspection table in the cockpit's world: the part under a lamp, the spec placard, the reference print pinned beside it
+   PICTURE the live part render drawn large by the game's own code
+   COLOUR cockpit frame #16191c, panel grey #4b5156, the sheet's grey stage, orange #ef7419 for what you can press
+   TYPE Archivo (wide for the title, condensed for placards)
+   LAYOUT laptop: stage left, controls and reference right; 720px and phone: stage, then controls, then reference */
+:root{color-scheme:dark;--bg:#16191c;--panel:#3f454a;--panel2:#4b5156;--ink:#eef0ee;--dim:#b7bdc2;--line:rgba(255,255,255,.12);--accent:#ef7419;--accent-ink:#1d0c00}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;margin:0}
+.wrap{padding-block:18px 28px;padding-left:max(3vw,16px,env(safe-area-inset-left,0px));padding-right:max(3vw,16px,env(safe-area-inset-right,0px));max-width:1500px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 18px;margin-bottom:12px}
+h1{margin:0;font-size:clamp(26px,3.4vw,36px);font-weight:800;font-stretch:118%;letter-spacing:-.02em;line-height:1.05}
+.rev{display:flex;gap:10px;align-items:baseline;color:var(--dim);font-size:14px;max-width:70ch}
+.rev b{color:var(--accent);font-weight:700;white-space:nowrap;flex:none}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+@media(min-width:980px){.grid{grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr)}}
+.stagebox{position:relative;border-radius:14px;overflow:hidden;background:#7e8083;box-shadow:inset 0 0 0 1px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35)}
+#stage{display:block;width:100%;height:min(66vh,640px);min-height:360px}
+.specs{position:absolute;left:12px;right:12px;bottom:10px;font-size:13px;color:#1b1c1e;background:rgba(240,238,232,.85);border-radius:8px;padding:6px 10px;width:max-content;max-width:calc(100% - 24px)}
+.side{display:grid;gap:14px;align-content:start}
+.panel{background:linear-gradient(180deg,var(--panel2),var(--panel));border-radius:14px;padding:12px 14px 14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 0 rgba(0,0,0,.4)}
+.placard{font-size:11px;font-weight:650;font-stretch:76%;letter-spacing:.12em;text-transform:uppercase;color:#ece7da;margin:0 0 8px;text-shadow:0 -1px 0 rgba(0,0,0,.6)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{appearance:none;border:0;cursor:pointer;font:600 14px Archivo,system-ui,sans-serif;min-height:40px;padding:0 13px;border-radius:8px;background:#22262a;color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 0 rgba(0,0,0,.45)}
+.chip:hover{background:#2b3035}
+.chip[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.chip:focus-visible,.btn:focus-visible,input:focus-visible{outline:2px solid #ffb03a;outline-offset:2px}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;align-items:center;gap:10px;min-height:40px}
+.row label{font-size:14px;color:var(--dim)}
+.row output{font-size:13px;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums;min-width:5.5em;text-align:right}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:#15181a;box-shadow:inset 0 1px 3px #000}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:#15181a}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-7px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffb27a,var(--accent) 55%,#b4470b);box-shadow:0 2px 3px rgba(0,0,0,.6)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:var(--accent)}
+.btn{appearance:none;border:0;cursor:pointer;font:600 13px Archivo,system-ui,sans-serif;min-height:34px;padding:0 12px;border-radius:7px;background:#22262a;color:var(--ink)}
+.toggles{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:6px}
+.toggles label{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--dim);min-height:36px;cursor:pointer}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+#ref{display:block;width:100%;border-radius:8px}
+.note{font-size:13px;color:var(--dim);margin:8px 0 0}
+details summary{cursor:pointer;font-size:13px;color:var(--dim)}
+ol{margin:8px 0 0;padding-left:18px;font-size:13px;color:var(--dim)}
+ol b{color:var(--ink)}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Parts workbench</h1>
+    <p class="rev"><b id="revn">Revision 1</b><span id="revnote"></span></p>
+  </header>
+  <div class="grid">
+    <div class="stagebox">
+      <canvas id="stage" aria-label="Selected part, drawn by the game's renderer"></canvas>
+      <div class="specs" id="specs"></div>
+    </div>
+    <div class="side">
+      <section class="panel">
+        <h2 class="placard">Part</h2>
+        <div class="chips" id="parts"></div>
+      </section>
+      <section class="panel">
+        <h2 class="placard">Lighting and zoom</h2>
+        <div class="row"><label for="zoom">Zoom</label><input id="zoom" type="range" min="20" max="420" step="1"><output id="zoomVal"></output></div>
+        <div class="row"><label for="sun">Sun side</label><input id="sun" type="range" min="-1" max="1" step="0.05"><output>left to right</output></div>
+        <div class="row"><label for="light">Daylight</label><input id="light" type="range" min="0" max="1" step="0.05"><output>night to day</output></div>
+        <div class="toggles">
+          <button class="btn" id="fit" type="button">Fit to view</button>
+          <label><input type="checkbox" id="heat"> Engine hot</label>
+          <label><input type="checkbox" id="refToggle"> Show reference</label>
+        </div>
+      </section>
+      <section class="panel" id="refbox">
+        <h2 class="placard">Your reference sheet</h2>
+        <canvas id="ref" aria-label="Matching row from the reference sheet"></canvas>
+        <img id="refimg" alt="" hidden src="__REF__">
+      </section>
+      <section class="panel">
+        <h2 class="placard">How to give feedback</h2>
+        <p class="note" style="margin-top:0">Type it in the chat next to this page. Name the part and what to change, like "Heron bell ribs thinner" or "capsule window more square". Each change lands here as a new revision, and your part and zoom stay put. Comments on the page work too, but say so in the chat so Claude reads them.</p>
+        <details id="older"><summary>Earlier revisions</summary><ol id="revlist"></ol></details>
+      </section>
+    </div>
+  </div>
+</div>
+<script>__SCRIPT__</script>

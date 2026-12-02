@@ -60,6 +60,7 @@ Verda: R 600 km, mu 3.5316e12, 70 km atmosphere (scale height 5.6 km), sidereal 
 - Annunciators in `.caution` must each reflect a real state (see `Hud.update`).
 - The console scales with CSS `zoom` (`--ui-zoom`) to fit the window; the cameras center the view above it (`Camera.resize(w, h, insetBottom)`).
 - Map = phosphor nav screen (`render/map.js`): drag pans (free look), F / button returns to ship.
+- Live part design with Corin: the "Parts workbench" artifact (https://claude.ai/artifact/YJSabXD7NMPkzhqkBC4a4h) renders the real part code beside his reference sheet. Loop: edit `src/render/rocket.js` / `src/data/parts.js`, add an entry at the top of `dev/revisions.js` saying what changed, run `node tools/build-workbench.mjs`, then republish `dist/workbench.html` to that same artifact URL. His selected part and zoom survive republishes (hot snapshot). Remote sessions are not notified of page comments: read them when he says he left some. Ship to the game (build, test, push) once he signs off on a round.
 - Part design review: run `node tools/serve.mjs 8123` and open `/dev/gallery.html?scale=160` (also `lx`, `k` params) to see every part large on a reference-sheet backdrop. Compare against Corin's sheet before shipping part changes.
 - Parts follow Corin's reference sheet (white riveted hulls, orange/black/checker bands, dark ribbed engines with plumbing). Palette in `render/rocket.js PALETTE`.
 
