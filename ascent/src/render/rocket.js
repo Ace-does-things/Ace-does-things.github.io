@@ -257,136 +257,268 @@ function pipe(ctx, L, d, path) {
   ctx.lineCap = 'butt';
 }
 
+
+// ---------------------------------------------------------------------------
+// Slight top-down viewpoint for round parts: a ring of radius r at height y shows
+// as an ellipse with vertical radius r * VIEW_TILT; its front half curves down.
+const VIEW_TILT = 0.14;
+
+/**
+ * Surface of revolution with radius function r(y). Points are given by azimuth
+ * phi (0 = facing us, +/- PI/2 = the silhouette edges) and height y.
+ */
+function surface(r) {
+  const p = (phi, y) => ({ x: r(y) * Math.sin(phi), y: y + VIEW_TILT * r(y) * Math.cos(phi) });
+  const api = {
+    p,
+    /** Append an arc of the ring at height y (from phi0 to phi1) to the current path. */
+    arc(ctx, y, phi0, phi1, ccw, n = 24) {
+      for (let i = 0; i <= n; i++) {
+        const phi = phi0 + ((phi1 - phi0) * i) / n;
+        const q = p(phi, y);
+        ctx.lineTo(q.x, q.y);
+      }
+    },
+    seamRing(ctx, L, y, alpha = 1) {
+      const lw = Math.max(px(L, 0.9), 0.012);
+      for (const [dy, col] of [[0, `rgba(0,0,0,${0.32 * alpha})`], [lw * 1.2, `rgba(255,255,255,${0.3 * alpha * (0.4 + 0.6 * L.k)})`]]) {
+        ctx.lineWidth = lw;
+        ctx.strokeStyle = col;
+        ctx.beginPath();
+        for (let i = 0; i <= 28; i++) {
+          const q = p(-1.5 + (3 * i) / 28, y);
+          if (i === 0) ctx.moveTo(q.x, q.y + dy);
+          else ctx.lineTo(q.x, q.y + dy);
+        }
+        ctx.stroke();
+      }
+    },
+    seamMeridian(ctx, L, phi, ya, yb, alpha = 1) {
+      const lw = Math.max(px(L, 0.9), 0.012);
+      for (const [dx, col] of [[0, `rgba(0,0,0,${0.3 * alpha})`], [lw * 1.1, `rgba(255,255,255,${0.28 * alpha * (0.4 + 0.6 * L.k)})`]]) {
+        ctx.lineWidth = lw;
+        ctx.strokeStyle = col;
+        ctx.beginPath();
+        for (let i = 0; i <= 10; i++) {
+          const q = p(phi, ya + ((yb - ya) * i) / 10);
+          if (i === 0) ctx.moveTo(q.x + dx, q.y);
+          else ctx.lineTo(q.x + dx, q.y);
+        }
+        ctx.stroke();
+      }
+    },
+    rivetRing(ctx, L, y, step) {
+      for (let phi = -1.45; phi <= 1.45 + 1e-6; phi += step) {
+        const q = p(phi, y);
+        rivet(ctx, L, q.x, q.y);
+      }
+    },
+    /**
+     * Path of a rounded patch of surface (a window or hatch) between heights ya..yb.
+     * top / bot are [phiLeft, phiRight] at each height; the sides run straight
+     * between them, so a narrower top makes a tapered window. round = corner
+     * rounding as a fraction of each edge.
+     */
+    patch(ctx, top, bot, ya, yb, round = 0.2) {
+      const side = (pa, pb, t) => p(pa + (pb - pa) * t, ya + (yb - ya) * t);
+      const edges = [
+        (t) => p(top[0] + (top[1] - top[0]) * t, ya), // top, left to right
+        (t) => side(top[1], bot[1], t), // right side, down
+        (t) => p(bot[1] - (bot[1] - bot[0]) * t, yb), // bottom, right to left
+        (t) => side(top[0], bot[0], 1 - t), // left side, up
+      ];
+      ctx.beginPath();
+      const start = edges[0](round);
+      ctx.moveTo(start.x, start.y);
+      for (let e = 0; e < 4; e++) {
+        for (let i = 1; i <= 8; i++) {
+          const q = edges[e](round + ((1 - 2 * round) * i) / 8);
+          ctx.lineTo(q.x, q.y);
+        }
+        const corner = edges[e](1);
+        const next = edges[(e + 1) % 4](round);
+        ctx.quadraticCurveTo(corner.x, corner.y, next.x, next.y);
+      }
+      ctx.closePath();
+    },
+  };
+  return api;
+}
+
 // ---------------------------------------------------------------------------
 const DRAW = {
   capsule(ctx, d, y0, y1, L) {
+    // Everything here is placed on the real cone and projected from a viewpoint
+    // slightly above (VIEW_TILT), so rings curve into smiles, the hatch is an
+    // ellipse, and windows follow the cone's taper.
     const h = y1 - y0;
-    const wb = d.width;
-    const wt = d.topWidth;
     const lipH = 0.09;
+    const yTop = y0 + 0.14; // top ring of the cone
+    const yBase = y1 - lipH; // bottom ring of the cone
+    const rt = d.topWidth / 2;
+    const rb = d.width / 2;
+    const r = (y) => {
+      const t = Math.min(1, Math.max(0, (y - yTop) / (yBase - yTop)));
+      return rt + (rb - rt) * t * (1.12 - 0.12 * t); // slightly convex flanks
+    };
+    const S = surface(r);
     const darkH = h * 0.3;
-    const yb = y1 - lipH; // bottom of the cone body
-    const shape = () => {
+    const dTop = yBase - darkH;
+
+    const silhouette = () => {
       ctx.beginPath();
-      ctx.moveTo(-wt / 2, y0 + 0.14);
-      // slightly convex flanks
-      ctx.quadraticCurveTo(-wb * 0.42, y0 + h * 0.52, -wb / 2, yb);
-      ctx.lineTo(wb / 2, yb);
-      ctx.quadraticCurveTo(wb * 0.42, y0 + h * 0.52, wt / 2, y0 + 0.14);
+      ctx.moveTo(-rt, yTop);
+      for (let i = 1; i <= 12; i++) {
+        const y = yTop + ((yBase - yTop) * i) / 12;
+        ctx.lineTo(-r(y), y);
+      }
+      S.arc(ctx, yBase, -Math.PI / 2, Math.PI / 2, false);
+      for (let i = 11; i >= 0; i--) {
+        const y = yTop + ((yBase - yTop) * i) / 12;
+        ctx.lineTo(r(y), y);
+      }
+      S.arc(ctx, yTop, Math.PI / 2, (Math.PI * 3) / 2, false); // back of the top ring
       ctx.closePath();
     };
-    const widthAt = (y) => {
-      const t = (y - (y0 + 0.14)) / (yb - y0 - 0.14);
-      return wt + (wb - wt) * Math.min(1, Math.max(0, t * (1.12 - 0.12 * t)));
+    /** Region of the cone below a ring (its top edge is the ring's front arc). */
+    const below = (y) => {
+      ctx.beginPath();
+      ctx.moveTo(-rb - 0.2, y);
+      S.arc(ctx, y, -Math.PI / 2, Math.PI / 2, false);
+      ctx.lineTo(rb + 0.2, y);
+      ctx.lineTo(rb + 0.2, y1 + 0.4);
+      ctx.lineTo(-rb - 0.2, y1 + 0.4);
+      ctx.closePath();
     };
-    // Docking collar with an open hatch on top
-    const dw = wt * 0.86;
-    ctx.fillStyle = shade(ctx, dw, 'dark', L, true);
-    roundRect(ctx, -dw / 2, y0 - 0.04, dw, 0.22, 0.04);
-    ctx.fill();
-    outline(ctx, L);
-    ctx.fillStyle = '#0d0e10';
-    ctx.beginPath();
-    ctx.ellipse(0, y0 - 0.02, dw * 0.34, 0.035, 0, 0, Math.PI * 2);
-    ctx.fill();
 
-    shape();
-    ctx.fillStyle = shade(ctx, wb, 'hull', L);
+    // Body
+    silhouette();
+    ctx.fillStyle = shade(ctx, rb * 2, 'hull', L);
     ctx.fill();
     ctx.save();
-    shape();
+    silhouette();
     ctx.clip();
-    // Dark service band, with an orange pin-stripe
-    const dTop = yb - darkH;
-    ctx.fillStyle = shade(ctx, wb, 'dark', L);
-    ctx.fillRect(-wb / 2, dTop, wb, darkH + 0.01);
-    ctx.fillStyle = shade(ctx, wb, 'accent', L);
-    ctx.fillRect(-wb / 2, dTop - 0.06, wb, 0.06);
-    // Curved seams (ellipse arcs: we look slightly down on the cone)
+    below(dTop - 0.06);
+    ctx.fillStyle = shade(ctx, rb * 2, 'accent', L);
+    ctx.fill();
+    below(dTop);
+    ctx.fillStyle = shade(ctx, rb * 2, 'dark', L);
+    ctx.fill();
     if (L.ppm > 4) {
-      for (const t of [0.33, 0.58]) {
-        const y = y0 + h * t;
-        const w = widthAt(y);
-        ctx.lineWidth = Math.max(px(L, 0.9), 0.012);
-        ctx.strokeStyle = 'rgba(0,0,0,0.3)';
-        ctx.beginPath();
-        ctx.ellipse(0, y - 0.05, w / 2, 0.07, 0, 0.08, Math.PI - 0.08);
-        ctx.stroke();
-        ctx.strokeStyle = `rgba(255,255,255,${0.15 + 0.2 * L.k})`;
-        ctx.beginPath();
-        ctx.ellipse(0, y - 0.05 + ctx.lineWidth * 1.2, w / 2, 0.07, 0, 0.12, Math.PI - 0.12);
-        ctx.stroke();
-        if (L.ppm >= 10) for (let i = -3; i <= 3; i++) rivet(ctx, L, (i / 3.6) * (w / 2), y - 0.05 + 0.07 * Math.sqrt(1 - (i / 3.6) ** 2) + 0.03);
+      // Ring seams follow the curvature; meridian seams run up the cone
+      S.seamRing(ctx, L, y0 + h * 0.28, 1);
+      S.seamRing(ctx, L, dTop + darkH * 0.5, 0.6);
+      for (const phi of [-0.75, 0.75]) S.seamMeridian(ctx, L, phi, yTop + 0.02, dTop - 0.07, 0.7);
+      if (L.ppm >= 10) {
+        S.rivetRing(ctx, L, y0 + h * 0.28 + 0.035, 0.24);
+        S.rivetRing(ctx, L, dTop + 0.05, 0.3);
       }
-      // converging vertical seams
-      for (const s of [-0.62, 0.62]) seamLine(ctx, L, s * wt * 0.5, y0 + 0.16, s * wb * 0.5, dTop - 0.06, 0.7);
-      // ring seams in the dark band
-      seamLine(ctx, L, -wb / 2, dTop + darkH * 0.5, wb / 2, dTop + darkH * 0.5, 0.6);
     }
     ctx.restore();
-    shape();
-    weather(ctx, L, [-wb / 2, y0, wb, h], 0.12);
+    silhouette();
+    weather(ctx, L, [-rb, y0, rb * 2, h], 0.12);
 
-    // Window: orange frame, dark glass, glint
-    const wy = y0 + h * 0.43;
-    const ww = 0.32;
-    const wh = 0.27;
-    ctx.fillStyle = shade(ctx, wb * 0.8, 'accent', L);
-    roundRect(ctx, -ww / 2 - 0.05, wy - wh / 2 - 0.05, ww + 0.1, wh + 0.1, 0.06);
+    // Main window: a patch of the cone surface, so it narrows toward the top
+    const wyT = y0 + h * 0.36;
+    const wyB = y0 + h * 0.55;
+    const phiT = 0.24; // half-width (as an angle round the cone) at the top...
+    const phiB = 0.38; // ...and at the bottom: the window tapers upward
+    const fr = 0.075; // frame thickness, as an angle
+    S.patch(ctx, [-phiT - fr, phiT + fr], [-phiB - fr, phiB + fr], wyT - 0.05, wyB + 0.05, 0.22);
+    ctx.fillStyle = shade(ctx, rb * 2, 'accent', L);
     ctx.fill();
     outline(ctx, L);
-    const gl = ctx.createLinearGradient(-ww / 2, wy - wh / 2, ww / 2, wy + wh / 2);
+    S.patch(ctx, [-phiT, phiT], [-phiB, phiB], wyT, wyB, 0.22);
+    const top = S.p(0, wyT);
+    const bot = S.p(0, wyB);
+    const gl = ctx.createLinearGradient(-0.2, top.y, 0.2, bot.y);
     gl.addColorStop(0, `rgba(150,200,235,${0.3 + 0.45 * L.k})`);
     gl.addColorStop(0.5, PALETTE.glass);
     gl.addColorStop(1, '#0a1016');
     ctx.fillStyle = gl;
-    roundRect(ctx, -ww / 2, wy - wh / 2, ww, wh, 0.04);
     ctx.fill();
-    ctx.strokeStyle = `rgba(255,255,255,${0.2 + 0.35 * L.k})`;
+    ctx.strokeStyle = `rgba(255,255,255,${0.18 + 0.35 * L.k})`;
     ctx.lineWidth = Math.max(px(L, 1), 0.015);
+    const g0 = S.p(-phiB * 0.5, wyB - 0.05);
+    const g1 = S.p(-phiT * 0.1, wyT + 0.05);
     ctx.beginPath();
-    ctx.moveTo(-ww / 2 + 0.05, wy + wh / 2 - 0.06);
-    ctx.lineTo(-ww / 2 + 0.13, wy - wh / 2 + 0.05);
+    ctx.moveTo(g0.x, g0.y);
+    ctx.lineTo(g1.x, g1.y);
     ctx.stroke();
-    // Side slit windows
+
+    // Side slits: same surface patches, far round the cone so they foreshorten
     if (L.ppm > 6) {
-      const sy = y0 + h * 0.45;
-      const sw = widthAt(sy);
-      for (const s of [-1, 1]) {
+      for (const sgn of [-1, 1]) {
+        const a = sgn > 0 ? [1.05, 1.2] : [-1.2, -1.05];
+        S.patch(ctx, a, a, wyT + 0.03, wyB - 0.02, 0.4);
         ctx.fillStyle = PALETTE.glass;
-        roundRect(ctx, s * sw * 0.43 - 0.022, sy - 0.08, 0.044, 0.16, 0.022);
         ctx.fill();
         outline(ctx, L);
       }
     }
-    // Round port in the dark band + RCS blocks
+    // Round port in the dark band, sitting on the surface
     if (L.ppm > 6) {
-      const py = yb - darkH * 0.48;
+      const pc = S.p(0, dTop + darkH * 0.42);
       ctx.fillStyle = shade(ctx, 0.2, 'metal', L, true, -0.1);
       ctx.beginPath();
-      ctx.arc(0, py, 0.075, 0, Math.PI * 2);
+      ctx.ellipse(pc.x, pc.y, 0.075, 0.068, 0, 0, Math.PI * 2);
       ctx.fill();
       outline(ctx, L);
       ctx.fillStyle = '#0d0e10';
       ctx.beginPath();
-      ctx.arc(0, py, 0.035, 0, Math.PI * 2);
+      ctx.ellipse(pc.x, pc.y, 0.034, 0.03, 0, 0, Math.PI * 2);
       ctx.fill();
-      for (const s of [-1, 1]) {
-        const ry = dTop + 0.06;
-        const rw = widthAt(ry);
-        ctx.fillStyle = shade(ctx, 0.14, 'gunmetal', L, true, s * rw * 0.5 - 0.07);
-        roundRect(ctx, s * rw * 0.5 - 0.07 + s * 0.03, ry, 0.08, 0.1, 0.015);
+      // RCS blocks at the flanks
+      for (const sgn of [-1, 1]) {
+        const q = S.p(sgn * 1.42, dTop + 0.04);
+        ctx.fillStyle = shade(ctx, 0.1, 'gunmetal', L, true, q.x - 0.05);
+        roundRect(ctx, q.x - 0.045 + sgn * 0.03, q.y, 0.075, 0.1, 0.015);
         ctx.fill();
         outline(ctx, L);
       }
     }
-    // Base lip
-    ctx.fillStyle = shade(ctx, wb + 0.04, 'dark', L, true);
-    roundRect(ctx, -wb / 2 - 0.02, yb, wb + 0.04, lipH, 0.025);
+    silhouette();
+    outline(ctx, L);
+
+    // Base lip: a short cylinder, its bottom edge on the same curve
+    const rl = rb + 0.025;
+    const lipS = surface(() => rl);
+    ctx.beginPath();
+    ctx.moveTo(-rl, yBase);
+    ctx.lineTo(-rl, y1);
+    lipS.arc(ctx, y1, -Math.PI / 2, Math.PI / 2, false);
+    ctx.lineTo(rl, yBase);
+    lipS.arc(ctx, yBase, Math.PI / 2, -Math.PI / 2, true);
+    ctx.closePath();
+    ctx.fillStyle = shade(ctx, rl * 2, 'dark', L, true);
     ctx.fill();
     outline(ctx, L);
-    shape();
+
+    // Docking collar: a cylinder whose top face we can see, with the hatch in it
+    const rc = rt * 0.86;
+    const yc0 = y0 - 0.03;
+    const yc1 = yTop + 0.03;
+    const cS = surface(() => rc);
+    ctx.beginPath();
+    ctx.moveTo(-rc, yc0);
+    ctx.lineTo(-rc, yc1);
+    cS.arc(ctx, yc1, -Math.PI / 2, Math.PI / 2, false);
+    ctx.lineTo(rc, yc0);
+    cS.arc(ctx, yc0, Math.PI / 2, -Math.PI / 2, true);
+    ctx.closePath();
+    ctx.fillStyle = shade(ctx, rc * 2, 'dark', L, true);
+    ctx.fill();
     outline(ctx, L);
+    // top face (light rim) and the open hatch
+    ctx.beginPath();
+    ctx.ellipse(0, yc0, rc, rc * VIEW_TILT, 0, 0, Math.PI * 2);
+    ctx.fillStyle = rgbStr(rgb('steel'), 0.55 + 0.45 * L.k);
+    ctx.fill();
+    outline(ctx, L);
+    ctx.beginPath();
+    ctx.ellipse(0, yc0 + rc * VIEW_TILT * 0.08, rc * 0.68, rc * 0.68 * VIEW_TILT, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#0b0c0e';
+    ctx.fill();
   },
 
   tank(ctx, d, y0, y1, L) {
