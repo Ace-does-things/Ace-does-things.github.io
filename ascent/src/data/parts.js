@@ -12,7 +12,8 @@
 //   capsule:   topWidth, torque (N·m reaction wheel)
 //   tank:      fuel (kg of propellant); look.bands = [{ at: 0..1 down the tank, h: meters, fill: 'accent' | 'dark' | 'checker' }]
 //   fins:      RADIAL part (attached to a stack part, drawn on both sides): span, overhang, stability
-//   engine:    thrustVac (N), ispVac, ispSL (s), gimbal (radians), bellWidth
+//   engine:    thrustVac (N), ispVac, ispSL (s), gimbal (radians), bellWidth;
+//              look.vacuum = long narrow-throat bell, one turbopump; look.lip = colored nozzle lip
 //   decoupler: (separates everything below it when its stage fires)
 
 const DEG = Math.PI / 180;
@@ -76,7 +77,7 @@ export const PARTS = {
     gimbal: 2 * DEG,
     drag: 0.05,
     maxImpact: 7,
-    look: {},
+    look: { vacuum: true },
   },
   'engine-heron': {
     id: 'engine-heron',
@@ -111,8 +112,8 @@ export const PARTS = {
     kind: 'fins',
     radial: true,
     height: 1.9, // root chord along the host
-    span: 0.95,
-    overhang: 0.45, // how far the fin hangs below its host
+    span: 0.9,
+    overhang: 0.35, // how far the fin hangs below its host
     width: 0,
     dryMass: 80,
     drag: 0.04,

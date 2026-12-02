@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ascent parts gallery</title>
+  <style>
+    html, body { margin: 0; background: #8d8f91; font: 13px system-ui, sans-serif; color: #1c1d1f; }
+    canvas { display: block; }
+    .ctl { position: fixed; top: 8px; right: 12px; background: rgba(255,255,255,.75); padding: 6px 10px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <!-- Dev tool: renders every part large for design review. Open via tools/serve.mjs at /dev/gallery.html.
+       Query: ?scale=70 (px per meter), ?lx=-0.55 (sun side), ?k=1 (light) -->
+  <div class="ctl" id="ctl"></div>
+  <canvas id="c"></canvas>
+  <script type="module">
+    import { Vessel } from '../src/sim/vessel.js';
+    import { drawVessel } from '../src/render/rocket.js';
+    import { PARTS } from '../src/data/parts.js';
+    import { ROCKETS } from '../src/data/rockets.js';
+
+    const q = new URLSearchParams(location.search);
+    const scale = Number(q.get('scale') ?? 70);
+    const L = { k: Number(q.get('k') ?? 1), lx: Number(q.get('lx') ?? -0.55), ppm: scale };
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    const W = 1500, H = 1000;
+    const c = document.getElementById('c');
+    c.width = W * dpr; c.height = H * dpr; c.style.width = W + 'px'; c.style.height = H + 'px';
+    const ctx = c.getContext('2d');
+
+    // Mottled grey backdrop like the reference sheet
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#7f8184'; ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 900; i++) {
+      const x = Math.random() * W, y = Math.random() * H, r = 10 + Math.random() * 60;
+      ctx.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '40,40,40'},0.035)`;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+
+    const items = [
+      ['capsule-mk1'], ['tank-fl400'], [{ part: 'tank-fl400', radial: 'fins-delta' }], ['decoupler-td12'],
+      ['engine-spark'], ['engine-heron'], ['tank-fl1600'],
+    ];
+    let x = 60;
+    const base = 520;
+    ctx.font = '600 13px system-ui';
+    for (const spec of items) {
+      const v = new Vessel(spec);
+      const wpx = Math.max(...v.parts.map((p) => p.def.width + (p.radial ? p.radial.span * 2 : 0))) * scale;
+      const cx = x + wpx / 2 + 10;
+      // place so the part's bottom sits on the baseline
+      const yCom = base - (v.length - v.com) * scale;
+      ctx.setTransform(scale * dpr, 0, 0, scale * dpr, cx * dpr, yCom * dpr);
+      drawVessel(ctx, v, L, 0);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = '#1c1d1f';
+      ctx.textAlign = 'center';
+      ctx.fillText(v.parts.map((p) => p.def.name + (p.radial ? ' + fins' : '')).join(' '), cx, base + 22);
+      x += wpx + 70;
+      if (x > W - 200) break;
+    }
+    // Full rocket, smaller, on the right
+    const r = new Vessel(ROCKETS.pathfinder.stack);
+    const s2 = 30;
+    ctx.setTransform(s2 * dpr, 0, 0, s2 * dpr, (W - 110) * dpr, (H - 40 - (r.length - r.com) * s2) * dpr);
+    drawVessel(ctx, r, { ...L, ppm: s2 }, 0);
+    // Heat glow sample
+    const hot = new Vessel(['engine-heron']);
+    ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 200 * dpr, (H - 60 - (hot.length - hot.com) * scale) * dpr);
+    drawVessel(ctx, hot, L, 0.8);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#1c1d1f';
+    ctx.fillText('Heron, hot after firing', 200, H - 30);
+    document.getElementById('ctl').textContent = `scale ${scale} px/m, sun lx ${L.lx}, light ${L.k}`;
+    window.__galleryReady = true;
+  </script>
+</body>
+</html>

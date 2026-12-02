@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3 (2026-12-01)
+- Parts redrawn again against Corin's reference sheet: proper cylinder lighting (wrap diffuse plus metal specular), heavier outlines, beveled staggered panel seams with rivets, dark rounded end caps and foot rings on tanks, soot that gathers low, a capsule with curved seams, side windows, a port and RCS blocks, engines with injector dome, turbopumps, looping pipes, valve blocks, a throat collar and ribbed bells (the Spark is now a long vacuum bell with one pump), bolted decoupler, swept clipped-delta fins with root rails.
+- Fix: the camera no longer slides away after a crash. Wrecks now stay pinned to the rotating surface. Regression test added.
+- New dev tool: dev/gallery.html renders every part large for design review.
+- Default flight zoom 14 px/m so the rocket reads better on the pad.
+
 ## 0.2.2 (2026-12-01)
 - Real material textures (CC0, ambientCG): soil grain in the ground cross-section (pinned to the surface so it scrolls with the planet), concrete on the launch complex, powder-coat grain on the console panels. Converted to lightweight grain layers so they cost almost nothing to draw. Credits in assets/CREDITS.md.
 

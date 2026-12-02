@@ -60,6 +60,7 @@ Verda: R 600 km, mu 3.5316e12, 70 km atmosphere (scale height 5.6 km), sidereal 
 - Annunciators in `.caution` must each reflect a real state (see `Hud.update`).
 - The console scales with CSS `zoom` (`--ui-zoom`) to fit the window; the cameras center the view above it (`Camera.resize(w, h, insetBottom)`).
 - Map = phosphor nav screen (`render/map.js`): drag pans (free look), F / button returns to ship.
+- Part design review: run `node tools/serve.mjs 8123` and open `/dev/gallery.html?scale=160` (also `lx`, `k` params) to see every part large on a reference-sheet backdrop. Compare against Corin's sheet before shipping part changes.
 - Parts follow Corin's reference sheet (white riveted hulls, orange/black/checker bands, dark ribbed engines with plumbing). Palette in `render/rocket.js PALETTE`.
 
 ## Design rules (Corin's standing preference, apply to every UI change)

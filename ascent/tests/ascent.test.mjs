@@ -164,3 +164,21 @@ test('landing keeps the throttle setting', () => {
   assert.notEqual(v.state, 'destroyed');
   assert.ok(Math.abs(v.throttle - 0.3) < 1e-9, 'throttle should not be zeroed by landing');
 });
+
+test('a wreck stays put on the rotating surface', () => {
+  // Regression: the wreck froze in inertial space while the planet turned under it,
+  // so the camera appeared to pan away fast after every crash.
+  const w = new World(SYSTEM);
+  const v = w.spawnOnPad(DEFAULT_ROCKET, 'verda', 'lc1');
+  w.stage();
+  for (let i = 0; i < 60 * 10; i++) w.update(1 / 60);
+  v.throttle = 0;
+  for (let i = 0; i < 60 * 200 && v.state !== 'destroyed'; i++) w.update(1 / 60);
+  assert.equal(v.state, 'destroyed');
+  const b = v.frame;
+  const lon0 = Math.atan2(v.y, v.x) - b.rotationAt(w.t);
+  for (let i = 0; i < 60 * 10; i++) w.update(1 / 60);
+  const lon1 = Math.atan2(v.y, v.x) - b.rotationAt(w.t);
+  const driftMeters = Math.abs(lon1 - lon0) * b.radius;
+  assert.ok(driftMeters < 0.01, `wreck drifted ${driftMeters.toFixed(1)} m across the ground`);
+});

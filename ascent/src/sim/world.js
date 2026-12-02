@@ -183,7 +183,10 @@ export class World {
   }
 
   stepVessel(v, dt) {
-    if (v.state === 'destroyed') return;
+    if (v.state === 'destroyed') {
+      this.poseWreck(v);
+      return;
+    }
     const b = v.frame;
     const controlled = v === this.active && v.controllable;
 
@@ -381,8 +384,22 @@ export class World {
       v.state = 'destroyed';
       v.throttle = 0;
       v.thrusting = false;
+      // Pin the wreck to the rotating surface so it (and the camera) turn with the planet.
+      v.wreckLon = Math.atan2(v.y, v.x) - b.rotationAt(this.t);
+      v.wreckR = Math.max(b.radius, Math.hypot(v.x, v.y));
       this.emit('crash', { vessel: v, x: v.x, y: v.y, frame: b, speed, water });
     }
+  }
+
+  /** Keep a crashed vessel at its spot on the rotating surface. */
+  poseWreck(v) {
+    if (v.wreckLon === undefined) return;
+    const b = v.frame;
+    const a = v.wreckLon + b.rotationAt(this.t);
+    v.x = v.wreckR * Math.cos(a);
+    v.y = v.wreckR * Math.sin(a);
+    v.vx = -b.omega * v.y;
+    v.vy = b.omega * v.x;
   }
 
   checkSOI(v) {
@@ -434,6 +451,10 @@ export class World {
       for (const o of this.vessels) {
         if (o.state === 'landed' || o.state === 'splashed') {
           this.poseLanded(o);
+          continue;
+        }
+        if (o.state === 'destroyed') {
+          this.poseWreck(o);
           continue;
         }
         if (o.state !== 'flying') continue;

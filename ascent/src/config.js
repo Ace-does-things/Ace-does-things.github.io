@@ -1,7 +1,7 @@
 // Tunables and key bindings. The help overlay is generated from KEYBINDS,
 // so changing a binding here updates the in-game controls list automatically.
 
-export const VERSION = '0.2.2';
+export const VERSION = '0.2.3';
 
 export const PHYSICS = {
   dt: 1 / 120, // fixed physics step (s of game time)
@@ -22,7 +22,7 @@ export const WARP_LEVELS = [1, 2, 3, 4, 10, 50, 100, 1_000, 10_000, 100_000];
 export const PHYSICS_WARP_MAX = 3; // index of the last physics warp level (4x)
 
 export const CAMERA = {
-  flightZoomDefault: 11, // pixels per meter
+  flightZoomDefault: 14, // pixels per meter
   flightZoomMin: 0.0004,
   flightZoomMax: 70,
   mapZoomMin: 2e-8,
