@@ -1,6 +1,7 @@
 // Workbench revision log, newest first. Add an entry every time a part changes
 // so Corin can see what moved since he last looked.
 export const REVISIONS = [
+  { n: 7, note: '3D capsule redesigned in the KSP design language: quilted insulation blanket over the cabin, bolted metal straps between zones, ablative heat shield lip, window in a bolted metal frame, crew hatch with yellow handle and handrails, porthole, antenna and avionics box, RCS quads and the standard docking port.' },
   { n: 6, note: 'First 3D test: the Mk1 capsule as a real 3D model beside the drawn one, on a blueprint grid. Same shape and layout, now with studio lighting, soft shadows, shading in the seams, ribbed black skin, rivets, recessed windows, RCS thruster blocks and the standard docking port. Open "Capsule in 3D".' },
   { n: 5, note: 'Engines rebuilt. Bells now have a real bell profile: they flare fast under the throat and straighten toward the exit. The ribs are gone; the surface is smooth and lit by its own curve, so the highlight bends with the bell. New plumbing that follows how the engine works: propellant feeds with flex bellows into the turbopump, the pump outputs to the injector and the cooling ring, a gas generator and turbine exhaust duct on the Heron, valves, clamps and sensor leads, with crossover lines running behind the chamber. Two gimbal actuators per engine. New Engine mounts view shows them under a tank.' },
   { n: 4, note: 'Capsule shoulder under the docking port shortened from 16 cm to 8 cm.' },

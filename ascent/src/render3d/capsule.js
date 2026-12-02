@@ -1,9 +1,13 @@
-// Mk1 capsule in 3D, built to the same dimensions and layout as the 2D art.
-// The part sits with its base at y = 0 and its docking face at y = height.
+// Mk1 capsule in 3D, in the house style (KSP-like design language): quilted
+// insulation blanket over the crew cabin, bolted metal straps between zones, a
+// ribbed black service skirt, an ablative heat shield lip, and the working
+// hardware a crew capsule needs: hatch with handrails, windows in metal frames,
+// RCS quads, antenna, avionics box and the standard docking port.
+// Same outline and dimensions as the 2D part. Base at y = 0, docking face at y = height.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { dockGeometry } from '../data/docking.js';
-import { lathe, profileOf, material, glassMaterial, detailMaps, roundedPatch, framedPane, onSurface, placeOnNormal, FINISH } from './kit.js';
+import { lathe, profileOf, material, glassMaterial, detailMaps, roundedPatch, framedPane, onSurface, placeOnNormal, placeOnSurface, handrail, boltRing, strap } from './kit.js';
 import { buildDockingPort } from './docking.js';
 
 /** Lathe whose v coordinate runs evenly with height (so detail maps keep their size). */
@@ -16,6 +20,21 @@ function band(r, y0, y1, mat, n = 64, bias = 1) {
   return m;
 }
 
+/** Bolt heads round an outline of [phi, y] points on the surface. */
+function framedBolts(r, outline, every, mat, size = 0.008) {
+  const pts = outline.filter((_, i) => i % every === 0);
+  const geo = new THREE.CylinderGeometry(size, size, size * 0.8, 6);
+  const inst = new THREE.InstancedMesh(geo, mat, pts.length);
+  const m = new THREE.Matrix4();
+  pts.forEach(([phi, y], i) => {
+    const { p, n } = onSurface(r, phi, y, 0.017);
+    m.compose(p, new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n), new THREE.Vector3(1, 1, 1));
+    inst.setMatrixAt(i, m);
+  });
+  inst.castShadow = true;
+  return inst;
+}
+
 export function buildCapsule(d) {
   const g = new THREE.Group();
   const h = d.height;
@@ -24,7 +43,7 @@ export function buildCapsule(d) {
   const rt = d.topWidth / 2;
   const rb = d.width / 2;
   const shoulder = 0.08;
-  // Profile in the 2D art's coordinates (y down from the top), then flipped
+  // Outline in the 2D art's coordinates (y down from the top), then flipped
   const y2Top = port.h - 0.004;
   const y2Base = h - lipH;
   const r2 = (y) => {
@@ -37,49 +56,51 @@ export function buildCapsule(d) {
   const r = (y) => r2(h - y);
   const darkH = h * 0.3;
   const yBase = lipH;
-  const yDark = h - (y2Base - darkH); // top of the black band
-  const yOrange = yDark + 0.06; // top of the orange stripe
+  const yDark = h - (y2Base - darkH); // top of the black skirt
+  const yOrange = yDark + 0.06; // top of the orange band
   const yTop = h - y2Top;
+  const yStrap = h - h * 0.28; // strap round the middle of the cabin
+  const met = material('gunmetal');
 
-  // Upper hull: white panels with seams and rivets
-  const upperLen = yTop - yOrange;
-  const vOf = (y) => (y - yOrange) / upperLen;
-  const ySeam = h - h * 0.28;
-  const upper = detailMaps({
-    r: (v) => r(yOrange + v * upperLen),
-    len: upperLen,
-    seamsAround: [-0.75, 0.75, -2.15, 2.15, Math.PI],
-    seamsAt: [vOf(ySeam)],
-    rivetsAround: [
-      { v: vOf(ySeam) - 0.036 / upperLen, step: 0.056 },
-      { v: 0.035 / upperLen, step: 0.06 },
+  // --- Cabin: quilted insulation blanket in gores (fewer, narrower up top)
+  const cabLen = yTop - yOrange;
+  const vOf = (y) => (y - yOrange) / cabLen;
+  const quilt = detailMaps({
+    r: (v) => r(yOrange + v * cabLen),
+    len: cabLen,
+    quilt: [
+      { v0: 0, v1: vOf(yStrap), around: 18, tall: 0.18 },
+      { v0: vOf(yStrap), v1: 1, around: 10, tall: 0.14 },
     ],
-    rivetsUp: [-0.75, 0.75, -2.15, 2.15].map((phi) => ({ phi: phi + 0.045, step: 0.075, v0: 0.09, v1: 0.93 })),
   });
-  g.add(band(r, yOrange, yTop, material('hull', { map: upper.map, normalMap: upper.normalMap, normalScale: new THREE.Vector2(1, 1) }), 90, 0.75));
+  g.add(band(r, yOrange, yTop, material('blanket', { map: quilt.map, normalMap: quilt.normalMap, normalScale: new THREE.Vector2(1.2, 1.2) }), 90, 0.75));
 
-  // Orange stripe
-  g.add(band(r, yDark, yOrange, material('accent'), 6));
-
-  // Black band: ribbed skin, a mid seam with rivets, rivets along the top edge
-  const darkLen = yDark - yBase;
-  const lower = detailMaps(
+  // --- Orange band and the black ribbed skirt
+  g.add(band(r, yDark, yOrange, material('accent', { roughness: 0.7 }), 6));
+  const skirtLen = yDark - yBase;
+  const skirt = detailMaps(
     {
-      r: (v) => r(yBase + v * darkLen),
-      len: darkLen,
+      r: (v) => r(yBase + v * skirtLen),
+      len: skirtLen,
       ribs: 128,
       seamsAt: [0.48],
-      rivetsAround: [
-        { v: 0.48 + 0.032 / darkLen, step: 0.07 },
-        { v: 1 - 0.03 / darkLen, step: 0.065 },
-      ],
+      rivetsAround: [{ v: 0.48 + 0.032 / skirtLen, step: 0.07 }],
     },
     2048,
     512,
   );
-  g.add(band(r, yBase, yDark, material('dark', { map: lower.map, normalMap: lower.normalMap }), 24));
+  g.add(band(r, yBase, yDark, material('dark', { map: skirt.map, normalMap: skirt.normalMap }), 24));
 
-  // Base lip with softened edges
+  // --- Bolted metal straps between the zones
+  g.add(strap(r, yOrange - 0.004, yOrange + 0.026, met, 0.009));
+  g.add(boltRing(r, yOrange + 0.011, 40, material('steel'), 0.0085, 0.05));
+  g.add(strap(r, yStrap - 0.013, yStrap + 0.013, met, 0.007));
+  g.add(boltRing(r, yStrap, 28, material('steel'), 0.0075, 0.08));
+  g.add(strap(r, yBase + 0.004, yBase + 0.032, met, 0.008));
+  g.add(boltRing(r, yBase + 0.018, 48, material('steel'), 0.009));
+  g.add(strap(r, yTop - 0.03, yTop, met, 0.006)); // port flange
+
+  // --- Heat shield lip, ablative
   const rl = rb + 0.025;
   g.add(
     lathe(
@@ -90,83 +111,130 @@ export function buildCapsule(d) {
         [rl - 0.01, yBase],
         [rb - 0.02, yBase],
       ],
-      material('dark'),
+      material('ablator'),
       160,
     ),
   );
 
-  // Main window: orange frame, tapering upward like the cone
+  // --- Main window: chunky metal frame with bolts, tapering like the cone
   const wyT = h - h * 0.36;
   const wyB = h - h * 0.55;
-  const phiT = 0.24;
-  const phiB = 0.38;
-  const outer = roundedPatch(phiT + 0.075, phiB + 0.075, wyT + 0.05, wyB - 0.05, 0.22);
-  const inner = roundedPatch(phiT, phiB, wyT, wyB, 0.22);
-  g.add(framedPane(r, outer, inner, material('accent', {}), glassMaterial(), 0.016, 0.006));
+  const outerW = roundedPatch(0.24 + 0.085, 0.38 + 0.085, wyT + 0.055, wyB - 0.055, 0.24);
+  const innerW = roundedPatch(0.24, 0.38, wyT, wyB, 0.24);
+  g.add(framedPane(r, outerW, innerW, met, glassMaterial(), 0.02, 0.006));
+  g.add(framedBolts(r, roundedPatch(0.24 + 0.045, 0.38 + 0.045, wyT + 0.029, wyB - 0.029, 0.24), 4, material('steel')));
 
-  // Side windows, round the cone
-  for (const sgn of [-1, 1]) {
-    const pc = sgn * 1.125;
-    const shift = (pts) => pts.map(([p, y]) => [p + pc, y]);
-    const o = shift(roundedPatch(0.12, 0.12, wyT - 0.03 + 0.035, wyB + 0.02 - 0.035, 0.4));
-    const i = shift(roundedPatch(0.075, 0.075, wyT - 0.03, wyB + 0.02, 0.4));
-    g.add(framedPane(r, o, i, material('gunmetal', {}), glassMaterial(), 0.012, 0.005));
+  // --- Crew hatch on the left: painted door in a metal frame, yellow handle, rails
+  const hc = -1.02; // hatch center azimuth
+  const hy0 = wyB - 0.02;
+  const hy1 = wyT + 0.04;
+  const shift = (pts, dphi) => pts.map(([p, y]) => [p + dphi, y]);
+  const hw = (y) => 0.16 / r(y); // half width as an angle, so the door is 0.32 m wide
+  const hatchO = shift(roundedPatch(hw(hy1) + 0.06, hw(hy0) + 0.05, hy1 + 0.035, hy0 - 0.035, 0.28), hc);
+  const hatchI = shift(roundedPatch(hw(hy1), hw(hy0), hy1, hy0, 0.28), hc);
+  g.add(framedPane(r, hatchO, hatchI, met, material('hull', { roughness: 0.5 }), 0.018, 0.01));
+  {
+    const mid = (hy0 + hy1) / 2;
+    const { p, n } = onSurface(r, hc + hw(mid) * 0.55, mid, 0.018);
+    const handle = new THREE.Mesh(new RoundedBoxGeometry(0.03, 0.022, 0.12, 2, 0.008), material('hazard'));
+    placeOnSurface(handle, p, n);
+    handle.castShadow = true;
+    g.add(handle);
+    for (const yy of [hy0 + 0.07, hy1 - 0.07]) {
+      const q = onSurface(r, hc - hw(yy) - 0.02, yy, 0.014);
+      const hinge = new THREE.Mesh(new RoundedBoxGeometry(0.045, 0.03, 0.06, 2, 0.008), met);
+      placeOnSurface(hinge, q.p, q.n);
+      hinge.castShadow = true;
+      g.add(hinge);
+    }
+  }
+  for (const side of [-1, 1]) {
+    const phi = hc + side * (hw((hy0 + hy1) / 2) + 0.14);
+    const pts = [
+      onSurface(r, phi, hy0 + 0.02, 0.004).p,
+      onSurface(r, phi, hy0 + 0.05, 0.04).p,
+      onSurface(r, phi, hy1 - 0.05, 0.04).p,
+      onSurface(r, phi, hy1 - 0.02, 0.004).p,
+    ];
+    g.add(handrail(pts, material('hazard', { roughness: 0.45 })));
   }
 
-  // Round port in the black band
+  // --- Porthole on the right
+  {
+    const pc = 1.08;
+    const py = (wyT + wyB) / 2 + 0.03;
+    const ar = (rad) => rad / r(py);
+    g.add(framedPane(r, shift(roundedPatch(ar(0.095), ar(0.095), py + 0.095, py - 0.095, 0.5), pc), shift(roundedPatch(ar(0.06), ar(0.06), py + 0.06, py - 0.06, 0.5), pc), met, glassMaterial(), 0.018, 0.006));
+  }
+
+  // --- Antenna and avionics box, upper right
+  {
+    const { p, n } = onSurface(r, 0.78, yStrap + 0.17, 0);
+    const ant = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 0.02, 16), met);
+    base.position.y = 0.01;
+    const whip = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0055, 0.26, 8), material('steel'));
+    whip.position.y = 0.15;
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.009, 10, 8), material('dark'));
+    tip.position.y = 0.28;
+    for (const m of [base, whip, tip]) {
+      m.castShadow = true;
+      ant.add(m);
+    }
+    // lean the whip up and out
+    const up = new THREE.Vector3(0, 1, 0).add(n.clone().multiplyScalar(0.7)).normalize();
+    placeOnNormal(ant, p, up);
+    g.add(ant);
+    const q = onSurface(r, 0.4, yStrap + 0.11, 0.022);
+    const box = new THREE.Mesh(new RoundedBoxGeometry(0.11, 0.045, 0.075, 2, 0.01), met);
+    placeOnSurface(box, q.p, q.n, Math.PI / 2);
+    box.castShadow = true;
+    g.add(box);
+  }
+
+  // --- Round port in the skirt
   {
     const y = h - (y2Base - darkH + darkH * 0.42);
     const { p, n } = onSurface(r, 0, y, 0);
-    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.078, 0.024, 48), material('gunmetal'));
+    const holder = new THREE.Group();
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.078, 0.024, 48), met);
+    rim.castShadow = true;
     const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.009, 12, 48), material('steel'));
     bezel.rotation.x = Math.PI / 2;
     bezel.position.y = 0.013;
-    bezel.castShadow = true;
-    rim.castShadow = true;
-    rim.receiveShadow = true;
     const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.03, 40), glassMaterial());
-    const holder = new THREE.Group();
     holder.add(rim, bezel, glass);
     placeOnNormal(holder, p.clone().addScaledVector(n, 0.008), n);
     g.add(holder);
   }
 
-  // RCS thruster blocks, four round the top of the black band
+  // --- RCS quads round the top of the skirt
   for (const phi of [-Math.PI / 4, Math.PI / 4, (-3 * Math.PI) / 4, (3 * Math.PI) / 4]) {
-    const y = yDark - 0.07;
+    const y = yDark - 0.08;
     const { p, n } = onSurface(r, phi, y, 0);
     const blk = new THREE.Group();
-    const body = new THREE.Mesh(new RoundedBoxGeometry(0.1, 0.05, 0.12, 3, 0.012), material('gunmetal'));
+    const body = new THREE.Mesh(new RoundedBoxGeometry(0.1, 0.05, 0.12, 3, 0.012), met);
     body.position.y = 0.022;
     body.castShadow = true;
-    body.receiveShadow = true;
     blk.add(body);
-    for (const [ax, ay, az] of [
-      [1, 0, 0],
-      [-1, 0, 0],
-      [0, 0, -1],
+    for (const [ax, az] of [
+      [1, 0],
+      [-1, 0],
+      [0, -1],
     ]) {
       const noz = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.02, 0.028, 20, 1, true), material('steel', { side: THREE.DoubleSide }));
       noz.castShadow = true;
-      const dir = new THREE.Vector3(ax, ay, az);
-      noz.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir);
+      noz.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), new THREE.Vector3(ax, 0, az));
       noz.position.set(ax * 0.058, 0.022, az * 0.068);
       blk.add(noz);
     }
-    // local +y is the surface normal; local -z points down the cone
-    placeOnNormal(blk, p, n);
-    const down = new THREE.Vector3(0, -1, 0).projectOnPlane(n).normalize();
-    const zNow = new THREE.Vector3(0, 0, -1).applyQuaternion(blk.quaternion);
-    const ang = Math.atan2(new THREE.Vector3().crossVectors(zNow, down).dot(n), zNow.dot(down));
-    blk.rotateY(ang);
+    placeOnSurface(blk, p, n);
     g.add(blk);
   }
 
-  // Standard docking port on top
+  // --- Standard docking port on top
   const dp = buildDockingPort(d.dock ?? 'D0');
   dp.position.y = h;
   g.add(dp);
   return g;
 }
-
-export { FINISH };

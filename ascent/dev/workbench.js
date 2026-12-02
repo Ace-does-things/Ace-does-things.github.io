@@ -15,7 +15,7 @@ const ITEMS = [
     id: 'capsule3d',
     label: 'Capsule in 3D',
     three: 'capsule-mk1',
-    note: 'Left: the drawn capsule. Right: the same capsule as a real 3D model with studio light, soft shadows and shadowing in the seams.',
+    note: 'Left: the drawn capsule. Right: the same capsule as a 3D model in the KSP design language, with studio light and soft shadows.',
     ref: null,
   },
   { id: 'capsule', label: 'Capsule', spec: ['capsule-mk1'], ref: 'capsules' },

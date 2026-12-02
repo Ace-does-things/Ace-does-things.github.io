@@ -12,6 +12,9 @@ export const VIEW_TILT = Math.asin(0.14);
 // Materials. Colors are the 2D palette; roughness and metalness set the finish.
 export const FINISH = {
   hull: { color: '#e8e8e5', roughness: 0.55, metalness: 0 }, // matte white paint
+  blanket: { color: '#e2e1db', roughness: 0.78, metalness: 0 }, // quilted insulation blanket
+  ablator: { color: '#3a312b', roughness: 0.92, metalness: 0 }, // heat shield, dark brown
+  hazard: { color: '#e3b52a', roughness: 0.5, metalness: 0 }, // hazard / handle yellow
   dark: { color: '#2c2e33', roughness: 0.48, metalness: 0.12 }, // black paint
   accent: { color: '#ef7419', roughness: 0.52, metalness: 0 }, // international orange
   steel: { color: '#a7adb4', roughness: 0.3, metalness: 0.9 }, // bare machined steel
@@ -72,6 +75,18 @@ export function onSurface(r, phi, y, offset = 0) {
   const rr = r(y);
   const p = new THREE.Vector3(rr * Math.sin(phi), y, rr * Math.cos(phi)).addScaledVector(n, offset);
   return { p, n };
+}
+
+/**
+ * Sit an object on a round part: local +y along the surface normal n, local -z
+ * pointing down the surface (so boxes and handles stand upright), then spin.
+ */
+export function placeOnSurface(obj, p, n, spin = 0) {
+  placeOnNormal(obj, p, n);
+  const down = new THREE.Vector3(0, -1, 0).projectOnPlane(n).normalize();
+  const zNow = new THREE.Vector3(0, 0, -1).applyQuaternion(obj.quaternion);
+  obj.rotateY(Math.atan2(new THREE.Vector3().crossVectors(zNow, down).dot(n), zNow.dot(down)) + spin);
+  return obj;
 }
 
 /** Orient an object so its local +y points along n, sitting at p. */
@@ -222,6 +237,34 @@ export function detailMaps(spec, W = 2048, H = 1024) {
       const phi = phiOf(u);
       let h = 0;
       let cav = 0;
+      if (spec.quilt) {
+        for (const z of spec.quilt) {
+          if (v < z.v0 || v > z.v1) continue;
+          // pillow cells: a fixed count round the part, rows of fixed height
+          const cu = u * z.around;
+          const fu = cu - Math.floor(cu);
+          const rowF = (yPhys - z.v0 * spec.len) / z.tall;
+          const fv = rowF - Math.floor(rowF);
+          const cellW = circ / z.around;
+          const sx = Math.min(fu, 1 - fu) * cellW; // distance to the stitch, meters
+          const sy = Math.min(fv, 1 - fv) * z.tall;
+          const ds = Math.min(sx, sy);
+          // pillow: rises over the first few cm from the stitch, flat-ish crown
+          const px = Math.min(1, sx / 0.045);
+          const py = Math.min(1, sy / 0.045);
+          const pillow = (1 - (1 - px) * (1 - px)) * (1 - (1 - py) * (1 - py));
+          h += 0.009 * pillow;
+          if (ds < 0.003) cav += 0.35 * (1 - ds / 0.003);
+          cav += 0.22 * (1 - pillow);
+          // each panel its own shade and sheen, like real blanket panels
+          const id = Math.floor(cu) * 131 + Math.floor(rowF) * 71 + 7;
+          const rnd = Math.abs(Math.sin(id * 12.9898) * 43758.5453) % 1;
+          cav += (rnd - 0.5) * 0.16;
+          // soft wrinkles running across each panel
+          const wr = Math.sin(fu * 9.0 + fv * 5.0 + rnd * 6.28) * Math.sin(fv * 7.0 - fu * 3.0 + rnd * 3.0);
+          h += 0.0012 * wr * pillow;
+        }
+      }
       if (spec.ribs) {
         const t = Math.cos(TAU * spec.ribs * u);
         h += 0.0022 * Math.pow(Math.max(0, t), 0.7);
@@ -315,4 +358,57 @@ export function detailMaps(spec, W = 2048, H = 1024) {
   map.minFilter = THREE.LinearMipmapLinearFilter;
   map.needsUpdate = true;
   return { normalMap, map };
+}
+
+// ---------------------------------------------------------------------------
+// Hardware: the functional clutter that makes a part read as real.
+
+/** A handrail: a tube along pts (points in 3D) with stand-off posts at each end. */
+export function handrail(pts, mat, r = 0.009) {
+  const g = new THREE.Group();
+  const curve = new THREE.CatmullRomCurve3(pts.map((p) => p.clone()), false, 'centripetal', 0.2);
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 32, r, 10, false), mat);
+  tube.castShadow = true;
+  g.add(tube);
+  for (const end of [pts[0], pts[pts.length - 1]]) {
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(r * 1.6, 12, 8), mat);
+    cap.position.copy(end);
+    cap.castShadow = true;
+    g.add(cap);
+  }
+  return g;
+}
+
+/** A ring of bolt heads round a surface of revolution r(y) at height y. */
+export function boltRing(r, y, count, mat, size = 0.011, offset = 0) {
+  const geo = new THREE.CylinderGeometry(size, size, size * 0.7, 6);
+  const inst = new THREE.InstancedMesh(geo, mat, count);
+  const m = new THREE.Matrix4();
+  for (let i = 0; i < count; i++) {
+    const phi = (i / count) * Math.PI * 2 + offset;
+    const { p, n } = onSurface(r, phi, y, size * 0.25);
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
+    m.compose(p, q, new THREE.Vector3(1, 1, 1));
+    inst.setMatrixAt(i, m);
+  }
+  inst.castShadow = true;
+  inst.receiveShadow = true;
+  return inst;
+}
+
+/** A structural band: a short raised ring hugging the surface between y0 and y1. */
+export function strap(r, y0, y1, mat, raise = 0.008, segments = 160) {
+  const b = Math.min(raise, (y1 - y0) * 0.3);
+  return lathe(
+    [
+      [r(y0) - 0.002, y0],
+      [r(y0) + raise - b * 0.4, y0],
+      [r(y0 + b) + raise, y0 + b],
+      [r(y1 - b) + raise, y1 - b],
+      [r(y1) + raise - b * 0.4, y1],
+      [r(y1) - 0.002, y1],
+    ],
+    mat,
+    segments,
+  );
 }
