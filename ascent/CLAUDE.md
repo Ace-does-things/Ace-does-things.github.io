@@ -1,0 +1,70 @@
+# Ascent: notes for Claude
+
+Ascent is Corin's 2D rocketry and orbital mechanics game (Spaceflight Simulator style), played with the keyboard in a browser. It lives in `/ascent` of the `Ace-does-things/ace-does-things.github.io` repo. **Corin does not touch code.** He describes changes in chat, and Claude makes them, tests them, builds and ships them. Keep it that way: every change should leave the game playable and deployed.
+
+## Workflow for any change
+
+1. `cd ascent && npm install` (first time in a fresh session: installs esbuild + font package)
+2. Edit `src/` (and `styles.css` / `index.html` for UI)
+3. `npm test`: orbit math, pad hold-down, crash, save round trip, plus an **autopilot that must fly the default rocket to orbit**. If a balance change breaks orbit, this fails. Keep it green.
+4. `npm run build`: bundles `src/` into `game.js` and stamps a cache-busting build id into `index.html`. **Never skip this.** The site serves `game.js`, not `src/`.
+5. Look at it: `node tools/serve.mjs 8123`, then a Playwright screenshot (Chromium + Playwright are preinstalled in the cloud workspace). `window.__ascent` exposes `{ world, cam, mapCam, mode, fps }` for scripted checks.
+6. `node tools/build-single.mjs` makes `dist/ascent.html` (everything inlined), for sending as a file.
+7. Commit `game.js`, `game.js.map` and `index.html` along with source changes, then push. GitHub Pages serves `https://ace-does-things.github.io/ascent/`.
+8. Bump `VERSION` in `src/config.js` and add a line to `CHANGELOG.md` for anything player-visible.
+
+## Architecture (vanilla JS ES modules, Canvas 2D, no framework)
+
+```
+src/
+  config.js         tunables, warp levels, KEYBINDS (help overlay is generated from these)
+  main.js           boot, frame loop, input -> sim -> render -> HUD, cameras, autosave
+  data/             PURE DATA. Most "add a concept" requests start here.
+    system.js       star + planets (radius, mu, orbit, rotation, atmosphere, look, launchpads)
+    parts.js        part catalog (capsule, tank, engine, decoupler) with stats + look
+    rockets.js      prebuilt rockets = stacks of part ids, top to bottom
+  core/             math, Kepler orbits (orbit.js), noise, input, save
+  sim/              DOM-free simulation (runs in Node for tests)
+    bodies.js       Body + StarSystem: analytic positions on rails, SOI, density
+    vessel.js       Vessel: parts -> mass, CoM, inertia, stages (auto-split at decouplers), thrust, dv
+    world.js        time, warp, physics step, rails propagation, staging, landing/crash, SOI changes, telemetry
+    terrain.js      ocean/land field shared by physics (splashdown) and renderer
+  render/           canvas renderers
+    camera.js       floating-origin camera (doubles in star frame; draws relative to camera)
+    scene.js        flight view: sky, stars, sun glare, planet disk + close-up surface, hills, pad, vessels, plumes, reentry
+    map.js          map view: orbits, predicted trajectory (patched conics), Ap/Pe/impact/escape markers
+    rocket.js       per-part drawing; add a kind = add a function to DRAW
+    launchpad.js    Launch Complex 1 art
+    particles.js    struct-of-arrays particle pool (smoke, fire, sparks, steam)
+    textures.js     procedural planet/cloud textures (chunked, shows loading progress), starfield, sprites
+  ui/hud.js         DOM HUD + attitude dial
+tests/              node --test
+tools/              build.mjs, build-single.mjs, serve.mjs
+```
+
+### Physics model
+- Patched conics. A vessel's state is relative to its `frame` body (non-rotating). Only that body's gravity applies.
+- Fixed step 1/120 s with semi-implicit Euler while thrusting or in atmosphere. Otherwise the craft is **on rails**: exact Kepler propagation (`core/orbit.js`). Rails warp (10x and up) needs no thrust and to be above the atmosphere. Physics warp goes up to 4x.
+- The atmosphere co-rotates with the planet: drag and the surface speed readout use `v - omega x r`.
+- Planets rotate clockwise (`rotationDir: -1`), so east is to the right at the pad and orbits run clockwise.
+- Landing: bottom-first, under min(9 m/s, the part's `maxImpact`), tilt under 20°. Anything else is a crash.
+- Staging: the stack splits at decouplers. Space ignites the bottom section, and each later press drops it as debris (its own Vessel) and ignites the next section up.
+
+### Scale and balance (Kerbin-like)
+Verda: R 600 km, mu 3.5316e12, 70 km atmosphere (scale height 5.6 km), sidereal day 21,549 s. Aurel: the star, 13.6 Gm away. Pathfinder I has about 5,080 m/s of vacuum dv. The autopilot reaches orbit with about 1,600 m/s to spare, enough to escape Verda.
+
+## Design rules (Corin's standing preference, apply to every UI change)
+Run every visual change through his 20 "unslop" rules: delete filler badges; drop redundant labels; no random italics; mono font only where needed (currently none); use the design system (tokens in `styles.css :root`); show the actual product; enlarge the main feature; group with spacing; specific headlines; emphasize the CTA; one accent colour (`--accent` international orange #ff5a1f; `--nav` cyan is only for navigation markers); consistent icons; no embellishments; inner radius = outer radius minus padding (`--r-inner`); good text contrast; headlines wrap well; align by eye; tabular nums (global); loading states; animate useful feedback.
+Type: Archivo variable (self-hosted in `fonts/`, wdth 62–125). Expanded 125% for the wordmark, ~92–112% for readouts. Sentence case labels, no ALL CAPS, no middle-dot meta strings.
+Writing: plain, active voice, no em dashes.
+
+## Adding things (quick recipes)
+- **New planet or moon**: add to `data/system.js` with `parent`, `orbit`, `mu`, `radius`, `look`, `surface.seed`. SOI, rails, map orbit lines and textures follow automatically. Trajectory encounter prediction for other bodies is not built yet.
+- **New part**: add to `data/parts.js`. If it's a new `kind`, add a draw function in `render/rocket.js` and any behavior in `sim/vessel.js` / `sim/world.js`.
+- **New rocket**: add a stack to `data/rockets.js`.
+- **New key**: add to `KEYBINDS` in `config.js`, then handle the action in `main.js handleInput`.
+
+## Hosting status
+GitHub push from Claude sessions needs the Claude GitHub App installed on Corin's GitHub account (Ace-does-things). Without it, deliver `dist/ascent.html` as a file and keep a source backup in his Google Drive ("Ascent" folder).
+
+See `ROADMAP.md` for the full-game plan.

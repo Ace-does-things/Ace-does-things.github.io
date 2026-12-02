@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ascent</title>
+  <meta name="description" content="A 2D rocketry and orbital mechanics game. Fly from the launch pad to orbit with your keyboard.">
+  <meta name="theme-color" content="#04060d">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2304060d'/%3E%3Cpath d='M16 4c3 3 4.5 7 4.5 11v6h-9v-6C11.5 11 13 7 16 4z' fill='%23eef2f5'/%3E%3Cpath d='M13 23h6l-3 6z' fill='%23ff5a1f'/%3E%3C/svg%3E">
+  <link rel="preload" href="fonts/archivo-wdth.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css?v=9dadc50507">
+</head>
+<body>
+  <canvas id="view" aria-label="Flight view"></canvas>
+
+  <div id="hud" class="hud" data-mode="flight" hidden>
+    <section class="readout flightdata" aria-label="Flight data">
+      <div class="alt"><span id="alt" class="big">0</span><span id="altUnit" class="unit">m</span></div>
+      <div class="lbl">Altitude</div>
+      <dl class="rows">
+        <div><dt id="spdLabel">Surface speed</dt><dd id="spd">0 m/s</dd></div>
+        <div><dt>Vertical speed</dt><dd id="vs">0 m/s</dd></div>
+        <div><dt>Acceleration</dt><dd id="gf">0.0 g</dd></div>
+      </dl>
+    </section>
+
+    <section class="status" aria-live="polite">
+      <div id="situation" class="situation">On the pad</div>
+      <div class="met"><span id="met">T−0:00</span><span id="warp" class="warp" hidden>1×</span></div>
+    </section>
+
+    <section class="readout orbit" id="orbitBox" aria-label="Orbit">
+      <dl class="rows">
+        <div><dt>Apoapsis</dt><dd id="ap">–</dd><dd id="apT" class="sub"></dd></div>
+        <div><dt>Periapsis</dt><dd id="pe">–</dd><dd id="peT" class="sub"></dd></div>
+      </dl>
+    </section>
+
+    <section class="propulsion" aria-label="Propulsion">
+      <div class="throttle">
+        <div class="track"><div id="thrFill" class="fill"></div></div>
+        <div class="thrtext"><span id="thr" class="val">0%</span><span class="lbl">Throttle</span></div>
+      </div>
+      <div class="stage">
+        <div id="stageLbl" class="stagename">Stage 1 of 2</div>
+        <div class="fuel" title="Fuel in the current stage"><div id="fuelFill" class="fuelfill"></div></div>
+        <dl class="rows compact">
+          <div><dt>Fuel</dt><dd id="fuel">100%</dd></div>
+          <div><dt>Δv left</dt><dd id="dv">–</dd></div>
+          <div><dt>Thrust-to-weight</dt><dd id="twr">–</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="hints" id="hints" aria-label="Key hints"></section>
+    <div class="toasts" id="toasts" aria-live="polite"></div>
+  </div>
+
+  <div id="intro" class="intro">
+    <h1 class="wordmark">Ascent</h1>
+    <p class="brief">Fly Pathfinder&nbsp;I from Launch Complex&nbsp;1 into orbit around Verda.</p>
+    <div id="loading" class="loading">
+      <div class="bar"><div id="loadFill" class="barfill"></div></div>
+      <span id="loadText">Generating Verda</span>
+    </div>
+    <div id="cta" class="cta" hidden>
+      <span class="key accent">Space</span><span>Ignite engines</span>
+      <span class="key">H</span><span class="ghost">Controls</span>
+    </div>
+  </div>
+
+  <div id="help" class="panel" hidden role="dialog" aria-label="Controls">
+    <div class="panel-inner">
+      <h2>Controls</h2>
+      <div id="helpGrid" class="helpgrid"></div>
+      <p class="foot">Mouse wheel zooms. Your flight saves itself in this browser.</p>
+    </div>
+  </div>
+
+  <div id="pause" class="panel" hidden role="dialog" aria-label="Paused">
+    <div class="panel-inner small">
+      <h2>Paused</h2>
+      <p><span class="key">Esc</span> Resume <span class="spacer"></span><span class="key">H</span> Controls</p>
+    </div>
+  </div>
+
+  <div id="crash" class="panel" hidden role="dialog" aria-label="Vessel destroyed">
+    <div class="panel-inner small">
+      <h2 id="crashTitle">Pathfinder I was destroyed</h2>
+      <p id="crashText">It hit the ground too fast.</p>
+      <p><span class="key accent">R</span> Revert to launch <span class="spacer"></span><span class="key">M</span> Map view</p>
+    </div>
+  </div>
+
+  <noscript>Ascent needs JavaScript to run.</noscript>
+  <script src="game.js?v=9dadc50507"></script>
+</body>
+</html>
