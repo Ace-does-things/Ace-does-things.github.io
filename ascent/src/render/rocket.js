@@ -427,7 +427,7 @@ const DRAW = {
     const yBase = y1 - lipH; // bottom ring of the cone
     const rt = d.topWidth / 2;
     const rb = d.width / 2;
-    const shoulder = 0.16; // the last stretch below the port rounds in to meet it
+    const shoulder = 0.08; // the last stretch below the port rounds in to meet it
     const r = (y) => {
       const t = Math.min(1, Math.max(0, (y - yTop) / (yBase - yTop)));
       const line = rt + (rb - rt) * t * (1.12 - 0.12 * t); // slightly convex flanks
