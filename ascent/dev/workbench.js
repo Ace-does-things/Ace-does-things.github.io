@@ -5,10 +5,19 @@ import { drawVessel } from '../src/render/rocket.js';
 import { ROCKETS } from '../src/data/rockets.js';
 import { PARTS } from '../src/data/parts.js';
 import { DOCK_SIZES } from '../src/data/docking.js';
+import { PartView3D } from '../src/render3d/view.js';
+import { buildCapsule } from '../src/render3d/capsule.js';
 import { rng } from '../src/core/math.js';
 import { REVISIONS } from './revisions.js';
 
 const ITEMS = [
+  {
+    id: 'capsule3d',
+    label: 'Capsule in 3D',
+    three: 'capsule-mk1',
+    note: 'Left: the drawn capsule. Right: the same capsule as a real 3D model with studio light, soft shadows and shadowing in the seams.',
+    ref: null,
+  },
   { id: 'capsule', label: 'Capsule', spec: ['capsule-mk1'], ref: 'capsules' },
   { id: 'fl400', label: 'FL-400', spec: ['tank-fl400'], ref: 'tanks' },
   { id: 'fl1600', label: 'FL-1600', spec: ['tank-fl1600'], ref: 'tanks' },
@@ -89,8 +98,13 @@ function draw() {
   stage.width = Math.round(W * dpr);
   stage.height = Math.round(H * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  backdrop(W, H);
   const item = ITEMS.find((i) => i.id === state.sel) ?? ITEMS[0];
+  if (item.three) {
+    drawThree(item, W, H, dpr);
+    return;
+  }
+  $('stage3d').hidden = true;
+  backdrop(W, H);
   const list = vesselsFor(item);
   const gap = 0.8;
   const totalW = list.reduce((a, o) => a + widthOf(o.v), 0) + gap * (list.length - 1);
@@ -130,6 +144,76 @@ function draw() {
     x += w + gap * scale;
   }
   info(item, list);
+  reference(item);
+}
+
+// Blueprint backdrop for the 3D comparison
+function blueprint(W, H) {
+  ctx.fillStyle = '#2f6fae';
+  ctx.fillRect(0, 0, W, H);
+  const g = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * 0.7);
+  g.addColorStop(0, 'rgba(255,255,255,0.06)');
+  g.addColorStop(1, 'rgba(0,0,30,0.18)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  for (const [step, a] of [[16, 0.1], [80, 0.22]]) {
+    ctx.strokeStyle = `rgba(210,230,255,${a})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = 0.5; x < W; x += step) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, H);
+    }
+    for (let y = 0.5; y < H; y += step) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+    }
+    ctx.stroke();
+  }
+}
+
+let view3d = null;
+const built3d = new Map();
+function drawThree(item, W, H, dpr) {
+  blueprint(W, H);
+  const def = PARTS[item.three];
+  const v = new Vessel([item.three]);
+  const fit = Math.min(400, (W / 2 - 50) / def.width, (H - 90) / def.height);
+  const scale = state.scale > 0 ? state.scale : fit;
+  $('zoom').value = String(Math.round(scale));
+  $('zoomVal').textContent = `${Math.round(scale)} px/m`;
+  const base = H / 2 + (def.height * scale) / 2 - 4;
+  const L = { k: state.k, lx: state.lx, ppm: scale };
+  // drawn version, left
+  const lx = W * 0.27;
+  ctx.setTransform(scale * dpr, 0, 0, scale * dpr, lx * dpr, (base - (v.length - v.com) * scale) * dpr);
+  drawVessel(ctx, v, L, 0);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = 'rgba(235,244,255,0.92)';
+  ctx.font = '600 13px Archivo, system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Drawn', lx, base + 34);
+  ctx.fillText('Rendered in 3D', W * 0.73, base + 34);
+  // 3D version, right
+  const c3 = $('stage3d');
+  c3.hidden = false;
+  try {
+    if (!view3d) view3d = new PartView3D(c3);
+    if (!built3d.has(item.three)) {
+      const obj = buildCapsule(def);
+      built3d.set(item.three, obj);
+    }
+    if (view3d.current !== item.three) {
+      view3d.setObject(built3d.get(item.three));
+      view3d.current = item.three;
+    }
+    view3d.resize(W, H, dpr);
+    view3d.render({ ppm: scale, cx: W * 0.73, cy: base, lx: state.lx, k: state.k });
+  } catch (e) {
+    console.error(e);
+    ctx.fillText('3D needs WebGL, which this browser has turned off', W * 0.73, H / 2);
+  }
+  info(item, []);
   reference(item);
 }
 
