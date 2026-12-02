@@ -790,8 +790,8 @@ export class SceneRenderer {
     const avx = v.vx + b.omega * v.y;
     const avy = v.vy - b.omega * v.x;
     const spd = Math.hypot(avx, avy);
-    if (spd < 900) return;
-    const I = clamp(((spd - 900) / 1600) * Math.sqrt(rho / 0.002), 0, 1);
+    if (spd < 1400) return;
+    const I = clamp(((spd - 1400) / 1600) * Math.min(1, Math.sqrt(rho / 0.004)), 0, 1);
     if (I < 0.02) return;
     const { ctx, dpr } = this;
     const flow = Math.atan2(avy, avx);
