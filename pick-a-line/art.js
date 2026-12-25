@@ -9,9 +9,12 @@ const lin=h=>{const c=new T.Color(h);return[c.r,c.g,c.b]},hexy=h=>[1,3,5].map(i=
 /* ---------- air: one block of numbers every material can read ----------
    0 toward the sun, how thick the haze is      1 haze colour, how fast it thins with height   2 haze colour toward the sun, height it sits at
    3 the rig: where, and is there one           4 its left, half its width                     5 its nose, half its length
-   6 grime colour, how dirty it is              7 time, wind, sun on the rig, gap under it     8 to 19 tires on the ground, and how wide */
-const AIR=new Float32Array(80),air=(i,...v)=>AIR.set(v,i*4);air(0,0,1,0,.002);air(6,.2,.15,.1,.25);air(7,0,1,1,.5);
-const SHADE={size:2048,depth:null,map:null};
+   6 grime colour, how dirty it is              7 time, wind, sun on the rig, gap under it     8 to 19 tires on the ground, and how wide
+   20 how wet, how white with new snow, rain falling, snow falling                             21 shadow quality
+   22 to 24 light off the whole sky, for dull surfaces: even, more from above, more from the sun
+   25 to 27 a trailer: where and is there one, its left and half width, its nose and half length */
+const AIR=new Float32Array(112),air=(i,...v)=>AIR.set(v,i*4);air(0,0,1,0,.002);air(6,.2,.15,.1,.25);air(7,0,1,1,.5);
+const SHADE={size:2048,depth:null,map:null,only:new Set()}; // only: shapes that exist just to throw a shadow
 {
   const D=SHADE.depth=new T.DepthTexture(SHADE.size,SHADE.size,T.UnsignedIntType);D.compareFunction=T.LessEqualCompare;D.minFilter=D.magFilter=T.LinearFilter;
   // materials copy their settings when they're made. These two have to stay shared
@@ -21,25 +24,56 @@ const SHADE={size:2048,depth:null,map:null};
   // flat-shaded shapes carry no normals; without this the shadow lookup would divide by one that isn't there
   swap('shadowmap_vertex','vec3 shadowWorldNormal = inverseTransformDirection( transformedNormal, viewMatrix );','vec3 shadowWorldNormal = dot(transformedNormal,transformedNormal)>1e-6?inverseTransformDirection(transformedNormal,viewMatrix):vec3(0.,1.,0.);');
 
+  // rain darkens things and gives them a shine, and new snow settles on whatever faces up. DRY opts out, for surfaces that do this their own way
+  C.roughnessmap_fragment+=`
+#ifndef DRY
+if(air[20].x+air[20].y>.002){vec3 gN=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));float gU=dot(gN,viewMatrix[1].xyz);diffuseColor.rgb*=1.-.30*air[20].x;roughnessFactor*=1.-.45*air[20].x*smoothstep(-.2,.6,gU);
+#ifdef TUFT
+float gW=.5*air[20].y;
+#else
+float gW=.88*air[20].y*smoothstep(.30,.75,gU);
+#endif
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.70,.76,.82),gW);roughnessFactor=mix(roughnessFactor,.95,gW);}
+#endif
+`;
   // haze: thick down low, thin up high, warmer toward the sun
-  C.fog_pars_vertex='uniform vec4 air[20];\n#ifdef USE_FOG\nvarying vec3 vRay;\n#endif\n';C.fog_vertex='#ifdef USE_FOG\nvRay=mvPosition.xyz*mat3(viewMatrix);\n#endif\n';
+  C.fog_pars_vertex='uniform vec4 air[28];\n#ifdef USE_FOG\nvarying vec3 vRay;\n#endif\n';C.fog_vertex='#ifdef USE_FOG\nvRay=mvPosition.xyz*mat3(viewMatrix);\n#endif\n';
   C.haze=`vec3 hazeTint(vec3 r){float s=max(dot(r,air[0].xyz),0.);s*=s;return mix(air[1].rgb,air[2].rgb,.2*s+.8*s*s*s);}
 float hazeAmount(vec3 v,float l){float k=air[1].w,q=k*v.y,e=abs(q)<.004?1.-.5*q:(1.-exp(-q))/q;return 1.-exp(-air[0].w*l*exp(-k*max(cameraPosition.y-air[2].w,-9.))*e);}\n`;
-  C.fog_pars_fragment='uniform vec4 air[20];\n#ifdef USE_FOG\nvarying vec3 vRay;\n#endif\n'+C.haze;C.fog_fragment='#ifdef USE_FOG\n{float l=length(vRay);gl_FragColor.rgb=mix(gl_FragColor.rgb,hazeTint(vRay/l),hazeAmount(vRay,l));}\n#endif\n';
+  C.fog_pars_fragment='uniform vec4 air[28];\n#ifdef USE_FOG\nvarying vec3 vRay;\n#endif\n'+C.haze;C.fog_fragment='#ifdef USE_FOG\n{float l=length(vRay);gl_FragColor.rgb=mix(gl_FragColor.rgb,hazeTint(vRay/l),hazeAmount(vRay,l));}\n#endif\n';
 
   // shadows with a soft edge that fade out before the map does
   {const s=C.shadowmap_pars_fragment,a=s.indexOf('float getShadow('),b=s.indexOf('vec2 cubeToUV(');C.shadowmap_pars_fragment=s.slice(0,a)+`uniform highp sampler2DShadow sunDepth;
-float getShadow(sampler2D m,vec2 size,float bias,float radius,vec4 at){vec3 p=at.xyz/at.w;p.z+=bias;vec2 e=abs(p.xy-.5);float edge=max(e.x,e.y);if(edge>=.5||p.z>1.)return 1.;vec2 r=radius/size;
-float s=4.*texture(sunDepth,p)+2.*(texture(sunDepth,p+vec3(r.x,0.,0.))+texture(sunDepth,p-vec3(r.x,0.,0.))+texture(sunDepth,p+vec3(0.,r.y,0.))+texture(sunDepth,p-vec3(0.,r.y,0.)))
-+texture(sunDepth,p+vec3(r.x,r.y,0.))+texture(sunDepth,p+vec3(-r.x,r.y,0.))+texture(sunDepth,p+vec3(r.x,-r.y,0.))+texture(sunDepth,p-vec3(r.x,r.y,0.));
-return mix(s/16.,1.,smoothstep(.41,.495,edge));}
+float getShadow(sampler2D m,vec2 size,float bias,float radius,vec4 at){vec3 p=at.xyz/at.w;p.z+=bias;vec2 e=abs(p.xy-.5);float edge=max(e.x,e.y);if(edge>=.5||p.z>1.)return 1.;float c=texture(sunDepth,p),s=c;
+if(air[21].x>1.5){vec2 r=radius/size;s=texture(sunDepth,p+vec3(r.x,r.y,0.))+texture(sunDepth,p+vec3(-r.x,r.y,0.))+texture(sunDepth,p+vec3(r.x,-r.y,0.))+texture(sunDepth,p-vec3(r.x,r.y,0.));
+if(c+s>.002&&c+s<4.998)s=(s+4.*c+2.*(texture(sunDepth,p+vec3(r.x,0.,0.))+texture(sunDepth,p-vec3(r.x,0.,0.))+texture(sunDepth,p+vec3(0.,r.y,0.))+texture(sunDepth,p-vec3(0.,r.y,0.))))/16.;else s=c;}
+return mix(s,1.,smoothstep(.41,.495,edge));}
 `+s.slice(b)}
   // SUNLIT: how much sun reaches this spot, for shade that comes from hills and trees too far off for the shadow map
   swap('lights_fragment_begin','getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );\n#ifdef SUNLIT\ndirectLight.color*=SUNLIT;\n#endif');
+  // nothing to look up on a side the sun can't reach
+  swap('lights_fragment_begin','directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap','directLight.color *= ( directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > 0. ) ? getShadow( directionalShadowMap');
+  /* PLAIN: dirt, leaves, rock and grass are far too dull to show a reflection, and they cover most of the screen. They skip the reflection lookups and get
+     the same light from three numbers instead. A wet one still shines. */
+  C.lights_physical_pars_fragment+=`
+#ifdef PLAIN
+#undef RE_Direct
+#undef RE_IndirectSpecular
+void RE_Direct_Plain(const in IncidentLight directLight,const in vec3 geometryPosition,const in vec3 geometryNormal,const in vec3 geometryViewDir,const in vec3 geometryClearcoatNormal,const in PhysicalMaterial material,inout ReflectedLight reflectedLight){
+vec3 e=saturate(dot(geometryNormal,directLight.direction))*directLight.color;reflectedLight.directDiffuse+=e*(RECIPROCAL_PI*material.diffuseColor+.0080);
+if(air[20].x>.01)reflectedLight.directSpecular+=e*BRDF_GGX(directLight.direction,geometryViewDir,geometryNormal,material);}
+void RE_IndirectSpecular_Plain(const in vec3 radiance,const in vec3 irradiance,const in vec3 clearcoatRadiance,const in vec3 geometryPosition,const in vec3 geometryNormal,const in vec3 geometryViewDir,const in vec3 geometryClearcoatNormal,const in PhysicalMaterial material,inout ReflectedLight reflectedLight){
+reflectedLight.indirectDiffuse+=irradiance*(RECIPROCAL_PI*material.diffuseColor+.0125);
+if(air[20].x>.01){float f=1.-saturate(dot(geometryNormal,geometryViewDir));f*=f*f;reflectedLight.indirectSpecular+=irradiance*(.02+.3*f)*max(0.,1.-1.15*material.roughness);}}
+#define RE_Direct RE_Direct_Plain
+#define RE_IndirectSpecular RE_IndirectSpecular_Plain
+#endif
+`;
+  C.lights_fragment_maps='#if defined(PLAIN)&&defined(USE_ENVMAP)\niblIrradiance+=PI*envMapIntensity*(air[22].rgb+air[23].rgb*dot(geometryNormal,viewMatrix[1].xyz)+air[24].rgb*saturate(dot(geometryNormal,(viewMatrix*vec4(air[0].xyz,0.)).xyz)));\n#else\n'+C.lights_fragment_maps+'\n#endif\n';
   // the grade: a gentle shoulder, colour held back a little, cool in the shade and warm in the light
   swap('tonemapping_pars_fragment','vec3 CustomToneMapping( vec3 color ) { return color; }',`vec3 CustomToneMapping(vec3 c){c*=toneMappingExposure;c=c*(2.05*c+.30)/(c*(1.95*c+.92)+.40);float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,.93);c*=mix(vec3(.975,.995,1.03),vec3(1.02,1.,.97),smoothstep(0.,.5,l));return clamp(c,0.,1.);}`);
 }
-const matte=(color,o={})=>new T.MeshStandardMaterial({color,roughness:.9,metalness:0,flatShading:true,envMapIntensity:.3,...o});
+const plain=m=>{m.defines={...m.defines,PLAIN:''};return m},matte=(color,o={})=>plain(new T.MeshStandardMaterial({color,roughness:.9,metalness:0,flatShading:true,envMapIntensity:.3,...o}));
 const shadeHex=(h,k)=>{const c=new T.Color(h),l={};c.getHSL(l);c.setHSL(l.h,clamp(l.s*(k<1?1.06:.94),0,1),clamp(l.l*k,0,1));return'#'+c.getHexString()};
 
 /* ---------- shapes ---------- */
@@ -85,6 +119,12 @@ class Kit{
   add(m,g,...at){if(at.length)put(g,...at);const c=new Float32Array(g.attributes.position.count*3),p=g.attributes.position,t=.965+.07*h2(++this.n,3);for(let i=0;i<p.count;i++){const k=t*(.84+.16*smooth(this.lo,this.hi,p.getY(i)));c[i*3]=k*.985;c[i*3+1]=k;c[i*3+2]=k*1.01}g.setAttribute('color',new T.BufferAttribute(c,3));this.b.has(m)||this.b.set(m,[]);this.b.get(m).push(g);return this}
   both(m,f,...at){this.add(m,f(1),...at);this.add(m,f(-1),...at);return this}
   nooks(cell){const l=[];for(const[m,gs]of this.b)if(!m.transparent)l.push(...gs);if(l.length)nooks(l,cell);return this}
+  /* Same, for rigs: paint, iron, brass and lamps all share one material, and what each corner is made of travels with it. A whole body is one draw instead of twenty */
+  fuse(o,F,shadow=true){const all=[],u8=v=>Math.round(clamp(v,0,1)*255);for(const[m,gs]of this.b){const k=m.userData.grit?.value;if(!k||m.transparent)continue;this.b.delete(m);const e=m.emissive,on=m.userData.lit,mt=[m.roughness,m.metalness,k.z,k.w].map(u8),mx=[m.defines.TOP!=null?1:0,m.emissiveIntensity*2,(on||m.emissiveIntensity)/2,m.envMapIntensity/2].map(u8),gw=[Math.sqrt(e.r),Math.sqrt(e.g),Math.sqrt(e.b),0].map(u8);
+      for(const g of gs){const n=g.attributes.position.count,c=g.attributes.color.array;for(let i=0;i<n*3;i+=3){c[i]*=m.color.r;c[i+1]*=m.color.g;c[i+2]*=m.color.b}for(const[name,v]of[['mt',mt],['mx',mx],['gw',gw]]){const a=new Uint8Array(n*4);for(let i=0;i<n;i++)a.set(v,i*4);g.setAttribute(name,new T.BufferAttribute(a,4,true))}all.push(g)}}
+    if(all.length){const k=new T.Mesh(T.mergeGeometries(all),F);k.castShadow=shadow;k.receiveShadow=true;o.add(k);o.userData.fused=k}return this.into(o,shadow)}
+  // for scenery that never moves: one shape with its colours baked in, already standing where it goes
+  bake(at){const l=[];for(const[m,gs]of this.b)for(const g of gs){const c=g.attributes.color.array;for(let i=0;i<c.length;i+=3){c[i]*=m.color.r;c[i+1]*=m.color.g;c[i+2]*=m.color.b}l.push(g)}return T.mergeGeometries(l).applyMatrix4(at)}
   into(o,shadow=true){for(const[m,gs]of this.b){const k=new T.Mesh(T.mergeGeometries(gs),m);k.castShadow=shadow&&!m.transparent;k.receiveShadow=true;o.add(k)}return o}}
 
 const lettering=(text,o={})=>{const c=document.createElement('canvas'),g=c.getContext('2d'),h=o.h||96;g.font=o.font||`italic 900 ${h*.72}px Overpass, sans-serif`;c.width=Math.ceil(g.measureText(text).width+h*.5);c.height=h;g.font=o.font||`italic 900 ${h*.72}px Overpass, sans-serif`;if(o.back){g.fillStyle=o.back;g.fillRect(0,0,c.width,h)}g.fillStyle=o.color||'#f2f2ee';g.textBaseline='middle';g.textAlign='center';g.fillText(text,c.width/2,h*.54);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return{map:t,ratio:c.width/h}};
@@ -166,7 +206,7 @@ const leafMat=(o={},sway=.011)=>{const m=matte('#ffffff',{vertexColors:true,roug
 {float a=air[7].x*1.1+instanceMatrix[3].x*.21+instanceMatrix[3].z*.17;transformed.xz+=vec2(sin(a),cos(a*.83))*${sway.toFixed(4)}*air[7].y*position.y*position.y;}
 #endif`);s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nif(!gl_FrontFacing)diffuseColor.rgb*=.52;');m.userData.more?.(s)};m.customProgramCacheKey=()=>'leaf'+sway+(m.userData.more?'+':'');return m};
 /* grass is lit like the ground it grows from, and grows in and out with distance so patches never pop */
-const grassMat=(reach=1e4)=>{const m=new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide,envMapIntensity:.3});m.customProgramCacheKey=()=>'grass'+reach;m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>',`vec3 transformed=position;{vec4 g=modelMatrix*vec4(instanceMatrix[3].xyz,1.);float k=1.-smoothstep(${(reach*.66).toFixed(1)},${reach.toFixed(1)},distance(g.xz,air[3].xz)),a=air[7].x*1.9+g.x*.55+g.z*.41;transformed*=k;transformed.xz+=vec2(sin(a)+.4*sin(a*2.3),cos(a*.8))*.05*air[7].y*position.y*k;}`);s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')};return m};
+const grassMat=(reach=1e4)=>{const m=plain(new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide,envMapIntensity:.3}));m.defines.TUFT='';m.customProgramCacheKey=()=>'grass'+reach;m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>',`vec3 transformed=position;{vec4 g=modelMatrix*vec4(instanceMatrix[3].xyz,1.);float k=1.-smoothstep(${(reach*.66).toFixed(1)},${reach.toFixed(1)},distance(g.xz,air[3].xz)),a=air[7].x*1.9+g.x*.55+g.z*.41;transformed*=k;transformed.xz+=vec2(sin(a)+.4*sin(a*2.3),cos(a*.8))*.05*air[7].y*position.y*k;}`);s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')};return m};
 /* small things that shrink away at the edge of the patch around you */
 const nearMat=(m,reach)=>{const own=m.userData.more;m.userData.more=s=>{own?.(s);s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position;').replace('#include <project_vertex>',`#ifdef USE_INSTANCING
 transformed*=1.-smoothstep(${(reach*.66).toFixed(1)},${reach.toFixed(1)},distance((modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xz,air[3].xz));
@@ -178,17 +218,26 @@ transformed*=1.-smoothstep(${(reach*.66).toFixed(1)},${reach.toFixed(1)},distanc
 const MOODS={ // warm sun, cool shade. The haze is blue-gray and only warms up toward the sun
   morning:{name:'Morning',el:25,az:62,sun:'#ffe2bd',key:4.35,over:'#a4bfd3',under:'#8b7b62',fill:2.0,top:'#537fa3',mid:HUE.sky,haze:'#b6c8d3',glow:'#ecd8b6',dens:.0015,fall:.019,cover:.5,cl:'#f0e5d3',cd:'#a6b6c4',ev:1.28},
   midday:{name:'Midday',el:47,az:78,sun:'#fff0d9',key:4.1,over:'#a5c0d2',under:'#8e8067',fill:1.9,top:'#4a7ba5',mid:'#84b0cb',haze:'#aac2d0',glow:'#d6dbd2',dens:.0010,fall:.013,cover:.55,cl:'#efe8dc',cd:'#a4b5c4',ev:1.04},
-  evening:{name:'Evening',el:17,az:112,sun:'#ffcc9c',key:4.5,over:'#98a9c8',under:'#877062',fill:2.05,top:'#4a688f',mid:X(HUE.plum,HUE.sky,.38),haze:'#b3b3bf',glow:'#ecc193',dens:.0014,fall:.016,cover:.49,cl:'#eec8a0',cd:'#8c8499',ev:1.36},
-  overcast:{name:'Overcast',el:56,az:70,sun:'#e8edef',key:1.35,over:'#b7c8d2',under:'#8c8776',fill:3.4,top:'#7991a2',mid:'#9cb1bc',haze:'#aebec6',glow:'#c0c9c8',dens:.0027,fall:.019,cover:.22,cl:'#c4cdd0',cd:'#8b9ca7',ev:1.10}};
+  evening:{name:'Evening',el:17,az:112,sun:'#ffcc9c',key:4.5,over:'#98a9c8',under:'#877062',fill:2.05,top:'#4a688f',mid:X(HUE.plum,HUE.sky,.38),haze:'#b3b3bf',glow:'#ecc193',dens:.0014,fall:.016,cover:.49,cl:'#eec8a0',cd:'#8c8499',ev:1.36}};
+/* The sky sits on top of the hour: t is how much of the hour's own color it covers. The rest multiply the light, or set how wet and white things get. */
+const SKIES={
+  clear:{name:'Clear'},
+  overcast:{name:'Cloudy',t:.88,sun:'#e8edef',key:.34,over:'#b7c8d2',under:'#8c8776',fill:1.75,top:'#7991a2',mid:'#9cb1bc',haze:'#aebec6',glow:'#c0c9c8',dens:2.4,fall:1.2,cover:.22,cl:'#c4cdd0',cd:'#8b9ca7',ev:1.10},
+  rain:{name:'Rain',t:.92,sun:'#dfe6ea',key:.20,over:'#a6b9c6',under:'#7b7b70',fill:1.7,top:'#667d8e',mid:'#8599a7',haze:'#97a9b4',glow:'#a6b4b9',dens:4.4,fall:1.2,cover:.08,cl:'#a9b5bc',cd:'#70828d',ev:1.08,wet:1,rain:1},
+  fog:{name:'Fog',t:.86,sun:'#f0ede6',key:.34,over:'#bdcacf',under:'#93907f',fill:1.85,top:'#a2b2ba',mid:'#b9c5c8',haze:'#c0cacd',glow:'#dadbd2',dens:25,fall:1.15,cover:.14,cl:'#cdd4d4',cd:'#a6b3b8',ev:1.0,wet:.4},
+  snow:{name:'Snow',t:.9,sun:'#e9eef2',key:.27,over:'#bfcdd8',under:'#99a2a6',fill:1.75,top:'#8799a8',mid:'#a8b8c3',haze:'#becbd4',glow:'#cad4d9',dens:6,fall:1.2,cover:.1,cl:'#ccd5da',cd:'#94a4af',ev:1.0,white:1,flakes:1}};
+// 'evening.rain' is an hour and a sky. Old saves only had the hour
+const conds=k=>{const[h,s]=String(k||'').split('.');return h==='overcast'?['midday','overcast']:[MOODS[h]?h:'midday',SKIES[s]?s:'clear']},saySky=k=>{const[h,s]=conds(k);return MOODS[h].name+(s==='clear'?'':', '+SKIES[s].name.toLowerCase())};
 const PLACES={ // what each place does to the light, and what stands on its horizon
   idaho:{best:'morning',hills:{rock:X(HUE.stone,HUE.slate,.62),wood:X(HUE.forest,HUE.navy,.46),snow:'#e2e5e5',snowAt:.5}},
   yard:{best:'midday',hills:{rock:X(HUE.stone,HUE.slate,.62),wood:X(HUE.forest,HUE.navy,.46),snow:'#e2e5e5',snowAt:.5}},
   red:{best:'evening',haze:['#cbbcb2',.38],under:[HUE.rust,.42],mid:['#a3adb6',.2],hills:{rock:X(HUE.rust,HUE.plum,.34),wood:X(HUE.khaki,HUE.plum,.2),woodTo:.16,snow:null,mesa:true,band:X(HUE.apricot,HUE.stone,.45)}},
-  snow:{best:'overcast',haze:['#c6d5df',.5],under:['#b4c6d3',.85],mid:['#a5bfce',.3],cool:.25,hills:{rock:X(HUE.grey,HUE.slate,.6),wood:X(HUE.forest,HUE.navy,.4),snow:'#e3e7e9',snowAt:.12}}};
-const lookOf=(map,mood)=>{const P=PLACES[map]||PLACES.idaho,L={...MOODS[mood]||MOODS[P.best]},mix=(k,m,s=1)=>{if(m)L[k]=blend(L[k],m[0],m[1]*s)};mix('haze',P.haze);mix('glow',P.haze,.5);mix('under',P.under);mix('mid',P.mid);if(P.cool){L.sun=blend(L.sun,'#eef3f8',P.cool);L.key*=.86;L.ev*=.9}L.hills=P.hills;L.map=map;L.mood=mood;return L};
+  snow:{best:'midday.overcast',haze:['#c6d5df',.5],under:['#b4c6d3',.85],mid:['#a5bfce',.3],cool:.25,hills:{rock:X(HUE.grey,HUE.slate,.6),wood:X(HUE.forest,HUE.navy,.4),snow:'#e3e7e9',snowAt:.12}}};
+const lookOf=(map,mood)=>{const P=PLACES[map]||PLACES.idaho,[hour,sky]=conds(mood||P.best),S=SKIES[sky],L={...MOODS[hour]},mix=(k,m,s=1)=>{if(m)L[k]=blend(L[k],m[0],m[1]*s)};mix('haze',P.haze);mix('glow',P.haze,.5);mix('under',P.under);mix('mid',P.mid);if(P.cool){L.sun=blend(L.sun,'#eef3f8',P.cool);L.key*=.86;L.ev*=.9}if(S.t){for(const k of['sun','over','under','top','mid','haze','glow','cl','cd'])L[k]=blend(L[k],S[k],S.t);L.key*=S.key;L.fill*=S.fill;L.dens*=S.dens;L.fall*=S.fall;L.cover=S.cover;L.ev=lerp(L.ev,S.ev,.85)}L.wet=S.wet||0;L.white=S.white||0;L.rain=S.rain||0;L.flakes=S.flakes||0;L.hour=hour;L.sky=sky;L.hills=P.hills;L.map=map;L.mood=hour+'.'+sky;return L};
 let SUN=V3(.5,.64,.6).normalize();
 /* point everything at one sky. Call before building a scene, and again when you come back to it */
-const breathe=(L,turn=0)=>{const e=L.el*DEG,a=(L.az+turn)*DEG;SUN=V3(Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e));air(0,SUN.x,SUN.y,SUN.z,L.dens);air(1,...hexy(L.haze),L.fall);air(2,...hexy(L.glow),L.map==='red'?-2:0)};
+const breathe=(L,turn=0)=>{const e=L.el*DEG,a=(L.az+turn)*DEG;SUN=V3(Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e));air(0,SUN.x,SUN.y,SUN.z,L.dens);air(1,...hexy(L.haze),L.fall);air(2,...hexy(L.glow),L.map==='red'?-2:0);air(20,L.wet,L.white,L.rain,L.flakes);
+  const up=mixc(lin(L.mid),lin(L.top),.4),lo=lin(L.under),hz=lin(L.haze),half=d=>{const s=[0,0,0];for(let i=0;i<24;i++){const y=(i+.5)/24,c=mixc(hz,d>0?up:lo,Math.min(1,y*(d>0?1.6:4)));for(let k=0;k<3;k++)s[k]+=c[k]*.8*2*y/24}return s},u=half(1),d=half(-1),s=scalec(lin(L.sun),.068*L.key);air(22,...u.map((v,i)=>(v+d[i])/2),0);air(23,...u.map((v,i)=>(v-d[i])/2),0);air(24,...s,0)};
 
 /* a line of hills that knows where the sun is. Nearer ones carry trees */
 const hills=o=>{const{dist,depth,tall,seg,rows,freq,seed,low,pow,L,crest=0,bare=0}=o,H={...L.hills,...(bare?{woodTo:.34}:{snow:null,woodTo:L.hills.mesa?L.hills.woodTo:2})},p=[],c=[],key=L.key/3.2,sun=scalec(lin(L.sun),key),sky=scalec(lin(L.over),L.fill/3.2),gnd=scalec(lin(L.under),L.fill/3.4),rock=lin(H.rock),wood=lin(H.wood),snow=H.snow&&lin(H.snow),band=H.band&&lin(H.band);
@@ -202,7 +251,7 @@ const hills=o=>{const{dist,depth,tall,seg,rows,freq,seed,low,pow,L,crest=0,bare=
   const g=tri3(p);g.setAttribute('color',new T.Float32BufferAttribute(c,3));const m=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));m.material.toneMapped=true;m.frustumCulled=false;return m};
 function makeSky(L){
   const g=new T.Group(),hc=h=>({value:new T.Vector3(...hexy(h))}),dome=new T.Mesh(new T.SphereGeometry(1900,32,20),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{air:{value:AIR},top:hc(L.top),mid:hc(L.mid),cl:hc(L.cl),cd:hc(L.cd),sc:hc(L.sun),cover:{value:L.cover},ks:{value:L.key/4}},vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`uniform vec4 air[20];uniform vec3 top,mid,cl,cd,sc;uniform float cover,ks;varying vec3 d;
+    fragmentShader:`uniform vec4 air[28];uniform vec3 top,mid,cl,cd,sc;uniform float cover,ks;varying vec3 d;
 ${T.ShaderChunk.haze}
 float h(vec2 p){p=fract(p*vec2(.1031,.1137));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -211,13 +260,26 @@ void main(){vec3 r=normalize(d);vec3 k=mix(mid,top,smoothstep(.0,.62,r.y));float
 k+=sc*ks*(.10*pow(s,5.)+.16*pow(s,28.));
 if(r.y>.015){vec2 p=r.xz/(r.y+.11)*vec2(.62,1.25)+vec2(air[7].x*.0035,3.);float a=f(p),c=smoothstep(cover,cover+.15,a),lit=clamp(.5+(a-f(p+air[0].xz*vec2(.16,.3)))*3.4,0.,1.);k=mix(k,mix(cd,cl,lit*.8+.2*s),c*.88*smoothstep(.015,.17,r.y));}
 k+=sc*ks*(smoothstep(.99955,.99985,s)*.55+.22*pow(s,420.));
-k=mix(k,hazeTint(r),hazeAmount(r*1e5,1e5));k+=(h(gl_FragCoord.xy*.37)-.5)/255.;gl_FragColor=vec4(k,1.);}`}));dome.renderOrder=-10;dome.frustumCulled=false;g.add(dome);
-  const M=L.hills.mesa,far=hills({L,dist:1500,depth:460,tall:M?215:400,seg:230,rows:10,freq:2.6,seed:2,low:.12,pow:1.35,bare:1}),mid=hills({L,dist:1010,depth:300,tall:M?135:190,seg:190,rows:8,freq:3.1,seed:5,low:.2,pow:1.15,crest:M?0:420}),near=hills({L,dist:700,depth:150,tall:M?62:82,seg:170,rows:6,freq:3.7,seed:8,low:.24,pow:1,crest:M?0:560});far.renderOrder=-9;mid.renderOrder=-8;near.renderOrder=-7;g.add(far,mid,near);return g}
+k=mix(k,hazeTint(r),hazeAmount(r*1e5,1e5));k+=(h(gl_FragCoord.xy*.37)-.5)/255.;gl_FragColor=vec4(k,1.);}`}));dome.renderOrder=9;dome.frustumCulled=false;g.add(dome);
+  const M=L.hills.mesa,far=hills({L,dist:1500,depth:460,tall:M?215:400,seg:230,rows:10,freq:2.6,seed:2,low:.12,pow:1.35,bare:1}),mid=hills({L,dist:1010,depth:300,tall:M?135:190,seg:190,rows:8,freq:3.1,seed:5,low:.2,pow:1.15,crest:M?0:420}),near=hills({L,dist:700,depth:150,tall:M?62:82,seg:170,rows:6,freq:3.7,seed:8,low:.24,pow:1,crest:M?0:560});far.renderOrder=8;mid.renderOrder=7;near.renderOrder=6;g.add(far,mid,near);return g}
 
 /* light rig that follows whatever you're looking at. It moves in whole shadow pixels, so edges hold still while you drive */
 function makeLight(scene,L){const dir=SUN.clone(),sun=new T.DirectionalLight(L.sun,L.key),hemi=new T.HemisphereLight(L.over,L.under,L.fill),S=SHADE.size;sun.castShadow=true;sun.shadow.mapSize.set(S,S);sun.shadow.bias=-.00035;sun.shadow.normalBias=.05;sun.shadow.radius=1.9;
   sun.shadow.map=SHADE.map??=new T.WebGLRenderTarget(S,S,{depthTexture:SHADE.depth,minFilter:T.NearestFilter,magFilter:T.NearestFilter});scene.add(sun,sun.target,hemi);
   const z=dir,x=V3(0,1,0).cross(z).normalize(),y=z.clone().cross(x),at=V3();let q=16;const span=v=>{q=v;const c=sun.shadow.camera;c.left=c.bottom=-v;c.right=c.top=v;c.near=1;c.far=150;c.updateProjectionMatrix()};span(16);
-  return{sun,hemi,span,follow(p){const t=2*q/S*4;at.set(p.x,p.y,p.z);const a=Math.round(at.dot(x)/t)*t,b=Math.round(at.dot(y)/t)*t,c=at.dot(z);sun.target.position.set(0,0,0).addScaledVector(x,a).addScaledVector(y,b).addScaledVector(z,c);sun.position.copy(sun.target.position).addScaledVector(dir,80)}}}
+  return{sun,hemi,span,x,y,z,follow(p){const t=2*q/S*4;at.set(p.x,p.y,p.z);const a=Math.round(at.dot(x)/t)*t,b=Math.round(at.dot(y)/t)*t,c=at.dot(z);sun.target.position.set(0,0,0).addScaledVector(x,a).addScaledVector(y,b).addScaledVector(z,c);sun.position.copy(sun.target.position).addScaledVector(dir,80)}}}
 function skyEnv(gl,L){const s=new T.Scene(),g=new T.SphereGeometry(20,20,14),p=g.attributes.position,c=[],up=new T.Color(L.mid).lerp(new T.Color(L.top),.4),lo=new T.Color(L.under),hz=new T.Color(L.haze);for(let i=0;i<p.count;i++){const y=p.getY(i)/20,k=y>0?hz.clone().lerp(up,Math.min(1,y*1.6)):hz.clone().lerp(lo,Math.min(1,-y*4)).multiplyScalar(.8);c.push(k.r,k.g,k.b)}g.setAttribute('color',new T.Float32BufferAttribute(c,3));s.add(new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide,toneMapped:false,fog:false})));const w=lin(L.sun),b=new T.Mesh(new T.SphereGeometry(3,10,8),new T.MeshBasicMaterial({color:new T.Color(...scalec(w,1.7*L.key)),toneMapped:false,fog:false}));b.position.copy(SUN).multiplyScalar(15);s.add(b);const pm=new T.PMREMGenerator(gl),r=pm.fromScene(s,.04);pm.dispose();g.dispose();return r}
-function setupRenderer(gl){gl.outputColorSpace=T.SRGBColorSpace;gl.toneMapping=T.CustomToneMapping;gl.toneMappingExposure=1;gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFShadowMap;try{const e=gl.getContext().getExtension('WEBGL_provoking_vertex');e&&e.provokingVertexWEBGL(e.FIRST_VERTEX_CONVENTION_WEBGL)}catch{}}
+function setupRenderer(gl){gl.outputColorSpace=T.SRGBColorSpace;gl.toneMapping=T.CustomToneMapping;gl.toneMappingExposure=1;gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFShadowMap;if(!gl.shadowMap.mine){const r=gl.shadowMap.render;gl.shadowMap.mine=true;gl.shadowMap.render=(...a)=>{for(const o of SHADE.only)o.visible=true;r.apply(gl.shadowMap,a);for(const o of SHADE.only)o.visible=false}}try{const e=gl.getContext().getExtension('WEBGL_provoking_vertex');e&&e.provokingVertexWEBGL(e.FIRST_VERTEX_CONVENTION_WEBGL)}catch{}}
+
+/* Rain and snow: one box of drops that wraps around the camera. The graphics chip moves all of it, so it costs one draw */
+const makeFall=L=>{if(!L.rain&&!L.flakes)return null;const snow=!!L.flakes,n=snow?1500:1000,seed=new Float32Array(n*12),k=new Float32Array(n*8),ix=[];for(let i=0;i<n;i++){const a=[h2(i,1,7),h2(i,2,7),h2(i,3,7)];for(let v=0;v<4;v++){seed.set(a,(i*4+v)*3);k[(i*4+v)*2]=v&1?1:-1;k[(i*4+v)*2+1]=v&2?1:-1}ix.push(i*4,i*4+1,i*4+2,i*4+2,i*4+1,i*4+3)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*12),3));g.setAttribute('seed',new T.BufferAttribute(seed,3));g.setAttribute('k',new T.BufferAttribute(k,2));g.setIndex(ix);const c=lin(blend(L.haze,'#ffffff',snow?.62:.45));
+  const m=new T.ShaderMaterial({transparent:true,depthWrite:false,fog:false,uniforms:{air:{value:AIR},col:{value:new T.Vector3(...c)}},vertexShader:`attribute vec3 seed;attribute vec2 k;uniform vec4 air[28];varying float vA;varying vec2 vK;void main(){float t=air[7].x;vK=k;
+${snow?`vec3 box=vec3(20.,11.,20.),vel=vec3(.8,-1.35,.35);vec3 p=mod(seed*box+vel*t+.35*vec3(sin(t*.9+seed.x*40.),0.,cos(t*.7+seed.y*37.))-cameraPosition+box*.5,box)-box*.5;
+vec3 w=p+cameraPosition+(vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])*k.x+vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1])*k.y)*(.011+.016*seed.z);`
+:`vec3 box=vec3(22.,13.,22.),vel=vec3(1.3,-9.4,.6);vec3 p=mod(seed*box+vel*t-cameraPosition+box*.5,box)-box*.5,d=normalize(vel),side=normalize(cross(p,d));vec3 w=p+cameraPosition+side*k.x*(.0035+.0012*length(p)*.5)+d*k.y*(.14+.13*seed.z);`}
+vA=smoothstep(1.,2.6,length(p))*(1.-smoothstep(box.x*.34,box.x*.5,length(p.xz)))*(1.-smoothstep(box.y*.38,box.y*.5,abs(p.y)));gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+    fragmentShader:`uniform vec3 col;varying float vA;varying vec2 vK;void main(){float a=vA*${snow?'(1.-smoothstep(.45,1.,length(vK)))*.9':'(1.-abs(vK.x))*(1.-vK.y*vK.y)*.46'};gl_FragColor=vec4(col,a);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`});const o=new T.Mesh(g,m);o.frustumCulled=false;o.renderOrder=5;return o};

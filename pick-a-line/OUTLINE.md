@@ -1,0 +1,136 @@
+# Pick a line: the outline
+
+What this game is turning into, what's done, and what's next. Read this first, update it every time a step ships.
+
+## Where it's going, in Corin's words (Dec 24, 2026)
+
+- "The end goal is a game focused on vehicle design for different goals."
+- "The introduction is getting hired by an expedition company to scout out and explore and map forest roads. You have a budget and goals for each vehicle. And slowly progress to having more extreme achievements to accomplish."
+- "You unlock new technologies, and with each technological progression you try to come up with on your own using natural language or imported designs; you face budget constraints and technology constraints. All aspects of the vehicles will follow this process of starting small cheap and easy and progressing."
+- "Eventually you start getting contracts from other companies to do more extreme things with more extreme vehicles."
+- "I want a procedural land generation that can fit the requirements of the contracts. It will start out in the woods of north Idaho or PNW and will eventually get to more extreme environments."
+- "Take this each step at a time." "Don't overload yourself." "Have some creative freedom. Go wild."
+
+Older rules that still stand: courses have no marked path. His own projects should be drivable. Playing with friends can come a lot later. Quality settings never change by themselves. It stays a home screen web app for now. The look is in `ART.md`.
+
+## Rules for working on it
+
+1. One step at a time. Each one goes live when it works, then gets ticked off here.
+2. Physics stays honest. A part does what it would really do, or it doesn't go in.
+3. Nothing he's saved ever breaks: old rigs, versions and drives load forever.
+4. Every step is checked with `dev/` before it ships (see the bottom).
+
+---
+
+## Step 1. Weather, graphics menu, speed, chase camera
+
+- [x] Clear, cloudy, rain, fog, snow at any hour on any map. Wet and white ground change grip and drag
+- [x] Graphics menu: sharpness, shadows, grass, trees, frame rate. Nothing automatic
+- [x] Cheaper to draw: about a third of the draw calls and 15 to 30 percent less time in the test renderer, same picture
+- [x] A chase camera that holds still and does the same thing every time. Same distance, same angle, and it only moves for a real turn or a hill in the way
+- [x] Checked and live (Dec 24, 2026)
+
+## Step 2. The rest of the October list
+
+- [ ] Damage: bent tie rods that pull, dents that stay, cracked glass, a "what's hurt" list, fixes cost time
+- [ ] Trailers: trail trailer, camp trailer, car hauler with any rig on it. The Suburban towing the XJ
+- [ ] Fuel burned by how you drive, range on the spec sheet
+- [ ] Two rigs side by side in the garage, and a mark for the version that's the real truck
+
+## Step 3. Bigger maps
+
+- [ ] Land made around you as you drive, so a map can be a kilometre or more across
+- [ ] Forest roads: graded, rutted, washed out, overgrown, with junctions, culverts, clearings
+- [ ] A paper map that starts blank and fills in where you've been
+- [ ] The 256 m mountains stay as they are, for hill climbs and old logbook entries
+
+How: heights come from one function that can be asked at any spot and any detail. A coarse grid (2 m) holds the big shapes and the roads for the whole map. A sliding window of fine cells (12.5 cm for tires, 25 cm to look at) follows the rig and wraps around in memory. Far land is drawn from bigger patches. Work is spread over frames or done in a worker.
+
+## Step 4. Customizing that makes sense
+
+- [ ] Tap the part you want to change on the rig itself. The camera goes there and shows only what that part can be
+- [ ] Every choice says what it does in plain words: clearance, weight, what's the weak link now
+- [ ] Suspension as a drawing you can edit: links, leafs, coilovers, bars, beams, and ties between corners
+- [ ] New suspension from plain words, saved as your own part with your own name on it
+- [ ] Works three ways: typed in the app and read by a built-in reader, asked of Claude where Claude is there, or pasted in from a chat
+
+Note: the home screen app has no line to Claude. Whatever is typed there has to be understood on the phone, or go through copy and paste.
+
+His own ideas it has to be able to build: leafs shackled at both ends with the shackles tied so they swing opposite. A triangulated front traction bar. Cutting brakes. Struts that level the body on a side hill.
+
+## Step 5. Tracks and the weird stuff
+
+- [ ] Soft ground that cares about ground pressure: mud, muskeg, deep snow. This is what gives tracks a reason to exist
+- [ ] Steering by slowing one side, and steering by bending in the middle
+- [ ] Tracks: two long ones, four small ones, half-tracks, bolt-on track kits in place of wheels
+- [ ] Rigs in more than one piece, joined by a powered hitch
+- [ ] Floating and swimming
+- [ ] The strange ones, below
+
+Vehicles to build from, common to weird. Each one is a reason for a part to exist:
+
+| Kind | Real ones to look at | What it brings |
+|---|---|---|
+| Beater 4x4 | XJ, Samurai, first-gen Toyota pickup | Where everybody starts |
+| Portal and torsion-tube trucks | Unimog, Haflinger, Pinzgauer | Clearance without big tires |
+| Six and eight wheels | 6x6 Hilux, MAN KAT, Tatra backbone 8x8 | Load, trench crossing |
+| Skid-steer amphibians | Argo, Sherp | Huge soft tires, swims, turns in place |
+| Bag tires | Rolligon | Tundra without leaving a mark |
+| Half-tracks | Kettenkrad, Citroën-Kégresse | Steers like a truck, pulls like a tank |
+| Two-track snowcats | Thiokol, PistenBully | Low ground pressure, side hills |
+| Four-track snowcats | Tucker Sno-Cat | Each track pivots on its own axle, so it bends through turns |
+| Two-piece carriers | Hägglunds BV206 | Tracks, a powered joint, floats |
+| Fast tracks | Ripsaw | Speed on tracks |
+| Overland trains | LeTourneau Sno-Train, TC-497 | A motor in every wheel, as many cars as you want |
+| Screws | Fordson Snow Devil, ZIL-2906 | Slush and swamp where nothing else moves |
+| Walking excavators | Menzi Muck | Wheels on legs, climbs with its arm |
+| Leaning buggies | Swincar | Wheels on pendulum arms, sits level on a side hill |
+| Rovers | Rocker-bogie, NASA's ATHLETE | Six wheels, no springs, other gravity |
+| Walkers | Plustech harvester | Legs |
+
+## Step 6. The career
+
+- [ ] Hired: a small survey outfit in north Idaho hands you a budget, a map with nothing on it, and a job
+- [ ] Money: buy a platform, parts, fuel, repairs. Get paid for finished work, more for doing it clean
+- [ ] Jobs with goals a vehicle has to be designed for: carry this, fit through that, get there on one tank, weigh less than the bridge can take
+- [ ] Unlocks: every kind of part starts at cheap and simple and works up
+- [ ] At each unlock you design your own version, in plain words or imported, inside a budget and what the tech allows. It goes in your catalog under your name
+- [ ] Other outfits start calling: timber, mines, search and rescue, a ski hill, a film crew, a polar program
+- [ ] The free garage stays. The career is a separate save
+
+First sketch of the ladder, each rung for every kind of part:
+
+| | Start | Then | Then | Later | Far out |
+|---|---|---|---|---|---|
+| Rolling gear | 29 to 31s | 33 to 35s, beadlocks | 37 to 40s, portals | Bags, bogies, half-tracks | Tracks, screws, legs |
+| Suspension | Tired leafs | Lift, shocks | Links, coilovers | Tied corners, hydraulic | Active, leaning, walking |
+| Driveline | Open diffs | Lockers, gears | Doublers, one-tons | Hub motors | Torque to any wheel on its own |
+| Power | Whatever it came with | A better junkyard motor | Turbo, diesel | Hybrid, electric | Fusion |
+| Gear | Hi-lift, strap | Winch, lights | Trailer, tank, snorkel | Crane, plow, second car | Drones, a camp that comes along |
+
+Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a lookout. Recover a stuck log truck. Find a way around a slide. Survey a mine road. Haul drill gear over a pass. Open a snowed-in lodge. Cross muskeg to a weather station. Run a line over sea ice. Drive into a crater. Then somewhere without air.
+
+## Step 7. Land that fits the contract
+
+- [ ] A contract says what the ground has to be like: how steep, how soft, how wet, how tight, how far, what's in the way
+- [ ] The generator builds land to that, puts the goals in it, and proves there's at least one way to do it
+- [ ] North Idaho and the PNW first: ridges, draws, creeks, clear-cuts, old grades, mud, rain
+- [ ] Then slickrock and dunes, high snow, tundra and muskeg, glaciers, volcanoes, the Moon
+- [ ] Old climbs keep their seeds
+
+## Someday
+
+- [ ] Friends
+- [ ] A real map from real elevation data around Coeur d'Alene
+- [ ] Ground that keeps your ruts
+
+---
+
+## How to check a change
+
+- `node dev/world.mjs` the old mountains must come out exactly the same
+- `node dev/drive.mjs` physics: sits still, climbs, turns, tows, bends, burns
+- `node dev/app.mjs` the phone app start to finish. `node dev/inclaude.mjs` the copy inside Claude
+- `node dev/cost.mjs` what a frame costs, piece by piece. Compare before and after, never as real speed
+- `node dev/shot.mjs OUT.png 874x402 "go('monster','idaho','cedar')"` pictures
+- `python3 tools/ship.py` builds `index.html` and `sw.js` from `page.html`. Never edit those two by hand

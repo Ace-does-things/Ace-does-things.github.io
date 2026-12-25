@@ -35,6 +35,8 @@ const slip=(e,rel,k,c,cap)=>{e.u+=rel*H;let f=k*e.u+c*rel;if(f>cap){f=cap;e.u=Ma
 const SURF=[
   {name:'rock',mu:.92,rr:.016},{name:'dirt',mu:.70,rr:.035},{name:'sand',mu:.52,rr:.11},{name:'duff',mu:.60,rr:.045},{name:'mud',mu:.40,rr:.11},
   {name:'snow',mu:.37,rr:.085},{name:'wood',mu:.55,rr:.02},{name:'gravel',mu:.62,rr:.04},{name:'concrete',mu:.88,rr:.013},{name:'ice',mu:.16,rr:.015}];
+// what rain, and a few inches of new snow over the top, do to that grip and drag
+const WET=[.80,.66,1.06,.80,.80,.86,.62,.92,.82,.75,.72],WHITE=[.60,.74,.95,.78,1,1,.55,.80,.58,.90,.74],WETRR=[1,1.55,.85,1.2,1.25,1.15,1,1.1,1,1,1.25];
 const TREAD={ // how each tread changes that grip, by surface
   mud:   [1,1,1,1,1,1,1,1,1,1],
   sticky:[1.18,1.02,.98,1,.95,.95,1.1,1,1.12,1.1],
@@ -52,7 +54,7 @@ class Sim{
   constructor(P,world){
     this.P=P;this.world=world;this.time=0;this.ch=new Body(P.mass,P.I);this.cars=[];this.wheels=[];this.springs=[];this.links=[];this.wraps=[];this.axles=[];this.units=[];
     this.skid=P.points.map(p=>({l:p.at,mu:p.mu??.42,k:p.k??1.6e5,u:[0,0,0],part:p.part}));this.steer=0;this.mode=0;this.psi=P.psi;this.events=[];this.scrape=0;this.bang=0;
-    this.level=[0,0,0,0];this.winch={on:false,L:0,T:0,at:[0,0,0]};this.near=[];this.wet=0;this.drown=0;this.dead=false;this.sway=true;
+    this.level=[0,0,0,0];this.winch={on:false,L:0,T:0,at:[0,0,0]};this.near=[];this.wet=0;this.drown=0;this.dead=false;this.sway=true;this.damp=0;this.white=0;
     P.axles.forEach((a,i)=>this.addAxle(a,i));P.units.forEach(u=>this.units.push(new Drive(u,this)));this.kBrake=clamp(P.brake*12,6e4,1.6e5);this.setPsi(P.psi)}
 
   /* ---------- building ---------- */
@@ -88,8 +90,11 @@ class Sim{
     for(const w of this.wheels){const o=w.ax.a.wheel,p=w.flat?0:psi,F=4500*(o.wid/.318)*(o.R/.47);let v=seen.get(o.R*1e3+p+o.wid);
       if(!v){const kv=8500*(p+5)*(o.wid/.318)*Math.sqrt(o.R/.47),d=Math.min(F/kv,o.R*.25);let S=0;for(let i=0;i<RAYS;i++){const e=o.R-(o.R-d)/RC[i];if(RC[i]>.3&&e>0)S+=3*e/RC[i]}v={k:F/S,kv};seen.set(o.R*1e3+p+o.wid,v)}
       w.k=v.k;w.cN=v.k*.0055;w.kL=2.3e5*(o.wid/.318)*(.75+.25*Math.min(1,p/25));w.kB=1.6e5*(o.wid/.318)*(.55+.45*Math.min(1,p/25))}
-    const soft=clamp((22-psi)/18,-.5,1);this.grip=SURF.map((s,i)=>s.mu*TREAD[this.P.tread][i]*(1+(i===0||i===8?.13:i===2||i===5||i===4?.3:.17)*soft));
-    this.drag=SURF.map((s,i)=>s.rr*(i===2||i===5||i===4?1-.45*soft:1+.35*Math.max(0,soft)))}
+    const soft=clamp((22-psi)/18,-.5,1);const wk=i=>(1+(WET[i]-1)*this.damp)*(1+(WHITE[i]-1)*this.white);this.grip=SURF.map((s,i)=>wk(i)*s.mu*TREAD[this.P.tread][i]*(1+(i===0||i===8?.13:i===2||i===5||i===4?.3:.17)*soft));
+    this.drag=SURF.map((s,i)=>(1+(WETRR[i]-1)*this.damp)*(s.rr+(i===5?0:.022*this.white))*(i===2||i===5||i===4?1-.45*soft:1+.35*Math.max(0,soft)))}
+
+  // the weather's grip on things: 0 dry to 1 soaked, 0 bare to 1 white
+  weather(damp,white){this.damp=damp;this.white=white;this.setPsi(this.psi)}
 
   /* put the rig down at x,z facing `yaw` and let it settle on its springs */
   place(x,z,yaw,settle=1.6){const P=this.P,s=Math.sin(yaw),c=Math.cos(yaw),g=this.world;let top=-1e9;

@@ -16,6 +16,9 @@ const ICON={
   morning:'<path d="M3 19.5h18M6.5 19.5a5.5 5.5 0 0 1 11 0M12 10V4M9.4 6.4L12 3.8l2.6 2.6M4.7 13.6l1.5.9M19.3 13.6l-1.5.9"/>',
   midday:'<circle cx="12" cy="12" r="4.2"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/>',
   evening:'<path d="M3 19.5h18M6.5 19.5a5.5 5.5 0 0 1 11 0M12 4v6M9.4 7.6L12 10.2l2.6-2.6M4.7 13.6l1.5.9M19.3 13.6l-1.5.9"/>',
+  rain:'<path d="M7 14.5a3.6 3.6 0 0 1-.3-7.2 5.2 5.2 0 0 1 10 1.1 3.1 3.1 0 0 1-.4 6.1z"/><path d="M8 17.8l-1 2.7M12.4 17.8l-1 2.7M16.8 17.8l-1 2.7"/>',
+  fog:'<path d="M7.4 12.4a3.4 3.4 0 0 1-.2-6.8 5 5 0 0 1 9.6 1.1 3 3 0 0 1 .3 5.7M4 16h16M7 19.6h10"/>',
+  snow:'<path d="M12 3.5v17M4.6 7.8l14.8 8.4M19.4 7.8L4.6 16.2M9.8 4.9L12 7l2.2-2.1M9.8 19.1L12 17l2.2 2.1"/>',
   overcast:'<path d="M7 18.5a4 4 0 0 1-.4-8 5.6 5.6 0 0 1 10.8 1.2 3.5 3.5 0 0 1-.4 6.8z"/>'};
 
 const Hands={
@@ -97,7 +100,7 @@ const Hands={
     box.replaceChildren(...[el('div',{class:'ln top'},el('h2',{textContent:'Setup'}),el('button',{type:'button',textContent:'Done',on:{click:()=>this.tray(false)}})),el('div',{class:'ln'},el('span',{textContent:'Tires'}),el('div',{class:'seg air'},step(-1,'−','Air down'),psi,step(1,'+','Air up'))),
       multi&&seg('Steering',[[0,'All'],[1,'Crab'],[2,'Front']],()=>s.mode,v=>s.mode=v),bar&&seg('Sway bars',[[true,'Hooked'],[false,'Loose']],()=>s.sway,v=>s.sway=v),
       s.units[0].u.gears.length>1&&seg('Gears',[[true,'Shifts itself'],[false,'You shift']],()=>o.auto,v=>{o.auto=v;s.units.forEach(u=>u.auto=v)}),seg('Gas',[[true,'Holds a speed'],[false,'Raw throttle']],()=>o.steady,v=>o.steady=v),
-      seg('Light',Object.keys(MOODS).map(k=>[k,MOODS[k].name,k]),()=>App.hour(),v=>App.setHour(v)),this.touch&&seg('Steer with',[[false,'Left thumb'],[true,'Right thumb']],()=>o.swap,v=>o.swap=v),this.touch&&seg('Buttons',[[.86,'Small'],[1,'Medium'],[1.16,'Large']],()=>o.size,v=>o.size=v)].filter(Boolean));box.hidden=false;this.sync()},
+      seg('Hour',Object.keys(MOODS).map(k=>[k,MOODS[k].name]),()=>App.hour().split('.')[0],v=>App.setHour(v+'.'+App.hour().split('.')[1])),seg('Weather',Object.keys(SKIES).map(k=>[k,SKIES[k].name]),()=>App.hour().split('.')[1],v=>App.setHour(App.hour().split('.')[0]+'.'+v)),this.touch&&seg('Steer with',[[false,'Left thumb'],[true,'Right thumb']],()=>o.swap,v=>o.swap=v),this.touch&&seg('Buttons',[[.86,'Small'],[1,'Medium'],[1.16,'Large']],()=>o.size,v=>o.size=v)].filter(Boolean));box.hidden=false;this.sync()},
   save(){this.pref('hands',this.opt);this.layout()},
 
   /* ---------- thumbs ---------- */

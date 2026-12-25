@@ -35,7 +35,7 @@ input[type=range]{width:100%;height:30px;margin:0;accent-color:var(--cta)}input[
 <style>
 #garage{position:fixed;inset:0;display:grid;grid-template:auto minmax(0,1fr) auto/264px minmax(0,1fr) 352px;gap:14px;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));pointer-events:none}
 #garage>*{pointer-events:auto}
-#brand{grid-area:1/1;align-self:start;color:#fff;text-shadow:0 1px 2px #17232e99,0 3px 20px #17232e80;pointer-events:none!important;display:flex;align-items:center;justify-content:space-between;gap:12px;align-self:start}claude-share{pointer-events:auto;text-shadow:none;--claude-color:#f3ebdd;--claude-background:#27394b;--claude-radius:10px;--claude-height:44px;--claude-font-family:Overpass,sans-serif}#appb{pointer-events:auto;text-shadow:none;background:var(--slate);color:var(--ink);font-size:15px;flex:none}#appb:hover{background:var(--raise)}#appb.cta{background:var(--cta);color:#1f140b}#brand h1{font-size:44px;font-weight:900;letter-spacing:-.01em}
+#brand{grid-area:1/1;align-self:start;white-space:nowrap;width:max-content;min-width:100%;color:#fff;text-shadow:0 1px 2px #17232e99,0 3px 20px #17232e80;pointer-events:none!important;display:flex;align-items:center;justify-content:space-between;gap:12px;align-self:start}claude-share{pointer-events:auto;text-shadow:none;--claude-color:#f3ebdd;--claude-background:#27394b;--claude-radius:10px;--claude-height:44px;--claude-font-family:Overpass,sans-serif}#cond{display:grid;gap:6px}#gfxb{pointer-events:auto;text-shadow:none;background:var(--slate);color:var(--ink);width:44px;padding:0;display:grid;place-items:center}#gfxb:hover{background:var(--raise)}#gfxb svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}#gfxbox{width:min(440px,100%)!important;gap:10px!important}#gfxbox .ln{grid-template-columns:92px minmax(0,1fr)}#gfxbox .ln.top{grid-template-columns:1fr auto}#appb{pointer-events:auto;text-shadow:none;background:var(--slate);color:var(--ink);font-size:15px;flex:none}#appb:hover{background:var(--raise)}#appb.cta{background:var(--cta);color:#1f140b}#brand h1{font-size:44px;font-weight:900;letter-spacing:-.01em}
 #rigs{grid-area:2/1/4/2;align-self:start;max-height:100%;display:flex;flex-direction:column;gap:6px;padding:8px;overflow:auto}
 #rigs .rig{display:grid;gap:2px;text-align:left;padding:9px 12px 7px;border-radius:8px;background:none;min-height:0}#rigs .rig:hover{background:var(--raise)}#rigs .rig[aria-current=true]{background:var(--raise)}
 #rigs b{font-size:17px;display:flex;justify-content:space-between;gap:8px}#rigs small{font-size:14px;color:var(--soft);font-weight:500}#rigs i{font-style:normal;font-size:14px;color:var(--green);font-weight:700;white-space:nowrap}
@@ -66,7 +66,7 @@ input[type=range]{width:100%;height:30px;margin:0;accent-color:var(--cta)}input[
 }
 </style>
 <main id="garage" hidden>
- <header id="brand"><h1>Pick a line</h1><button id="appb" hidden></button></header>
+ <header id="brand"><h1>Pick a line</h1><div class="row"><button id="appb" hidden></button><button id="gfxb" aria-label="Graphics" title="Graphics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h8M17 7.5h3M4 16.5h3M12 16.5h8"/><circle cx="14.5" cy="7.5" r="2.3"/><circle cx="9.5" cy="16.5" r="2.3"/></svg></button></div></header>
  <div id="sheet"><nav id="rigs" class="panel" aria-label="Rigs"></nav>
  <section id="bench" class="panel">
   <div id="bhead"><h2 id="rname"></h2><p id="rstory"></p><select id="ver" aria-label="Version"></select></div>
@@ -75,7 +75,8 @@ input[type=range]{width:100%;height:30px;margin:0;accent-color:var(--cta)}input[
  </section></div>
  <section id="where" class="panel">
   <div id="maps" role="group" aria-label="Where to"></div>
-  <div id="seedrow"><label for="seed">Any word makes a mountain<input id="seed" type="text" maxlength="24" autocomplete="off" spellcheck="false"></label><button id="light"></button><button id="shuffle">Shuffle</button><button id="go" class="cta">Drive</button></div>
+  <div id="cond" hidden></div>
+  <div id="seedrow"><label for="seed">Any word makes a mountain<input id="seed" type="text" maxlength="24" autocomplete="off" spellcheck="false"></label><button id="light" aria-controls="cond"></button><button id="shuffle">Shuffle</button><button id="go" class="cta">Drive</button></div>
  </section>
 </main>
 
@@ -113,6 +114,7 @@ textarea{font:500 13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;min-heig
 #hud{position:fixed;inset:0;pointer-events:none;--k:1;--m:1;--lift:8px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #hud>*{position:absolute}#hud button{pointer-events:auto;touch-action:none}#hud svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block}
 #place{left:var(--il);top:var(--it);padding:10px 14px 8px;border-radius:14px;max-width:min(330px,60vw)}#place h2{font-size:19px;font-weight:900}#place p{font-size:15px;color:var(--soft)}
+#fps{right:calc(var(--ir) + 4px);top:calc(var(--it) + 154px);font-size:14px;font-weight:700;color:#fff;text-shadow:0 1px 2px #12202b,0 0 6px #12202b}.touch #fps{top:calc(var(--it) + 88px*var(--m) + 4px)}
 #mini{right:var(--ir);top:var(--it);width:148px;height:148px;padding:0;border-radius:14px;overflow:hidden;border:4px solid var(--slate);background:var(--slate);min-height:0}#mini canvas{width:100%;height:100%;display:block}
 #dials{left:var(--il);bottom:var(--ib);display:flex;gap:4px;padding:8px;border-radius:16px;align-items:center}#dials canvas{display:block;border-radius:8px}#tiresc{width:75px;height:75px}#tiltc{width:170px;height:75px}
 #speed{display:grid;justify-items:center;min-width:92px;padding:0 8px}#speed b{font-size:40px;line-height:.95;font-weight:900;padding-top:5px}#speed span{font-size:14px;color:var(--soft)}#speed #gear{font-weight:900;font-size:17px;white-space:nowrap;color:var(--ink)}#rpm{width:92px;height:8px;border-radius:4px;background:#1b2834;overflow:hidden;margin-top:5px}#rpm i{display:block;height:100%;background:var(--green)}
@@ -149,7 +151,7 @@ textarea{font:500 13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;min-heig
 
 #tray{right:var(--ir);pointer-events:auto;width:min(350px,calc(100% - var(--il) - var(--ir)));max-height:calc(100% - var(--it) - var(--ib));padding:12px 14px;gap:8px;display:grid;overflow:auto;overscroll-behavior:contain;z-index:7;box-shadow:0 10px 34px #0f1c2780}.touch #tray{top:var(--it)}.keysin #tray{bottom:calc(var(--ib) + 54px)}
 #tray button{touch-action:manipulation}#tray h2{font-size:21px;font-weight:900}.ln{display:grid;grid-template-columns:82px minmax(0,1fr);align-items:center;gap:10px;font-weight:600;font-size:15px}.ln.top{grid-template-columns:1fr auto}
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;background:#1e2c39;border-radius:12px;padding:4px;align-items:center}.seg button{background:none;border-radius:8px;min-height:38px;padding:3px 4px 0;font-size:14px;line-height:1.1;color:var(--soft)}.seg button svg{width:22px;height:22px;margin:-2px auto 0}.seg button[aria-pressed=true]{background:#4b6b88;color:var(--ink)}.seg.air button{background:#4b6b88;color:var(--ink);font-size:21px}.seg.air b{text-align:center}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(min-content,1fr);gap:3px;background:#1e2c39;border-radius:12px;padding:4px;align-items:center}.seg button{background:none;border-radius:8px;min-height:38px;padding:3px 3px 0;font-size:14px;line-height:1.1;color:var(--soft)}.seg button svg{width:22px;height:22px;margin:-2px auto 0}.seg button[aria-pressed=true]{background:#4b6b88;color:var(--ink)}.seg.air button{background:#4b6b88;color:var(--ink);font-size:21px}.seg.air b{text-align:center}
 </style>
 <div id="safe"></div>
 <div id="hud" hidden>
@@ -157,6 +159,7 @@ textarea{font:500 13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;min-heig
  <button id="mini" aria-label="Open the map"><canvas id="minic" width="296" height="296"></canvas></button>
  <div id="dials" class="panel"><canvas id="tiresc" width="150" height="150" role="img" aria-label="Load on each tire"></canvas><canvas id="tiltc" width="340" height="150" role="img" aria-label="Pitch and roll"></canvas><div id="speed"><b id="mph" class="num">0</b><span>mph</span><span id="gear" class="num"></span><div id="rpm"><i></i></div></div></div>
  <div id="tools"></div>
+ <p id="fps" class="num" hidden></p>
  <div id="helm" aria-hidden="true"><div id="pad"><b id="aim"></b><i id="knob"><svg viewBox="0 0 24 24"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg></i></div></div>
  <div id="feet" aria-hidden="true"><div id="brk" class="pedal"><i></i><span id="brkt">Brake</span></div><div id="gas" class="pedal"><i></i><span>Gas</span></div></div>
  <div id="lacts"></div><div id="racts"></div><div id="quick"></div>
@@ -173,11 +176,12 @@ textarea{font:500 13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;min-heig
 @media(max-height:560px){.veil{place-items:start center}.veil>.panel{margin-block:auto}#pausebox{padding:14px 16px;gap:10px}#pausebox h2{font-size:23px}#pgrid{grid-template-columns:auto minmax(0,1fr);gap:16px}#bigmap{height:calc(100vh - 118px);height:calc(100dvh - 118px - env(safe-area-inset-top));width:auto;max-width:46vw;max-height:none;object-fit:contain}#donebox{top:var(--it);padding:12px 18px;gap:6px}#donebox h2{font-size:22px}#donev{font-size:40px}}
 #pv{position:fixed;left:12px;top:96px;width:112px;height:63px;border-radius:12px;overflow:hidden;background:#000;z-index:3}#pv video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 </style>
-<div id="pause" class="veil" hidden><section id="pausebox" class="panel" role="dialog" aria-labelledby="pauseh"><div id="ptop"><h2 id="pauseh"></h2><div class="row"><button id="resume" class="cta">Keep driving</button><button id="restart">Back to the start</button><button id="home">Garage</button></div></div><div id="pgrid"><canvas id="bigmap" width="720" height="720" role="img" aria-label="Map of the mountain with your line"></canvas><div id="pside"><p id="pausesay" class="say"></p><dl id="keys"></dl><div class="row"><button id="soundb"></button><button id="headb" hidden></button><button id="fullb" hidden>Full screen</button></div><p id="headsay" class="say" role="status"></p></div></div></section></div>
+<div id="pause" class="veil" hidden><section id="pausebox" class="panel" role="dialog" aria-labelledby="pauseh"><div id="ptop"><h2 id="pauseh"></h2><div class="row"><button id="resume" class="cta">Keep driving</button><button id="restart">Back to the start</button><button id="home">Garage</button></div></div><div id="pgrid"><canvas id="bigmap" width="720" height="720" role="img" aria-label="Map of the mountain with your line"></canvas><div id="pside"><p id="pausesay" class="say"></p><dl id="keys"></dl><div class="row"><button id="soundb"></button><button id="headb" hidden></button><button id="gfxb2">Graphics</button><button id="fullb" hidden>Full screen</button></div><p id="headsay" class="say" role="status"></p></div></div></section></div>
+<div id="gfx" class="veil" style="z-index:8" hidden><section id="gfxbox" class="panel" role="dialog" aria-labelledby="gfxh"></section></div>
 <div id="toast" role="status"></div>
 <section id="donebox" class="panel" hidden><h2 id="donet"></h2><div id="donev" class="num"></div><p id="dones"></p><div class="row" style="justify-content:center"><button id="keep" class="cta">Keep driving</button><button id="home2">Garage</button></div></section>
 <div id="pv" hidden><video id="cam" muted playsinline></video></div>
 <div id="nogl" class="veil" hidden><section class="panel"><h2>No 3D here</h2><p>This browser can’t draw 3D. Turn on hardware acceleration or try another browser.</p></section></div>
 
-<script src="lib/three-lib.js?v=51b1481ded"></script><script src="physics.js?v=51b1481ded"></script><script src="rigs.js?v=51b1481ded"></script><script src="garage.js?v=51b1481ded"></script><script src="terrain.js?v=51b1481ded"></script><script src="art.js?v=51b1481ded"></script><script src="rigview.js?v=51b1481ded"></script><script src="stage.js?v=51b1481ded"></script><script src="trail.js?v=51b1481ded"></script><script src="audio.js?v=51b1481ded"></script><script src="track.js?v=51b1481ded"></script><script src="store.js?v=51b1481ded"></script><script src="shop.js?v=51b1481ded"></script><script src="controls.js?v=51b1481ded"></script><script src="game.js?v=51b1481ded"></script><script src="app.js?v=51b1481ded"></script>
+<script src="lib/three-lib.js?v=585d99e2da"></script><script src="physics.js?v=585d99e2da"></script><script src="rigs.js?v=585d99e2da"></script><script src="garage.js?v=585d99e2da"></script><script src="terrain.js?v=585d99e2da"></script><script src="art.js?v=585d99e2da"></script><script src="rigview.js?v=585d99e2da"></script><script src="stage.js?v=585d99e2da"></script><script src="trail.js?v=585d99e2da"></script><script src="audio.js?v=585d99e2da"></script><script src="track.js?v=585d99e2da"></script><script src="store.js?v=585d99e2da"></script><script src="shop.js?v=585d99e2da"></script><script src="controls.js?v=585d99e2da"></script><script src="game.js?v=585d99e2da"></script><script src="app.js?v=585d99e2da"></script>
 </body></html>
