@@ -44,7 +44,9 @@ const TREAD={ // how each tread changes that grip, by surface
   sticky:[1.18,1.02,.98,1,.95,.95,1.1,1,1.12,1.1],
   all:   [.97,.95,.95,.94,.78,.95,.97,1,1.02,1],
   street:[.92,.78,.8,.74,.5,.68,.85,.86,1.08,.9],
-  paddle:[.7,1.02,1.5,1.08,1.35,1.4,.7,.9,.62,.8]};
+  paddle:[.7,1.02,1.5,1.08,1.35,1.4,.7,.9,.62,.8],
+  bog:   [.94,1.05,1.06,1.08,1.44,1.12,.93,1,.88,.95],
+  snow:  [.93,.96,.95,.99,.92,1.34,.95,1,.98,1.9]};
 
 /* what a hard hit does to each part of the body: how many newtons it shrugs off, how many more per metre of dent, and how deep it can go */
 const SOFT={fender:[7e3,2.1e5,.13],roof:[8e3,2.3e5,.15],door:[6e3,1.9e5,.12],'bed corner':[8e3,2.3e5,.12],'front bumper':[3.2e4,6e5,.06],'rear bumper':[3.2e4,6e5,.06]};
@@ -59,7 +61,7 @@ class Sim{
   constructor(P,world){
     this.P=P;this.world=world;this.time=0;this.ch=new Body(P.mass,P.I);this.cars=[];this.wheels=[];this.springs=[];this.links=[];this.wraps=[];this.pins=[];this.ties=P.ties?.length?P.ties:null;this.axles=[];this.units=[];
     this.skid=P.points.map(p=>({l:p.at,mu:p.mu??.42,k:p.k??1.6e5,u:[0,0,0],part:p.part,deep:0,soft:SOFT[p.part]}));this.steer=0;this.mode=0;this.psi=P.psi;this.events=[];this.scrape=0;this.bang=0;
-    this.level=[0,0,0,0];this.winch={on:false,L:0,T:0,at:[0,0,0],dbl:false};this.chains=false;this.near=[];this.wet=0;this.drown=0;this.dead=false;this.sway=true;this.damp=0;this.white=0;this.burn=0;this.had=P.fuel?.kind==='reactor'||!P.fuel?.joules?Infinity:P.fuel.joules;this.temp=88;this.amb=16;this.cool=1;this.hot=1;this.brk=1;this._b=0;this._n=0;this.cart=null;this.ball={on:false,ease:0,off:[0,0,0],ang:0};this.bumps=new Map();
+    this.level=[0,0,0,0];this.winch={on:false,L:0,T:0,at:[0,0,0],dbl:false};this.chains=false;this.near=[];this.wet=0;this.drown=0;this.dead=false;this.sway=true;this.damp=0;this.white=0;this.burn=0;this.had=P.fuel?.kind==='reactor'||!P.fuel?.joules?Infinity:P.fuel.joules;this.temp=88;this.amb=16;this.cool=1;this.hot=1;this.brk=1;this.stop=1;this.soaked=0;this._b=0;this._n=0;this.cart=null;this.ball={on:false,ease:0,off:[0,0,0],ang:0};this.bumps=new Map();
     P.axles.forEach((a,i)=>this.addAxle(a,i));P.units.forEach(u=>this.units.push(new Drive(u,this)));this.kBrake=clamp(P.brake*12,6e4,1.6e5);this.setPsi(P.psi);
     // linked axles share their load in pairs, the way an equalizer or a hydraulic cross-link does
     if(P.linked)for(let i=0;i+1<this.axles.length;i+=2){this.axles[i].pair=this.axles[i+1];this.axles[i+1].pair=this.axles[i]}}
@@ -137,8 +139,10 @@ class Sim{
   /* How warm it runs, in celsius. The coolant soaks up about as much heat as the engine sends to the wheels. At a crawl the fan does all the work, moving air helps,
      and past the top of the gauge it gives up power to save itself. cool is how well the radiator is doing: 1 is fine, 0 is a hole in it.
      The same clock watches the tank, and an engine with nothing in the tank is just weight */
-  warm(dt){this._n=0;const used=(this.burn-this._b)/dt;this._b=this.burn;let full=0,rev=0;for(const u of this.units){full+=u.u.Pmax/(u.u.gain||.26);rev=Math.max(rev,u.we/u.u.wR)}const v=this.ch.v,x=clamp(used/full,0,1.3),air=Math.pow(clamp(.10+.32*clamp(rev,0,1)*(this.dead?0:1)+Math.hypot(v[0],v[2])/15,0,1),.6),open=clamp((this.temp-80)/11,.06,1);
-    this.temp+=(1.12*x-.0136*air*open*(.06+.94*this.cool)*(this.temp-this.amb))*dt;if(this.temp<this.amb)this.temp=this.amb;const t=this.temp;this.hot=1-.7*clamp((t-120)/16,0,1);if(t>121&&!this.boil){this.boil=true;this.events.push(['boil'])}else if(t<104)this.boil=false;
+  // engine heat, the tank, and wet brakes: things that change slowly, so they're worked out a few dozen times a second
+  warm(dt){this._n=0;{const W=this.world;let w=false;if(W.water!=null)for(const q of this.wheels)if(q.c[1]-q.ax.a.wheel.R*.3<(W.level?W.level(q.c[0],q.c[2]):W.water)&&W.isWater(q.c[0],q.c[2])){w=true;break}this.soaked=w?1:this.soaked*Math.exp(-dt*(.02+.075*Math.min(1,Math.hypot(this.ch.v[0],this.ch.v[2])/4)));this.stop=1-(1-(this.P.soak??1))*this.soaked}
+    const used=(this.burn-this._b)/dt;this._b=this.burn;let full=0,rev=0;for(const u of this.units){full+=u.u.Pmax/(u.u.gain||.26);rev=Math.max(rev,u.we/u.u.wR)}const v=this.ch.v,x=clamp(used/full,0,1.3),air=Math.pow(clamp(.10+.32*clamp(rev,0,1)*(this.dead?0:1)+Math.hypot(v[0],v[2])/15,0,1),.6),open=clamp((this.temp-80)/11,.06,1);
+    this.temp+=(1.12*(this.P.heat||1)*x-.0136*(this.P.cooling||1)*(this.P.fans?Math.max(air,.52):air)*open*(.06+.94*this.cool)*(this.temp-this.amb))*dt;if(this.temp<this.amb)this.temp=this.amb;const t=this.temp;this.hot=1-.7*clamp((t-120)/16,0,1);if(t>121&&!this.boil){this.boil=true;this.events.push(['boil'])}else if(t<104)this.boil=false;
     if(this.burn>=this.had&&!this.dry){this.dry=true;this.dead=true;this.events.push(['dry'])}}
   step(c){
     const ch=this.ch,W=this.world,R=ch.R;this.time+=H;if(++this._n>=16)this.warm(16*H);if(this.cart&&this.ball.on)this.tow();
@@ -170,7 +174,7 @@ class Sim{
     const n=this.wheels.length;for(let i=0;i<n;i++)this.tire(this.wheels[i]);
     // engine, gears, diffs, shafts, brakes
     {const th=c.throttle;for(let i=0;i<this.units.length;i++){if(c.per)c.throttle=c.per[i];this.units[i].step(c)}c.throttle=th}
-    const cut=c.cut&&this.P.cutting?c.cut:0;for(const a of this.axles){if(!a.a.driven)a.T=0;for(const w of a.w){const wa=this.relSpin(w),cap=Math.max(this.P.brake*(c.park?1.2:c.brake*this.brk),cut?this.cuts(w,cut):0),b=w.brake;
+    const cut=c.cut&&this.P.cutting?c.cut:0;for(const a of this.axles){if(!a.a.driven)a.T=0;for(const w of a.w){const wa=this.relSpin(w),cap=Math.max(this.P.brake*(c.park?1.2:c.brake*this.brk*this.stop),cut?this.cuts(w,cut):0),b=w.brake;
       let Tb=0;if(cap>1)Tb=slip(b,wa,this.kBrake,this.kBrake*.004,cap);else b.u=0;const T=w.T-Tb+w.Tg;w.om+=T*H/w.ax.a.wheel.I;
       const S=w.b.R;w.b.spin(Tb*S[0],Tb*S[3],Tb*S[6]);if(!Number.isFinite(w.om))w.om=0;w.om=clamp(w.om,-400,400);w.roll+=w.om*H}}
     // metal on rock: skid plate, sliders, bumpers, roof, diffs

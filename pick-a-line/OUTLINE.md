@@ -96,6 +96,14 @@ How it works: `land.js` makes the country (no drawing), `country.js` draws it, `
 - [x] Cutting brakes with a lever to pull, self-leveling struts, corners tied together with valves in the cab
 - [x] Saved versions name themselves after what changed
 - [x] Live (Dec 25, 2026)
+- [x] Seventeen more motors and seven more gearboxes, from a Suzuki 1.3 to a Power Stroke
+- [x] Something to do to the motor you have: turbo kit, supercharger, cam and heads, stroker, tune, propane. More power makes more heat, and the radiator has to keep up
+- [x] Radiators and fans, disc brakes and hydroboost. Drums quit for a while after a creek
+- [x] Boggers and studded tires that really are better at one thing
+- [x] Wheels in six styles, any color. Stripes, two-tone, hood paint, flat to gloss, honest rust, dark glass, seat color, a name on the door
+- [x] Beds: flatbed, tray, canopy. Doors off, roof chopped
+- [x] Skid plates, grille guard, four roof lights, fog lights, rock lights, amber lamps, onboard air, second battery, jerry cans, roof tent, stacks, whip
+- [x] Night, on every map. The lights you bolted on are the light you get
 
 His own ideas it builds: leafs shackled at both ends with the shackles tied so they swing opposite, a triangulated front traction bar on a drop link, a pitch lock on a floating plate with a Watts link, two stacked packs, shackles both ends with radius arms, cantilevered coilovers, hydraulic sway bars worked from the cab, a single main leaf with coilovers, cutting brakes, struts that level the body.
 

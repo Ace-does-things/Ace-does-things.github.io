@@ -37,13 +37,18 @@ Units: inches, pounds, foot-pounds, horsepower, psi, degrees.
 - `accent` colors the beadlock rings, springs and hubs. `stripe` adds a color block on a wagon.
 - `doors`: `full`, `half`, `none`.
 - `parts`, any of: `light bar`, `stinger bumper`, `tube bumper`, `winch`, `sliders`, `toolbox`, `hood scoop`, `mirrors`, `tow mirrors`, `steps`, `ditch lights`, `hoop` (on the front bumper), `awning`, `cab cage`, `exo cage`, `roll bar`, `roof rack`, `snorkel`, `flares`, `spare`, `bed engine` (kei), `deck` (cabover flatbed).
+- More `parts`: `skid plate`, `diff guard`, `grille guard`, `roof lights` (four round ones), `fog lights`, `rock lights`, `jerry cans`, `onboard air`, `second battery`, `roof tent`, `basket` (off the hitch), `whip` (and a flag), `stack`.
+- `stripes`: `band`, `triple` (three lines, 1970s), `hood`, or `two` (two-tone, lower half in the `stripe` color). `finish`: `gloss`, `satin`, `flat`, `primer`. `patina` 0 to 1 is how rusty. `inside` is the seat color. `amber` true for amber bulbs, `tint` `dark` for dark glass.
+- `back`, pickups only: `flatbed`, `tray` (stake sides), `canopy`. `door` is lettering on both doors, 12 characters at most.
 - `banner` is lettering across the windshield, 18 characters at most. `badge` is small lettering on a pickup's cab.
 
 ## Weight and stance
 - `weight` ready to wheel. `frontWeight` percent on the front half. `belly` is ground to skid plate. `cgHeight` is the centre of gravity above the ground for the whole rig, usually 30 to 38 for a truck on 37s to 40s and 45 to 60 for something huge.
 
 ## Tires
-- `tread`: `mud`, `all`, `street`, `sticky` (competition rock tire), `paddle` (sand). `beadlock` false means a hard side load under 10 psi can roll a tire off.
+- `tread`: `mud`, `all`, `street`, `sticky` (competition rock tire), `paddle` (sand), `bog` (tractor lugs for mud), `snow` (studded, the only one that holds on ice). `beadlock` false means a hard side load under 10 psi can roll a tire off.
+
+- `wheels`, next to `tires`: `{ "style": "five", "color": "#8a6239" }`. Styles: `steel`, `wagon`, `five`, `slots`, `holes`, `mesh`.
 
 ## Axles, one to six of them, front to back
 - `position` is inches behind the first axle. `track` is centre of tire to centre of tire.
@@ -75,11 +80,14 @@ Points are `[out, up, in]` in inches from the middle of the axle: out toward the
 
 ## Power
 - `kind`: `gas`, `diesel` (add `"turbo": true`), `electric`, `hydraulic`. Give peak `hp` and `torque` with their rpm.
+- `mods` on a gas or diesel engine: a list of `turbo`, `blower`, `cam`, `stroke` (built for low end), `tune`, `propane` (diesel). Give the engine's stock numbers. The game works out what each one adds, and the heat.
+- `cooling`, next to `engine`: 0 stock, 1 big radiator and electric fan, 2 radiator in the back. Engines get hot working hard at a crawl, so big power needs it.
 - For electric and hydraulic, `torque` is per motor, `redline` is top motor speed, and `motors` is `one` (through a transmission and shafts), `per axle` or `per wheel`. `source` names what feeds it: a battery, two diesels, a fusion reactor. The game doesn't care if the source exists. It cares what it weighs and what it puts out.
 - `transmission.kind`: `manual`, `automatic`, `none`. `gears` run from lowest to highest gear, big number first. Leave out `transmission` and `transferCases` for hub or axle motors.
 - `transferCases`: up to three in a row. `low` is each one's low range.
 
 ## Whole-rig options
+- `brakes`: `stock` (drums in back, weak for a while after a creek), `disc`, `boost` (hydroboost and discs).
 - `cutting` puts cutting brakes on the `rear` or on `both` ends. They need open diffs or lockers that turn off.
 - `ties` joins corners with oil, air or a beam. A list of `{ "link": "corners", "valve": true }`, where `link` is `front sides`, `rear sides` or `ends` (they share the load, so one goes up as the other goes down), `corners` (cross-linked: stiff in a lean, loose in a twist, the best trick for a side hill that still flexes) or `pitch` (keeps the nose level). `valve` lets the driver open it from the cab.
 - `steerAngle` 25 to 45. `steering`: `manual`, `assist`, `full hydro`. `winch` pull in pounds, 0 for none. `snorkel` true for deep water. `tank` is gallons of fuel, or kWh for a battery. `active` true for hydraulic struts that level the body.

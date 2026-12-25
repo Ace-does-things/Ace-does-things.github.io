@@ -33,14 +33,14 @@ const GEAR={
 /* how much fits, and how much it can stand. Room comes from the body. Weight comes from the springs: it's what brings the back down two thirds of the way to the stops */
 const Hold={
   room(o){const st=STYLES[o.body.style],span=o.axles.at(-1).position,base={pickup:36,wagon:33,suv:84,flatfender:9,kei:28,cabover:260,buggy:3}[o.body.style],has=k=>o.body.parts.some(p=>p.includes(k));
-    return Math.round(base*(o.body.width/st.width)*((span+o.body.tail)/(st.wb+st.tail))*(has('bed engine')?.4:1)+(has('roof rack')?12:0)+(has('toolbox')?3:0))},
+    return Math.round(base*(o.body.width/st.width)*((span+o.body.tail)/(st.wb+st.tail))*(has('bed engine')?.4:1)+(has('roof rack')?12:0)+(has('toolbox')?3:0)+(has('basket')?8:0)+(o.body.back==='flatbed'?14:o.body.back==='tray'?18:o.body.back==='canopy'?9:0))},
   carry(o,P=toPhysics(o)){const n=o.axles.length,back=P.axles.slice(Math.floor(n/2)),k=back.reduce((s,a)=>s+2*a.susp.k,0),sag=back.reduce((s,a)=>s+a.susp.up,0)/back.length*.66;return Math.round(Math.max(150,k*sag/.78/GRAV/LB)/25)*25},
   weigh(ids,tires){return ids.reduce((s,k)=>s+(k==='spare'&&tires?Math.round(wheelLb(tires)):GEAR[k]?.lb||0),0)},
   space(ids,tires){return ids.reduce((s,k)=>s+(k==='spare'&&tires?+(Math.PI*(tires.size/24)**2*tires.width/12*1.15).toFixed(1):GEAR[k]?.ft||0),0)},
 
-  /* the build with all of it on board. The springs stay the ones it had empty, so it squats the way a loaded truck does. stuff: [{lb, up, back}] with how high it sits off the bed and how far behind the front axle */
+  /* the build with all of it on board. The springs and brakes stay the ones it had empty, so it squats and takes its time stopping, the way a loaded truck does. stuff: [{lb, up, back}] with how high it sits off the bed and how far behind the front axle */
   load(o,stuff){const lb=stuff.reduce((s,x)=>s+x.lb,0);if(!lb)return{o,P:toPhysics(o)};const e=toPhysics(o),d=structuredClone(o),span=o.axles.at(-1).position;for(const x of stuff)putWeight(d,x.lb,clamp((1-(x.back??this.bed(o)[2])/span)*100,-40,110),x.up??this.bed(o)[1]+10);const P=toPhysics(normalize(d));
-    P.axles.forEach((a,i)=>{const b=e.axles[i].susp;for(const k of['k','F0','cb','cr','wrap','sway','friction'])a.susp[k]=b[k];if(b.drawn)a.susp.drawn=b.drawn});P.loaded=lb;return{o:d,P}},
+    P.axles.forEach((a,i)=>{const b=e.axles[i].susp;for(const k of['k','F0','cb','cr','wrap','sway','friction'])a.susp[k]=b[k];if(b.drawn)a.susp.drawn=b.drawn});P.brake=e.brake;P.loaded=lb;return{o:d,P}},
   // the floor of wherever cargo goes: [half width, height, how far back the middle of it is], inches
   bed(o){const s=o.body.style,span=o.axles.at(-1).position,f=o.belly+(s==='pickup'||s==='kei'?13:s==='cabover'?20:11);return[o.body.width/2-9,f,s==='pickup'?span+2:s==='kei'?span-14:s==='cabover'?span*.62:span+4]},
   /* the things you can see in the back: drums, crates, cans. Shapes for the rig's extras list */

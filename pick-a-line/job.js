@@ -9,7 +9,8 @@ class Job{
   load(o){const stuff=[],d=structuredClone(o),[,y,z]=Hold.bed(o),rack=o.body.parts.some(p=>p.includes('roof rack')),T=o.tires;for(const k of this.pack){const up=['boards','fuel','water','jack'].includes(k)&&rack?o.belly+3.5+o.body.tall+8:y+9;stuff.push({lb:Hold.weigh([k],T),up,back:up>y+9?undefined:z})}for(const c of this.cargo)stuff.push({lb:c.lb*(c.n||1),up:y+(c.high||16),back:z});
     d.extras=[...(d.extras||[]),...Hold.show(o,this.pack,this.cargo)].slice(0,60);this.lb=stuff.reduce((s,x)=>s+x.lb,0);return Hold.load(d,stuff)}
   get weight(){return Math.round(this.sim.P.total/LB)}
-  has(k){return this.pack.includes(k)}
+  // what you packed, plus what's bolted to the rig and does the same thing
+  has(k){return this.pack.includes(k)||{air:'onboard air',bedroll:'roof tent'}[k]&&Shop.o.body.parts.includes({air:'onboard air',bedroll:'roof tent'}[k])}
   use(k){const i=this.pack.indexOf(k);if(i>=0&&GEAR[k].once)this.pack.splice(i,1)}
   pick(l){return l[Math.floor(this.rng()*l.length)]}
 
@@ -24,7 +25,7 @@ class Job{
     // slow things: a leak, a battery going flat, the ride
     if(this.look_){const g=this.look_,C=App.C;g.t-=dt;if(g.t<=0||!this.still||C.touched){this.look_=null}else{const R=S.ch.R,a=Math.atan2(g.x-this.x[0],g.z-this.x[2])-Math.atan2(R[2],R[8])-C.yaw;C.yaw+=Math.atan2(Math.sin(a),Math.cos(a))*(1-Math.exp(-dt*1.6));C.idle=0;C.pitch+=((C.mode===1?0:.12)-C.pitch)*(1-Math.exp(-dt*1.6))}}
     if(this.leaks)S.cool=Math.max(.03,S.cool-this.leaks*dt*(S.dead?.2:1));if(this.drips&&S.had<Infinity)S.had-=S.P.fuel.joules*this.drips*dt;
-    this.charge=clamp(this.charge+(this.flat?-(.0042+(S.winch.on&&App.ctl.reel?.02:0)):.02)*dt,0,1);App.lamps?.(this.charge<.55?smooth(.02,.55,this.charge):1,this.torch);
+    this.charge=clamp(this.charge+(this.flat?-(Shop.o.body.parts.includes('second battery')?.45:1)*(.0042+(S.winch.on&&App.ctl.reel?.02:0)):.02)*dt,0,1);App.lamps?.(this.charge<.55?smooth(.02,.55,this.charge):1,this.torch);
     {const v=S.ch.v[1],a=Math.abs(v-(this.vy??v))/Math.max(dt,.008)/9.81;this.vy=v;this.jolt=Math.max(a,this.jolt*Math.exp(-dt*7));if(this.soft&&a>this.soft.g&&this.run.time-(this.lastJolt||-9)>1.1&&this.run.time-this.t0>2){this.lastJolt=this.run.time;this.jolts++;this.soft.hit?.(this.jolts,a)}}
     if(S.chains){this.fastT=Math.hypot(S.ch.v[0],S.ch.v[2])>11.6?(this.fastT||0)+dt:0;if(this.fastT>2.5){S.chains=false;S.setPsi(S.psi);this.pack=this.pack.filter(k=>k!=='chains');App.warn('Threw a chain. Too fast.');Sound.play('snap',{vol:.6})}}
     if(S.dry&&!this.told_dry){this.told_dry=1;this.say('june','You’re out of fuel? Tell me you’ve got a can.')}if(this.late&&this.now>this.late.at&&!this.late.done){this.late.done=true;this.late.go()}
@@ -65,7 +66,7 @@ class Job{
   repack(){App.reload(this.load(Shop.o));this.sim=App.sim}
   trouble(k,o={}){const T=TROUBLE[k];if(this.bad.some(b=>b.k===k))return;const b={k,T,name:T.name};this.bad.push(b);T.hit(this,o);if(!o.quiet){App.warn(T.name+'.');Sound.play('snap',{vol:.7})}this.run.broke.push(T.name.toLowerCase());return b}
   // you hit something hard enough to matter. What breaks is whatever was behind it
-  bang(e){if(!this.on||this.run.time-this.t0<20||this.bad.length>1)return;const p=e.part,r=this.rng();if(['front bumper','nose'].includes(p)&&e.d>.05&&r<.18+e.d*3){this.trouble('radiator');this.say('dell','Something in the radiator? Get a look at it before it’s all on the ground.')}else if(['bed corner','rear bumper','tail'].includes(p)&&e.d>.07&&r<.2){this.trouble('leak');this.say('dell','If you smell gas, stop. Fuel line runs right along that side.')}}
+  bang(e){if(!this.on||this.run.time-this.t0<20||this.bad.length>1)return;const p=e.part,r=this.rng();const on=k=>Shop.o.body.parts.includes(k);if(['front bumper','nose'].includes(p)&&e.d>.05&&this.sim.P.fans<2&&r<(.08+e.d*1.9)*(on('grille guard')?.2:1)){this.trouble('radiator');this.say('dell','Something in the radiator? Get a look at it before it’s all on the ground.')}else if(['bed corner','rear bumper','tail'].includes(p)&&e.d>.07&&!on('skid plate')&&r<.2){this.trouble('leak');this.say('dell','If you smell gas, stop. Fuel line runs right along that side.')}}
   // how far along a road you are, if you're on it
   along(r){const q=this.W.roadHere(this.x[0],this.x[2]);return q&&q[4]===r&&q[0]<ROADS[r.kind].w+4?q[1]:null}
 

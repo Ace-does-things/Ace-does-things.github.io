@@ -3,7 +3,7 @@
 "use strict";
 // the hour the opening happens at. It isn't on the menus
 // night: a moon, and whatever you brought. The colors stay, there's just very little light on them
-Object.defineProperty(MOODS,'night',{enumerable:false,value:{name:'Night',el:38,az:204,sun:'#a9bfe0',key:.34,over:'#41587c',under:'#1d2430',fill:.34,top:'#0d1524',mid:'#1b2940',haze:'#1c2738',glow:'#2c3a52',dens:.0016,fall:.018,cover:.52,cl:'#31415c',cd:'#141d2d',ev:1.35}});
+Object.defineProperty(MOODS,'night',{enumerable:true,value:{name:'Night',el:38,az:204,sun:'#a9bfe0',key:.34,over:'#41587c',under:'#1d2430',fill:.34,top:'#0d1524',mid:'#1b2940',haze:'#1c2738',glow:'#2c3a52',dens:.0016,fall:.018,cover:.52,cl:'#31415c',cd:'#141d2d',ev:1.35}});
 // the last hour before the sun's over the hill, and the first one after
 Object.defineProperty(MOODS,'dawn',{enumerable:false,value:{name:'Dawn',el:9,az:84,sun:'#ffbf8a',key:4.1,over:'#8fa3cc',under:'#7c6b66',fill:1.8,top:'#35598c',mid:'#a08cb0',haze:'#aaa2bd',glow:'#ffbd8c',dens:.0024,fall:.02,cover:.46,cl:'#f3bfa2',cd:'#6d6a92',ev:1.32}});
 Object.defineProperty(MOODS,'dusk',{enumerable:false,value:{name:'Dusk',el:7.4,az:227.4,disc:.99936,sun:'#ffb07a',key:4.7,over:'#8c9fd0',under:'#7f6a63',fill:1.75,top:'#28528c',mid:'#a784ac',haze:'#a29cc1',glow:'#ffb07c',dens:.0019,fall:.0125,cover:.47,cl:'#ffc596',cd:'#8b7b9b',ev:1.34}});

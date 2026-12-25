@@ -34,6 +34,20 @@ const TIE={'toyota 8':1.75e4,'dana 30':1.45e4,'dana 35':1.4e4,'chrysler 8.25':1.
 const num=(v,d,a,b)=>{v=typeof v==='string'?parseFloat(v):v;return Number.isFinite(v)?clamp(v,a??-1e9,b??1e9):d},str=(v,d,n=80)=>typeof v==='string'&&v.trim()?v.trim().slice(0,n):d,pick=(v,list,d)=>list.includes(v)?v:d;
 const color=(v,d)=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v.trim())?v.trim():d;
 
+/* what you can do to a motor without swapping it. hp, tq: times what it made. at: where in the revs it moves. heat: how much more there is to get rid of. low: what's left right off idle */
+const MODS={
+  turbo:{name:'Turbo kit',hp:1.42,tq:1.36,at:450,heat:1.22,low:.9,lb:58,cost:850,tier:1,ok:e=>!e.turbo,say:'A lot more, a little later. Runs hotter.'},
+  blower:{name:'Supercharger',hp:1.28,tq:1.32,at:-250,heat:1.2,low:1.12,lb:72,cost:1400,tier:2,ok:e=>e.kind==='gas',say:'All of it, right off idle.'},
+  cam:{name:'Cam, intake and headers',hp:1.17,tq:1.03,at:450,heat:1.03,low:.84,lb:-12,cost:420,tier:1,ok:e=>e.kind==='gas',say:'Wakes up on top. Gives some back down low.'},
+  stroke:{name:'Low-end build',hp:.98,tq:1.12,at:-350,heat:1.03,low:1.2,lb:0,cost:380,tier:0,ok:e=>e.kind==='gas',say:'A mild cam and tight compression. Grunt where you crawl.'},
+  tune:{name:'Tune and injectors',hp:1.1,tq:1.1,at:0,heat:1.07,low:1,lb:0,cost:260,tier:0,ok:()=>true,say:'Same motor, more fuel, better manners.'},
+  propane:{name:'Propane kit',hp:1.18,tq:1.2,at:0,heat:1.14,low:1,lb:46,cost:300,tier:1,ok:e=>e.kind==='diesel',say:'A breath of it with the diesel. Old trick, still works.'}};
+const COOLING=[{name:'Stock radiator',k:1,cost:0,tier:0,lb:0,say:'Fine until you ask a lot of it for a long time.'},{name:'Big radiator, electric fan',k:1.5,cost:240,tier:0,lb:22,say:'Moves air when you aren’t moving. Keeps some of it going even with no fan belt.'},{name:'Radiator in the back',k:2.1,cost:560,tier:1,lb:88,say:'Two fans and all the room it wants, where nothing can poke a hole in it.'}];
+const BRAKES={stock:{name:'What it came with',k:1,soak:.42,cost:0,tier:0,say:'Drums in back. They quit for a while after a creek.'},disc:{name:'Discs all around',k:1.22,soak:.88,cost:320,tier:0,say:'Stop shorter, and they don’t mind getting wet.'},boost:{name:'Hydroboost and discs',k:1.55,soak:.88,cost:620,tier:1,say:'Runs off the steering pump. Holds a heavy rig on a hill with one foot.'}};
+const RIMS={steel:'Steelies',wagon:'Wagon wheels',five:'Five spoke',slots:'Slot mags',holes:'Round holes',mesh:'Turbines'},FINISH={gloss:'Gloss',satin:'Satin',primer:'Primer',flat:'Flat'},BACKS={stock:'Stock',flatbed:'Flatbed',canopy:'Canopy',tray:'Tray and stakes'};
+// the motor with everything that's bolted to it
+function built(E){if(!E.mods?.length)return E;const e={...E,heat:1,low:1};for(const k of E.mods){const m=MODS[k];e.hp*=m.hp;e.torque*=m.tq;e.torqueRpm+=m.at;e.hpRpm+=Math.max(0,m.at*.6);e.heat*=m.heat;e.low*=m.low}e.redline=Math.max(E.redline,e.hpRpm*1.03);e.torqueRpm=clamp(e.torqueRpm,E.idle*1.6,e.hpRpm*.95);e.turbo=E.turbo||E.mods.includes('turbo');return e}
+
 function normalize(src){
   const b=src&&typeof src==='object'?src:{},o={};
   o.name=str(b.name,'Unnamed rig',48);o.story=str(b.story,'',400);
@@ -51,7 +65,7 @@ function normalize(src){
   const T=b.tires||{};o.tires={size:num(T.size,35,20,80),width:num(T.width,12.5,5,34),wheel:num(T.wheel,17,8,40),psi:num(T.psi,10,2,80),tread:pick(T.tread,Object.keys(TREAD),'mud'),beadlock:T.beadlock!==false};o.tires.wheel=Math.min(o.tires.wheel,o.tires.size*.62);
   const E=b.engine||{},kind=pick(E.kind,['gas','diesel','electric','hydraulic'],'gas'),servo=kind==='electric'||kind==='hydraulic';
   o.engine={name:str(E.name,'Engine',60),kind,hp:num(E.hp,servo?300:200,5,20000),torque:num(E.torque,servo?300:250,5,60000),hpRpm:num(E.hpRpm,kind==='diesel'?3200:4500,200,20000),torqueRpm:num(E.torqueRpm,kind==='diesel'?1800:2800,100,18000),idle:servo?0:num(E.idle,750,300,2000),redline:num(E.redline,servo?6000:kind==='diesel'?3600:5400,300,24000),
-    cylinders:Math.round(num(E.cylinders,servo?0:8,0,24)),motors:pick(E.motors,['one','per axle','per wheel'],'one'),source:str(E.source,'',60),turbo:!!E.turbo};
+    cylinders:Math.round(num(E.cylinders,servo?0:8,0,24)),motors:pick(E.motors,['one','per axle','per wheel'],'one'),source:str(E.source,'',60),turbo:!!E.turbo};{const m=(Array.isArray(E.mods)?E.mods:[]).filter((k,i,l)=>MODS[k]&&l.indexOf(k)===i&&MODS[k].ok(o.engine)&&!servo);if(m.length)o.engine.mods=m}
   o.engine.redline=Math.max(o.engine.redline,o.engine.hpRpm*(servo?1:1.03));o.engine.torqueRpm=Math.min(o.engine.torqueRpm,o.engine.hpRpm*.95);
   const G=b.transmission||{},gears=(Array.isArray(G.gears)?G.gears:[]).map(x=>num(x,0)).filter(x=>x>.2&&x<40).sort((p,q)=>q-p).slice(0,18);
   o.transmission={name:str(G.name,servo?'Direct drive':'Transmission',50),kind:pick(G.kind,['manual','automatic','none'],servo&&!gears.length?'none':'manual'),gears:gears.length?gears:servo?[1]:[3.8,2.1,1.35,1],reverse:num(G.reverse,gears[0]||(servo?1:3.8),.3,40)};
@@ -62,6 +76,8 @@ function normalize(src){
   o.frontWeight=num(b.frontWeight,N>2?50:55,25,75);o.belly=num(b.belly,Math.max(9,o.tires.size*.58),6,70);o.cgHeight=num(b.cgHeight,o.tires.size*.5+o.body.tall*.31,14,150);
   o.steerAngle=num(b.steerAngle,34,8,50);o.steering=pick(b.steering,['manual','assist','full hydro'],'assist');o.winch=num(b.winch,9000,0,90000);o.active=!!b.active;o.linked=!!b.linked;
   o.ties=(Array.isArray(b.ties)?b.ties:[]).map(q=>typeof q==='string'?{link:q}:q||{}).filter((q,i,l)=>LINKED[q.link]&&l.findIndex(x=>x.link===q.link)===i).slice(0,4).map(q=>({link:q.link,valve:!!q.valve}));o.cutting=pick(b.cutting,['rear','both'],undefined);o.snorkel=!!b.snorkel;
+  if(!servo&&COOLING[b.cooling|0]&&b.cooling|0)o.cooling=b.cooling|0;if(BRAKES[b.brakes]&&b.brakes!=='stock')o.brakes=b.brakes;{const W=b.wheels||{},w={};if(RIMS[W.style]&&W.style!=='steel')w.style=W.style;if(color(W.color,null))w.color=W.color;if(Object.keys(w).length)o.wheels=w}
+  if(FINISH[B.finish]&&B.finish!=='satin')o.body.finish=B.finish;{const p=num(B.patina,0,0,1);if(p>.02)o.body.patina=+p.toFixed(2)}if(BACKS[B.back]&&B.back!=='stock'&&(style==='pickup'||style==='kei'))o.body.back=B.back;if(['band','triple','hood','two'].includes(B.stripes))o.body.stripes=B.stripes;if(B.amber)o.body.amber=true;{const t=str(B.door,'',12);if(t)o.body.door=t}if(B.tint)o.body.tint=pick(B.tint,['light','dark'],'dark');if(color(B.inside,null))o.body.inside=B.inside;
   o.extras=(Array.isArray(b.extras)?b.extras:[]).slice(0,60).map(e=>{const v=(x,d)=>Array.isArray(x)?[0,1,2].map(i=>num(x[i],d[i],-400,400)):d;return{shape:pick(e?.shape,['box','cylinder','sphere','cone','ring','wedge'],'box'),at:v(e?.at,[0,60,0]),size:v(e?.size,[10,10,10]).map(x=>clamp(Math.abs(x),.3,400)),turn:v(e?.turn,[0,0,0]),color:color(e?.color,'#8a8f92'),finish:pick(e?.finish,['paint','metal','glow','glass','canvas','wood'],'paint')}});
   return o}
 const tireLb=t=>.0548*t.size*t.size*Math.pow(t.width/12.5,.7),wheelLb=t=>tireLb(t)+14+t.wheel*1.15+(t.beadlock?19:0);
@@ -72,18 +88,18 @@ function toPhysics(o){
   const mu=o.axles.map(x=>x.weight*LB+2*mw),Ms=M-mu.reduce((p,q)=>p+q,0),perTire=M*GRAV/(2*N),kv=8500*(o.tires.psi+5)*(wid/.318)*Math.sqrt(R/.47),hub=R-Math.min(perTire/kv,R*.2);
   const xcg=(1-o.frontWeight/100)*span,xs=(M*xcg-mu.reduce((p,m,i)=>p+m*a[i],0))/Ms,hs=(M*o.cgHeight*IN-mu.reduce((p,m)=>p+m*hub,0))/Ms,mean=a.reduce((p,q)=>p+q,0)/N,S2=a.reduce((p,q)=>p+(q-mean)**2,0)||1;
   const st=o.body,W=st.width*IN,nose=xs+st.nose*IN,tail=span-xs+st.tail*IN,len=nose+tail,by=o.belly*IN-hs,rock=by+3.5*IN,tall=st.tall*IN,roof=rock+tall;
-  const servo=o.engine.kind==='electric'||o.engine.kind==='hydraulic';
+  const servo=o.engine.kind==='electric'||o.engine.kind==='hydraulic',bolt=k=>st.parts.some(p=>p.includes(k)),slick=bolt('skid plate')?.24:.36,guard=bolt('diff guard')?.3:undefined;
   const axles=o.axles.map((x,i)=>{const s=x.suspension,own=s.parts&&(SPRINGS[s.parts.find(p=>p.part==='spring')?.kind]||{hz:s.parts.some(p=>p.part==='leaf'&&p.shackle==='both')?1.28:1.45}),F=Ms*GRAV*Math.max(.25/N,1/N+(xs-mean)*(a[i]-mean)/S2),m=F/2/GRAV,t=x.track*IN;let k=s.rate?s.rate*LBIN:m*(2*Math.PI*(own||SUSP[s.type]).hz)**2;
     const S=own&&drawnToPhysics(s.parts,{t:x.track,dir:a[i]<=mean?-1:1,F,k,m,up:s.up*IN});if(S&&s.rate)k*=S.lean;const d=S?{hz:own.hz,cb:S.spring?.cb??.3,cr:S.spring?.cr??.58,perch:S.perch/t,friction:S.rub,wrap:0}:SUSP[s.type],cc=2*Math.sqrt(k*m),K=AXLES[axleKind(x.name)],shaft=x.shaft*FTLB,front=a[i]<=xs;
-    const up=x.portal*IN,low=K.low*IN,split=S?!!(S.arms||S.hinge):s.type==='independent',solid=!split,off=!solid?0:front&&N===2?-.17*t:0,pts=!solid?[]:[{at:[off,up-low,0],part:'diff'},{at:[off,up-low*.8,.1],part:'diff'},{at:[off,up-low*.8,-.1],part:'diff'},{at:[t*.3,up-K.tube*IN-.01,0],part:'axle tube'},{at:[-t*.3,up-K.tube*IN-.01,0],part:'axle tube'}];
+    const up=x.portal*IN,low=K.low*IN,split=S?!!(S.arms||S.hinge):s.type==='independent',solid=!split,off=!solid?0:front&&N===2?-.17*t:0,pts=!solid?[]:[{at:[off,up-low,0],part:'diff',mu:guard},{at:[off,up-low*.8,.1],part:'diff',mu:guard},{at:[off,up-low*.8,-.1],part:'diff',mu:guard},{at:[t*.3,up-K.tube*IN-.01,0],part:'axle tube'},{at:[-t*.3,up-K.tube*IN-.01,0],part:'axle tube'}];
     return{z:xs-a[i],y:hub-hs,track:t,mass:x.weight*LB,steer:x.steer,lead:i===0||(x.steer>0),crab:x.steer?Math.abs(x.steer):null,driven:x.driven,diff:x.diff,gear:x.gear,shaft:o.engine.motors==='per wheel'?1e9:shaft,shaftK:clamp(12700*Math.pow(x.shaft/5000,4/3),7000,90000),shaftC:clamp(12700*Math.pow(x.shaft/5000,4/3),7000,90000)*.009,tie:TIE[axleKind(x.name)]*(o.steering==='full hydro'?1.25:1),
       wheel:{R,wid,m:mw,I:.78*mw*R*R,rim:Math.min(R*.72,o.tires.wheel*IN/2+.015),rated:4500},points:pts,portal:up,diffX:off,
       susp:{type:s.type,k,F0:F/2,cb:d.cb*cc*s.damping,cr:d.cr*cc*s.damping,up:s.up*IN,down:s.down*IN,perch:d.perch*t,friction:d.friction?d.friction*clamp(m/480,.5,3):0,wrap:(d.wrap||0)*(s.wrap==='stacked'?2.6:s.wrap==='traction bar'?14:1)*Math.max(1,m/450),sway:(S?S.sway:s.sway)*k,arm:clamp(span/N*.62,.55,1.15),split,rise:S?S.rise:.6,...(S?{drawn:S,wrap:S.wrap,bump:S.bump,offset:S.offset}:{})}}});
   const steers=axles.filter(x=>x.steer),fixed=axles.filter(x=>!x.steer),pivot=fixed.length?fixed.reduce((p,x)=>p+x.z,0)/fixed.length:axles.reduce((p,x)=>p+x.z*(1-Math.abs(x.steer)+.01),0)/axles.reduce((p,x)=>p+1-Math.abs(x.steer)+.01,0);
   // where metal can touch the ground, front to back
   const P=[],pt=(x,y,z,part,mu)=>P.push({at:[x,y,z],part,mu}),fr=Math.min(.42,W*.27),zs=axles.map(x=>x.z);
-  const free=z=>zs.every(q=>Math.abs(q-z)>R*.62);for(let i=0;i<=10;i++){const z=lerp(-tail+.25,nose-.25,i/10);if(z>zs[N-1]-.3&&z<zs[0]+.3){pt(fr,by+.03,z,'frame');pt(-fr,by+.03,z,'frame')}}
-  const mid=(zs[0]+zs[N-1])/2;pt(0,by,mid+.25,'skid plate',.36);pt(0,by,mid-.2,'skid plate',.36);
+  const free=z=>zs.every(q=>Math.abs(q-z)>R*.62);for(let i=0;i<=10;i++){const z=lerp(-tail+.25,nose-.25,i/10);if(z>zs[N-1]-.3&&z<zs[0]+.3){pt(fr,by+.03,z,'frame',slick<.3?.3:undefined);pt(-fr,by+.03,z,'frame',slick<.3?.3:undefined)}}
+  const mid=(zs[0]+zs[N-1])/2;pt(0,by,mid+.25,'skid plate',slick);pt(0,by,mid-.2,'skid plate',slick);if(bolt('basket'))for(const x of[-.3,.3])pt(x*W,by+8*IN,-tail-.42,'rear bumper');
   for(let i=0;i<=8;i++){const z=lerp(zs[N-1],zs[0],i/8);if(free(z))for(const s of[1,-1])pt(s*(W/2-.02),rock,z,'slider',.36)}
   const fb=by+6*IN,rb=by+9*IN;for(const x of[-.44,-.15,.15,.44]){pt(x*W,fb,nose-(Math.abs(x)>.3?.1:0),'front bumper');pt(x*W,rb,-tail+(Math.abs(x)>.3?.05:0),'rear bumper')}
   const hood=rock+st.nose*0+STYLES[st.style].hood*IN*(tall/(STYLES[st.style].tall*IN)),cab=st.style==='pickup'?[zs[0]-.55,zs[0]-1.55]:st.style==='kei'||st.style==='cabover'?[nose-.1,nose-1.6]:[zs[0]-.75,-tail+.25];
@@ -91,19 +107,19 @@ function toPhysics(o){
   let boxTop=0;for(const e of o.extras){if(e.shape==='wedge'||e.shape==='cone')continue;const y=(e.at[1]+e.size[1]/2)*IN-hs,z=xs-e.at[2]*IN;if(y>roof-.2&&e.size[0]*e.size[2]>300){boxTop=Math.max(boxTop,y);for(const sx of[1,-1])for(const sz of[1,-1])pt(-e.at[0]*IN+sx*e.size[0]/2*IN,y,z+sz*e.size[2]/2*IN,'roof')}}
   const flo=[];for(let i=0;i<5;i++)for(const s of[1,-1])flo.push([s*W*.4,rock+.12,lerp(-tail+.2,nose-.2,i/4)]);
   const lows=[1,...o.transferCases.map(c=>c.low)];let cases=[1];if(o.transferCases.length===1)cases=[1,lows[1]];if(o.transferCases.length>1){const c=o.transferCases.map(x=>x.low);const set=new Set();for(let m=0;m<1<<c.length;m++)set.add(+c.reduce((p,q,i)=>m>>i&1?p*q:p,1).toFixed(4));cases=[...set].sort((p,q)=>p-q)}
-  const E=o.engine,T=E.torque*FTLB,idx=axles.map((x,i)=>i).filter(i=>axles[i].driven),fk=fuelKind(E),gain=FUEL[fk].work,mk=(ids,share)=>servo?
+  const E=built(o.engine),T=E.torque*FTLB,idx=axles.map((x,i)=>i).filter(i=>axles[i].driven),fk=fuelKind(E),gain=FUEL[fk].work,mk=(ids,share)=>servo?
     {servo:E.kind==='hydraulic'?'hydro':'elec',Tmax:T,Pmax:E.hp*HP*share,wR:E.redline*RPM,wT:0,wP:E.hpRpm*RPM,gain,house:(E.kind==='hydraulic'?2200:600)/gain*share,J:clamp(T*1.4e-4,.02,2.5),Jo:.12,kp:0,gears:o.transmission.gears,reverse:o.transmission.reverse,cases,axles:ids,idle:0,drag:0}:
-    {Tmax:T,Pmax:E.hp*HP,wT:E.torqueRpm*RPM,wP:E.hpRpm*RPM,wR:E.redline*RPM,idle:E.idle*RPM,gain,low:E.kind==='diesel'?(E.turbo?.62:.4):.42,eff:cases.map((c,i)=>[.9,.85,.8,.77][Math.min(3,i)]),J:(.07+T*6.5e-4)*(E.kind==='diesel'?1.7:1),Jo:.12+M*2e-5,drag:6+T*.07,gov:T*.05,clutch:T*2.3,fluid:o.transmission.kind==='automatic'?T/(E.kind==='diesel'?195:230)**2:0,gears:o.transmission.gears,reverse:o.transmission.reverse,cases,axles:ids};
+    {Tmax:T,Pmax:E.hp*HP,wT:E.torqueRpm*RPM,wP:E.hpRpm*RPM,wR:E.redline*RPM,idle:E.idle*RPM,gain,low:clamp((E.kind==='diesel'?(E.turbo?.62:.4):.42)*(E.low||1),.2,.8),eff:cases.map((c,i)=>[.9,.85,.8,.77][Math.min(3,i)]),J:(.07+T*6.5e-4)*(E.kind==='diesel'?1.7:1),Jo:.12+M*2e-5,drag:6+T*.07,gov:T*.05,clutch:T*2.3,fluid:o.transmission.kind==='automatic'?T/(E.kind==='diesel'?195:230)**2:0,gears:o.transmission.gears,reverse:o.transmission.reverse,cases,axles:ids};
   let units=E.motors==='per axle'||E.motors==='per wheel'?idx.map(i=>mk([i],1/idx.length)):[mk(idx,1)];if(E.motors==='per wheel')units.forEach(u=>{u.Tmax*=2;u.J*=2});
   units.forEach(u=>{if(u.servo){u.kp=Math.min(u.Tmax/(.02*u.wR),.35*u.J/H)}});
   const Iz=Ms*(W*W*.8+tall*tall*.6)/12,Ix=Ms*(len*len*.72+tall*tall*.6)/12,Iy=Ms*(len*len*.72+W*W*.8)/12;
-  return{mass:Ms,total:M,I:[Ix,Iy,Iz],axles,points:P,units,psi:o.tires.psi,tread:o.tires.tread,beadlock:o.tires.beadlock,steerMax:o.steerAngle*DEG,steerRate:{manual:.62,assist:.95,'full hydro':1.25}[o.steering],pivot,brake:M*GRAV*1.05*R/(2*N)*1.5,
+  return{mass:Ms,total:M,I:[Ix,Iy,Iz],axles,points:P,units,psi:o.tires.psi,tread:o.tires.tread,beadlock:o.tires.beadlock,steerMax:o.steerAngle*DEG,steerRate:{manual:.62,assist:.95,'full hydro':1.25}[o.steering],pivot,brake:M*GRAV*1.05*R/(2*N)*1.5*BRAKES[o.brakes||'stock'].k,soak:BRAKES[o.brakes||'stock'].soak,cooling:COOLING[o.cooling|0].k,heat:E.heat||1,fans:o.cooling|0,
     half:W/2,nose,tail,roof,rock,belly:by,hood,hub,hs,cg:o.cgHeight*IN,xs,span,float:flo,drag:M*1.6,air:.6*.62*W*(tall+.35),intake:[W*.3,o.snorkel?roof:hood-4*IN,nose-.55],sealed:servo,fairlead:[0,fb+.03,nose+.04],winch:o.winch*LB*GRAV,fold:1.32,hitch:[0,rb-.10,-tail-.17],receiver:[0,rb-.02,-tail+.02],fuel:{kind:fk,size:o.tank,joules:o.tank*FUEL[fk].mj*1e6},ties:o.ties.map(q=>({...q,k:axles.reduce((p,x)=>p+x.susp.k,0)/N*(q.link==='pitch'?.8:1.3)})),cutting:o.cutting||null,active:o.active?2.2*Ms*GRAV/N:0,activeMax:Ms*GRAV/N*.85,linked:o.linked,cases,R,wid,mw,boxTop}}
 
 /* ---------- the numbers you'd ask about ---------- */
 function specs(o,P=toPhysics(o)){
   const t=o.transmission.gears,low=P.cases[P.cases.length-1],g=o.axles.find(a=>a.driven).gear,R=P.R,servo=!!P.units[0].servo,circ=2*Math.PI*R,mph=(rpm,ratio)=>rpm/ratio*circ*60/1609.344;
-  const pow=(servo?o.engine.hp:o.engine.hp)*HP*.86;let vp=1;while(vp<90&&P.air*vp**3+P.total*GRAV*.018*vp<pow)vp+=.25;const crawl=t[0]*low*g,topRatio=t[t.length-1]*g,n=o.axles.length,A=P.axles,f=A[0],r=A[n-1],hub=P.hub,gnd=-P.hs,Rl=hub,fb=P.belly+6*IN,rb=P.belly+9*IN;
+  const pow=built(o.engine).hp*HP*.86;let vp=1;while(vp<90&&P.air*vp**3+P.total*GRAV*.018*vp<pow)vp+=.25;const crawl=t[0]*low*g,topRatio=t[t.length-1]*g,n=o.axles.length,A=P.axles,f=A[0],r=A[n-1],hub=P.hub,gnd=-P.hs,Rl=hub,fb=P.belly+6*IN,rb=P.belly+9*IN;
   const app=P.nose-f.z>R?Math.atan2(fb-gnd,Math.max(.02,P.nose-.05-f.z-R*.55)):Math.PI/2,dep=Math.atan2(rb-gnd,Math.max(.02,P.tail+r.z-R*.55));
   let brk=180;for(let i=1;i<n;i++){const half=(A[i-1].z-A[i].z)/2-R*.0,h=P.belly-gnd;brk=Math.min(brk,2*Math.atan2(h,half)/DEG)}
   const tip=Math.atan((P.axles[0].track/2+P.wid*.32)/P.cg)/DEG,flip=Math.atan((P.xs+(-r.z)-0+0)/P.cg)/DEG,back=Math.atan(((o.axles[n-1].position*IN)-(1-o.frontWeight/100)*P.span)/P.cg)/DEG;
@@ -113,7 +129,7 @@ function specs(o,P=toPhysics(o)){
 
 /* ---------- how far it goes on a tank ----------
    Road: holding sixty (or as close as it gets) on the flat. Trail: a slow day of rock and hills, about two miles an hour. */
-const ROLL={street:.013,all:.016,mud:.022,sticky:.028,paddle:.03};
+const ROLL={street:.013,all:.016,mud:.022,sticky:.028,paddle:.03,bog:.034,snow:.018};
 function range(o,P=toPhysics(o)){const F=FUEL[P.fuel.kind];if(P.fuel.kind==='reactor')return{kind:'reactor'};const u=P.units[0],servo=!!u.servo,n=P.units.length,g=o.axles.find(a=>a.driven).gear,R=P.R,G=o.transmission.gears,drag=w=>servo?0:u.drag*(.45+.75*w/u.wR)*w,cart=P.cart;
   const M=P.total+(cart?.total||0),top=specs(o,P).topMph/2.23694,v=Math.min(26.8,top*.92),need=(P.air*1.15+(cart?cart.air*.8:0))*v**3+M*GRAV*ROLL[o.tires.tread]*v,wr=Math.max(v/R*G[G.length-1]*g,u.idle*1.4),road=(need/.86+drag(wr))/u.gain+(servo?u.house*n:0);
   const vt=1,wt=clamp(vt/R*G[0]*P.cases[P.cases.length-1]*g,u.idle*1.5,u.wR*.5),trail=(M*GRAV*.13*vt/.62+drag(wt))/u.gain+(servo?u.house*n:0),J=P.fuel.joules;

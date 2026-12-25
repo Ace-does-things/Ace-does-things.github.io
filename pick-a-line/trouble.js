@@ -2,7 +2,7 @@
    hit: what happens. ways: what you can do about it, best first. need: gear it takes. mins: how long it takes out there. If you brought nothing, there's always some way to limp */
 "use strict";
 const TROUBLE={
-  belt:{name:'Fan belt’s gone',icon:'belt',hit(J){J.sim.cool=.10;J.flat=true},say:'No fan. It’ll get hot anywhere it’s working hard and moving slow.',
+  belt:{name:'Fan belt’s gone',icon:'belt',hit(J){J.sim.cool=J.sim.P.fans?.5:.10;J.flat=true},say:'No fan. It’ll get hot anywhere it’s working hard and moving slow.',
     ways:[{name:'Put the spare belt on',need:['tools','belts'],mins:12,go(J){J.sim.cool=1;J.flat=false;return true}},{name:'Pour water over the radiator',need:['water'],mins:3,keep:1,if:J=>J.sim.temp>98,go(J){J.sim.temp=Math.max(80,J.sim.temp-38)}}]},
   radiator:{name:'Hole in the radiator',icon:'drop',hit(J){J.sim.cool=.42;J.leaks=.0035},say:'It’s losing water. The longer you wait, the less there is to work with.',
     ways:[{name:'Patch it and top it off',need:['patch','water'],mins:14,go(J){J.leaks=0;J.sim.cool=.92;J.sim.temp=Math.max(80,J.sim.temp-30);return true}},{name:'Pinch the tubes shut',need:['tools'],mins:20,go(J){J.leaks=0;J.sim.cool=Math.max(.34,J.sim.cool*.9);return true}},{name:'Top it off and keep moving',need:['water'],mins:4,keep:1,go(J){J.sim.cool=Math.max(J.sim.cool,.42);J.sim.temp=Math.max(82,J.sim.temp-34)}}]},
