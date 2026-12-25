@@ -204,6 +204,23 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 - [x] A drone: two batteries, goes up, looks ahead, fills in the map. In free roam too
 - [x] Odd jobs for Fire District 6: water runs, a pump, and three smokes you can see from the next ridge
 - [x] Burned hills: a new two kilometer map, black snags and ash with green the fire missed. Smoke is a kind of weather now
+- [x] High granite: a third big map. Long ledges, larches gone gold, trails instead of roads
+- [x] Two-wheel drive, on anything with a transfer case that can do it
+- [x] Runs a lot lighter. A phone that gets hot slows everything down, so the ground, trees and rocks far off are drawn with a fraction of what they were. A setting for how much detail is in the ground, one for 30 frames a second
+- [x] A manual: forty-some pages, with a moving drawing for every part of a truck that's easier to see than to read about, and what's true about the rig you're in
+- [x] A dev screen behind a password: jump to any job, money, parts, break things, change the sky, fly the camera, put the truck anywhere, copy a bug report
+- [x] Dents and cracked glass can be fixed from the pause menu, for now
+
+## Step 9. The vehicle creator
+
+What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought into line with the others, then sound.
+
+- [ ] Engine math, checked against real engines
+- [ ] An engine bench: pick everything, watch the air and fuel go through it, pull it on a dyno
+- [ ] Frames, axles, tires and the rest on the same bench
+- [ ] Cost and unlocks in the campaign
+- [ ] Every model, side by side
+- [ ] Sound
 
 ## How to check a change
 
@@ -212,6 +229,7 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 - `node dev/fuzz.mjs 60 1` sixty random rigs from seed 1. Slow, so run it when the physics or the build files change
 - `node dev/app.mjs` the phone app start to finish. `node dev/inclaude.mjs` the copy inside Claude
 - `node dev/cost.mjs` what a frame costs, piece by piece. Compare before and after, never as real speed
+- `node dev/lab.mjs` the dev screen, the repair button and every page of the manual. `node dev/roads.mjs` every bridge and fallen tree on every sheet
 - `node dev/listen.mjs OUT.wav SECONDS "setup" "every frame"` records what the game plays and prints how loud each part is
 - `node dev/shot.mjs OUT.png 874x402 "go('monster','idaho','cedar')"` pictures
 - `python3 tools/ship.py` builds `index.html` and `sw.js` from `page.html`. Never edit those two by hand
