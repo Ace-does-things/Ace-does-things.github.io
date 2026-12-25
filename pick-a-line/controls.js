@@ -10,6 +10,7 @@ const ICON={
   range:'<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l3.6-5.6"/>',
   hook:'<path d="M12 3.5v7.2a4.6 4.6 0 1 1-4.6 4.6"/><path d="M9.2 3.5h5.6"/>',
   in:'<path d="M12 4v10.5M7.2 10l4.8 4.8L16.8 10M5 20h14"/>',out:'<path d="M12 15.5V5M7.2 9.5L12 4.7l4.8 4.8M5 20h14"/>',
+  hitch:'<circle cx="12" cy="7.4" r="3.4"/><path d="M12 10.8v3.4M7 14.2h10M5 20h14M12 14.2V20"/>',
   camera:'<path d="M4 8.5h3.2L9 5.8h6l1.8 2.7H20v10H4z"/><circle cx="12" cy="13.2" r="3.2"/>',
   sliders:'<path d="M4 7.5h8M17 7.5h3M4 16.5h3M12 16.5h8"/><circle cx="14.5" cy="7.5" r="2.3"/><circle cx="9.5" cy="16.5" r="2.3"/>',
   pause:'<path d="M8.5 6v12M15.5 6v12" stroke-width="3.4"/>',
@@ -71,7 +72,8 @@ const Hands={
 
   /* ---------- buttons ---------- */
   items(){const A=this.act,s=this.sim,u=s.units[0].u,half=f=>s.axles.filter(a=>a.a.diff==='selectable'&&(a.a.z>0)===f),on=f=>half(f).every(a=>a.locked),r=half(false).length,f=half(true).length;return[
-    {side:'r',cta:1,icon:'wrench',name:()=>'Fix it',key:'B',show:()=>s.dead||s.wheels.some(w=>w.broke||w.flat),tap:A.fix},
+    {side:'r',cta:1,icon:'wrench',name:()=>'Fix it',key:'B',show:()=>s.dead||s.wheels.some(w=>w.broke||w.flat||w.bent),tap:A.fix},
+    {side:'r',cta:1,icon:'hitch',name:()=>'Hook up',key:'J',show:()=>s.cart&&!s.ball.on&&this.D.near,tap:A.hitch},
     {side:'r',cta:1,icon:'flip',name:()=>'Flip it back',short:'Flip it',key:'X',show:()=>this.D.rolled>1.5,tap:A.recover},
     {side:'r',icon:'down',name:()=>'Shift down',short:'Down',key:'Q',show:()=>!this.opt.auto&&u.gears.length>1,tap:A.down},
     {side:'r',icon:'up',name:()=>'Shift up',short:'Up',key:'E',show:()=>!this.opt.auto&&u.gears.length>1,tap:A.up},
@@ -98,6 +100,7 @@ const Hands={
   /* ---------- setup tray: things you set and forget ---------- */
   tray(on=$('tray').hidden){const box=$('tray');if(!on){box.hidden=true;this.sync();return}if(box.hidden)$('toast').replaceChildren();const o=this.opt,s=this.sim,seg=(name,list,get,set)=>el('div',{class:'ln'},el('span',{textContent:name}),el('div',{class:'seg',role:'group','aria-label':name},list.map(([v,t,i])=>el('button',{type:'button',...(i?{'aria-label':t,title:t}:{}),'aria-pressed':get()===v,on:{click:()=>{set(v);this.save();this.tray(true)}}},i?this.svg(i):t)))),psi=el('b',{class:'num',textContent:Math.round(s.psi)+' psi'}),step=(d,t,l)=>{const b=el('button',{type:'button',textContent:t,'aria-label':l});let h;const go=()=>{this.act.air(d,true);psi.textContent=Math.round(s.psi)+' psi'},end=()=>clearInterval(h);b.addEventListener('pointerdown',()=>{go();h=setInterval(go,170)});for(const n of['pointerup','pointercancel','pointerleave'])b.addEventListener(n,end);b.addEventListener('click',e=>{if(!e.detail)go()});return b},multi=s.P.axles.filter(a=>a.steer).length>1,bar=s.P.axles.some(a=>a.susp.sway);
     box.replaceChildren(...[el('div',{class:'ln top'},el('h2',{textContent:'Setup'}),el('button',{type:'button',textContent:'Done',on:{click:()=>this.tray(false)}})),el('div',{class:'ln'},el('span',{textContent:'Tires'}),el('div',{class:'seg air'},step(-1,'−','Air down'),psi,step(1,'+','Air up'))),
+      s.cart&&seg('Trailer',[[true,'Hooked up'],[false,'Dropped']],()=>s.ball.on,v=>{if(v!==s.ball.on)this.act.hitch()}),
       multi&&seg('Steering',[[0,'All'],[1,'Crab'],[2,'Front']],()=>s.mode,v=>s.mode=v),bar&&seg('Sway bars',[[true,'Hooked'],[false,'Loose']],()=>s.sway,v=>s.sway=v),
       s.units[0].u.gears.length>1&&seg('Gears',[[true,'Shifts itself'],[false,'You shift']],()=>o.auto,v=>{o.auto=v;s.units.forEach(u=>u.auto=v)}),seg('Gas',[[true,'Holds a speed'],[false,'Raw throttle']],()=>o.steady,v=>o.steady=v),
       seg('Hour',Object.keys(MOODS).map(k=>[k,MOODS[k].name]),()=>App.hour().split('.')[0],v=>App.setHour(v+'.'+App.hour().split('.')[1])),seg('Weather',Object.keys(SKIES).map(k=>[k,SKIES[k].name]),()=>App.hour().split('.')[1],v=>App.setHour(App.hour().split('.')[0]+'.'+v)),this.touch&&seg('Steer with',[[false,'Left thumb'],[true,'Right thumb']],()=>o.swap,v=>o.swap=v),this.touch&&seg('Buttons',[[.86,'Small'],[1,'Medium'],[1.16,'Large']],()=>o.size,v=>o.size=v)].filter(Boolean));box.hidden=false;this.sync()},
@@ -125,7 +128,7 @@ const Hands={
     feet.addEventListener('pointerdown',e=>{grab(feet,e);const f={q:which(e.clientX),y:e.clientY};on.set(e.pointerId,f);if(f.q==='stop')this.again=true;this.tick();work(e,f)});feet.addEventListener('pointermove',e=>{const f=on.get(e.pointerId);if(f)work(e,f)});ends(feet,e=>{const f=on.get(e.pointerId);if(f){on.delete(e.pointerId);free(f.q)}});
     this.drop=()=>{hid=null;on.clear();pad.classList.remove('on');pad.style.transform=knob.style.transform='';show('go');show('stop')};
     // keys: everything within a finger's reach of W A S D. The older keys still work
-    const A=this.act,K={KeyR:A.reverse,KeyE:A.up,KeyQ:A.down,KeyT:A.range,Digit1:A.rear,Digit2:A.front,Digit3:()=>A.air(-1),Digit4:()=>A.air(1),BracketLeft:()=>A.air(-1),BracketRight:()=>A.air(1),KeyC:A.view,KeyZ:A.steer,KeyF:A.hook,KeyB:A.fix,KeyH:A.fix,KeyX:A.recover,Backspace:A.recover,KeyO:()=>this.tray(),Escape:()=>$('tray').hidden?A.menu():this.tray(false),KeyP:A.menu,KeyM:A.menu,Tab:A.ahead},reel={KeyG:1,KeyV:-1};
+    const A=this.act,K={KeyR:A.reverse,KeyE:A.up,KeyQ:A.down,KeyT:A.range,Digit1:A.rear,Digit2:A.front,Digit3:()=>A.air(-1),Digit4:()=>A.air(1),BracketLeft:()=>A.air(-1),BracketRight:()=>A.air(1),KeyC:A.view,KeyZ:A.steer,KeyF:A.hook,KeyB:A.fix,KeyH:A.fix,KeyJ:A.hitch,KeyX:A.recover,Backspace:A.recover,KeyO:()=>this.tray(),Escape:()=>$('tray').hidden?A.menu():this.tray(false),KeyP:A.menu,KeyM:A.menu,Tab:A.ahead},reel={KeyG:1,KeyV:-1};
     addEventListener('keydown',e=>{if(this.paused()){if(/^(Escape|KeyP|KeyM)$/.test(e.code)&&!e.repeat){e.preventDefault();this.resume()}return}if(!this.driving()||e.target.matches?.('input,textarea,select')||e.metaKey||e.ctrlKey||e.altKey)return;const hold=/^(Key[WASD]|Arrow\w+|Space|Shift\w+)$/.test(e.code),r=reel[e.code];if(!hold&&!r&&!K[e.code])return;if(e.code==='Tab'&&!$('tray').hidden)return;e.preventDefault();this.use(false);if(hold)this.keys.add(e.code);if(e.repeat)return;if(e.code==='KeyS'||e.code==='ArrowDown')this.again=true;if(r){if(this.sim.winch.on)this.reelDown(r)}else K[e.code]?.()});
     addEventListener('keyup',e=>{this.keys.delete(e.code);if(reel[e.code])this.reelUp(reel[e.code])});addEventListener('blur',()=>this.release());this.layout()}
 };

@@ -108,7 +108,7 @@ class Sim{
   // set the trailer down on its jack
   drop(){const c=this.cart,P=c.P;this.ball.on=false;c.skid.push({l:[0,-P.hs+.03,P.nose-.42],mu:.7,k:1.6e5,u:[0,0,0],part:'jack',deep:0,jack:true})}
   // ease the coupler onto the ball from wherever it is, so nothing gets yanked
-  latch(){this.cart.skid=this.cart.skid.filter(p=>!p.jack);const b=this.ball;this.ch.at(this.P.hitch,A);this.cart.ch.at(this.cart.P.coupler,B);const x=B[0]-A[0],y=B[1]-A[1],z=B[2]-A[2],R=this.ch.R;b.off=[R[0]*x+R[3]*y+R[6]*z,R[1]*x+R[4]*y+R[7]*z,R[2]*x+R[5]*y+R[8]*z];b.ease=1;b.on=true}
+  latch(){this.rest=0;this.cart.skid=this.cart.skid.filter(p=>!p.jack);const b=this.ball;this.ch.at(this.P.hitch,A);this.cart.ch.at(this.cart.P.coupler,B);const x=B[0]-A[0],y=B[1]-A[1],z=B[2]-A[2],R=this.ch.R;b.off=[R[0]*x+R[3]*y+R[6]*z,R[1]*x+R[4]*y+R[7]*z,R[2]*x+R[5]*y+R[8]*z];b.ease=1;b.on=true}
 
   /* put the rig down at x,z facing `yaw` and let it settle on its springs. A trailer goes straight out behind */
   place(x,z,yaw,settle=1.6){const P=this.P,s=Math.sin(yaw),c=Math.cos(yaw),g=this.world;let top=-1e9;
@@ -158,7 +158,9 @@ class Sim{
     this.trees();this.water();this.rope(c);{const v=ch.v,q=this.P.air*Math.sqrt(v[0]*v[0]+v[1]*v[1]+v[2]*v[2]);ch.f[0]-=q*v[0];ch.f[1]-=q*v[1];ch.f[2]-=q*v[2]}
     ch.step(H);for(const b of this.cars)b.step(H);
     // the trailer has its own brakes. They come on with yours, and stay on when it's standing by itself
-    if(this.cart){const k=this.cc??={throttle:0,brake:0,steer:0,park:false,reel:0};k.brake=this.ball.on?Math.max(c.brake*.8,c.park?.9:0):1;this.cart.step(k)}}
+    if(this.cart&&!(this.rest>1)){const k=this.cc??={throttle:0,brake:0,steer:0,park:false,reel:0};k.brake=this.ball.on?Math.max(c.brake*.8,c.park?.9:0):1;this.cart.step(k);
+      // left on its own long enough to stop rocking, it doesn't need working out anymore
+      if(!this.ball.on){const v=this.cart.ch.v;this.rest=v[0]*v[0]+v[1]*v[1]+v[2]*v[2]<2e-5?(this.rest||0)+H:0}}}
 
   /* ---------- the ball ---------- */
   tow(){const t=this.cart,b=this.ball,ch=this.ch,k=t.ch,R=ch.R,S=k.R;ch.at(this.P.hitch,A);k.at(t.P.coupler,B);ch.vel(A,C);k.vel(B,D);let x=B[0]-A[0],y=B[1]-A[1],z=B[2]-A[2];
@@ -277,9 +279,10 @@ class Drive{
     if(!s.dead)s.burn+=(Math.max(0,T+(T>0?u.drag*(.45+.75*w/u.wR)*th*.6:0))+u.drag*(.45+.75*w/u.wR)*(T>0||w<idle*1.25?1:0))*w*H/u.gain;
     if(T>0)T*=u.eff[this.range]||.8;this.T=T;let cap;
     if(this.neutral||this.shiftT>0)cap=0;
-    else if(u.fluid){ // torque converter
-      const sr=clamp(rpmOut/Math.max(1,w),-1,1.2),pump=u.fluid*w*w*(sr<1?clamp((1-sr)*3.2,0,1):-clamp((sr-1)*6,0,1)),mul=1+1.1*clamp(1-Math.max(0,sr)/.86,0,1);
-      this.we+=(T-pump)*H/u.J;this.out+=((pump>0?pump*mul:pump)*G-load)*H/(u.Jo+.004*G*G);this.guard();return this.autoShift(c)}
+    else if(u.fluid){ // torque converter. Both sides are solved together, because a big motor at high rpm makes this stiffer than one step can follow
+      const w1=Math.max(1,w),sr=rpmOut/w1,d=w1-rpmOut,full=u.fluid*w1*w1,g=sr<1?Math.min(3.2*u.fluid*w1,full/d):Math.min(6*u.fluid*w1,full/Math.max(1e-6,-d)),mul=sr<1?1+1.1*clamp(1-Math.max(0,sr)/.86,0,1):1,Jq=u.Jo+.004*G*G;
+      const x=(w-rpmOut+T*H/u.J+G*load*H/Jq)/(1+g*H*(1/u.J+mul*G*G/Jq)),pump=g*x;
+      this.we+=(T-pump)*H/u.J;this.out+=(pump*mul*G-load)*H/Jq;this.guard();return this.autoShift(c)}
     else{const stall=idle*.55;cap=w<stall||s.dead?0:c.brake>.25&&rpmOut<idle*1.15&&th<.05?0:rpmOut>idle*.82?u.clutch:u.clutch*clamp((w-idle*.72)/(idle*.55),0,1)*(th>.02||c.brake<.05?1:.3)}
     const Jt=u.J*G*G+u.Jo;
     if(!this.slipping&&cap>0){const acc=(T*G-load)/Jt,need=T-u.J*acc*G;if(Math.abs(need)>cap)this.slipping=true;else{this.out+=acc*H;this.we=this.out*G;this.guard();return this.autoShift(c)}}

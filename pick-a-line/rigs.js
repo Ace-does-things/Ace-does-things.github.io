@@ -18,6 +18,7 @@ const STYLES={
   wagon:     {width:69,nose:27,tail:34,tall:49,wb:101,hood:22,label:'Wagon'},
   flatfender:{width:59,nose:20,tail:23,tall:47,wb:80,hood:21,label:'Flatfender'},
   kei:       {width:55,nose:22,tail:26,tall:56,wb:76,hood:26,label:'Kei truck'},
+  suv:       {width:79.8,nose:39,tail:50,tall:55,wb:130,hood:27,label:'Full-size SUV'},
   cabover:   {width:84,nose:44,tail:46,tall:78,wb:190,hood:40,label:'Cabover'},
   buggy:     {width:60,nose:18,tail:18,tall:48,wb:108,hood:20,label:'Buggy'}};
 const SUSP={ // default travel (in), ride frequency (Hz), damping, wind-up stiffness (N m/rad)
@@ -53,10 +54,10 @@ function normalize(src){
     cylinders:Math.round(num(E.cylinders,servo?0:8,0,24)),motors:pick(E.motors,['one','per axle','per wheel'],'one'),source:str(E.source,'',60),turbo:!!E.turbo};
   o.engine.redline=Math.max(o.engine.redline,o.engine.hpRpm*(servo?1:1.03));o.engine.torqueRpm=Math.min(o.engine.torqueRpm,o.engine.hpRpm*.95);
   const G=b.transmission||{},gears=(Array.isArray(G.gears)?G.gears:[]).map(x=>num(x,0)).filter(x=>x>.2&&x<40).sort((p,q)=>q-p).slice(0,18);
-  o.transmission={name:str(G.name,servo?'Direct drive':'Transmission',50),kind:pick(G.kind,['manual','automatic','none'],servo&&!gears.length?'none':'manual'),gears:gears.length?gears:servo?[1]:[3.8,2.1,1.35,1],reverse:num(G.reverse,gears[0]||3.8,.3,40)};
+  o.transmission={name:str(G.name,servo?'Direct drive':'Transmission',50),kind:pick(G.kind,['manual','automatic','none'],servo&&!gears.length?'none':'manual'),gears:gears.length?gears:servo?[1]:[3.8,2.1,1.35,1],reverse:num(G.reverse,gears[0]||(servo?1:3.8),.3,40)};
   o.transferCases=(Array.isArray(b.transferCases)?b.transferCases:servo?[]:[{name:'Transfer case',low:2.7}]).slice(0,3).map(c=>({name:str(c?.name,'Transfer case',40),low:num(c?.low,2.7,1,8)})).filter(c=>c.low>1.05);
   const N=o.axles.length,span=o.axles[N-1].position||1;
-  o.tank=num(b.tank,{gas:{pickup:17,wagon:20,flatfender:12,kei:10,cabover:50,buggy:12}[style],diesel:{pickup:17,wagon:20,flatfender:12,kei:10,cabover:60,buggy:12}[style],hybrid:45,battery:75,reactor:0}[fuelKind(o.engine)],0,3000);
+  o.tank=num(b.tank,{gas:{pickup:17,wagon:20,suv:37,flatfender:12,kei:10,cabover:50,buggy:12}[style],diesel:{pickup:17,wagon:20,suv:37,flatfender:12,kei:10,cabover:60,buggy:12}[style],hybrid:45,battery:75,reactor:0}[fuelKind(o.engine)],0,3000);
   o.weight=num(b.weight,4200,900,180000);const least=o.axles.reduce((s,a)=>s+a.weight+2*wheelLb(o.tires),0);o.weight=Math.max(o.weight,least*1.6);
   o.frontWeight=num(b.frontWeight,N>2?50:55,25,75);o.belly=num(b.belly,Math.max(9,o.tires.size*.58),6,70);o.cgHeight=num(b.cgHeight,o.tires.size*.5+o.body.tall*.31,14,150);
   o.steerAngle=num(b.steerAngle,34,8,50);o.steering=pick(b.steering,['manual','assist','full hydro'],'assist');o.winch=num(b.winch,9000,0,90000);o.active=!!b.active;o.linked=!!b.linked;o.snorkel=!!b.snorkel;
@@ -124,13 +125,14 @@ function shopNotes(o,P=toPhysics(o)){
   if(over.length)add(2,`Shafts in ${names(over).replace('Every','every')} break around ${ft(over[0].a.shaft).toLocaleString()} ft-lb. One wedged ${o.tires.size}-inch tire can ask for about ${ft(over[0].need).toLocaleString()}.`);
   if(near.length)add(1,`${names(near)} ${near.length>1&&!names(near).startsWith('Every')?'are':'is'} close to the limit on ${o.tires.size}s. Go easy when a tire is wedged and turned.`);
   if(ax.length===2&&!servo){const dz=(ax[1].position*IN)*.42,drop=(P.belly+.12)-(P.axles[0].y-P.axles[0].susp.down),ang=Math.atan(drop/dz)/DEG;if(ang>32)add(1,`The front driveshaft runs about ${Math.round(ang)}° at full droop. Plan on a double cardan or a limit strap.`)}
-  if(S.tip<37)add(2,`Top heavy. It tips at about ${Math.round(S.tip)}° sideways before the springs even lean.`);else if(S.tip<41)add(1,`Tips at about ${Math.round(S.tip)}° on a side hill. Respect it.`);
+  if(S.tip<37)add(2,`Top heavy. It tips at about ${Math.round(S.tip)}° sideways before the springs even lean.`);else if(S.tip<41)add(1,`Tips at about ${Math.round(S.tip)}° on a side hill, so keep your lines straight up and down.`);
   if(S.back<42)add(1,`Steep climbs will lift the front. It wants to go over backward at about ${Math.round(S.back)}°.`);
   if(!servo&&S.crawl<55)add(1,`A ${Math.round(S.crawl)}:1 crawl ratio is tall for ${o.tires.size}s. Expect to slip the clutch.`);
   if(S.pull<.62)add(2,`Not enough gear or motor. In its lowest gear it can only push ${S.pull.toFixed(2)} times its own weight, so steep rock will stall it.`);else if(S.pull<.95)add(1,`Torque is thin: it can push ${S.pull.toFixed(2)} times its own weight in low. Ledges will need a run at them.`);
   if(!servo&&S.rpm70>3000)add(0,`${Math.round(S.rpm70).toLocaleString()} rpm at 70 in top gear.`);
   if(o.tires.psi<=8&&!o.tires.beadlock)add(1,`${o.tires.psi} psi without beadlocks can roll a tire off the rim.`);
   if(S.breakover<40)add(1,`Long belly: ${Math.round(S.breakover)}° of breakover. It will hang up on crests.`);
+  const c=P.cart;if(c){const t=c.total/LB,q=c.onBall/GRAV/LB,say=x=>Math.round(x/10)*10;if(c.over)add(2,`The trailer is ${say(c.over).toLocaleString()} lb over what it’s rated to carry.`);if(t>W*1.2)add(1,'The trailer weighs more than the truck. It will push you down hills, so stay in low.');if(q>W*.13)add(1,`${say(q).toLocaleString()} lb on the ball is a lot for ${W.toLocaleString()} lb of truck. The front tires will get light on climbs.`)}
   if(o.engine.kind==='hydraulic'){const v=o.engine.hp*HP*.8/(P.total*GRAV*.55)*2.23694;if(v<4)add(1,`The pump runs out at about ${v.toFixed(1)} mph on a 33° climb.`)}
   for(const a of ax)if(a.suspension.type==='radius'){add(0,'Radius arms bind when the axle twists, so this end will flex less than its shocks allow.');break}
   if(ax.some(a=>a.suspension.type.startsWith('leaf')&&a.suspension.wrap==='stock')&&o.engine.torque*S.crawl/W>7)add(0,'Leaf packs will wind up under this much gear. You can watch the pinion climb.');

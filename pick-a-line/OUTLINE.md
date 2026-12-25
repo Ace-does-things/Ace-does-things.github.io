@@ -52,10 +52,13 @@ Claude can't hear. Everything is checked by measurement (`dev/listen.mjs` record
 
 ## Step 2. The rest of the October list
 
-- [ ] Damage: bent tie rods that pull, dents that stay, cracked glass, a "what's hurt" list, fixes cost time
-- [ ] Trailers: trail trailer, camp trailer, car hauler with any rig on it. The Suburban towing the XJ
-- [ ] Fuel burned by how you drive, range on the spec sheet
-- [ ] Two rigs side by side in the garage, and a mark for the version that's the real truck
+- [x] Damage: tie rods that bend and pull to one side, dents where it actually hit, cracked windshields, what's hurt on the pause screen. Fixing costs time out there. The body only gets straightened in the garage
+- [x] Trailers: trail trailer, camp trailer, car hauler with any rig strapped on it. Drop one in Setup, back up to it, hook up again. A parked one is solid
+- [x] The Suburban 2500, stock and built, with its own body. It tows the XJ
+- [x] Fuel burned by how you drive, tank and range on the spec sheet, less range with a trailer on
+- [x] Two builds side by side in the garage with their numbers next to each other, and a mark for the version that's the real truck
+- [x] A tester that builds random strange rigs and looks for blow-ups (`dev/fuzz.mjs`). It found that big motors on an automatic could run away to infinity in low range. Fixed
+- [x] Live (Dec 24, 2026)
 
 ## Step 3. Bigger maps
 
@@ -150,6 +153,7 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 
 - `node dev/world.mjs` the old mountains must come out exactly the same
 - `node dev/drive.mjs` physics: sits still, climbs, turns, tows, bends, burns
+- `node dev/fuzz.mjs 60 1` sixty random rigs from seed 1. Slow, so run it when the physics or the build files change
 - `node dev/app.mjs` the phone app start to finish. `node dev/inclaude.mjs` the copy inside Claude
 - `node dev/cost.mjs` what a frame costs, piece by piece. Compare before and after, never as real speed
 - `node dev/listen.mjs OUT.wav SECONDS "setup" "every frame"` records what the game plays and prints how loud each part is

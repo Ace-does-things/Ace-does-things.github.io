@@ -7,7 +7,9 @@ class Stage{
   constructor(){this.group=new T.Group();this.scene=new T.Scene();this.old=[];this.flat={top:1e6,gx:0,gz:0,water:null,ground(){return 0},surface(){return 1},isWater(){return false}}}
   /* swap the set. Cheap enough to do when you tap a different place */
   dress(map,mood,env){const key=map+'|'+mood;if(this.key===key)return false;this.key=key;const L=this.L=lookOf(map,mood);this.breathe();const last=this.scene,s=this.scene=new T.Scene();s.add(this.group);last.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose?.();o.isInstancedMesh&&o.dispose()}});
-    s.fog=new T.Fog(L.haze,1,2);s.environment=env(L);this.sky=makeSky(L);s.add(this.sky);this.light=makeLight(s,L);this.light.span(15);const f=makeFall(L);if(f)s.add(f);Overlook.leave();if(map==='title')Overlook.build(this,s);else this.set(s,map);return true}
+    s.fog=new T.Fog(L.haze,1,2);s.environment=env(L);this.sky=makeSky(L);s.add(this.sky);this.light=makeLight(s,L);this.light.span(this.wide||15);const f=makeFall(L);if(f)s.add(f);Overlook.leave();if(map==='title')Overlook.build(this,s);else this.set(s,map);return true}
+  // trees in front of what you're looking at get out of the way. r: how wide that is, in metres
+  see(cam,x,y,z,r){if(!this.hole)return;cam.updateMatrixWorld();const v=V3(x,y,z).applyMatrix4(cam.matrixWorldInverse.copy(cam.matrixWorld).invert()),d=-v.z;this.hole.value.set(v.x/d,v.y/d,d-r*.45,r*1.5/d)}
   breathe(){breathe(this.L,this.L.map==='title'?0:this.L.az>100?-8:26);air(3,0,0,0,1);AIR[30]=1;AIR.fill(0,32,80);AIR[100]=0}
   set(s,map){
     const red=map==='red',snow=map==='snow',lot=map==='yard',P=PAINT[map],B=BRUSH[map],w=new World(red?'red':'idaho','stage'),lc=a=>a.map(v=>v.map(q=>Math.pow(q/255,2.2))),col={grass:lc(P[snow?SNOW:red?SAND:GRASS]),dirt:lc(P[snow?SNOW:red?DIRT:lot?GRAVEL:DIRT]),duff:lc(P[snow?SNOW:red?ROCK:DUFF]),gravel:lc(P[red?SAND:GRAVEL])};
@@ -26,13 +28,14 @@ class Stage{
     // trees stand in groups with gaps between them, never in a row
     const wood=[],far=[],group=[[-15,-13,7],[-24,3,6],[13,-20,8],[25,-9,7],[-5,-33,8],[31,14,6],[-33,-24,8],[17,27,5],[-20,28,6]];group.forEach(([x,z,n],g)=>{for(let i=0;i<n;i++){const a=h2(g,i,1)*TAU,r=6.5*Math.sqrt(h2(g,i,2)),X=x+Math.cos(a)*r,Z=z+Math.sin(a)*r;if(off(X,Z)<3.4||Math.hypot(X,Z)<9)continue;wood.push([X,at(X,Z)-.12,Z,h2(g,i,3)*TAU,(red?2.3:7.5)+(red?1.5:7.5)*h2(g,i,4)*h2(g,i,5),h2(g,i,6)])}});
     for(let i=0;i<(red?60:430);i++){const a=h2(i,31)*TAU,r=38+66*Math.sqrt(h2(i,32)),x=Math.cos(a)*r,z=Math.sin(a)*r;if(near(x,z)<-.1&&h2(i,37)<.8||off(x,z)<4)continue;far.push([x,at(x,z)-.12,z,h2(i,33)*TAU,(red?2.2:6.5)+(red?1.6:8)*h2(i,34)*h2(i,36),h2(i,35)])}
-    const lm=leafMat();for(const[l,d]of[[wood,2],[far,1]])for(let k=0;k<(red?1:5);k++)crowd(red?juniperGeo(d):treeGeo(k,d,snow),lm,l.filter(t=>red||treeKind(map,t[5])===k).map(t=>[t[0],t[1],t[2],t[3],t[4]*(k===3?1.12:1),.8+.42*h2(t[0],t[2])]),d>1);
+    const lm=seeThrough(leafMat(),this.hole??={value:new T.Vector4(0,0,-1,.3)});for(const[l,d]of[[wood,2],[far,1]])for(let k=0;k<(red?1:5);k++)crowd(red?juniperGeo(d):treeGeo(k,d,snow),lm,l.filter(t=>red||treeKind(map,t[5])===k).map(t=>[t[0],t[1],t[2],t[3],t[4]*(k===3?1.12:1),.8+.42*h2(t[0],t[2])]),d>1);
     if(!red){const g=new T.Group(),K=[[logGeo(4.6,.27),-6.9,-2.6,.5],[stumpGeo(),6.9,2.7,0]];for(const[q,x,z,r]of K){const m=new T.Mesh(q,matte('#ffffff',{vertexColors:true,roughness:.95,side:T.DoubleSide}));m.position.set(x,at(x,z)+(r?.1:0),z);m.rotation.y=r;m.castShadow=m.receiveShadow=true;g.add(m)}s.add(g)}}
   /* tow: {kind, o}, o being the rig on the deck if there is one. beside: another build to park next to this one. hurt: dents it came home with */
   clear(){for(const k of['view','cart','other'])if(this[k]){this.group.remove(this[k].root);this[k].free();this[k]=null}this.sim2=null;AIR[103]=0}
   show(o,{tow,beside,hurt}={}){this.clear();const P=toPhysics(o),f=this.flat,sim=this.sim=new Sim(P,f),put_=v=>{this.group.add(v.root);return v};let L=null;if(tow){L=tow.o&&toPhysics(tow.o);P.cart=trailerOf(tow.kind,P,L);sim.tie(new Sim(P.cart,f))}sim.place(0,0,0,1.2);this.view=put_(new RigView(o,P));this.view.bind(sim);
     if(P.cart){const c=this.cart=put_(cartView(P.cart,L&&{o:tow.o,P:L}));c.first=sim.wheels.length;c.bind(sim.cart)}
-    if(beside){const Q=toPhysics(beside),q=this.sim2=new Sim(Q,f).place(P.half+Q.half+1.15,(P.nose-Q.nose)*.6,0,1.2),v=this.other=put_(new RigView(beside,Q));v.guest=true;v.first=sim.wheels.length;v.bind(q);P.beside=Q}
+    if(beside){const Q=toPhysics(beside),q=this.sim2=new Sim(Q,f).place(P.half+Q.half+1.15,(P.nose-Q.nose)*.6,0,1.2),v=this.other=put_(new RigView(beside,Q));v.guest=true;v.first=sim.wheels.length+(this.cart?sim.cart.wheels.length:0);v.bind(q);Q.x=q.ch.x[0];Q.z=q.ch.x[2];P.beside=Q}
+    this.light?.span(this.wide=P.cart||beside?19:15);
     mend(this.view,hurt);this.P=P;return P}
   step(dt,c){for(let i=0,n=Math.min(40,Math.round(dt*HZ));i<n;i++){this.sim.step(c||{throttle:0,brake:1,steer:0,park:true});this.sim2?.step({throttle:0,brake:1,steer:0,park:true})}AIR[28]+=dt;this.view.update(0);this.cart?.update(0);this.other?.update(0);this.light.follow({x:0,y:1,z:0})}
 }

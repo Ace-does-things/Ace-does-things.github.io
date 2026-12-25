@@ -74,11 +74,13 @@ const Sound={ac:null,lib:null,bufs:new Map(),loops:new Map(),vol:{music:.7,sound
       // straight-cut gears sing in low range
       const teeth=out*low/TAU*29;set('gears',teeth<30?0:Math.min(.13,(low>1.5?.10:.022)*(.35+.8*e.load)*Math.min(1,teeth/240)),clamp(teeth/260,.12,3.4))}
     // tires: a loop for each kind of ground under you, and two for spinning
-    const N=sim.wheels.length,mean=sim.P.total*GRAV/N,lv=this.lv??={};for(const k in lv)lv[k]=0;let groan=0,dig=0,wet=0,run=0,sp=0;
-    for(const w of sim.wheels){if(w.air>.05)continue;const o=w.ax.a.wheel,G=UNDER[w.surf]||UNDER[DIRT],v=Math.abs(w.om)*o.R,p=Math.min(1.8,w.N/mean),big=clamp(o.wid/.32,.7,1.6),q=p*big/N*4,under=world.water!=null&&w.c[1]-o.R<world.water-.02&&world.isWater(w.c[0],w.c[2]),s=clamp((w.slip-.3)/2.4,0,1.2)*Math.min(1.3,p);run+=v/N;
+    const T=sim.cart&&sim.ball.on?sim.cart:null,all=T?sim.wheels.concat(T.wheels):sim.wheels,N=all.length,mean=(sim.P.total+(T?T.P.total:0))*GRAV/N,lv=this.lv??={};for(const k in lv)lv[k]=0;let groan=0,dig=0,wet=0,run=0,sp=0;
+    for(const w of all){if(w.air>.05)continue;const o=w.ax.a.wheel,G=UNDER[w.surf]||UNDER[DIRT],v=Math.abs(w.om)*o.R,p=Math.min(1.8,w.N/mean),big=clamp(o.wid/.32,.7,1.6),q=p*big/N*4,under=world.water!=null&&w.c[1]-o.R<world.water-.02&&world.isWater(w.c[0],w.c[2]),s=clamp((w.slip-.3)/2.4,0,1.2)*Math.min(1.3,p);run+=v/N;
       if(under)wet+=q*Math.min(1,.12+v*.35);else{lv[G[0]]=(lv[G[0]]||0)+q*G[1]*Math.min(1,Math.pow(v/6.5,.7));if(G[2])groan+=s;else dig+=s;sp=Math.max(sp,w.slip)}}
     const pace=clamp(.72+run*.075,.7,1.5);for(const k in lv)set(k,Math.min(.75,.20*lv[k]),pace,.09);set('water',Math.min(.7,.26*wet),.85+.04*run,.1);set('spin_rock',Math.min(.42,.17*groan),clamp(.72+.13*sp,.7,1.6),.05);set('spin_dirt',Math.min(.5,.20*dig),clamp(.8+.08*sp,.8,1.4),.05);
-    set('scrape',Math.min(.5,sim.scrape*sim.scrape*.62),.8+.35*sim.scrape,.03);
+    const rub=Math.max(sim.scrape,T?T.scrape*.85:0);set('scrape',Math.min(.5,rub*rub*.62),.8+.35*rub,.03);if(sim.cart){sim.bang=Math.max(sim.bang,sim.cart.bang*.8);sim.cart.bang=0}
+    // the coupler takes up its slack when the load goes from pulling to pushing
+    if(T&&sim.ball.F){const F=sim.ball.F,R=sim.ch.R,p=F[0]*R[2]+F[1]*R[5]+F[2]*R[8],s=p>350?1:p<-350?-1:0;if(s&&s!==Z.slack){if(Z.slack)this.play('clunk'+(s>0?1:2),{vol:clamp(Math.abs(p-(Z.pull||0))/14000,.05,.30),rate:.78+.1*Math.random(),bus:'world'});Z.slack=s}Z.pull=p}
     // things that knock, creak and splash
     if(sim.bang>.3&&!(t<Z.knock)){const b=Math.min(1,sim.bang*.42);Z.knock=t+.11;this.knock(b,Z.part)}sim.bang=0;if(wet>.8&&run>1.2&&!(Z.wet>.8)&&!(t<Z.splash)){Z.splash=t+1.2;this.play('splash',{vol:Math.min(.8,.25+run*.09),bus:'world'})}Z.wet=wet;
     let twist=0;sim.springs.forEach((s,i)=>{const d=(Z['s'+i]??s.s)-s.s;Z['s'+i]=s.s;twist+=Math.abs(d)/dt});if(twist>.35&&run<2.6&&!(t<Z.creak)&&Math.random()<dt*(1.1+twist)){const leaf=sim.P.axles.some(a=>a.susp.type.startsWith('leaf'));Z.creak=t+(leaf?1.5:3.5)+Math.random()*3;this.play('creak'+(1+Math.floor(Math.random()*3)),{vol:(leaf?.13:.06)*Math.min(1.6,twist),rate:.8+.4*Math.random(),pan:Math.random()*.8-.4,bus:'world'})}

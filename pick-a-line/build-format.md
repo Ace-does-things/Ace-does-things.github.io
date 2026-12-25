@@ -32,11 +32,11 @@ Units: inches, pounds, foot-pounds, horsepower, psi, degrees.
 ```
 
 ## Body
-- `style`: `pickup`, `wagon` (boxy SUV), `flatfender` (old open 4x4), `kei` (tiny cab-over truck), `cabover` (big military or expedition cab on a bare frame, right for 6x6, 8x8 and 10x10), `buggy` (tube chassis).
+- `style`: `pickup`, `wagon` (boxy SUV), `suv` (full-size, long roof, three rows), `flatfender` (old open 4x4), `kei` (tiny cab-over truck), `cabover` (big military or expedition cab on a bare frame, right for 6x6, 8x8 and 10x10), `buggy` (tube chassis).
 - `width` body width. `nose` and `tail` are how far the rig sticks out past the first and last axle. `tall` is rocker panel to roof.
 - `accent` colors the beadlock rings, springs and hubs. `stripe` adds a color block on a wagon.
 - `doors`: `full`, `half`, `none`.
-- `parts`, any of: `light bar`, `stinger bumper`, `tube bumper`, `winch`, `sliders`, `toolbox`, `hood scoop`, `mirrors`, `cab cage`, `exo cage`, `roll bar`, `roof rack`, `snorkel`, `flares`, `spare`, `bed engine` (kei), `deck` (cabover flatbed).
+- `parts`, any of: `light bar`, `stinger bumper`, `tube bumper`, `winch`, `sliders`, `toolbox`, `hood scoop`, `mirrors`, `tow mirrors`, `steps`, `ditch lights`, `hoop` (on the front bumper), `awning`, `cab cage`, `exo cage`, `roll bar`, `roof rack`, `snorkel`, `flares`, `spare`, `bed engine` (kei), `deck` (cabover flatbed).
 - `banner` is lettering across the windshield, 18 characters at most. `badge` is small lettering on a pickup's cab.
 
 ## Weight and stance
@@ -60,7 +60,7 @@ Units: inches, pounds, foot-pounds, horsepower, psi, degrees.
 - `transferCases`: up to three in a row. `low` is each one's low range.
 
 ## Whole-rig options
-- `steerAngle` 25 to 45. `steering`: `manual`, `assist`, `full hydro`. `winch` pull in pounds, 0 for none. `snorkel` true for deep water. `active` true for hydraulic struts that level the body.
+- `steerAngle` 25 to 45. `steering`: `manual`, `assist`, `full hydro`. `winch` pull in pounds, 0 for none. `snorkel` true for deep water. `tank` is gallons of fuel, or kWh for a battery. `active` true for hydraulic struts that level the body.
 
 ## Extras: draw anything
 `extras` is a list of up to 60 simple shapes bolted to the body, for things no part covers: a camper box, a reactor, a crane, fuel drums.
