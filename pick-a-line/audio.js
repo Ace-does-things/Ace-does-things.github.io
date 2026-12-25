@@ -21,7 +21,7 @@ const Sound={ac:null,lib:null,bufs:new Map(),loops:new Map(),vol:{music:.7,sound
   /* ---------- files ---------- */
   library(){return this.wait??=fetch('sound/library.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(l=>{const w=this.where={};for(const[f,o]of Object.entries(l))if(o.at)for(const[k,v]of Object.entries(o.at))if(!f.startsWith('eng-'))w[k]={f,at:v[0],len:v[1]};this.lib=l;return l}).catch(e=>{console.warn('sound library',e);this.wait=null;return null})},
   // one file, opened once however many things ask for it. Library files start with a tick at .03 s, which shows where this phone's decoder put zero
-  open(n){let p=this.bufs.get(n);if(p)return p;const job={b:null,zero:0};p=(async()=>{const r=await fetch('sound/'+n+'.m4a');if(!r.ok)throw Error(n+' '+r.status);const raw=await r.arrayBuffer(),b=await new Promise((ok,no)=>{const q=this.ac.decodeAudioData(raw,ok,no);q?.then?.(ok,no)});
+  open(n){let p=this.bufs.get(n);if(p)return p;const job={b:null,zero:0};p=(async()=>{const r=await fetch('sound/'+n+'.mp4');if(!r.ok)throw Error(n+' '+r.status);const raw=await r.arrayBuffer(),b=await new Promise((ok,no)=>{const q=this.ac.decodeAudioData(raw,ok,no);q?.then?.(ok,no)});
       if(this.lib?.[n]){const d=b.getChannelData(0),sr=b.sampleRate;let m=0,k=0;for(let i=0;i<.15*sr;i++){const a=Math.abs(d[i]);if(a>m){m=a;k=i}}if(m>.3)job.zero=k/sr-.03}job.b=b;return job})();p.job=job;this.bufs.set(n,p);p.catch(e=>{console.warn('sound',n,e?.message||e);setTimeout(()=>this.bufs.delete(n),2e4)});return p},
   shut(n){this.bufs.delete(n)},ready(n){const j=this.bufs.get(n)?.job;return j?.b?j:null},
   // have these on hand before they're wanted

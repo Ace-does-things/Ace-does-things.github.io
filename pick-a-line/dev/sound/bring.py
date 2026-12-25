@@ -1,4 +1,4 @@
-"""Corin's Suno take of the main theme, made ready for the game: python3 dev/sound/bring.py  -> sound/theme.m4a and sound/garage.m4a
+"""Corin's Suno take of the main theme, made ready for the game: python3 dev/sound/bring.py  -> sound/theme.mp4 and sound/garage.mp4
 It kept the key, the tempo, every chord and the tune, so it lines up with the score bar for bar. This gives it back its quiet start, tidies the very bottom,
 keeps the new ending from being the loudest thing in it, and cuts the garage loop out of its first 24 bars. Put a new take in dev/sound/in/theme-suno.m4a and run it again."""
 import subprocess,sys,json
@@ -39,12 +39,12 @@ if __name__=='__main__':
     def finish(y,to,top=.86):
         for _ in range(3):y=np.ascontiguousarray(y*db(to-lufs(y)),dtype=np.float32);L=y[0].copy();R=y[1].copy();V.limit(fp(L),fp(R),len(L),top);y=np.stack([L,R])
         return y
-    z=finish(y,-16.);z[:,-int(1.2*SR):]*=np.cos(np.linspace(0,np.pi/2,int(1.2*SR)));save(OUT+'/theme.m4a',z,'176k');np.save('/tmp/theme-new.npy',z)
+    z=finish(y,-16.);z[:,-int(1.2*SR):]*=np.cos(np.linspace(0,np.pi/2,int(1.2*SR)));save(OUT+'/theme.mp4',z,'176k');np.save('/tmp/theme-new.npy',z)
     for nm,q in(('score',ref),('as it came',x),('now',z)):print(f'   {nm:11s} {q.shape[1]/SR:6.1f} s  {lufs(q):6.1f} LUFS  peak {20*np.log10(np.abs(q).max()):5.1f}  every 12 s:',' '.join('%4.0f'%v for v in env(q)[600::1200]))
     # the garage: bars 1 to 24, round and round. Hands lift a moment early so the next chord never sneaks in, and the last one rings on over the seam
     a=lines[0][1];b=lines[6][1];pre=.030;EARLY=.125;n=int(round((b-a)*SR));i=int(round((a-pre)*SR));g=y[:,i:i+n].copy();u=n-int(EARLY*SR);f=int(.045*SR);g[:,:240]*=np.linspace(0,1,240)
     pick_=g[:,u-int(1.8*SR):u]*np.linspace(0,1,int(1.8*SR))**1.4;w=wet(np.concatenate([pick_,np.zeros((2,int(2.6*SR)),np.float32)],1),room(1.7,pre=.002,seedn=21))[:,int(1.8*SR):];w=lp(w,3600)*np.linspace(1,0,w.shape[1])**1.2
     last=np.sqrt((g[:,u-int(.4*SR):u]**2).mean());w=w*(last*.62/np.sqrt((w[:,:int(.08*SR)]**2).mean()+1e-12));w[:,:f]*=np.sin(np.linspace(0,np.pi/2,f))**2;g[:,u:u+f]*=np.cos(np.linspace(0,np.pi/2,f))**2;g[:,u+f:]=0;k=np.arange(w.shape[1]);np.add.at(g,(slice(None),(u+k)%n),w)
-    g=shelf(g,4200,-3.2);g=finish(g,-20.,.7);p=int(.25*SR);save(OUT+'/garage.m4a',np.concatenate([g[:,-p:],g,g[:,:p]],1),'160k');np.save('/tmp/garage-new.npy',g);n=g.shape[1]
+    g=shelf(g,4200,-3.2);g=finish(g,-20.,.7);p=int(.25*SR);save(OUT+'/garage.mp4',np.concatenate([g[:,-p:],g,g[:,:p]],1),'160k');np.save('/tmp/garage-new.npy',g);n=g.shape[1]
     r=lambda q:20*np.log10(np.sqrt((q**2).mean())+1e-9);print(f'   garage loop {n/SR:.7f} s = {n/SR/(24*BAR):.5f} of 24 bars, {lufs(g):.1f} LUFS, level in the 80 ms before the seam {r(g[:,-int(.08*SR):]):.0f} dB, after {r(g[:,:int(.08*SR)]):.0f} dB, step at the seam {np.abs(g[:,0]-g[:,-1]).max():.4f}')
     q=OUT+'/library.json';l=json.load(open(q)) if os.path.exists(q) else {};l.setdefault('music',{})['garage']=[.25,round(n/SR,7)];json.dump(l,open(q,'w'),separators=(',',':'))

@@ -1,4 +1,4 @@
-"""The sound library. Every sound in the game that isn't music, made from scratch: python3 dev/sound/sounds.py  -> sound/*.m4a and sound/library.json
+"""The sound library. Every sound in the game that isn't music, made from scratch: python3 dev/sound/sounds.py  -> sound/*.mp4 and sound/library.json
 Loops are drawn so the end runs into the beginning. Each file holds many sounds in a row (a sprite), so the game opens a handful of files instead of a hundred."""
 import sys,os,json
 from band import *
@@ -310,18 +310,18 @@ def sprite(name,items,mono,rate):
         if lp_:p=int(PAD*SR);n=x.shape[1];r=int(np.ceil(p/n));y=np.concatenate([x]*(2*r+1),1);y=y[:,r*n-p:(r+1)*n+p];index[k]=[round(at+PAD,5),round(n/SR,6),1]
         else:y=x;index[k]=[round(at,5),round(x.shape[1]/SR,5),0]
         parts+=[y,np.zeros((y.shape[0],int(GAP*SR)),np.float32)];at+=y.shape[1]/SR+int(GAP*SR)/SR
-    z=np.concatenate(parts,1);save(f'{OUT}/{name}.m4a',z,rate);np.save(f'/tmp/lib_{name}.npy',z);return index,z.shape[1]/SR
+    z=np.concatenate(parts,1);save(f'{OUT}/{name}.mp4',z,rate);np.save(f'/tmp/lib_{name}.npy',z);return index,z.shape[1]/SR
 if __name__=='__main__':
     want=sys.argv[1:] or list(LIB)+['engines'];path=OUT+'/library.json';idx=json.load(open(path)) if os.path.exists(path) else {}
     for name in want:
         if name=='engines':
             for kind,st in STEPS.items():
-                it=[(f'{r}{"l" if l else "i"}',engine(kind,r,.95 if l else .25),True) for r in st for l in(0,1)];i,s=sprite('eng-'+kind,it,True,'112k');idx['eng-'+kind]=dict(steps=list(st),at=i);print(f'eng-{kind:8s} {s:5.1f} s {os.path.getsize(f"{OUT}/eng-{kind}.m4a")/1024:5.0f} KB')
+                it=[(f'{r}{"l" if l else "i"}',engine(kind,r,.95 if l else .25),True) for r in st for l in(0,1)];i,s=sprite('eng-'+kind,it,True,'112k');idx['eng-'+kind]=dict(steps=list(st),at=i);print(f'eng-{kind:8s} {s:5.1f} s {os.path.getsize(f"{OUT}/eng-{kind}.mp4")/1024:5.0f} KB')
             continue
         q=LIB[name];it=[]
         for j,(k,f) in enumerate(q.get('loops',{}).items()):seed(300+j*17+len(name));it.append((k,f(),True))
         for j,(k,f) in enumerate(q.get('hits',{}).items()):seed(900+j*13+len(name));it.append((k,f(),False))
-        i,s=sprite(name,it,q.get('mono',False),q['rate']);idx[name]=dict(at=i);print(f'{name:12s} {s:5.1f} s {os.path.getsize(f"{OUT}/{name}.m4a")/1024:5.0f} KB')
+        i,s=sprite(name,it,q.get('mono',False),q['rate']);idx[name]=dict(at=i);print(f'{name:12s} {s:5.1f} s {os.path.getsize(f"{OUT}/{name}.mp4")/1024:5.0f} KB')
         for k,x,l in it:
             x=np.atleast_2d(x);sm=float(np.abs(x[:,0]-x[:,-1]).max());st=float(np.percentile(np.abs(np.diff(x)),99.5));bad=(l and sm>st*2.5) or not np.isfinite(x).all() or np.abs(x).max()>1;print(f'    {k:10s} {x.shape[1]/SR:5.2f} s  rms {20*np.log10(np.sqrt((x**2).mean())+1e-9):6.1f}  peak {20*np.log10(np.abs(x).max()+1e-9):6.1f}{"  seam ok" if l and not bad else ""}{"  <-- LOOK" if bad else ""}')
     idx.setdefault('music',{}) # where the garage tune goes round. bring.py writes it

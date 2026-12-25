@@ -69,7 +69,7 @@ if __name__=='__main__':
     if 'theme' in want:x=the_theme();np.save('/tmp/theme.npy',x);X.report(x,'theme',8*4*M.BEAT);save('/tmp/score-theme.m4a',x,'176k')
     keep=(M.LEN,M.LEAD)
     for k in('flag','unlock','paid','summit'):
-        if k in want:x=little(k);np.save(f'/tmp/{k}.npy',x);X.report(x,k);save(f'{OUT}/{k}.m4a',x,'160k')
+        if k in want:x=little(k);np.save(f'/tmp/{k}.npy',x);X.report(x,k);save(f'{OUT}/{k}.mp4',x,'160k')
     M.LEN,M.LEAD=keep
     if 'garage' in want:
         x=garage();np.save('/tmp/garage.npy',x);X.report(x,'garage',8*4*M.BEAT);print('   seam',round(float(np.abs(x[:,0]-x[:,-1]).max()),4),'against a usual step of',round(float(np.abs(np.diff(x)).mean()),4))
