@@ -1,7 +1,7 @@
 // node dev/fuzz.mjs [how many] [first seed]   builds rigs nobody would build and makes sure none of them blows up: parked, flat out, over bumps, dropped, reversed
 import vm from 'vm';import fs from 'fs';
 const N=+process.argv[2]||60,S0=+process.argv[3]||1,dir=new URL('..',import.meta.url).pathname,c={console,performance,structuredClone,module:undefined};vm.createContext(c);
-vm.runInContext(['physics.js','rigs.js','tow.js','garage.js'].map(f=>fs.readFileSync(dir+'/'+f,'utf8')).join('\n')+'\nthis.STYLES=STYLES;',c);const run=s=>vm.runInContext(s,c);
+vm.runInContext(['physics.js','rigs.js','suspend.js','tow.js','garage.js'].map(f=>fs.readFileSync(dir+'/'+f,'utf8')).join('\n')+'\nthis.STYLES=STYLES;',c);const run=s=>vm.runInContext(s,c);
 const r=run(`(()=>{const out=[];const flat=(amp,k)=>({top:1e6,gx:0,gz:0,water:null,ground(x,z){const a=amp*Math.sin(x*k)*Math.cos(z*k*.8);this.gx=amp*k*Math.cos(x*k)*Math.cos(z*k*.8);this.gz=-amp*k*.8*Math.sin(x*k)*Math.sin(z*k*.8);return a},surface(){return 0},isWater(){return false}});
 for(let seed=${S0};seed<${S0}+${N};seed++){let q=seed*7919%2147483647;const R=()=>(q=q*16807%2147483647)/2147483647,pick=a=>a[Math.floor(R()*a.length)],lerp=(a,b)=>a+(b-a)*R(),big=lerp(0,1)**2,n=pick([2,2,2,2,3,4,4,5,6,1]),size=lerp(24,35+45*big),kind=pick(['gas','gas','diesel','electric','hydraulic']),wt=1500+7000*R()+60000*big*big*(n/2),servo=kind==='electric'||kind==='hydraulic',style=pick(Object.keys(STYLES));let z=0;
   const b={name:'fuzz '+seed,body:{style},weight:wt,frontWeight:lerp(38,64),tires:{size,width:size*lerp(.22,.42),psi:lerp(4,40),tread:pick(['mud','all','sticky','street','paddle']),beadlock:R()<.6},winch:9000,steering:pick(['manual','assist','full hydro']),active:R()<.15,linked:R()<.2,

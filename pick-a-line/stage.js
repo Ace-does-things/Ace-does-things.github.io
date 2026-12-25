@@ -4,7 +4,7 @@
 // put old dents back on a freshly drawn rig
 const mend=(v,h)=>{for(const e of h?.d||[])v.dent({at:e.slice(0,3),n:e.slice(3,6),d:e[6],tall:!!e[7]});if(h?.g)v.crack(h.g)};
 class Stage{
-  constructor(){this.group=new T.Group();this.scene=new T.Scene();this.old=[];this.flat={top:1e6,gx:0,gz:0,water:null,ground(){return 0},surface(){return 1},isWater(){return false}}}
+  constructor(){this.group=new T.Group();this.scene=new T.Scene();this.old=[];this.flat={top:1e6,gx:0,gz:0,water:null,jack:0,mid:0,far:-9,ground(x,z){return this.jack&&z>this.far&&(x>0)===(z>this.mid)?this.jack:0},surface(){return 1},isWater(){return false}}}
   /* swap the set. Cheap enough to do when you tap a different place */
   dress(map,mood,env){const key=map+'|'+mood;if(this.key===key)return false;this.key=key;const L=this.L=lookOf(map,mood);this.breathe();const last=this.scene,s=this.scene=new T.Scene();s.add(this.group);last.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose?.();o.isInstancedMesh&&o.dispose()}});
     s.fog=new T.Fog(L.haze,1,2);s.environment=env(L);this.sky=makeSky(L);s.add(this.sky);this.light=makeLight(s,L);this.light.span(this.wide||15);const f=makeFall(L);if(f)s.add(f);Overlook.leave();if(map==='title')Overlook.build(this,s);else this.set(s,map);return true}
@@ -32,10 +32,14 @@ class Stage{
     if(!red){const g=new T.Group(),K=[[logGeo(4.6,.27),-6.9,-2.6,.5],[stumpGeo(),6.9,2.7,0]];for(const[q,x,z,r]of K){const m=new T.Mesh(q,matte('#ffffff',{vertexColors:true,roughness:.95,side:T.DoubleSide}));m.position.set(x,at(x,z)+(r?.1:0),z);m.rotation.y=r;m.castShadow=m.receiveShadow=true;g.add(m)}s.add(g)}}
   /* tow: {kind, o}, o being the rig on the deck if there is one. beside: another build to park next to this one. hurt: dents it came home with */
   clear(){for(const k of['view','cart','other'])if(this[k]){this.group.remove(this[k].root);this[k].free();this[k]=null}this.sim2=null;AIR[103]=0}
-  show(o,{tow,beside,hurt}={}){this.clear();const P=toPhysics(o),f=this.flat,sim=this.sim=new Sim(P,f),put_=v=>{this.group.add(v.root);return v};let L=null;if(tow){L=tow.o&&toPhysics(tow.o);P.cart=trailerOf(tow.kind,P,L);sim.tie(new Sim(P.cart,f))}sim.place(0,0,0,1.2);this.view=put_(new RigView(o,P));this.view.bind(sim);
+  /* drop: how high to let it fall from, so a new part lands with some weight to it */
+  show(o,{tow,beside,hurt}={},drop=0){this.clear();const P=toPhysics(o),f=this.flat,sim=this.sim=new Sim(P,f),put_=v=>{this.group.add(v.root);return v};let L=null;if(tow){L=tow.o&&toPhysics(tow.o);P.cart=trailerOf(tow.kind,P,L);sim.tie(new Sim(P.cart,f))}sim.place(0,0,0,1.2);this.view=put_(new RigView(o,P));this.view.bind(sim);
     if(P.cart){const c=this.cart=put_(cartView(P.cart,L&&{o:tow.o,P:L}));c.first=sim.wheels.length;c.bind(sim.cart)}
     if(beside){const Q=toPhysics(beside),q=this.sim2=new Sim(Q,f).place(P.half+Q.half+1.15,(P.nose-Q.nose)*.6,0,1.2),v=this.other=put_(new RigView(beside,Q));v.guest=true;v.first=sim.wheels.length+(this.cart?sim.cart.wheels.length:0);v.bind(q);Q.x=q.ch.x[0];Q.z=q.ch.x[2];P.beside=Q}
     this.light?.span(this.wide=P.cart||beside?19:15);
-    mend(this.view,hurt);this.P=P;return P}
-  step(dt,c){for(let i=0,n=Math.min(40,Math.round(dt*HZ));i<n;i++){this.sim.step(c||{throttle:0,brake:1,steer:0,park:true});this.sim2?.step({throttle:0,brake:1,steer:0,park:true})}AIR[28]+=dt;this.view.update(0);this.cart?.update(0);this.other?.update(0);this.light.follow({x:0,y:1,z:0})}
+    mend(this.view,hurt);this.P=P;const a=P.axles,f2=this.flat;f2.mid=(a[0].z+a[a.length-1].z)/2;f2.far=a[a.length-1].z-P.R*1.6;if(this.rack)this.rack.base=sim.wheels.map(w=>w.load||w.N);if(drop&&!this.rack)for(const b of[sim.ch,...sim.cars])b.x[1]+=drop;return P}
+  /* the flex rack: one front tire and the opposite rear go up on blocks until some other tire gives up and leaves the ground */
+  flex(on){if(!on){this.rack=null;this.flat.jack=0;if(this.blocks)this.blocks.visible=false;return}if(!this.blocks){this.blocks=new T.Group();for(let i=0;i<2;i++){const m=new T.Mesh(new T.BoxGeometry(.62,1,.8).translate(0,-.5,0),matte('#a9825a',{roughness:.95}));m.castShadow=m.receiveShadow=true;this.blocks.add(m)}this.group.add(this.blocks)}this.blocks.visible=true;this.rack={h:0,max:0,done:false,hold:1.8,base:this.sim.wheels.map(w=>w.load||w.N)}}
+  lift(dt){const r=this.rack,W=this.sim.wheels;if(!r)return;if(!r.done){r.h+=dt*.17;if(r.h>.06&&W.some((w,i)=>w.load<r.base[i]*.05)||r.h>1.3){r.done=true;r.max=r.h}}else if(r.hold>0)r.hold-=dt;else r.h=Math.max(0,r.h-dt*.34);this.flat.jack=r.h;const n=W.length;[[W[0],0],[W[n-1],1]].forEach(([w,i])=>{const b=this.blocks.children[i];b.position.set(w.c[0],r.h+.002,w.c[2]);b.scale.y=Math.max(.001,r.h+.02)})}
+  step(dt,c){this.lift(dt);for(let i=0,n=Math.min(40,Math.round(dt*HZ));i<n;i++){this.sim.step(c||{throttle:0,brake:1,steer:0,park:true});this.sim2?.step({throttle:0,brake:1,steer:0,park:true})}AIR[28]+=dt;this.view.update(0);this.cart?.update(0);this.other?.update(0);this.light.follow({x:0,y:1,z:0})}
 }

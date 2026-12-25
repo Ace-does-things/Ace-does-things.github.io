@@ -1,7 +1,7 @@
 // node dev/inclaude.mjs   the same files the way they run inside Claude: saved data, asking Claude for a rig, keys on a desktop
 import {createRequire} from 'module';import {spawn} from 'child_process';import fs from 'fs';import vm from 'vm';
 const {chromium}=createRequire('/opt/npm-tools/')('playwright'),port=8600+Math.floor(Math.random()*90),dir=new URL('..',import.meta.url).pathname;
-const box={module:undefined};vm.createContext(box);vm.runInContext(['physics.js','rigs.js','garage.js'].map(f=>fs.readFileSync(dir+f,'utf8')).join('\n')+'\nthis.G=GARAGE;',box);
+const box={module:undefined};vm.createContext(box);vm.runInContext(['physics.js','rigs.js','suspend.js','garage.js'].map(f=>fs.readFileSync(dir+f,'utf8')).join('\n')+'\nthis.G=GARAGE;',box);
 const seed={rigs:['kei','gapyear','xj-electric'].map(id=>{const g=JSON.parse(JSON.stringify(box.G.find(x=>x.id===id)));return{id,cur:2,t:1e12,versions:g.versions}}),runs:Array.from({length:13},(_,i)=>({id:'d'+i,rig:'xj',v:1,name:'XJ wheeler',map:'idaho',seed:'cedar',place:'Cedar Peak',at:1.7e12+i*1e6,time:60+i,psi:8,climb:20,side:10,flex:12,rti:0,top:9,summit:i===3,up:50,spots:[],winch:0,rescue:0,broke:[],line:[0,0,1,1,2,2]}))};
 const sv=spawn('python3',['-m','http.server',String(port),'-d',dir],{stdio:'ignore'});await new Promise(r=>setTimeout(r,600));
 const b=await chromium.launch({channel:'chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});let bad=0;const ok=(t,c,x='')=>{if(!c)bad++;console.log(c?'  ok  ':' FAIL ',t,x)},errs=[];

@@ -116,13 +116,14 @@ const nooks=(gs,cell=.085)=>{
 /* Collects pieces by material and joins each material into one mesh. */
 class Kit{
   constructor(lo=-1,hi=1){this.b=new Map();this.lo=lo;this.hi=hi;this.n=0}
-  add(m,g,...at){if(at.length)put(g,...at);const c=new Float32Array(g.attributes.position.count*3),p=g.attributes.position,t=.965+.07*h2(++this.n,3);for(let i=0;i<p.count;i++){const k=t*(.84+.16*smooth(this.lo,this.hi,p.getY(i)));c[i*3]=k*.985;c[i*3+1]=k;c[i*3+2]=k*1.01}g.setAttribute('color',new T.BufferAttribute(c,3));this.b.has(m)||this.b.set(m,[]);this.b.get(m).push(g);return this}
+  add(m,g,...at){if(at.length)put(g,...at);const c=new Float32Array(g.attributes.position.count*3),p=g.attributes.position,t=.965+.07*h2(++this.n,3);for(let i=0;i<p.count;i++){const k=t*(.84+.16*smooth(this.lo,this.hi,p.getY(i)));c[i*3]=k*.985;c[i*3+1]=k;c[i*3+2]=k*1.01}g.setAttribute('color',new T.BufferAttribute(c,3));if(this.deep)g.deep=true;this.b.has(m)||this.b.set(m,[]);this.b.get(m).push(g);return this}
   both(m,f,...at){this.add(m,f(1),...at);this.add(m,f(-1),...at);return this}
   nooks(cell){const l=[];for(const[m,gs]of this.b)if(!m.transparent)l.push(...gs);if(l.length)nooks(l,cell);return this}
   /* Same, for rigs: paint, iron, brass and lamps all share one material, and what each corner is made of travels with it. A whole body is one draw instead of twenty */
   fuse(o,F,shadow=true){const all=[],u8=v=>Math.round(clamp(v,0,1)*255);for(const[m,gs]of this.b){const k=m.userData.grit?.value;if(!k||m.transparent)continue;this.b.delete(m);const e=m.emissive,on=m.userData.lit,mt=[m.roughness,m.metalness,k.z,k.w].map(u8),mx=[m.defines.TOP!=null?1:0,m.emissiveIntensity*2,(on||m.emissiveIntensity)/2,m.envMapIntensity/2].map(u8),gw=[Math.sqrt(e.r),Math.sqrt(e.g),Math.sqrt(e.b),0].map(u8);
       for(const g of gs){const n=g.attributes.position.count,c=g.attributes.color.array;for(let i=0;i<n*3;i+=3){c[i]*=m.color.r;c[i+1]*=m.color.g;c[i+2]*=m.color.b}for(const[name,v]of[['mt',mt],['mx',mx],['gw',gw]]){const a=new Uint8Array(n*4);for(let i=0;i<n;i++)a.set(v,i*4);g.setAttribute(name,new T.BufferAttribute(a,4,true))}all.push(g)}}
-    if(all.length){const k=new T.Mesh(T.mergeGeometries(all),F);k.castShadow=shadow;k.receiveShadow=true;o.add(k);o.userData.fused=k}return this.into(o,shadow)}
+    // frame and drivetrain go first, so the shell can be shown without them and the other way around
+    if(all.length){all.sort((a,b)=>(b.deep?1:0)-(a.deep?1:0));const k=new T.Mesh(T.mergeGeometries(all),F);k.userData.deep=all.reduce((n,g)=>n+(g.deep?g.attributes.position.count:0),0);k.castShadow=shadow;k.receiveShadow=true;o.add(k);o.userData.fused=k}return this.into(o,shadow)}
   // for scenery that never moves: one shape with its colours baked in, already standing where it goes
   bake(at){const l=[];for(const[m,gs]of this.b)for(const g of gs){const c=g.attributes.color.array;for(let i=0;i<c.length;i+=3){c[i]*=m.color.r;c[i+1]*=m.color.g;c[i+2]*=m.color.b}l.push(g)}return T.mergeGeometries(l).applyMatrix4(at)}
   into(o,shadow=true){for(const[m,gs]of this.b){const k=new T.Mesh(T.mergeGeometries(gs),m);k.castShadow=shadow&&!m.transparent;k.receiveShadow=true;o.add(k)}return o}}
