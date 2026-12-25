@@ -2,15 +2,15 @@
    hit: what happens. ways: what you can do about it, best first. need: gear it takes. mins: how long it takes out there. If you brought nothing, there's always some way to limp */
 "use strict";
 const TROUBLE={
-  belt:{name:'Fan belt’s gone',icon:'belt',hit(J){J.sim.cool=J.sim.P.fans?.5:.10;J.flat=true},say:'No fan. It’ll get hot anywhere it’s working hard and moving slow.',
+  belt:{name:'Fan belt’s gone',icon:'belt',sound:'squeal',hit(J){J.sim.cool=J.sim.P.fans?.5:.10;J.flat=true},say:'No fan. It’ll get hot anywhere it’s working hard and moving slow.',
     ways:[{name:'Put the spare belt on',need:['tools','belts'],mins:12,go(J){J.sim.cool=1;J.flat=false;return true}},{name:'Pour water over the radiator',need:['water'],mins:3,keep:1,if:J=>J.sim.temp>98,go(J){J.sim.temp=Math.max(80,J.sim.temp-38)}}]},
   radiator:{name:'Hole in the radiator',icon:'drop',hit(J){J.sim.cool=.42;J.leaks=.0035},say:'It’s losing water. The longer you wait, the less there is to work with.',
     ways:[{name:'Patch it and top it off',need:['patch','water'],mins:14,go(J){J.leaks=0;J.sim.cool=.92;J.sim.temp=Math.max(80,J.sim.temp-30);return true}},{name:'Pinch the tubes shut',need:['tools'],mins:20,go(J){J.leaks=0;J.sim.cool=Math.max(.34,J.sim.cool*.9);return true}},{name:'Top it off and keep moving',need:['water'],mins:4,keep:1,go(J){J.sim.cool=Math.max(J.sim.cool,.42);J.sim.temp=Math.max(82,J.sim.temp-34)}}]},
   alternator:{name:'Alternator quit',icon:'bolt',hit(J){J.flat=true},say:'You’re running on the battery, and the battery’s running down. Lights and winch go first.',
     ways:[{name:'Bolt on the spare',need:['tools','alternator'],mins:18,go(J){J.flat=false;J.charge=1;return true}},{name:'Set up the work light',need:['lamp'],mins:2,go(J){J.torch=1;return false},once:1}]},
-  tire:{name:'Cut a sidewall',icon:'tire',hit(J){const w=J.pick(J.sim.wheels.filter(w=>!w.flat));if(!w)return;w.flat=true;w.cut=true;w.told=true;J.wheel=w},say:'A plug won’t hold in a sidewall.',
+  tire:{name:'Cut a sidewall',icon:'tire',hit(J){const w=J.pick(J.sim.wheels.filter(w=>!w.flat&&!w.ax.a.wheel.belt));if(!w)return;w.flat=true;w.cut=true;w.told=true;J.wheel=w},say:'A plug won’t hold in a sidewall.',
     ways:[{name:'Put the spare on',need:['tools','spare'],mins:J=>J.has('jack')?14:28,go(J){J.wheel.flat=J.wheel.cut=false;J.sim.setPsi(J.sim.psi);J.wheel=null;return true}}]},
-  puncture:{name:'Picked up a nail',icon:'tire',hit(J){const w=J.pick(J.sim.wheels.filter(w=>!w.flat));if(!w)return;w.flat=w.hole=w.told=true;J.sim.setPsi(J.sim.psi);J.holed=w},say:'A hole in the tread. That one you can fix.',
+  puncture:{name:'Picked up a nail',icon:'tire',hit(J){const w=J.pick(J.sim.wheels.filter(w=>!w.flat&&!w.ax.a.wheel.belt));if(!w)return;w.flat=w.hole=w.told=true;J.sim.setPsi(J.sim.psi);J.holed=w},say:'A hole in the tread. That one you can fix.',
     ways:[{name:'Plug it and fill it back up',need:['plugs','air'],mins:9,go(J){J.holed.flat=J.holed.hole=false;J.sim.setPsi(J.sim.psi);return true}},{name:'Plug it and use the hand pump',need:['plugs'],mins:26,if:J=>!J.has('air'),go(J){J.holed.flat=J.holed.hole=false;J.sim.setPsi(J.sim.psi);return true}},{name:'Put the spare on',need:['tools','spare'],mins:J=>J.has('jack')?14:28,go(J){J.holed.flat=J.holed.hole=false;J.sim.setPsi(J.sim.psi);return true}}]},
   driveshaft:{name:'Front driveshaft came apart',icon:'shaft',hit(J){for(const a of J.sim.axles)if(a.a.z>0&&a.a.driven)a.on=false},say:'You’ve got rear wheels and that’s it.',
     ways:[{name:'Put new joints in it',need:['tools','joints'],mins:26,go(J){for(const a of J.sim.axles)a.on=true;return true}},{name:'Weld it back together',need:['welder'],mins:34,go(J){for(const a of J.sim.axles)a.on=true;return true}}]},

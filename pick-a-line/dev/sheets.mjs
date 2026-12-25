@@ -1,0 +1,22 @@
+// Reads the forty sheets the way a surveyor would and writes down what's on each one, so the job board can talk about a place without having to build it first.
+//   node dev/sheets.mjs          a table to look at
+//   node dev/sheets.mjs write    writes sheets.js
+import vm from 'vm';import fs from 'fs';import{fileURLToPath}from'url';import path from 'path';
+const dir=path.dirname(path.dirname(fileURLToPath(import.meta.url))),read=f=>fs.readFileSync(dir+'/'+f,'utf8'),c={console,performance,structuredClone,module:undefined,Backcountry:class{}};vm.createContext(c);
+vm.runInContext(['physics.js','rigs.js','suspend.js','tow.js','garage.js','parts.js','words.js','terrain.js','land.js','happen.js','story.js'].map(read).join('\n')+'\nObject.assign(this,{Country,ROADS,SHEETS});',c);
+const mi=m=>+(m/1609.34).toFixed(1),ft=m=>Math.round(m*3.281/10)*10,rows=[],only=process.argv.slice(2).filter(a=>+a).map(Number),W8={main:0,good:1,rough:2,old:3,jeep:4};
+for(let n=1;n<=40;n++){if(only.length&&!only.includes(n))continue;const t=performance.now(),W=new c.Country('forest','sheet '+n,c.SHEETS[n]?.brief);for(const s of['raise','water_','plan','wear','cover'])for(const _ of W[s]());
+  const R=W.roads.filter(r=>!r.faint),y0=W.pads.find(p=>p.kind==='gate').y,m=R[0],count=(t,f=()=>true)=>R.reduce((s,r)=>s+(f(r)?r.hits.filter(h=>h.t===t).length:0),0),top=W.pads.find(p=>p.kind==='top');
+  // how a place is reached: miles, feet up, the worst road on the way, how much longer it is with the middle of it gone (0 is no other way), the steepest climb and the tallest ledge you'd have to go up, and the bridges, pipes and fords on it
+  const reach=p=>{const w=W.way(W.start,p);if(!w)return null;let alt=0,none=0;for(const f of[.35,.5,.65,.8]){let k=Math.floor(w.pts.length*f),g=w.legs[0],n=0;for(const l of w.legs){const c=Math.abs(l.a-l.b)+1;if(n+c>k){g=l;break}n+=c}const i=g.a<=g.b?g.a+(k-n):g.a-(k-n),h={t:'x',s:g.r.pts[Math.max(0,Math.min(g.r.pts.length-1,i))].s,b:8,shut:1};g.r.hits.push(h);const a=W.way(W.start,p);g.r.hits.pop();if(a)alt=alt?Math.min(alt,a.cost/w.cost):a.cost/w.cost}
+    let worst='main',steep=0,ledge=0;const n={bridge:0,pipe:0,ford:0};for(const g of w.legs){if(Math.abs(g.a-g.b)>5&&W8[g.r.kind]>W8[worst])worst=g.r.kind;const P=g.r.pts,v=g.a<=g.b?1:-1,s0=Math.min(P[g.a].s,P[g.b].s),s1=Math.max(P[g.a].s,P[g.b].s);for(let i=Math.min(g.a,g.b)+4;i<=Math.max(g.a,g.b);i++)steep=Math.max(steep,v*(P[i].y-P[i-4].y)/(P[i].s-P[i-4].s||1));for(const h of g.r.hits)if(h.s>=s0&&h.s<=s1){if(n[h.t]!=null)n[h.t]++;if(h.t==='ledge'&&v>0)ledge=Math.max(ledge,h.a)}}
+    return[mi(w.len),ft((p.y??W.land.at(p.x,p.z))-y0),W8[worst],+alt.toFixed(1),Math.round(steep*100),Math.round(ledge*100),n.bridge,n.pipe,n.ford]};
+  const pads=W.landings().map(p=>[W.roads[p.road].no,...reach(p)]),olds=R.filter(r=>r.kind==='old').map(r=>[r.no,mi(r.len)]),lines=R.filter(r=>r.to==='line'),towers=W.line.map((t,i)=>{const p={x:t[0],z:t[1]};if(Math.max(Math.abs(t[0]),Math.abs(t[1]))>920)return null;const k=W.nearest(p.x,p.z,r=>r.to==='line');return k.d<26?[i,...(reach(p)||[])]:null}).filter(t=>t&&t[1]!=null);
+  rows.push({n,mi:mi(R.reduce((s,r)=>s+r.len,0)),up:ft(top.y-y0),look:reach(top),br:count('bridge'),pipe:count('pipe'),ford:count('ford'),mud:count('mud'),trail:R.some(r=>r.to==='top')?1:0,pads,olds,towers});
+  const q=rows.at(-1);console.log(String(n).padStart(2),(W.name||'').padEnd(18),q.mi+' mi',q.up+' ft','look',q.look?.join('/'),'br',q.br,'pipe',q.pipe,'ford',q.ford,'mud',q.mud,'trail',q.trail,'| towers',towers.map(p=>p.join('/')).join(' '),'| pads',pads.map(p=>p.join('/')).join(' '),'| old',olds.map(o=>o.join('/')).join(' '),(performance.now()-t|0)+' ms')}
+if(process.argv.includes('write'))fs.writeFileSync(dir+'/sheets.js',`/* What the 1986 survey says is on each of the forty sheets. Written by dev/sheets.mjs from the land itself, so don't edit it here: run that again.
+   pads: [road, miles from the gate, feet up, worst road on the way (0 mainline to 4 jeep trail), how much longer the way around is (0: there isn't one), steepest climb in percent, tallest ledge to climb in cm, bridges, pipes, fords]. towers the same, with their number first. olds: closed roads and how long they are */
+"use strict";
+const SURVEY={${rows.map(({n,...q})=>`\n${n}:${JSON.stringify(q).replace(/"([a-z]+)":/g,'$1:').replace(/"/g,"'")}`).join()}};
+if(typeof module!=='undefined')module.exports={SURVEY};
+`)

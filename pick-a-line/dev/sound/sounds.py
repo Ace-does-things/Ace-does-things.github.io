@@ -220,6 +220,117 @@ def gears():
         for h,a in((1,1),(2,.42),(3,.2),(4,.09)):x=x+a*np.sin(2*np.pi*260*h*t+h+.10*np.sin(2*np.pi*20*t))*(1+.18*np.sin(2*np.pi*20*t+h))
         return (x+wash(np.full(n,1500.),np.full(n,.10),1)).astype(np.float32)
     return norm(loop(f,2.0,.5),-22)
+# ====================================================================== out on a job
+def put_(o,x,at,g=1.,p=0.):
+    """Lay one sound into another at a time, a level and a place."""
+    x=np.atleast_2d(x);x=pan(x[0],p) if x.shape[0]==1 else x;i=int(at*SR);m=min(x.shape[1],o.shape[1]-i)
+    if m>0:o[:,i:i+m]+=x[:,:m]*g
+    return o
+def dense(x,k):
+    """Push it into itself, so the body of it is as loud as the edges."""
+    x=np.asarray(x,np.float32);return np.tanh(x/np.abs(x).max()*k)/np.tanh(k)
+def outside(x,wet=.25,secs=2.4,bright=3600,sd=5):
+    """The same sound with a valley around it."""
+    x=np.atleast_2d(x);x=np.repeat(x,2,0) if x.shape[0]==1 else x;r=room(secs,.045,bright,sd,7,.16,1.3);n=x.shape[1];return np.stack([x[c]+wet*conv(x[c],r[c])[:n] for c in(0,1)])
+def knock(q=1,dull=900):x=modes(.5,np.array([118,171,262,398,610,940])*q*rng.uniform(.93,1.07),[1,.8,.6,.4,.25,.12],[.075,.06,.045,.03,.02,.013],burst=.003,soft=dull,noise=.45);return x/np.abs(x).max()
+def stick(q=1):x=modes(.22,np.array([540,910,1480,2350,3600])*q*rng.uniform(.9,1.1),[1,.8,.6,.4,.2],[.022,.018,.013,.009,.006],burst=.0004,soft=9000,noise=.5);c=click(rng.uniform(1800,4200),.8,.003,1.2);x=x/np.abs(x).max();x[:len(c)]+=c[:len(x)];return x/np.abs(x).max()
+def hillside():
+    """A hill letting go of a road: something gives, then everything on top of it follows, then the small stuff finds its way down."""
+    S=7.6;n=int(S*SR);t=np.arange(n)/SR;o=np.zeros((2,n),np.float32);e=np.clip((t-.12)/.9,0,1)**1.4*np.exp(-np.maximum(0,t-2.3)/1.35);e=(e*(1+.28*slow(n,3.4))).astype(np.float32)
+    for c in(0,1):o[c]+=wash(62+16*slow(n,2),1.5*e,.7)+wash(135+40*slow(n,3),.95*e,.6)+wash(420+160*slow(n,4),.42*e,.6)+wash(1500+500*slow(n,3),.13*e,.6)
+    for at in(.0,.16,.42):put_(o,bang(.5,700,.9,.7,1),at,.8,rng.uniform(-.3,.3))
+    for at in np.sort(rng.uniform(.3,5.4,64)):
+        k=float(np.interp(at,[0,1,2.4,4.2,5.4],[.35,1,.95,.32,.10]));put_(o,knock(rng.uniform(.55,1.5),rng.uniform(500,1500)),at,.55*k*rng.uniform(.25,1),rng.uniform(-.8,.8))
+    for at in(.55,1.05,1.32,1.9,2.6,3.1):put_(o,stick(rng.uniform(.6,1.1)),at,rng.uniform(.25,.5),rng.uniform(-.7,.7))
+    g=grains(S,150,lambda:click(rng.uniform(260,2600),1.1,rng.uniform(.002,.011),rng.uniform(.1,1)**1.6),.9);o+=g*np.interp(t,[0,.5,1.8,3.4,5.6,S],[0,.35,.75,.40,.16,.0]).astype(np.float32)*.8
+    return hit(tidy(dense(outside(o,.16,2.6,2600),3.4),.5),-1.2)
+def treefall():
+    """A fir coming down: fibers going one at a time, then all at once, a lot of air, and the ground."""
+    S=3.9;n=int(S*SR);t=np.arange(n)/SR;o=np.zeros((2,n),np.float32);at=0.;d=.30
+    while at<1.35:put_(o,stick(rng.uniform(.55,1.2)),at,.30+.5*at/1.35*rng.uniform(.6,1),rng.uniform(-.15,.15));at+=d*rng.uniform(.6,1.3);d*=.80;d=max(d,.022)
+    c=creak(62,150,1.3)[0];put_(o,c,.12,.55);e=(np.clip((t-.95)/1.15,0,1)**2*np.where(t<2.18,1,np.exp(-(t-2.18)/.34))).astype(np.float32)
+    for q in(0,1):o[q]+=wash(700+900*np.clip((t-.95)/1.2,0,1),.62*e*(1+.3*slow(n,14)),.5)+wash(np.full(n,3400.),.20*e*(1+.4*slow(n,20)),.6)
+    put_(o,bang(.46,650,1.1,.7,1),2.16,1.25);put_(o,knock(.6,600),2.17,.9);put_(o,bang(.6,800,.8,.6,1),2.42,.45,.2)
+    for a in 2.16+np.abs(rng.normal(0,.22,26)):put_(o,stick(rng.uniform(.8,1.8)),a,rng.uniform(.08,.34),rng.uniform(-.7,.7))
+    return hit(tidy(dense(outside(o,.18,2.2,3200),2.6),.4),-1.5)
+def timbers():
+    """A bridge giving up: one big crack, a beat, then all of it, then the creek."""
+    S=4.4;n=int(S*SR);t=np.arange(n)/SR;o=np.zeros((2,n),np.float32);put_(o,snap()[0],0,.75);put_(o,stick(.5),.02,.8);put_(o,creak(48,34,.8)[0],.10,.7)
+    beam=lambda q:(lambda x:x/np.abs(x).max())(modes(.8,np.array([88,143,231,347,512,790])*q,[1,.9,.7,.5,.3,.15],[.16,.13,.10,.07,.05,.03],burst=.004,soft=1400,noise=.5))
+    for a,g in((.72,1),(.86,.7),(.98,.85),(1.12,.5),(1.31,.65),(1.52,.4),(1.86,.3)):put_(o,beam(rng.uniform(.75,1.35)),a,g,rng.uniform(-.5,.5));put_(o,stick(rng.uniform(.5,1)),a+.01,g*.35,rng.uniform(-.5,.5))
+    put_(o,bang(.42,600,1.1,.7,1),.74,1.0);sp=splash();put_(o,sp,1.02,.85);put_(o,splash(),1.36,.6);e=(np.clip((t-1.0)/.2,0,1)*np.exp(-np.maximum(0,t-1.3)/1.1)).astype(np.float32)
+    for q in(0,1):o[q]+=wash(620+240*slow(n,4),.30*e,.6)
+    return hit(tidy(dense(outside(o,.14,1.8,2800),2.6),.5),-1.2)
+def groan(lo=44,hi=63,secs=2.1):
+    """Long timbers under more than they were cut for. Mostly wood, and one bolt."""
+    n=int(secs*SR);u=np.linspace(0,1,n);p=np.cumsum(lo+(hi-lo)*np.sin(np.pi*u)**1.5+7*slow(n,6))/SR;pl=(np.diff(np.floor(p),prepend=0)>0).astype(np.float32)*rng.uniform(.5,1,n).astype(np.float32);b=modes(.22,[142,223,361,540,880],[1,.9,.7,.45,.2],[.06,.05,.036,.025,.014],burst=.0006,soft=3000,noise=.1);x=np.convolve(pl,b)[:n]*np.sin(np.pi*u)**.5;x=x/np.abs(x).max();k=click(1900,3,.02,.35);i=int(.9*SR);x[i:i+len(k)]+=k;return hit(tidy(x.astype(np.float32),.15),-5)
+def horn():
+    """Somebody leaning on a station wagon's horn, a long way off, in fog."""
+    S=3.2;n=int(S*SR);t=np.arange(n)/SR;g=np.zeros(n)
+    for a,b in((.05,.62),(.86,1.78)):g+=np.clip((t-a)/.018,0,1)*np.clip((b-t)/.05,0,1)
+    x=0
+    for f,a in((342,1),(429,.85)):
+        ph=np.cumsum(f*(1+.0025*slow(n,5)))/SR;w=np.sin(2*np.pi*ph)
+        x=x+a*np.tanh(3.2*w+.8*np.sin(4*np.pi*ph+.6))
+    x=lp(peak((x*g).astype(np.float32),1100,7,1.2),1500);o=np.zeros((2,n),np.float32);r=room(2.8,.09,2400,9,8,.22,1.2)
+    for c in(0,1):o[c]=.34*x+.9*conv(x,r[c])[:n]
+    return hit(tidy(o,.4),-6)
+def chainsaw():
+    """Two strokes: idles, then goes into the wood, three bites."""
+    S=4.0;n=int(S*SR);t=np.arange(n)/SR;bite=np.zeros(n)
+    for a,b in((.55,1.55),(1.75,2.75),(2.9,3.55)):bite=np.maximum(bite,np.clip((t-a)/.12,0,1)*np.clip((b-t)/.10,0,1))
+    f=np.interp(t,[0,.38,.55,.8,1.5,1.62,1.8,2.7,2.82,3.0,3.5,3.7,S],[47,49,150,128,122,168,130,118,170,126,120,150,52])*(1+.025*slow(n,16));p=np.cumsum(f)/SR;pl=np.exp(-(p%1)*7.5)*(1+.22*slow(n,60));x=pipe(pl-pl.mean(),235,.62,.42).astype(np.float32);x=peak(peak(hp(x,120),880,8,1.6),2300,6,1.5);x=x/np.abs(x).max()
+    ch=wash(2900+500*slow(n,9),(.20+.42*bite)*(1+.4*np.sin(2*np.pi*np.cumsum(f*3.1)/SR)),1.4)+wash(np.full(n,760.),.34*bite*(1+.4*slow(n,22)),.9);return hit(tidy(dense(outside((x*(.62+.38*bite)+ch).astype(np.float32),.12,1.8,3600),2.0),.12),-6)
+def bowsaw():
+    """Back and forth, and it isn't sharp."""
+    S=3.3;n=int(S*SR);t=np.arange(n)/SR;ph=t/.80;k=np.abs(np.sin(np.pi*ph*1.0));e=k**.8*np.where((ph%2)<1,1,.66);tooth=1+.55*np.sign(np.sin(2*np.pi*np.cumsum(150*k+20)/SR));x=wash(1500+900*k,(e*tooth*.6).astype(np.float32),1.6)+wash(420+160*k,(e*tooth*.7).astype(np.float32),2.2)+wash(np.full(n,4200.),(e*.10).astype(np.float32),.8);return hit(tidy(x.astype(np.float32),.1),-10)
+def dig(q=1):
+    """A shovel going in, coming up, and letting go of it."""
+    S=1.25;n=int(S*SR);t=np.arange(n)/SR;o=np.zeros((2,n),np.float32);b=np.exp(-((t-.10)/.075)**2);o+=grains(S,900,lambda:click(rng.uniform(900,5200),1.2,rng.uniform(.0008,.004),rng.uniform(.1,1)**1.4),.4)*b.astype(np.float32)*1.2
+    for c in(0,1):o[c]+=wash(1700+900*slow(n,9),(.55*b).astype(np.float32),.8)
+    r=modes(.4,np.array([1720,2610,3980,5300])*q,[.6,1,.6,.3],[.09,.07,.05,.03],burst=.0006,soft=12000,noise=.1);put_(o,r/np.abs(r).max(),.04,.16);put_(o,knock(.9*q,700),.05,.32);d=np.exp(-((t-.78)/.11)**2)
+    o+=grains(S,420,lambda:click(rng.uniform(300,2400),1.1,rng.uniform(.002,.010),rng.uniform(.1,1)**1.4),.8)*d.astype(np.float32)*.95;put_(o,knock(.7*q,500),.72,.22);return hit(tidy(dense(o,2.2),.12),-7)
+def squelch(secs=.15,up=1):
+    """The radio opening up, and closing."""
+    n=int(secs*SR);t=np.arange(n)/SR;e=np.minimum(1,t/.004)*np.minimum(1,(secs-t)/.010);x=wash(np.full(n,1750.),(e*(1+.35*slow(n,90))).astype(np.float32),.7);x=hp(lp(x,3300),620);c=click(1200,1,.002,.9);x[:len(c)]+=c[:n]*.6
+    if not up:c=click(850,1,.003,1);x[-len(c):]+=c[:n]*.5
+    return hit(tidy(x.astype(np.float32),.008),-16)
+def rockroll():
+    """A rock the size of a stove deciding to leave."""
+    S=3.0;n=int(S*SR);t=np.arange(n)/SR;o=np.zeros((2,n),np.float32);e=(np.clip(t/.5,0,1)*np.clip((1.15-t)/.2,0,1)*np.clip(.55+.8*slow(n,11),.05,1.5)).astype(np.float32)
+    for c in(0,1):o[c]+=wash(210+70*slow(n,6),1.0*e,1.3)+wash(560+200*slow(n,7),.6*e,1.1)+wash(np.full(n,2300.),.15*e,.7)
+    at=1.16;g=1.;d=.34
+    while at<2.8:put_(o,knock(rng.uniform(.42,.6),700),at,g,rng.uniform(-.2,.4));put_(o,bang(.4,420,.6,.6,1),at,g*.55);put_(o,stick(rng.uniform(.6,1.4)),at+.02,g*.18,.3);at+=d*rng.uniform(.8,1.25);g*=.68;d*=.93
+    o+=grains(S,70,lambda:click(rng.uniform(300,2200),1.1,rng.uniform(.002,.009),rng.uniform(.1,.8)),.7)*np.interp(t,[0,.4,1.2,2.4,S],[0,.4,.8,.3,0]).astype(np.float32)*.6;return hit(tidy(dense(outside(o,.12,1.8,2400),2.8),.3),-3)
+def crate():
+    """A box of something heavy, slid and set down."""
+    S=1.15;n=int(S*SR);t=np.arange(n)/SR;e=np.clip(t/.06,0,1)*np.clip((.46-t)/.05,0,1);x=wash(620+200*slow(n,8),(.42*e*(1+.5*slow(n,26))).astype(np.float32),1.6)+wash(np.full(n,2100.),(.12*e).astype(np.float32),.8);x=x.astype(np.float32);b=modes(.6,[104,163,247,372,590,930],[1,.9,.6,.4,.25,.12],[.10,.08,.06,.045,.03,.02],burst=.004,soft=1100,noise=.5);b=b/np.abs(b).max();i=int(.50*SR);x[i:i+len(b)]+=b[:n-i];c=stick(.7);x[i:i+len(c)]+=c*.25;return hit(tidy(x,.05),-5)
+def chain():
+    """Chain and binders, poured out of a box."""
+    S=1.7;n=int(S*SR);t=np.arange(n)/SR;o=np.zeros((2,n),np.float32)
+    for at in np.sort(np.clip(rng.gamma(2.0,.24,58),0,S-.25)):m=modes(.22,np.array([1450,2280,3340,4720,6500])*rng.uniform(.8,1.25),[1,.9,.7,.5,.3],[.045,.036,.028,.02,.012],burst=.0002,soft=14000,noise=.2);put_(o,m/np.abs(m).max(),at,rng.uniform(.12,.7)*np.exp(-at/1.1),rng.uniform(-.4,.4))
+    return hit(tidy(o,.08),-9)
+def squeal():
+    """A fan belt that's nearly done, and then is."""
+    S=2.5;n=int(S*SR);t=np.arange(n)/SR;f=1750+520*np.clip(t/1.7,0,1)+130*slow(n,5);ph=np.cumsum(f)/SR;e=np.clip(t/.10,0,1)*np.where(t<1.78,1,0)*(.55+.45*(np.sin(2*np.pi*np.cumsum(10.5+4*np.clip(t,0,2))/SR)>-.35))*(1+.25*slow(n,30));x=(np.sin(2*np.pi*ph)+.45*np.sin(4*np.pi*ph+.4)+.22*np.sin(6*np.pi*ph))*e*.5+wash(f,(.5*e).astype(np.float32),5);x=x.astype(np.float32);i=int(1.79*SR)
+    for a,g in((0,1),(.06,.6),(.13,.7),(.21,.4),(.30,.3)):c=modes(.16,[230,420,760,1300],[1,.8,.5,.3],[.03,.024,.016,.01],burst=.0012,soft=3600,noise=.7);k=i+int(a*SR);x[k:k+len(c)]+=c[:n-k]/np.abs(c).max()*g
+    return hit(tidy(x,.05),-8)
+def river():
+    """A creek that's turned into something else. You feel the rocks go by under it."""
+    def f(s):
+        n=int(s*SR);o=np.stack([wash(78+16*slow(n,1.2),.95*(1+.25*slow(n,1.6)),.7)+wash(230+70*slow(n,1.5),.70*(1+.25*slow(n,2.1)),.6)+wash(720+260*slow(n,2),.38*(1+.3*slow(n,2.6)),.6)+wash(2300+500*slow(n,2.4),.13*(1+.3*slow(n,3)),.6) for _ in range(2)])
+        for at in rng.uniform(0,s-.6,int(s*1.5)):put_(o,knock(rng.uniform(.38,.62),420),at,rng.uniform(.15,.6),rng.uniform(-.7,.7))
+        return o
+    return norm(loop(f,9,1.0),-19)
+def belt():
+    """A rubber track going by at walking pace: every bar slaps down, every tooth lands in its hole, and one of the little wheels wants grease."""
+    def f(s):
+        n=int(round(s*SR));t=np.arange(n)/SR;o=np.zeros(n+SR,np.float32);per=1/16.0
+        for k in range(int(s/per)):
+            i=int((k*per+rng.normal(0,.0016))*SR);i=max(0,i);g=rng.uniform(.7,1);b=modes(.09,np.array([84,151,236,402])*rng.uniform(.96,1.04),[1,.8,.5,.25],[.020,.016,.012,.008],burst=.003,soft=900,noise=.6);o[i:i+len(b)]+=b/np.abs(b).max()*g*.8;c=modes(.05,np.array([690,1180,1930])*rng.uniform(.95,1.05),[1,.6,.35],[.010,.007,.005],burst=.0008,soft=4200,noise=.5);j=i+int(.021*SR);o[j:j+len(c)]+=c/np.abs(c).max()*.22*rng.uniform(.4,1)
+        x=o[:n]+wash(300+60*slow(n,4),np.full(n,.22,np.float32),.7);sq=np.clip(np.sin(2*np.pi*1.5*t)-.72,0,1)*3;x=x+np.sin(2*np.pi*np.cumsum(1320+60*np.sin(2*np.pi*3*t))/SR)*sq*.045
+        return x.astype(np.float32)
+    return norm(loop(f,4.0,.25),-21)
 # ====================================================================== buttons: small pieces of wood, brass and cloth
 def tap(f=620,v=1,br=.004):x=modes(.16,[f,f*2.42,f*4.9],[1,.35,.12],[.045,.022,.012],burst=br*.35,soft=4200,noise=.25);return hit(tidy(x),-13+3*(v-1))
 def two(a,b,gap=.055):
@@ -294,8 +405,9 @@ def cab_wind():return norm(loop(lambda s:(lambda n:np.stack([wash(np.full(n,240.
 
 LIB={ # each entry is one file. Files hold what gets used together, so a phone never opens a sound it isn't going to play
  'ground':dict(rate='128k',loops=dict(rock=roll_rock,dirt=roll_dirt,gravel=roll_gravel,sand=roll_sand,mud=roll_mud,snow=roll_snow,grass=roll_grass,water=roll_water,spin_rock=spin_rock,spin_dirt=spin_dirt,scrape=scrape)),
- 'machine':dict(rate='112k',mono=True,loops=dict(winch=winch,compressor=compressor,turbo=turbo,motor=motor,pump=pump,reactor=reactor,gears=gears)),
+ 'machine':dict(rate='112k',mono=True,loops=dict(winch=winch,compressor=compressor,turbo=turbo,motor=motor,pump=pump,reactor=reactor,gears=gears,belt=belt)),
  'hits':dict(rate='128k',hits=dict(bang1=lambda:bang(1),bang2=lambda:bang(.86,2100),bang3=lambda:bang(1.18,3000),thud1=lambda:bang(.62,900,.7,.6,1),thud2=lambda:bang(.7,1100,.7,.6,1),crumple1=crumple,crumple2=crumple,tree=tree_hit,snap=snap,pop=pop,glass=glass,clunk1=clunk,clunk2=clunk,creak1=creak,creak2=lambda:creak(120,210,.9),creak3=lambda:creak(230,170,.55),splash=splash,hook=hook,rope=rope,hiss=hiss,locker=locker,lever=lever,ratchet=ratchet,crank=starter,crank_d=lambda:starter(78,6,4.6,True))),
+ 'work':dict(rate='112k',loops=dict(river=river),hits=dict(slide=hillside,treefall=treefall,timbers=timbers,groan=groan,horn=horn,chainsaw=chainsaw,bowsaw=bowsaw,dig1=lambda:dig(1),dig2=lambda:dig(.9),dig3=lambda:dig(1.12),open=squelch,close=lambda:squelch(.10,0),rockroll=rockroll,crate=crate,chain=chain,squeal=squeal)),
  'ui':dict(rate='96k',mono=True,hits=dict(tap=tap,ok=lambda:two(620,930),back=lambda:two(780,520),tick=tick,stamp=stamp,page=page,no=buzz,door=door,note=note,swish=swish)),
  'air':dict(rate='112k',loops=dict(creek=creek,wind=gust,cab=cab_wind)),
  'rain':dict(rate='112k',loops=dict(rain=rain,roof=rain_roof),hits=dict(thunder1=lambda:thunder(1),thunder2=lambda:thunder(2),thunder3=lambda:thunder(3))),

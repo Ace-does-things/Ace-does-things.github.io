@@ -32,7 +32,7 @@ const GEAR={
 
 /* how much fits, and how much it can stand. Room comes from the body. Weight comes from the springs: it's what brings the back down two thirds of the way to the stops */
 const Hold={
-  room(o){const st=STYLES[o.body.style],span=o.axles.at(-1).position,base={pickup:36,wagon:33,suv:84,flatfender:9,kei:28,cabover:260,buggy:3}[o.body.style],has=k=>o.body.parts.some(p=>p.includes(k));
+  room(o){const st=STYLES[o.body.style],span=o.axles.at(-1).position,base={pickup:36,wagon:33,suv:84,flatfender:9,kei:28,cabover:260,buggy:3,cat:64,tub:14}[o.body.style],has=k=>o.body.parts.some(p=>p.includes(k));
     return Math.round(base*(o.body.width/st.width)*((span+o.body.tail)/(st.wb+st.tail))*(has('bed engine')?.4:1)+(has('roof rack')?12:0)+(has('toolbox')?3:0)+(has('basket')?8:0)+(o.body.back==='flatbed'?14:o.body.back==='tray'?18:o.body.back==='canopy'?9:0))},
   carry(o,P=toPhysics(o)){const n=o.axles.length,back=P.axles.slice(Math.floor(n/2)),k=back.reduce((s,a)=>s+2*a.susp.k,0),sag=back.reduce((s,a)=>s+a.susp.up,0)/back.length*.66;return Math.round(Math.max(150,k*sag/.78/GRAV/LB)/25)*25},
   weigh(ids,tires){return ids.reduce((s,k)=>s+(k==='spare'&&tires?Math.round(wheelLb(tires)):GEAR[k]?.lb||0),0)},
@@ -44,7 +44,7 @@ const Hold={
   // the floor of wherever cargo goes: [half width, height, how far back the middle of it is], inches
   bed(o){const s=o.body.style,span=o.axles.at(-1).position,f=o.belly+(s==='pickup'||s==='kei'?13:s==='cabover'?20:11);return[o.body.width/2-9,f,s==='pickup'?span+2:s==='kei'?span-14:s==='cabover'?span*.62:span+4]},
   /* the things you can see in the back: drums, crates, cans. Shapes for the rig's extras list */
-  show(o,ids,load){const[hw,y,z]=this.bed(o),open=['pickup','kei','flatfender','buggy'].includes(o.body.style),rack=o.body.parts.some(p=>p.includes('roof rack')),top=o.belly+3.5+o.body.tall+5,L=[];if(!open&&!rack)return[];const box=(at,size,color,finish='paint',shape='box',turn=[0,0,0])=>L.push({shape,at,size,color,finish,turn});
+  show(o,ids,load){const[hw,y,z]=this.bed(o),open=['pickup','kei','flatfender','buggy','cat','tub'].includes(o.body.style),rack=o.body.parts.some(p=>p.includes('roof rack')),top=o.belly+3.5+o.body.tall+5,L=[];if(!open&&!rack)return[];const box=(at,size,color,finish='paint',shape='box',turn=[0,0,0])=>L.push({shape,at,size,color,finish,turn});
     if(open)for(const d of load||[])for(let i=0;i<(d.n||1);i++){const x=(i%2?-1:1)*(d.n>1?hw*.46:0),q=z-6+Math.floor(i/2)*25;if(d.look==='drum'){box([x,y+17,q],[22,34,22],d.color||'#4f6f58','paint','cylinder');box([x,y+17,q],[23,1.6,23],'#3a4a40','metal','cylinder')}else if(d.look==='crate'){box([x,y+11,q],[26,22,34],'#a98455','wood');box([x,y+22.4,q],[27,1.4,35],'#8a6740','wood')}else if(d.look==='tank'){box([x,y+17,q],[40,32,44],'#d6d2c0');box([x,y+17,q],[41,33,3],'#5b6468','metal')}}
     const b=rack?[top,o.axles.at(-1).position*.62]:[y,z];if(rack||open){if(ids.includes('boards'))box([hw*.55,b[0]+2,b[1]],[12,3,46],'#c96e42');if(ids.includes('fuel'))box([-hw*.6,b[0]+(rack?7:8),b[1]-20],[7,15,13],'#8f4a3c');if(ids.includes('water'))box([-hw*.6,b[0]+(rack?7:8),b[1]-4],[7,15,13],'#4e6d86');if(ids.includes('jack'))box([0,b[0]+2,b[1]+12],[3,3,48],'#a8483a','metal');if(ids.includes('spare')&&!load?.length)box([hw*.1,b[0]+5,b[1]+4],[o.tires.size*.96,o.tires.width*.8,o.tires.size*.96],'#232626','paint','cylinder')}return L}
 };

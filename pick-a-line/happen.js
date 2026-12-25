@@ -47,6 +47,9 @@ Object.assign(Backcountry.prototype,{
   layTree(l){const w=this.w,g=new T.Group(),L=l.l*2;l.y??=[-1,0,1].map(t=>w.height(l.x+l.ax*t*l.l,l.z+l.az*t*l.l));const M=new T.Matrix4().makeRotationFromEuler(new T.Euler(-Math.atan((l.y[2]-l.y[0])/L),Math.atan2(l.ax,l.az),0,'YXZ')).setPosition(l.x,w.lie(l,0),l.z);const mat=this.propMat??=matte('#ffffff',{vertexColors:true,side:T.DoubleSide,envMapIntensity:.5}),t=new T.Mesh(logGeo(L,l.r),mat);t.castShadow=t.receiveShadow=true;g.applyMatrix4(M);g.add(t);
     // the top half still has its needles on
     const h=L*.62,top=new T.InstancedMesh(treeGeo(1,2,false),this.leafy??=inShade(leafMat({},.004),this.tsun),1);top.setMatrixAt(0,M.clone().multiply(new T.Matrix4().compose(V3(0,-l.r*.2,L*.08),new T.Quaternion().setFromEuler(new T.Euler(PI/2,0,0)),V3(h*.42,h,h*.42))));top.castShadow=true;top.frustumCulled=false;g.updateMatrixWorld(true);l.top=top;this.scene.add(top);this.scene.add(g);l.mesh=g;return g},
+  // the same tree, on its way down. It hinges at the stump and speeds up
+  topple(l,secs,then){(this.going??=[]).push({l,t:0,T:secs,then});this.lean_(l,1.32)},
+  lean_(l,a){const M=new T.Matrix4(),x=l.x-l.ax*l.l,z=l.z-l.az*l.l,y=l.y[0];M.makeTranslation(x,y,z).multiply(new T.Matrix4().makeRotationAxis(V3(l.az,0,-l.ax),-a)).multiply(new T.Matrix4().makeTranslation(-x,-y,-z));for(const m of[l.mesh,l.top]){if(!m)continue;m.userData.M??=m.matrix.clone();m.matrixAutoUpdate=false;m.matrix.multiplyMatrices(M,m.userData.M);m.matrixWorldNeedsUpdate=true}},
   // take a tree off the road: what's left is a short butt on each side
   cutTree(h){const l=h.log;if(l.mesh){this.scene.remove(l.mesh,l.top);l.top?.dispose();l.mesh=null}this.w.clearLog(h);this.redo(l.x,l.z,l.l+2,true);for(const s of[-1,1]){const K=ROADS[this.w.roads[h.r].kind].w+1.4+l.r,x=h.x+l.ax*s*(K+1.1),z=h.z+l.az*s*(K+1.1),y=this.w.height(x,z)+l.r*.8,m=new T.Mesh(logGeo(2.2,l.r),this.propMat??=matte('#ffffff',{vertexColors:true,side:T.DoubleSide,envMapIntensity:.5}));m.position.set(x,y,z);m.rotation.y=Math.atan2(l.ax,l.az)+s*.5;m.castShadow=m.receiveShadow=true;this.scene.add(m)}},
   // the bridge lets go: one end drops in the creek and there's nothing to drive on
@@ -75,7 +78,7 @@ Object.assign(Backcountry.prototype,{
   liftBoards(){if(this.planks_)this.scene.remove(this.planks_);this.planks_=null;this.w.planks=null},
   // called every frame: carry on with whatever ground is being redone, and anything that's falling
   tend(dt){if(this.jobs?.length&&!this.w.job){const t=performance.now();while(this.jobs.length&&performance.now()-t<3)if(this.jobs[0].next().done)this.jobs.shift()}
-    for(const d of this.falls||[]){d.falling+=dt;const k=Math.min(1,d.falling/.9),e=k*k;d.mesh.position.y=d.y-e*d.drop;d.tip.rotation.x=e*.17;d.tip.rotation.z=e*.11}if(this.falls)this.falls=this.falls.filter(d=>d.falling<1);
+    for(const d of this.falls||[]){d.falling+=dt;const k=Math.min(1,d.falling/.9),e=k*k;d.mesh.position.y=d.y-e*d.drop;d.tip.rotation.x=e*.17;d.tip.rotation.z=e*.11}if(this.falls)this.falls=this.falls.filter(d=>d.falling<1);for(const g of this.going||[]){g.t+=dt;const k=Math.min(1,g.t/g.T);this.lean_(g.l,1.32*(1-Math.pow(k,3.1)));if(k>=1&&!g.done){g.done=1;g.then?.()}}if(this.going)this.going=this.going.filter(g=>!g.done);
     if(this.riseV&&this.riseV.value!==this.w.rise)this.riseV.value=this.w.rise;
     if(this.town&&this.town.on_<1){const m=this.town,q=Math.floor(m.on_*6);m.on_=Math.min(1,m.on_+dt/3.4);if(Math.floor(m.on_*6)!==q){m.geometry.setDrawRange(0,Math.ceil(Math.floor(m.on_*6)/6*130));Sound.play('note',{vol:.0})}}for(const l of this.lit_||[])if(l.blink){const on=Math.sin(this.t*2.6)>.2;l.intensity=on?l.power0:0;l.halo.visible=on}}
 });

@@ -10,6 +10,6 @@ await p.route(/googleapis|gstatic/,r=>r.abort());await p.addInitScript(fs.readFi
 await p.goto(`http://localhost:${port}/page.html#garage`);await p.waitForFunction('typeof App!=="undefined"&&App.ready',{timeout:120000});await p.addScriptTag({content:fs.readFileSync(new URL('./helpers.js',import.meta.url),'utf8')});await p.addScriptTag({content:fs.readFileSync(new URL('./hand.js',import.meta.url),'utf8')});
 await p.evaluate('App.frozen=App.fast=true;1');
 const JOBSX=await p.evaluate('JOBS.map(j=>j.id)');
-for(const id of only||JOBSX){const t=Date.now();errs.length=0;let r;try{r=await p.evaluate(([id])=>playJob(id),[id])}catch(e){r={err:e.message.slice(0,400)}}
+for(const id of only||JOBSX){const t=Date.now();errs.length=0;let r;try{r=await p.evaluate(([id,limit])=>playJob(id,{limit}),[id,+process.env.LIMIT||240])}catch(e){r={err:e.message.slice(0,400)}}
   ok(id,r.done&&!errs.length&&r.helped<=4,`${((Date.now()-t)/1e3).toFixed(0)}s `+JSON.stringify({...r,said:undefined,log:undefined}).slice(0,900));if(V||!r.done){for(const l of (r.log||[]).slice(-70))console.log('        ',l);}for(const e of errs)console.log('     error',e)}
 console.log(bad?bad+' FAILED':'all good');await b.close();sv.kill();process.exit(bad?1:0);

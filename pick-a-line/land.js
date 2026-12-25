@@ -44,7 +44,7 @@ const RANK={jeep:0,old:1,rough:2,good:3,main:4};
 // a flood comes up less where there's less creek: the head of a draw barely notices what washes out the bridges below
 const swell=w=>clamp((w-.9)/1.1,.05,1);
 class Country{
-  constructor(map,seed,brief){this.map=MAPS[map]?map:'forest';this.big=true;this.half=SPAN/2;this.size=SPAN;this.seed=String(seed);const r=this.R=rng(hash(this.seed+'|'+this.map));this.name=nameOf(this.map,r);this.brief={...BRIEF,...brief};
+  constructor(map,seed,brief){this.map=MAPS[map]?map:'forest';this.big=true;this.half=SPAN/2;this.size=SPAN;this.seed=String(seed);const r=this.R=rng(hash(this.seed+'|'+this.map));this.name=nameOf(this.map,r);this.brief={...BRIEF,...brief};if(brief?.name)this.name=brief.name;
     const p=new Uint8Array(512),a=[...Array(256).keys()];for(let i=255;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}for(let i=0;i<512;i++)p[i]=a[i&255];this.p=p;this.seedN=hash(this.seed+'|stones');this.blocks=new Map();this.gx=this.gz=0;this.top=1e6;this.roads=[];this.creeks=[];this.spots=[];this.pads=[];this.builds=[]}
 
   /* ---------- the hills ----------

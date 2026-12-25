@@ -97,8 +97,10 @@ Every one of these is the real thing happening to the real simulation, not a mes
 - A bridge drops ✓
 - A gate is locked, and the key's in a truck forty miles away
 - The road's there but the edge isn't: soft shoulder, one side lets go
+- A rock the size of a stove in the road. Winch it, jack it over the edge, or dig under it ✓
+- Half the hill is on the road, so now it's a side hill ✓
 - Rocks still coming down. Go now, or wait for it to quit
-- Somebody else is stuck in the middle of it
+- Somebody else is stuck in the middle of it ✓
 
 **The weather**
 
@@ -198,7 +200,9 @@ Ed and Ruth Sorley went for a drive on Tuesday. Nell has a tire track and a road
 Dell and Tess's operator are up past the second bridge when a log jam lets go upstream. The bridge you crossed isn't there when you turn around, and every road on that side ends on that side. June has nothing but a pencil line on the back of the '86 sheet. It goes up from the landing, over the top, and comes down right above the first bridge, which is still standing, under eight inches of water.
 At the top, at sunrise, there's a brass marker set in the rock. *W.H. 1986.* It has an arrow on it. It points north, off the edge of every sheet Long Draw owns.
 
-*Opens:* 33 inch tires, lockers, lift springs, a winch. Odd jobs from anybody you've worked for.
+*Opens:* 33 inch tires, lockers, lift springs, a winch.
+
+**Odd jobs** ✓ start right after the first one. The board keeps three to five up, written fresh from who you've worked for, which of the forty sheets it's on, one condition and a deck of trouble. Lyle Odegaard's calf, Dot Kessler's mail truck, Mave Quinn's planting crew, Teo from the county, Pike up a tower, Arlo and Bea who went for a drive.
 
 #### Chapter 2. Dry (August)
 
@@ -337,7 +341,9 @@ Notes for whoever works on this next.
 - `trouble.js` is the deck of things that go wrong with a rig. Each one does the real thing to the simulation, and lists every way to answer it, what gear that takes and how long.
 - `happen.js` is what can happen to a place after it's made: slides, trees, floods, bridges. It also answers questions about the road map, like "is there another way home."
 - `gear.js` is everything you can pack: size, weight, price, and what it lets you do. If it's for sale, it does what it says.
+- `odd.js` writes the odd jobs and holds their scripts. `deck.js` is what can go wrong on the way, each with a `plan` that finds a fair spot and a `go` that does it. `sheets.js` is what's on each of the forty sheets, measured by `dev/sheets.mjs`. `props.js` is people, parked rigs, boulders and old things in the woods.
 - `career.js` is the save, the money, the shop and the screens between drives. It never touches the free garage.
 - Places in a job are asked for, not typed in: "the far landing," "the second bridge," "the third pipe." So a script mostly works on any sheet, and the contract writer can make new ones.
 - Before a job blocks a road it checks the road map for another way home. If there isn't one a rig like yours could take, it picks different trouble.
+- `dev/odd.mjs` sends the same robot on odd jobs. `node dev/odd.mjs . 14 7` is fourteen of them from seed 7.
 - `dev/career.mjs` drives every job start to finish with a careful robot (`dev/hand.js`) that only knows what the game tells a player.

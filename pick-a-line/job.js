@@ -15,7 +15,7 @@ class Job{
   pick(l){return l[Math.floor(this.rng()*l.length)]}
 
   /* ---------- on the road ---------- */
-  ready(){this.W=App.world;this.T=App.trail;this.sim=App.sim;this.run=App.run;this.on=true;this.mapped0=this.T.paper?this.T.paper.ink:0;this.t0=this.run.time;this.sim.amb={rain:8,fog:4,snow:-4}[this.T.L.sky]??(this.T.L.hour==='night'?2:16);if(this.def.tank)this.sim.had=this.sim.P.fuel.joules*this.def.tank;this.main={it:this.def.run(this)};this.side=[];for(const h of Career.scars?.(this.sheet)||[]){const r=this.W.roads[h.road];if(r){const p=this.W.on_(r,h.s);this.W.harm(r,{...h,shut:1,known:1});this.T.bareTrees(t=>Math.hypot(t.x-p.x,t.z-p.z)<h.b+7,p.x,p.z,h.b+8);this.T.redo(p.x,p.z,h.b+15)}}this.go_(this.main)}
+  ready(){this.W=App.world;this.T=App.trail;this.sim=App.sim;this.run=App.run;this.on=true;this.mapped0=this.T.paper?this.T.paper.ink:0;this.t0=this.run.time;this.home={x:this.W.start.x,z:this.W.start.z};if(this.def.rise)this.W.rise=this.def.rise;this.sim.amb={rain:8,fog:4,snow:-4,deep:-9}[this.T.L.sky]??(this.T.L.hour==='night'?2:16);if(this.def.tank)this.sim.had=this.sim.P.fuel.joules*this.def.tank;this.main={it:this.def.run(this)};this.side=[];for(const h of Career.scars?.(this.sheet)||[]){const r=this.W.roads[h.road];if(r){const p=this.W.on_(r,h.s);this.W.harm(r,{...h,shut:1,known:1});this.T.bareTrees(t=>Math.hypot(t.x-p.x,t.z-p.z)<h.b+7,p.x,p.z,h.b+8);this.T.redo(p.x,p.z,h.b+15)}}this.go_(this.main)}
   // run a script up to the next thing it has to wait for
   go_(q){for(let i=0;i<40;i++){const r=q.it.next();if(r.done){q.wait=()=>false;q.over=true;return}if(typeof r.value==='number'){const t=this.run.time+r.value;q.wait=()=>this.run.time>=t}else if(typeof r.value==='function')q.wait=r.value;else continue;if(!q.wait())return}}
   get x(){return this.sim.ch.x}far(p){return Math.hypot(p.x-this.x[0],p.z-this.x[2])}get still(){return Hands.held||Math.hypot(this.sim.ch.v[0],this.sim.ch.v[2])<.12}
@@ -33,8 +33,8 @@ class Job{
 
   /* ---------- things a script can say ---------- */
   say(who,text,o={}){this.lines.push({who,text,...o})}
-  radio(dt){if(this.line){this.line.t-=dt;if(this.line.t<=0)this.hush();return}const l=this.lines.shift();if(!l)return;l.t=l.secs||Math.max(2.8,1.4+l.text.split(' ').length*.31);this.line=l;this.said.push(l);const P=PEOPLE[l.who]||{};$('radio').replaceChildren(el('b',{class:'lbl',textContent:P.name||l.who}),el('p',{textContent:l.text}));$('radio').hidden=false;$('radio').style.animation='none';$('radio').offsetWidth;$('radio').style.animation='';if(l.who!=='you')Sound.play('hiss',{vol:.10,rate:2.1,len:.09});l.do?.()}
-  hush(){this.line=null;$('radio').hidden=true}
+  radio(dt){if(this.line){this.line.t-=dt;if(this.line.t<=0)this.hush();return}const l=this.lines.shift();if(!l)return;l.t=l.secs||Math.max(2.8,1.4+l.text.split(' ').length*.31);this.line=l;this.said.push(l);const P=PEOPLE[l.who]||{};$('radio').replaceChildren(el('b',{class:'lbl',textContent:P.name||l.who}),el('p',{textContent:l.text}));$('radio').hidden=false;$('radio').style.animation='none';$('radio').offsetWidth;$('radio').style.animation='';if(l.who!=='you')Sound.play('open',{vol:.55,rate:.94+.12*Math.random()});l.do?.()}
+  hush(){if(this.line&&this.line.who!=='you'&&this.on)Sound.play('close',{vol:.45});this.line=null;$('radio').hidden=true}
   get quiet(){return()=>!this.lines.length&&!this.line}
   // what you're doing now. Crosses off the last one
   goal(text,at){const g=this.goals.at(-1);if(g)g.done=true;if(text)this.goals.push({text,at});App.goal=at?{x:at.x,z:at.z}:null;this.T?.point?.(at);this.now_=text||'';Sound.play('note',{vol:.0});return g}
@@ -45,16 +45,18 @@ class Job{
   when(when,go){this.watch.push({when,go})}
   // something that carries on by itself while the job goes on
   spawn(it){this.side??=[];this.side.push({it,wait:null})}
-  *weather(mood,secs=9){this.hour=mood;yield*App.shift(mood,secs);this.sim.amb={rain:8,fog:4,snow:-4}[this.T.L.sky]??(this.T.L.hour==='night'?2:16)}
+  *weather(mood,secs=9){this.hour=mood;yield*App.shift(mood,secs);this.sim.amb={rain:8,fog:4,snow:-4,deep:-9}[this.T.L.sky]??(this.T.L.hour==='night'?2:16)}
   // the creek comes up: metres, over this many seconds
   *flood(m,secs){const a=this.W.rise,t0=this.run.time;yield()=>{const k=clamp((this.run.time-t0)/secs,0,1);this.W.rise=a+(m-a)*k*k*(3-2*k);return k>=1}}
 
   /* ---------- things that happen to the road ---------- */
   // the hillside goes, right in front of you. keep: it's still gone next time you come to this sheet
-  *slide(r,s,{b=10,a=3.2,keep}={}){const p=this.W.on_(r,s);Sound.play('thud1',{vol:.9,rate:.45});App.quake=1;this.T.dust(p.x,p.y,p.z,13,46);for(let i=0;i<5;i++)Sound.play('crumple'+(1+i%2),{vol:.35,rate:.5+i*.06,wait:.15+i*.33});const h=this.W.harm(r,{t:'scar',s,b,a,shut:1,known:1,seed:1});this.T.bareTrees(t=>Math.hypot(t.x-p.x,t.z-p.z)<b+7,p.x,p.z,b+8);this.T.redo(p.x,p.z,b+15);if(keep)Career.scar?.(this.sheet,{road:r.id,t:'scar',s,b,a});
-    yield()=>{if(this.rng()<.35)this.T.dust(p.x,p.y,p.z,11,5);App.quake=Math.max(App.quake,.35);return!this.T.jobs?.length};App.quake=.7;Sound.play('thud2',{vol:.8,rate:.55});yield 1.6;return h}
+  *slide(r,s,{b=10,a=3.2,keep}={}){const p=this.W.on_(r,s);Sound.play('slide',{vol:1});App.quake=1;this.T.dust(p.x,p.y,p.z,13,46);const h=this.W.harm(r,{t:'scar',s,b,a,shut:1,known:1,seed:1});this.T.bareTrees(t=>Math.hypot(t.x-p.x,t.z-p.z)<b+7,p.x,p.z,b+8);this.T.redo(p.x,p.z,b+15);if(keep)Career.scar?.(this.sheet,{road:r.id,t:'scar',s,b,a});
+    yield()=>{if(this.rng()<.35)this.T.dust(p.x,p.y,p.z,11,5);App.quake=Math.max(App.quake,.35);return!this.T.jobs?.length};App.quake=.7;yield 1.6;return h}
   blockSlide(r,s,b=9){const p=this.W.on_(r,s),h=this.W.harm(r,{t:'scar',s,b,a:3,shut:1});this.T.bareTrees(t=>Math.hypot(t.x-p.x,t.z-p.z)<b+6,p.x,p.z,b+7);this.T.redo(p.x,p.z,b+14);return h}
-  treeDown(r,s,{fat=.25,k=0,quiet}={}){const p=this.W.on_(r,s);if(r.hits.some(h=>Math.abs(h.s-s)<9&&h.t==='bridge'))return null;const h=this.W.fell(r,s,{fat,k,long:9+6*this.rng(),off:(this.rng()-.5)*2.6});this.T.layTree(h.log);if(quiet)this.T.redo(p.x,p.z,7);else{Sound.play('snap',{vol:.8,rate:.55});Sound.play('creak2',{vol:.5,rate:.6});Sound.play('thud1',{vol:.9,rate:.7,wait:.7});this.T.dust(p.x,p.y,p.z,6,16);this.T.redo(p.x,p.z,8);App.quake=.4}return h}
+  treeDown(r,s,{fat=.25,k=0,quiet}={}){const p=this.W.on_(r,s);if(r.hits.some(h=>Math.abs(h.s-s)<9&&h.t==='bridge'))return null;const h=this.W.fell(r,s,{fat,k,long:9+6*this.rng(),off:(this.rng()-.5)*2.6});this.T.layTree(h.log);if(quiet)this.T.redo(p.x,p.z,7);else{Sound.play('treefall',{vol:.9,pan:this.pan_(p)});this.T.topple(h.log,2.16,()=>{this.T.dust(p.x,p.y,p.z,6,16);App.quake=Math.max(App.quake||0,clamp(1-this.far(p)/70,.1,.5))});this.T.redo(p.x,p.z,8)}return h}
+  // which ear it's in
+  pan_(p){const R=this.sim.ch.R,dx=p.x-this.x[0],dz=p.z-this.x[2],d=Math.hypot(dx,dz)||1;return clamp(-(dx*R[8]-dz*R[2])/d,-1,1)*.7}
   // a culvert plugs, the creek goes over the top and takes the road with it
   blowout(h){const r=this.W.roads[h.r],deep=clamp((h.h-(h.y??h.h-1.2))*.92,.85,1.55),g=this.W.harm(r,{t:'gully',s:h.s,a:deep,b:1.75+.35*(h.w||.3),k:0});this.T.redo(h.x,h.z,10);return g}
   sign(h,text){this.T.board(h.x-h.ux*(h.l+5)+h.uz*4.2,h.z-h.uz*(h.l+5)-h.ux*4.2,Math.atan2(h.ux,h.uz),text)}
@@ -64,7 +66,8 @@ class Job{
   showLine(r){r.faint=0;this.T.paper.pencil=r.pts.filter((q,i)=>i%4===0||i===r.pts.length-1).map((q,i)=>[q.x+3*Math.sin(i*1.7),q.z+3*Math.cos(i*2.3)]);this.T.paper.all()}
   // the load changed: put the same rig back down in the same spot, weighing what it weighs now
   repack(){App.reload(this.load(Shop.o));this.sim=App.sim}
-  trouble(k,o={}){const T=TROUBLE[k];if(this.bad.some(b=>b.k===k))return;const b={k,T,name:T.name};this.bad.push(b);T.hit(this,o);if(!o.quiet){App.warn(T.name+'.');Sound.play('snap',{vol:.7})}this.run.broke.push(T.name.toLowerCase());return b}
+  trouble(k,o={}){// nothing to puncture on tracks, so something else goes
+    if((k==='tire'||k==='puncture')&&this.sim.wheels.every(w=>w.ax.a.wheel.belt))k='leak';const T=TROUBLE[k];if(this.bad.some(b=>b.k===k))return;const b={k,T,name:T.name};this.bad.push(b);T.hit(this,o);if(!o.quiet){App.warn(T.name+'.');Sound.play(T.sound||'snap',{vol:.7})}this.run.broke.push(T.name.toLowerCase());return b}
   // you hit something hard enough to matter. What breaks is whatever was behind it
   bang(e){if(!this.on||this.run.time-this.t0<20||this.bad.length>1)return;const p=e.part,r=this.rng();const on=k=>Shop.o.body.parts.includes(k);if(['front bumper','nose'].includes(p)&&e.d>.05&&this.sim.P.fans<2&&r<(.08+e.d*1.9)*(on('grille guard')?.2:1)){this.trouble('radiator');this.say('dell','Something in the radiator? Get a look at it before it’s all on the ground.')}else if(['bed corner','rear bumper','tail'].includes(p)&&e.d>.07&&!on('skid plate')&&r<.2){this.trouble('leak');this.say('dell','If you smell gas, stop. Fuel line runs right along that side.')}}
   // how far along a road you are, if you're on it
@@ -97,7 +100,7 @@ class Job{
   gaze(x,z,secs=5){this.look_={x,z,t:secs}}
   // hands busy: the clock runs, then it's done
   async do_(o){if(this.busy)return;$('out').hidden=true;if(o.now){o.go();return}this.busy=o;const B=$('work'),mins=o.mins||1,secs=clamp(1.1+mins*.055,1.4,4.2),bars=Array.from({length:14},()=>el('i'));B.replaceChildren(el('b',{textContent:o.name}),el('div',{class:'bars'},bars),el('span',{class:'num',textContent:hm(this.now)}));B.hidden=false;const t0=performance.now(),from=this.now;
-    const noise={saw:()=>Sound.play('ratchet',{vol:.35,rate:.5}),dig:()=>Sound.play('thud2',{vol:.4,rate:1.1+Math.random()*.3}),winch:()=>Sound.play('hook',{vol:.3}),air:()=>Sound.play('compressor',{vol:.35,len:.5}),hiss:()=>Sound.play('hiss',{vol:.3,len:.4})}[o.sound]||(()=>Sound.play('ratchet',{vol:.5,rate:.95+Math.random()*.15}));let beat=0;noise();
+    const noise={saw:()=>beat?null:Sound.play((o.need||[]).includes('bow')?'bowsaw':'chainsaw',{vol:.6}),dig:()=>Sound.play('dig'+(1+Math.floor(Math.random()*3)),{vol:.8,rate:.92+Math.random()*.16}),winch:()=>beat?Sound.play('winch',{vol:.5}):Sound.play('hook',{vol:.4}),crate:()=>Sound.play('crate',{vol:.8,rate:.9+Math.random()*.2}),chain:()=>Sound.play('chain',{vol:.7}),air:()=>Sound.play('compressor',{vol:.35,len:.5}),hiss:()=>Sound.play('hiss',{vol:.3,len:.4})}[o.sound||{crate:'crate',drumi:'crate'}[o.icon]]||(()=>Sound.play('ratchet',{vol:.5,rate:.95+Math.random()*.15}));let beat=0;noise();
     await new Promise(done=>{const f=()=>{const k=Math.min(1,(performance.now()-t0)/1e3/secs);bars.forEach((b,i)=>b.classList.toggle('on',i<k*14));B.lastChild.textContent=hm(from+k*mins);if(k>beat+.24){beat=k;noise()}k<1&&this.on?App.fast?done():requestAnimationFrame(f):done()};f()});
     this.run.time+=mins*60;this.spent+=mins;B.hidden=true;this.busy=null;if(!this.on)return;o.go();Sound.tap('ok');App.act.menuSync?.();Hands.sync()}
   out(on=$('out').hidden){const V=$('out');if(!on||this.busy){V.hidden=true;Hands.sync();return}const l=this.options();V.replaceChildren(el('div',{class:'ln top'},el('h2',{textContent:'What now'}),el('button',{textContent:'Get back in',on:{click:()=>this.out(false)}})),...l.map(o=>{const b=el('button',{class:'opt'+(o.main?' main':''),disabled:!!o.off,on:{click:()=>this.do_(o)}},Hands.svg(o.icon),el('span',{},el('b',{textContent:o.name}),el('small',{textContent:o.off?`You didn’t bring ${o.lack.map(k=>k==='tools'?'any tools':(/^[aeiou]/i.test(GEAR[k].name)?'an ':/s$|^Water|^Fuel/.test(GEAR[k].name)?'':'a ')+GEAR[k].name.toLowerCase()).join(' or ')}.`:o.sub||o.say||''})),o.mins?el('i',{class:'num',textContent:o.mins+' min'}):null);return b}));V.hidden=false;Hands.sync()}

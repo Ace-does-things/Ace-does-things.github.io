@@ -111,11 +111,15 @@ How it works: `suspend.js` is the parts language, how each part turns into physi
 
 ## Step 5. Tracks and the weird stuff
 
-- [ ] Soft ground that cares about ground pressure: mud, muskeg, deep snow. This is what gives tracks a reason to exist
-- [ ] Steering by slowing one side, and steering by bending in the middle
-- [ ] Tracks: two long ones, four small ones, half-tracks, bolt-on track kits in place of wheels
+- [x] Deep snow. How far you sink depends on how much weight sits on how much rubber, spinning digs you deeper, and it all has to be pushed out of the way. Any map, from the weather button
+- [ ] The same for deep mud and muskeg
+- [x] Steering by slowing one side: skid steer, for anything
+- [ ] Steering by bending in the middle
+- [x] Track kits in place of tires on any rig: all four corners, extra wide, or a half-track. Each one rocks by itself to lie flat on whatever's under it
+- [x] A snowcat on four tracks, with both ends steering
+- [ ] Two long tracks
 - [ ] Rigs in more than one piece, joined by a powered hitch
-- [ ] Floating and swimming
+- [x] Floating. An eight-wheel puddle jumper that paddles with its tires, and foam and seals for anything else
 - [ ] The strange ones, below
 
 Vehicles to build from, common to weird. Each one is a reason for a part to exist:
@@ -153,7 +157,10 @@ Its own mode on the opening screen, with its own save. The whole plot and every 
 - [x] Five companies, each wanting something different from a rig
 - [x] Parts come onto the shelf as you finish jobs
 - [x] The free garage stays. The career is a separate save
-- [ ] Odd jobs that never run out, from anybody you've worked for
+- [x] Odd jobs that never run out, from anybody you've worked for: haul it, open it, pull it out, find them, map it, mark it, get steel up to a tower. Each has one thing you know going in and one or two you don't
+- [x] Forty sheets on the wall, filled in as far as you've driven them. Go to any of them just to look
+- [x] Things that can happen to a road are a deck of cards. Before one gets played, it checks there's another way your rig could take, or that you brought something that'll open it
+- [x] Doing right by a company gets you parts nobody else will sell you yet
 - [ ] At each unlock you design your own version, in plain words or drawn, inside a budget. It goes in your catalog under your name
 - [ ] Chapters two through eight
 

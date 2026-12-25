@@ -61,3 +61,12 @@ const SCENES={
   lights:[['hob','Hospital’s back on the line as of 4:50. They sent donuts. You weren’t here, so they’re gone.'],['june','Eleven trees on that road by morning. I counted off your track.']],
   overdue:[['nell','He’s got two cracked ribs and he’s complaining about the food, so he’s fine. She asked me who was driving.'],['nell','We don’t pay much. What we do is remember.'],['walt','You came in on 1431? That was a good road once.'],['june','Mr. Haskett. I didn’t know you were up.'],['walt','We took it north in ’86.'],['june','How far did you get?'],['walt','Depends who’s asking.']],
   water:[['june','I looked it up. That marker’s not on anything. Not our sheets, not the state’s, not the Geological Survey.'],['june','W.H., 1986. And an arrow. Marlene, it’s pointing right off the edge of the paper.'],['marlene','…'],['marlene','He told everybody there wasn’t a way through.'],['dell','Maybe there wasn’t.'],['marlene','Then what’s he pointing at?'],['walt','Is there coffee?']]};
+
+/* what doing right by somebody gets you, past the money. [how much standing, what goes on the shelf, what they say about it] */
+const FAVORS={
+  draw:[[6,['tire:35'],'June found you a deal on tires'],[12,['engine:GM 5.3 LM7'],'Dell’s been saving a motor for you'],[20,['low:any'],'Dell will build you any gears you can describe']],
+  county:[[5,['extra:sliders','extra:skid'],'Gil had some plate lying around'],[11,['low:1:2.72','low:1:2.61'],'Gil knows a guy with a second transfer case'],[18,['axle:dana 60'],'The county’s selling a plow truck. For parts']],
+  timber:[[5,['engine:Chevy 350 TBI','box:NV4500'],'Tess is clearing out the equipment yard'],[11,['engine:Cummins 4BT','axle:14 bolt'],'Tess has a bread truck she doesn’t need'],[18,['engine:12-valve Cummins'],'Roy’s retiring a truck. The motor isn’t tired']],
+  electric:[[5,['beadlock'],'Hob’s crew sold you some wheels'],[11,['tire:37','extra:onair'],'Inland’s surplus list came out'],[18,['diff:selectable','diff:spool'],'Hob put in a word at the locker place']],
+  rescue:[[5,['diff:selectable'],'Somebody you brought home owns a parts store'],[10,['susp:3link','part:spring','part:link'],'Nell’s brother-in-law builds suspension'],[16,['extra:tent','tire:35'],'Search and Rescue passed a hat']]};
+

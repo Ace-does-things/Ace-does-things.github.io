@@ -32,12 +32,12 @@ Units: inches, pounds, foot-pounds, horsepower, psi, degrees.
 ```
 
 ## Body
-- `style`: `pickup`, `wagon` (boxy SUV), `suv` (full-size, long roof, three rows), `flatfender` (old open 4x4), `kei` (tiny cab-over truck), `cabover` (big military or expedition cab on a bare frame, right for 6x6, 8x8 and 10x10), `buggy` (tube chassis).
+- `style`: `pickup`, `wagon` (boxy SUV), `suv` (full-size, long roof, three rows), `flatfender` (old open 4x4), `kei` (tiny cab-over truck), `cabover` (big military or expedition cab on a bare frame, right for 6x6, 8x8 and 10x10), `buggy` (tube chassis), `cat` (snowcat cab with a deck behind), `tub` (open plastic hull, floats).
 - `width` body width. `nose` and `tail` are how far the rig sticks out past the first and last axle. `tall` is rocker panel to roof.
 - `accent` colors the beadlock rings, springs and hubs. `stripe` adds a color block on a wagon.
 - `doors`: `full`, `half`, `none`.
 - `parts`, any of: `light bar`, `stinger bumper`, `tube bumper`, `winch`, `sliders`, `toolbox`, `hood scoop`, `mirrors`, `tow mirrors`, `steps`, `ditch lights`, `hoop` (on the front bumper), `awning`, `cab cage`, `exo cage`, `roll bar`, `roof rack`, `snorkel`, `flares`, `spare`, `bed engine` (kei), `deck` (cabover flatbed).
-- More `parts`: `skid plate`, `diff guard`, `grille guard`, `roof lights` (four round ones), `fog lights`, `rock lights`, `jerry cans`, `onboard air`, `second battery`, `roof tent`, `basket` (off the hitch), `whip` (and a flag), `stack`.
+- More `parts`: `skid plate`, `diff guard`, `grille guard`, `roof lights` (four round ones), `fog lights`, `rock lights`, `jerry cans`, `onboard air`, `second battery`, `roof tent`, `basket` (off the hitch), `whip` (and a flag), `stack`, `floats` (foam and seals: it floats and the tires paddle).
 - `stripes`: `band`, `triple` (three lines, 1970s), `hood`, or `two` (two-tone, lower half in the `stripe` color). `finish`: `gloss`, `satin`, `flat`, `primer`. `patina` 0 to 1 is how rusty. `inside` is the seat color. `amber` true for amber bulbs, `tint` `dark` for dark glass.
 - `back`, pickups only: `flatbed`, `tray` (stake sides), `canopy`. `door` is lettering on both doors, 12 characters at most.
 - `banner` is lettering across the windshield, 18 characters at most. `badge` is small lettering on a pickup's cab.
@@ -48,6 +48,7 @@ Units: inches, pounds, foot-pounds, horsepower, psi, degrees.
 ## Tires
 - `tread`: `mud`, `all`, `street`, `sticky` (competition rock tire), `paddle` (sand), `bog` (tractor lugs for mud), `snow` (studded, the only one that holds on ice). `beadlock` false means a hard side load under 10 psi can roll a tire off.
 
+- Tracks go in `tires` too: `track` is `all`, or `rear` for a half-track with tires up front. `belt` is how wide in inches (15 is a normal kit, 26 a snowcat). `reach` is how long each one is on the ground, usually 1.2 to 1.8 times `size`. `size` is still how tall it stands. Tracks press on the ground about a third as hard as tires, gear the rig down by about 40 percent, and weigh 200 lb or more each.
 - `wheels`, next to `tires`: `{ "style": "five", "color": "#8a6239" }`. Styles: `steel`, `wagon`, `five`, `slots`, `holes`, `mesh`.
 
 ## Axles, one to six of them, front to back
@@ -55,7 +56,7 @@ Units: inches, pounds, foot-pounds, horsepower, psi, degrees.
 - `name` sets the weight, the diff size and how much torque breaks a shaft. Known names: Toyota 8, Dana 30, Dana 35, Chrysler 8.25, Dana 44, Ford 8.8, Ford 9, Dana 60, 14 bolt, Dana 80, Rockwell, Portal. Anything else is a custom axle; give it `shaft` (ft-lb to break one shaft) and `weight`.
 - `gear` ring and pinion ratio, or total reduction at the hub for electric and hydraulic motors. `portal` lifts the axle housing this many inches above the wheel centre.
 - `diff`: `open`, `lsd`, `selectable` (locks from the cab), `auto` (lunchbox or Detroit), `welded`, `spool`.
-- `steer`: 1 steers normally, -1 steers opposite at the back, 0.6 turns 60 percent as far, 0 does not steer. `driven` false for a dead axle.
+- `steer`: 1 steers normally, -1 steers opposite at the back, 0.6 turns 60 percent as far, 0 does not steer. With `"steering": "skid"` on the rig nothing steers: one side slows down and the other speeds up, and it can turn standing still. `driven` false for a dead axle.
 - `suspension.type`: `leaf`, `leaf-coupled` (shackles at both ends tied together), `3link`, `4link`, `radius`, `independent`. `up` and `down` are inches of travel at the spring. Optional: `rate` (lb/in per spring), `damping` (1 is normal), `wrap` for leafs (`stock`, `stacked`, `traction bar`), `sway` (0 to 3), `spring` (`coil`, `coilover`, `air`, `hydro`). Or build one out of `parts`, below.
 
 ## Suspension, part by part

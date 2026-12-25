@@ -230,7 +230,8 @@ const SKIES={
   overcast:{name:'Cloudy',t:.88,sun:'#e8edef',key:.34,over:'#b7c8d2',under:'#8c8776',fill:1.75,top:'#7991a2',mid:'#9cb1bc',haze:'#aebec6',glow:'#c0c9c8',dens:2.4,fall:1.2,cover:.22,cl:'#c4cdd0',cd:'#8b9ca7',ev:1.10},
   rain:{name:'Rain',t:.92,sun:'#dfe6ea',key:.20,over:'#a6b9c6',under:'#7b7b70',fill:1.7,top:'#667d8e',mid:'#8599a7',haze:'#97a9b4',glow:'#a6b4b9',dens:4.4,fall:1.2,cover:.08,cl:'#a9b5bc',cd:'#70828d',ev:1.08,wet:1,rain:1},
   fog:{name:'Fog',t:.86,sun:'#f0ede6',key:.34,over:'#bdcacf',under:'#93907f',fill:1.85,top:'#a2b2ba',mid:'#b9c5c8',haze:'#c0cacd',glow:'#dadbd2',dens:25,fall:1.15,cover:.14,cl:'#cdd4d4',cd:'#a6b3b8',ev:1.0,wet:.4},
-  snow:{name:'Snow',t:.9,sun:'#e9eef2',key:.27,over:'#bfcdd8',under:'#99a2a6',fill:1.75,top:'#8799a8',mid:'#a8b8c3',haze:'#becbd4',glow:'#cad4d9',dens:6,fall:1.2,cover:.1,cl:'#ccd5da',cd:'#94a4af',ev:1.0,white:1,flakes:1}};
+  snow:{name:'Snow',t:.9,sun:'#e9eef2',key:.27,over:'#bfcdd8',under:'#99a2a6',fill:1.75,top:'#8799a8',mid:'#a8b8c3',haze:'#becbd4',glow:'#cad4d9',dens:6,fall:1.2,cover:.1,cl:'#ccd5da',cd:'#94a4af',ev:1.0,white:1,flakes:1},
+  deep:{name:'Deep snow',t:.9,sun:'#e9eef2',key:.27,over:'#bfcdd8',under:'#99a2a6',fill:1.75,top:'#8799a8',mid:'#a8b8c3',haze:'#becbd4',glow:'#cad4d9',dens:6,fall:1.2,cover:.1,cl:'#ccd5da',cd:'#94a4af',ev:1.0,white:1,flakes:.55,deep:.62}};
 // 'evening.rain' is an hour and a sky. Old saves only had the hour
 const conds=k=>{const[h,s]=String(k||'').split('.');return h==='overcast'?['midday','overcast']:[MOODS[h]?h:'midday',SKIES[s]?s:'clear']},saySky=k=>{const[h,s]=conds(k);return MOODS[h].name+(s==='clear'?'':', '+SKIES[s].name.toLowerCase())};
 const PLACES={ // what each place does to the light, and what stands on its horizon
