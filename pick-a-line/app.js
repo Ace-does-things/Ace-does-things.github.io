@@ -28,7 +28,7 @@ const SW=navigator.serviceWorker,idle=()=>App.ready&&(App.mode==='garage'||App.m
 if(SW){SW.addEventListener('controllerchange',()=>{if(going)location.reload()});
   const start=()=>SW.register('sw.js').then(reg=>{
     // a fresh version that lands before you've touched anything goes straight in. After that it waits for the button, or the next time you open it
-    const got=w=>{if(!w||!SW.controller)return;next=w;show();const t0=Date.now(),wait=setInterval(()=>{if(touched||Date.now()-t0>2e4)clearInterval(wait);else if(idle()){clearInterval(wait);swap()}},200)};
+    const got=w=>{if(!w||!SW.controller)return;next=w;show();let t0=Date.now();const wait=setInterval(()=>{if(!App.ready)t0=Date.now();if(touched||Date.now()-t0>2e4)clearInterval(wait);else if(idle()){clearInterval(wait);swap()}},200)};
     if(SW.controller)reg.update().catch(()=>{});got(reg.waiting);reg.addEventListener('updatefound',()=>{const w=reg.installing;w?.addEventListener('statechange',()=>{if(w.state==='installed')got(w)})});
     let last=Date.now();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-last>18e5){last=Date.now();reg.update().catch(()=>{})}})}).catch(e=>console.warn('offline copy',e));
   if(document.readyState==='complete')start();else addEventListener('load',start)}
