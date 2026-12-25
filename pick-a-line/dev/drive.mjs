@@ -1,7 +1,7 @@
 // physics with no picture: does it sit still, move, tow, bend and burn the way it should? node dev/drive.mjs
 import vm from 'vm';import fs from 'fs';
 const dir=process.argv[2]||new URL('..',import.meta.url).pathname,c={console,performance,structuredClone,module:undefined};vm.createContext(c);
-vm.runInContext(['physics.js','rigs.js','garage.js','terrain.js'].map(f=>fs.readFileSync(dir+'/'+f,'utf8')).join('\n')+'\nObject.assign(this,{World,toPhysics,normalize,GARAGE,Sim,SURF,HZ,WET,WHITE,WETRR,trailerOf:typeof trailerOf==="undefined"?null:trailerOf,specs});',c);
+vm.runInContext(['physics.js','rigs.js','tow.js','garage.js','terrain.js'].map(f=>fs.readFileSync(dir+'/'+f,'utf8')).join('\n')+'\nObject.assign(this,{World,toPhysics,normalize,GARAGE,Sim,SURF,HZ,WET,WHITE,WETRR,trailerOf,CARTS,specs,range,FUEL,shopNotes,rng});',c);
 const{World,toPhysics,normalize,GARAGE,Sim,HZ}=c;let bad=0;const ok=(t,v,x='')=>{if(!v)bad++;console.log(v?'  ok  ':' FAIL ',t,x)},yaw=s=>Math.atan2(s.ch.R[2],s.ch.R[8]);
 const flat=(s=1)=>({top:1e6,gx:0,gz:0,water:null,ground(){return 0},surface(){return s},isWater(){return false}});
 const step=(world,top=.35,x0=6,s=0)=>({top:1e6,gx:0,gz:0,water:null,ground(x,z){this.gx=0;this.gz=0;const u=(z-x0)/.12;if(u<=0)return 0;if(u>=1)return top;this.gz=top/.12;return top*u},surface(){return s},isWater(){return false}});

@@ -1,6 +1,8 @@
 /* The garage, and the picture the whole look is judged by: one rig on a dirt two-track, a few boulders, a stand of trees, hills behind, one low sun.
    It takes on wherever you're headed and whatever time it is there. */
 "use strict";
+// put old dents back on a freshly drawn rig
+const mend=(v,h)=>{for(const e of h?.d||[])v.dent({at:e.slice(0,3),n:e.slice(3,6),d:e[6],tall:!!e[7]});if(h?.g)v.crack(h.g)};
 class Stage{
   constructor(){this.group=new T.Group();this.scene=new T.Scene();this.old=[];this.flat={top:1e6,gx:0,gz:0,water:null,ground(){return 0},surface(){return 1},isWater(){return false}}}
   /* swap the set. Cheap enough to do when you tap a different place */
@@ -26,6 +28,11 @@ class Stage{
     for(let i=0;i<(red?60:430);i++){const a=h2(i,31)*TAU,r=38+66*Math.sqrt(h2(i,32)),x=Math.cos(a)*r,z=Math.sin(a)*r;if(near(x,z)<-.1&&h2(i,37)<.8||off(x,z)<4)continue;far.push([x,at(x,z)-.12,z,h2(i,33)*TAU,(red?2.2:6.5)+(red?1.6:8)*h2(i,34)*h2(i,36),h2(i,35)])}
     const lm=leafMat();for(const[l,d]of[[wood,2],[far,1]])for(let k=0;k<(red?1:5);k++)crowd(red?juniperGeo(d):treeGeo(k,d,snow),lm,l.filter(t=>red||treeKind(map,t[5])===k).map(t=>[t[0],t[1],t[2],t[3],t[4]*(k===3?1.12:1),.8+.42*h2(t[0],t[2])]),d>1);
     if(!red){const g=new T.Group(),K=[[logGeo(4.6,.27),-6.9,-2.6,.5],[stumpGeo(),6.9,2.7,0]];for(const[q,x,z,r]of K){const m=new T.Mesh(q,matte('#ffffff',{vertexColors:true,roughness:.95,side:T.DoubleSide}));m.position.set(x,at(x,z)+(r?.1:0),z);m.rotation.y=r;m.castShadow=m.receiveShadow=true;g.add(m)}s.add(g)}}
-  show(o){this.view&&(this.group.remove(this.view.root),this.view.free());const P=toPhysics(o);this.sim=new Sim(P,this.flat).place(0,0,0,1.2);this.view=new RigView(o,P);this.group.add(this.view.root);this.view.bind(this.sim);this.P=P;return P}
-  step(dt,c){for(let i=0,n=Math.min(40,Math.round(dt*HZ));i<n;i++)this.sim.step(c||{throttle:0,brake:1,steer:0,park:true});AIR[28]+=dt;this.view.update(0);this.light.follow({x:0,y:1,z:0})}
+  /* tow: {kind, o}, o being the rig on the deck if there is one. beside: another build to park next to this one. hurt: dents it came home with */
+  clear(){for(const k of['view','cart','other'])if(this[k]){this.group.remove(this[k].root);this[k].free();this[k]=null}this.sim2=null;AIR[103]=0}
+  show(o,{tow,beside,hurt}={}){this.clear();const P=toPhysics(o),f=this.flat,sim=this.sim=new Sim(P,f),put_=v=>{this.group.add(v.root);return v};let L=null;if(tow){L=tow.o&&toPhysics(tow.o);P.cart=trailerOf(tow.kind,P,L);sim.tie(new Sim(P.cart,f))}sim.place(0,0,0,1.2);this.view=put_(new RigView(o,P));this.view.bind(sim);
+    if(P.cart){const c=this.cart=put_(cartView(P.cart,L&&{o:tow.o,P:L}));c.first=sim.wheels.length;c.bind(sim.cart)}
+    if(beside){const Q=toPhysics(beside),q=this.sim2=new Sim(Q,f).place(P.half+Q.half+1.15,(P.nose-Q.nose)*.6,0,1.2),v=this.other=put_(new RigView(beside,Q));v.guest=true;v.first=sim.wheels.length;v.bind(q);P.beside=Q}
+    mend(this.view,hurt);this.P=P;return P}
+  step(dt,c){for(let i=0,n=Math.min(40,Math.round(dt*HZ));i<n;i++){this.sim.step(c||{throttle:0,brake:1,steer:0,park:true});this.sim2?.step({throttle:0,brake:1,steer:0,park:true})}AIR[28]+=dt;this.view.update(0);this.cart?.update(0);this.other?.update(0);this.light.follow({x:0,y:1,z:0})}
 }
