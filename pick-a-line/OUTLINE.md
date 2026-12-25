@@ -11,11 +11,23 @@ What this game is turning into, what's done, and what's next. Read this first, u
 - "I want a procedural land generation that can fit the requirements of the contracts. It will start out in the woods of north Idaho or PNW and will eventually get to more extreme environments."
 - "Take this each step at a time." "Don't overload yourself." "Have some creative freedom. Go wild."
 
-Older rules that still stand: courses have no marked path. His own projects should be drivable. Playing with friends can come a lot later. Quality settings never change by themselves. It stays a home screen web app for now. The look is in `ART.md`.
+Older rules that still stand: courses have no marked path. His own projects should be drivable. Playing with friends can come a lot later. Quality settings never change by themselves. It stays a home screen web app for now. The look of the world is in `ART.md`, the look of the interface in `UI.md`.
 
 How it should feel, from him the same night: he loves the sound design, visuals, menus and effects of *Alto's Adventure* and *Alto's Odyssey*. *Mini Motorways* is his favorite phone game interface: satisfying, tactile. *Smashy Road* has a fun feel, not something to copy. Trucks and land stay muted, sky and light go bold, and the environment should be the beautiful part of the game.
 
 After this list there's a studio pass, to make it feel like a well-designed phone game and not a web app. The research for it is here: https://claude.ai/artifact/VwBdY36q8DAT3VuRgEgKm7
+
+## Added Dec 25, in his words
+
+- "create the full game plot line, outline, and support structure for everything. Add maps, add abilities, add companies and contracts, the full scope of the game." It all gets finished as a web app first and ported later.
+- "The main things I want when I wake up in the morning is the beginning of the campaign, which will be a separate mode from the free roam, and more vehicle customization."
+- "Within the campaign, there should be several unforeseen events that force you to get creative in your route planning and driving. It shouldn't just be here's a road build a vehicle that can conquer the road. It should be. Here's a road and a condition or an event that happens build a vehicle that can handle it."
+- Opening screen: "a very smooth animation on startup as well as immediately playing the intro theme. It should have one tap anywhere to begin screen with music and a well designed logo name across the top". The truck, the lake and the fire stay.
+- Steering: "different steering modes where I can control the precise steering angle with a steering wheel, and I rotate it with my thumb rather than a slider." And the slider: "I do like that I can tap anywhere and that's where it centers, but I want it to stay planted there once I tap."
+- "a gear loadout system where I can choose to bring certain things that fill up my available cargo space. These can be tools to help repair things or to help with capability."
+- "Research good app design and make the UI incredibly polished intuitive. As well as all of your sound design stuff."
+- "if you complete everything that we've talked about, you should go ahead and figure out what the game needs and continue adding things."
+- The look of every screen: `UI.md`. The story: `STORY.md`.
 
 ## Rules for working on it
 
