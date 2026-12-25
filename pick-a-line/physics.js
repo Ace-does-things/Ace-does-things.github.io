@@ -57,7 +57,7 @@ class Sim{
   constructor(P,world){
     this.P=P;this.world=world;this.time=0;this.ch=new Body(P.mass,P.I);this.cars=[];this.wheels=[];this.springs=[];this.links=[];this.wraps=[];this.pins=[];this.ties=P.ties?.length?P.ties:null;this.axles=[];this.units=[];
     this.skid=P.points.map(p=>({l:p.at,mu:p.mu??.42,k:p.k??1.6e5,u:[0,0,0],part:p.part,deep:0,soft:SOFT[p.part]}));this.steer=0;this.mode=0;this.psi=P.psi;this.events=[];this.scrape=0;this.bang=0;
-    this.level=[0,0,0,0];this.winch={on:false,L:0,T:0,at:[0,0,0]};this.near=[];this.wet=0;this.drown=0;this.dead=false;this.sway=true;this.damp=0;this.white=0;this.burn=0;this.had=P.fuel?.kind==='reactor'||!P.fuel?.joules?Infinity:P.fuel.joules;this.temp=88;this.amb=16;this.cool=1;this.hot=1;this._b=0;this._n=0;this.cart=null;this.ball={on:false,ease:0,off:[0,0,0],ang:0};this.bumps=new Map();
+    this.level=[0,0,0,0];this.winch={on:false,L:0,T:0,at:[0,0,0]};this.near=[];this.wet=0;this.drown=0;this.dead=false;this.sway=true;this.damp=0;this.white=0;this.burn=0;this.had=P.fuel?.kind==='reactor'||!P.fuel?.joules?Infinity:P.fuel.joules;this.temp=88;this.amb=16;this.cool=1;this.hot=1;this.brk=1;this._b=0;this._n=0;this.cart=null;this.ball={on:false,ease:0,off:[0,0,0],ang:0};this.bumps=new Map();
     P.axles.forEach((a,i)=>this.addAxle(a,i));P.units.forEach(u=>this.units.push(new Drive(u,this)));this.kBrake=clamp(P.brake*12,6e4,1.6e5);this.setPsi(P.psi);
     // linked axles share their load in pairs, the way an equalizer or a hydraulic cross-link does
     if(P.linked)for(let i=0;i+1<this.axles.length;i+=2){this.axles[i].pair=this.axles[i+1];this.axles[i+1].pair=this.axles[i]}}
@@ -168,7 +168,7 @@ class Sim{
     const n=this.wheels.length;for(let i=0;i<n;i++)this.tire(this.wheels[i]);
     // engine, gears, diffs, shafts, brakes
     {const th=c.throttle;for(let i=0;i<this.units.length;i++){if(c.per)c.throttle=c.per[i];this.units[i].step(c)}c.throttle=th}
-    const cut=c.cut&&this.P.cutting?c.cut:0;for(const a of this.axles){if(!a.a.driven)a.T=0;for(const w of a.w){const wa=this.relSpin(w),cap=Math.max(this.P.brake*(c.park?1.2:c.brake),cut?this.cuts(w,cut):0),b=w.brake;
+    const cut=c.cut&&this.P.cutting?c.cut:0;for(const a of this.axles){if(!a.a.driven)a.T=0;for(const w of a.w){const wa=this.relSpin(w),cap=Math.max(this.P.brake*(c.park?1.2:c.brake*this.brk),cut?this.cuts(w,cut):0),b=w.brake;
       let Tb=0;if(cap>1)Tb=slip(b,wa,this.kBrake,this.kBrake*.004,cap);else b.u=0;const T=w.T-Tb+w.Tg;w.om+=T*H/w.ax.a.wheel.I;
       const S=w.b.R;w.b.spin(Tb*S[0],Tb*S[3],Tb*S[6]);if(!Number.isFinite(w.om))w.om=0;w.om=clamp(w.om,-400,400);w.roll+=w.om*H}}
     // metal on rock: skid plate, sliders, bumpers, roof, diffs

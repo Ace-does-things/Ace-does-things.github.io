@@ -5,7 +5,7 @@ const n0=x=>Math.round(x).toLocaleString('en-US'),n1=x=>(Math.round(x*10)/10).to
 
 const Shop={id:'monster',v:0,draft:null,tab:'spec',
   rig(){return Store.rigs.get(this.id)||Store.list()[0]},ver(){const r=this.rig();return r.versions.find(x=>x.v===this.v)||r.versions.find(x=>x.v===r.cur)||r.versions[r.versions.length-1]},build(){return this.draft||this.ver().build},
-  pick(id,v){this.id=id;const r=this.rig();this.id=r.id;try{localStorage.setItem('line-rig',JSON.stringify(r.id))}catch{}this.v=v??r.cur;this.draft=null;if(this.other&&this.other.for!==this.id)this.other=null;this.show();$('tabs-body').scrollTop=0;const b=$('rigs').querySelector('[aria-current=true]');if(b)$('rigs').scrollLeft=b.offsetLeft-($('rigs').clientWidth-b.offsetWidth)/2},
+  pick(id,v){this.id=id;const r=this.rig();this.id=r.id;if(!Store.away)try{localStorage.setItem('line-rig',JSON.stringify(r.id))}catch{}this.v=v??r.cur;this.draft=null;if(this.other&&this.other.for!==this.id)this.other=null;this.show();$('tabs-body').scrollTop=0;const b=$('rigs').querySelector('[aria-current=true]');if(b)$('rigs').scrollLeft=b.offsetLeft-($('rigs').clientWidth-b.offsetWidth)/2},
   /* what's hooked on, kept per rig on this device: {kind, load}, load being the id of the rig on the deck */
   tows(){return Store.local('tow')||{}},towing(id=this.id){const t=this.tows()[id];if(!t||!CARTS[t.kind])return null;const r=t.kind==='hauler'&&t.load&&t.load!==id&&Store.rigs.get(t.load);return{kind:t.kind,load:r?t.load:null,o:r?normalize((r.versions.find(v=>v.v===r.cur)||r.versions.at(-1)).build):null}},
   hook(t){const a=this.tows();if(t)a[this.id]=t;else delete a[this.id];Store.local('tow',a);this.show()},
