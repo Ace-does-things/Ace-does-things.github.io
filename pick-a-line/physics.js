@@ -57,7 +57,7 @@ class Sim{
   constructor(P,world){
     this.P=P;this.world=world;this.time=0;this.ch=new Body(P.mass,P.I);this.cars=[];this.wheels=[];this.springs=[];this.links=[];this.wraps=[];this.pins=[];this.ties=P.ties?.length?P.ties:null;this.axles=[];this.units=[];
     this.skid=P.points.map(p=>({l:p.at,mu:p.mu??.42,k:p.k??1.6e5,u:[0,0,0],part:p.part,deep:0,soft:SOFT[p.part]}));this.steer=0;this.mode=0;this.psi=P.psi;this.events=[];this.scrape=0;this.bang=0;
-    this.level=[0,0,0,0];this.winch={on:false,L:0,T:0,at:[0,0,0]};this.near=[];this.wet=0;this.drown=0;this.dead=false;this.sway=true;this.damp=0;this.white=0;this.burn=0;this.cart=null;this.ball={on:false,ease:0,off:[0,0,0],ang:0};this.bumps=new Map();
+    this.level=[0,0,0,0];this.winch={on:false,L:0,T:0,at:[0,0,0]};this.near=[];this.wet=0;this.drown=0;this.dead=false;this.sway=true;this.damp=0;this.white=0;this.burn=0;this.had=P.fuel?.kind==='reactor'||!P.fuel?.joules?Infinity:P.fuel.joules;this.temp=88;this.amb=16;this.cool=1;this.hot=1;this._b=0;this._n=0;this.cart=null;this.ball={on:false,ease:0,off:[0,0,0],ang:0};this.bumps=new Map();
     P.axles.forEach((a,i)=>this.addAxle(a,i));P.units.forEach(u=>this.units.push(new Drive(u,this)));this.kBrake=clamp(P.brake*12,6e4,1.6e5);this.setPsi(P.psi);
     // linked axles share their load in pairs, the way an equalizer or a hydraulic cross-link does
     if(P.linked)for(let i=0;i+1<this.axles.length;i+=2){this.axles[i].pair=this.axles[i+1];this.axles[i+1].pair=this.axles[i]}}
@@ -132,8 +132,14 @@ class Sim{
     const hold={throttle:0,brake:1,steer:0,park:true};for(let i=0;i<settle*HZ;i++)this.step(hold);this.events.length=0;this.bang=0;if(this.cart)this.cart.events.length=0;return this}
 
   /* ---------- one step ---------- */
+  /* How warm it runs, in celsius. The coolant soaks up about as much heat as the engine sends to the wheels. At a crawl the fan does all the work, moving air helps,
+     and past the top of the gauge it gives up power to save itself. cool is how well the radiator is doing: 1 is fine, 0 is a hole in it.
+     The same clock watches the tank, and an engine with nothing in the tank is just weight */
+  warm(dt){this._n=0;const used=(this.burn-this._b)/dt;this._b=this.burn;let full=0,rev=0;for(const u of this.units){full+=u.u.Pmax/(u.u.gain||.26);rev=Math.max(rev,u.we/u.u.wR)}const v=this.ch.v,x=clamp(used/full,0,1.3),air=Math.pow(clamp(.10+.32*clamp(rev,0,1)*(this.dead?0:1)+Math.hypot(v[0],v[2])/15,0,1),.6),open=clamp((this.temp-80)/11,.06,1);
+    this.temp+=(1.12*x-.0136*air*open*(.06+.94*this.cool)*(this.temp-this.amb))*dt;if(this.temp<this.amb)this.temp=this.amb;const t=this.temp;this.hot=1-.7*clamp((t-120)/16,0,1);if(t>121&&!this.boil){this.boil=true;this.events.push(['boil'])}else if(t<104)this.boil=false;
+    if(this.burn>=this.had&&!this.dry){this.dry=true;this.dead=true;this.events.push(['dry'])}}
   step(c){
-    const ch=this.ch,W=this.world,R=ch.R;this.time+=H;if(this.cart&&this.ball.on)this.tow();
+    const ch=this.ch,W=this.world,R=ch.R;this.time+=H;if(++this._n>=16)this.warm(16*H);if(this.cart&&this.ball.on)this.tow();
     // steering box
     const max=this.P.steerMax,rate=this.P.steerRate*H;this.steer+=clamp(clamp(c.steer,-1,1)*max-this.steer,-rate,rate);
     // links
@@ -298,7 +304,7 @@ class Drive{
     if(u.servo)return this.motor(c,G,load);
     const th=s.dead?0:c.throttle,rpmOut=this.out*G,w=this.we,idle=u.idle;let T;
     if(s.dead){T=-u.drag*Math.tanh(w/5)*2}
-    else{this.limit=w>u.wR?true:w<u.wR*.965?false:this.limit;T=this.limit?-u.drag:th*this.torqueAt(w);T+=clamp((idle-w)*u.gov,0,u.Tmax*.75);T-=u.drag*(.45+.75*w/u.wR)*(1-th*.6)*Math.tanh(w/8)}
+    else{this.limit=w>u.wR?true:w<u.wR*.965?false:this.limit;T=this.limit?-u.drag:th*this.torqueAt(w)*s.hot;T+=clamp((idle-w)*u.gov,0,u.Tmax*.75);T-=u.drag*(.45+.75*w/u.wR)*(1-th*.6)*Math.tanh(w/8)}
     // between gears the driver matches revs, so the next gear goes in without a lurch
     if(this.shiftT>0&&!u.fluid&&!s.dead)T=clamp((Math.max(idle,Math.abs(rpmOut))-w)*u.J*16,-u.Tmax*2.5,u.Tmax*.9);
     if(!s.dead)s.burn+=(Math.max(0,T+(T>0?u.drag*(.45+.75*w/u.wR)*th*.6:0))+u.drag*(.45+.75*w/u.wR)*(T>0||w<idle*1.25?1:0))*w*H/u.gain;
@@ -317,7 +323,7 @@ class Drive{
     this.guard();this.autoShift(c)}
   guard(){if(this.we<0)this.we=0;if(!Number.isFinite(this.out))this.out=0;if(!Number.isFinite(this.we))this.we=this.u.idle}
   // electric and hydraulic drive: full torque from a stop, and letting off holds the rig still
-  motor(c,G,load){const u=this.u,s=this.sim,wm=this.out*G,av=this.torqueAt(wm),J=u.J*G*G+u.Jo,dead=s.dead;let T;this.we=Math.abs(wm);
+  motor(c,G,load){const u=this.u,s=this.sim,wm=this.out*G,av=this.torqueAt(wm)*s.hot,J=u.J*G*G+u.Jo,dead=s.dead;let T;this.we=Math.abs(wm);
     if(u.servo==='hydro'){const want=c.throttle*u.wR;T=clamp((want-wm)*u.kp,-av,av)}
     else{T=c.throttle>.02?c.throttle*av*(1-clamp((Math.abs(wm)-u.wR*.96)/(u.wR*.04),0,1)):clamp(-wm*u.kp,-av*.8,av*.8)}
     if(dead||this.neutral)T=0;if(c.brake>.4&&c.throttle<.05)T*=.3;{const q=T*wm;s.burn+=((q>0?q/u.gain:q*.7*u.gain)+u.Pmax*.05*(T/u.Tmax)**2/u.gain+u.house)*H} // slowing down puts some back
