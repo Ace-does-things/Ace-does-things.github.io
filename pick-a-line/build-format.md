@@ -51,7 +51,27 @@ Units: inches, pounds, foot-pounds, horsepower, psi, degrees.
 - `gear` ring and pinion ratio, or total reduction at the hub for electric and hydraulic motors. `portal` lifts the axle housing this many inches above the wheel centre.
 - `diff`: `open`, `lsd`, `selectable` (locks from the cab), `auto` (lunchbox or Detroit), `welded`, `spool`.
 - `steer`: 1 steers normally, -1 steers opposite at the back, 0.6 turns 60 percent as far, 0 does not steer. `driven` false for a dead axle.
-- `suspension.type`: `leaf`, `leaf-coupled` (shackles at both ends tied together), `3link`, `4link`, `radius`, `independent`. `up` and `down` are inches of travel at the spring. Optional: `rate` (lb/in per spring), `damping` (1 is normal), `wrap` for leafs (`stock`, `stacked`, `traction bar`), `sway` (0 to 3), `spring` (`coil`, `coilover`, `air`, `hydro`).
+- `suspension.type`: `leaf`, `leaf-coupled` (shackles at both ends tied together), `3link`, `4link`, `radius`, `independent`. `up` and `down` are inches of travel at the spring. Optional: `rate` (lb/in per spring), `damping` (1 is normal), `wrap` for leafs (`stock`, `stacked`, `traction bar`), `sway` (0 to 3), `spring` (`coil`, `coilover`, `air`, `hydro`). Or build one out of `parts`, below.
+
+## Suspension, part by part
+Any suspension can be built out of parts. The physics builds exactly what's in the list, so it can bind, wander or wind up if it's drawn that way. Give the axle's `suspension` a `name`, `parts`, `up` and `down`, and leave `type` out.
+
+Points are `[out, up, in]` in inches from the middle of the axle: out toward the driver's side, up, and in toward the middle of the wheelbase (below zero is toward the bumper). The frame rails sit about 16 out and 9 to 13 up. Parts come in pairs, one each side, unless it says otherwise.
+```json
+"suspension": { "name": "Coupled leafs, wishbone", "up": 5, "down": 9.5, "parts": [
+  { "part": "leaf", "at": 21, "length": 54, "shackle": "both", "tied": true, "pack": "full" },
+  { "part": "traction bar", "tip": [0, 3, 60], "mount": "drop link" },
+  { "part": "track bar", "frame": [24, 5, -5], "axle": [-24, 2.5, -5] } ] }
+```
+- `link`: `frame`, `axle`, `pair` (false for a single one), `rubber` (bushings instead of heims). Two lowers and two angled uppers is a four-link.
+- `radius arm`: `frame`, `axle`. Solid to the axle. Bring the frame ends together in the middle for truck arms.
+- `track bar`: `frame`, `axle`. One bar across. `watts`: `up`. Holds the axle side to side with no swing.
+- `leaf`: `at` (inches from center), `length`, `shackle` (`in`, `out`, `both`, `none`: which end hangs), `tied` (both shackles joined so they can only swing opposite ways, so the axle stays put and moves straight up and down), `pack` (`full`, `main` for a single leaf that only locates, `double` for two stacked packs that can't wind up).
+- `spring`: `kind` (`coil`, `coilover`, `air`, `hydro`, `torsion`), `frame`, `axle`, `lever` (1.6 lays it over on a bellcrank, cantilever style). Leafs hold the rig up by themselves. Everything else needs one of these.
+- `traction bar`: `tip` (where it meets the frame), `mount` (`drop link`, `shackle`, `rigid`, `slider`), `pair` for ladder bars. `pitch lock`: two parallel links to a floating plate.
+- `sway bar`: `stiff` 0.2 to 3, `valve` if it lets go from the cab. `bump stop`: hydraulic bumps.
+- Each wheel on its own instead of a solid axle: `a-arms` (`pivot`, `lower`, `upper`), or `swing arm` with `a` and `b`, two points on its hinge. A hinge that runs across the rig makes a trailing arm. One that runs front to back makes a swing axle, or a twin beam if it's past the middle (out below zero).
+- Something has to hold the axle four ways: fore and aft, side to side, from winding up, and from steering itself. If a part someone describes isn't on this list, use the closest thing that moves the same way.
 
 ## Power
 - `kind`: `gas`, `diesel` (add `"turbo": true`), `electric`, `hydraulic`. Give peak `hp` and `torque` with their rpm.
@@ -60,6 +80,8 @@ Units: inches, pounds, foot-pounds, horsepower, psi, degrees.
 - `transferCases`: up to three in a row. `low` is each one's low range.
 
 ## Whole-rig options
+- `cutting` puts cutting brakes on the `rear` or on `both` ends. They need open diffs or lockers that turn off.
+- `ties` joins corners with oil, air or a beam. A list of `{ "link": "corners", "valve": true }`, where `link` is `front sides`, `rear sides` or `ends` (they share the load, so one goes up as the other goes down), `corners` (cross-linked: stiff in a lean, loose in a twist, the best trick for a side hill that still flexes) or `pitch` (keeps the nose level). `valve` lets the driver open it from the cab.
 - `steerAngle` 25 to 45. `steering`: `manual`, `assist`, `full hydro`. `winch` pull in pounds, 0 for none. `snorkel` true for deep water. `tank` is gallons of fuel, or kWh for a battery. `active` true for hydraulic struts that level the body.
 
 ## Extras: draw anything

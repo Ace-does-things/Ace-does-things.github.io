@@ -33,7 +33,8 @@ class RigView{
   frame(){const{K,m,P,zN,zT,zf,zl}=this,y=P.belly+.085,x=Math.min(.4,this.W*.52),wide=this.W>.95;K.deep=true;
     for(const s of[1,-1]){K.add(m.frame,chunk(.065,.11,zN-zT-.22,.012),s*x,y,(zN+zT)/2);K.add(m.frame,bar([s*x,y,zN-.12],[s*x,y,zN-.02],.075,.1))}
     for(const z of[zN-.2,zf-.55,(zf+zl)/2,zl+.55,zT+.16])K.add(m.frame,chunk(x*2,.07,.07,.012),0,y,z);
-    if(this.o.engine.motors==='one'){const e=this.o.body.parts.some(q=>q.includes('bed engine'))?zl+.35:this.o.body.style==='kei'?zf-.5:zf-.18;const mid=(zf+zl)/2,back=this.motor(y+(this.has('bed engine')?.5:0),e),nc=this.o.transferCases.length;
+    if(this.o.engine.motors==='one'){const e=this.o.body.parts.some(q=>q.includes('bed engine'))?zl+.35:this.o.body.style==='kei'?zf-.5:zf-.18;const mid=(zf+zl)/2,back=this.motor(y+(this.has('bed engine')?.44:0),e),nc=this.o.transferCases.length;
+      if(this.has('bed engine'))for(const s of[1,-1])for(const q of[.17,-.17]){K.add(m.frame,bar([s*x*.92,y+.04,e+q],[s*.13,y+.46,e+q],.045,.045));K.add(m.frame,chunk(.1,.05,.1,.01),s*x*.92,y+.06,e+q)}
       // bellhousing, gearbox, and a case for every low range it has
       if(this.o.transmission.kind!=='none'){const z1=mid+.15+nc*.13,L=Math.max(.2,back-z1);K.add(m.iron,put(cyl(.13,Math.min(.2,L*.4),10,.2),0,0,0,PI/2),0,y+.09,back-Math.min(.2,L*.4)/2);K.add(m.iron,chunk(.24,.25,Math.max(.1,L*.66),.05),0,y+.06,z1+L*.3);for(let i=0;i<4;i++)K.add(m.iron,chunk(.262,.03,.02,.004),0,y+.06+(i%2?.06:-.05),z1+L*(.12+.13*i))}
       for(let i=0;i<Math.max(1,nc);i++){const w=i?.29:.35;K.add(m.steel,chunk(w,.24,.115,.03),.04,y+.015,mid+.02+i*.13);K.add(m.iron,put(cyl(.07,.13,9),0,0,0,PI/2),.13,y-.0,mid+.02+i*.13)}this.tc=[0,y-.01,(zf+zl)/2]}

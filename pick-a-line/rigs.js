@@ -136,6 +136,7 @@ function shopNotes(o,P=toPhysics(o)){
   if(S.breakover<40)add(1,`Long belly: ${Math.round(S.breakover)}° of breakover. It will hang up on crests.`);
   const c=P.cart;if(c){const t=c.total/LB,q=c.onBall/GRAV/LB,say=x=>Math.round(x/10)*10;if(c.over)add(2,`The trailer is ${say(c.over).toLocaleString()} lb over what it’s rated to carry.`);if(t>W*1.2)add(1,'The trailer weighs more than the truck. It will push you down hills, so stay in low.');if(q>W*.13)add(1,`${say(q).toLocaleString()} lb on the ball is a lot for ${W.toLocaleString()} lb of truck. The front tires will get light on climbs.`)}
   if(o.engine.kind==='hydraulic'){const v=o.engine.hp*HP*.8/(P.total*GRAV*.55)*2.23694;if(v<4)add(1,`The pump runs out at about ${v.toFixed(1)} mph on a 33° climb.`)}
+  if(o.cutting){const l=ax.filter((a,i)=>(o.cutting==='both'||i>=ax.length/2)&&a.driven&&['welded','spool','auto'].includes(a.diff));if(l.length)add(1,`Cutting brakes don’t do much with a locked axle. ${l[0].name} stops both its tires together. An open diff or a locker you can turn off lets one stop by itself.`)}
   for(const a of ax)if(a.suspension.type==='radius'){add(0,'Radius arms bind when the axle twists, so this end will flex less than its shocks allow.');break}
   if(ax.some(a=>a.suspension.type.startsWith('leaf')&&a.suspension.wrap==='stock')&&o.engine.torque*S.crawl/W>7)add(0,'Leaf packs will wind up under this much gear. You can watch the pinion climb.');
   const st=ax.filter(a=>a.steer).length;if(st===ax.length&&st>1)add(0,'Every axle steers. Press Z to crab sideways.');

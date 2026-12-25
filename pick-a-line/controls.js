@@ -10,6 +10,7 @@ const ICON={
   range:'<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l3.6-5.6"/>',
   hook:'<path d="M12 3.5v7.2a4.6 4.6 0 1 1-4.6 4.6"/><path d="M9.2 3.5h5.6"/>',
   in:'<path d="M12 4v10.5M7.2 10l4.8 4.8L16.8 10M5 20h14"/>',out:'<path d="M12 15.5V5M7.2 9.5L12 4.7l4.8 4.8M5 20h14"/>',
+  lever:'<path d="M6 20.5h12M9.6 20.5L7.6 7.4M14.4 20.5l2-13.1"/><circle cx="7.3" cy="5.2" r="2.1"/><circle cx="16.7" cy="5.2" r="2.1"/>',
   hitch:'<circle cx="12" cy="7.4" r="3.4"/><path d="M12 10.8v3.4M7 14.2h10M5 20h14M12 14.2V20"/>',
   camera:'<path d="M4 8.5h3.2L9 5.8h6l1.8 2.7H20v10H4z"/><circle cx="12" cy="13.2" r="3.2"/>',
   sliders:'<path d="M4 7.5h8M17 7.5h3M4 16.5h3M12 16.5h8"/><circle cx="14.5" cy="7.5" r="2.3"/><circle cx="9.5" cy="16.5" r="2.3"/>',
@@ -23,7 +24,7 @@ const ICON={
   overcast:'<path d="M7 18.5a4 4 0 0 1-.4-8 5.6 5.6 0 0 1 10.8 1.2 3.5 3.5 0 0 1-.4 6.8z"/>'};
 
 const Hands={
-  ctl:{throttle:0,brake:0,steer:0,park:true,reel:0},opt:{auto:true,steady:true,swap:false,size:1},
+  ctl:{throttle:0,brake:0,steer:0,park:true,reel:0,cut:0},cut:0,opt:{auto:true,steady:true,swap:false,size:1},
   touch:false,keys:new Set(),wheel:0,feet:{go:0,stop:0},latch:0,latched:false,drag:0,held:true,byHand:false,was:false,calm:0,fade:0,kgo:0,kstop:0,ask:0,brk:0,want:0,band:1,lim:1,push:0,flow:0,btns:[],pads:{},
 
   /* ---------- pedals ---------- */
@@ -46,7 +47,7 @@ const Hands={
     // heading down, the same pedal still means the same speed: the brakes drag if the engine can't hold it back
     const down=clamp((-sim.ch.R[5]-.07)*9,0,1)*(u.reverse?0:1),over=this.want&&this.opt.steady&&this.ask<.9?Math.abs(v)-this.want*1.12-.1:0;this.drag+=clamp(clamp(over*.8,0,.6)*down-this.drag,-3*dt,1.4*dt);
     this.ask+=clamp(gas-this.ask,-9*dt,3.6*dt);this.brk+=clamp(brk-this.brk,-9*dt,6*dt);this.fade=Math.max(0,this.fade-dt);
-    c.park=(hold||this.held)&&!roll;c.brake=roll?0:Math.max(this.brk,c.park?1:0,this.fade/.3,this.drag);c.steer=st*clamp(1.12-speed*.05,.24,1);c.reel=reel;this.aim(dt);c.want=this.opt.steady?this.want:null;c.throttle=this.foot();return true},
+    c.park=(hold||this.held)&&!roll;c.brake=roll?0:Math.max(this.brk,c.park?1:0,this.fade/.3,this.drag);c.steer=st*clamp(1.12-speed*.05,.24,1);c.reel=reel;c.cut=sim.P.cutting&&(this.cut||k('KeyL')||(this.thepad()?.buttons[10]?.value||0)>.5)?1:0;this.aim(dt);c.want=this.opt.steady?this.want:null;c.throttle=this.foot();return true},
   face(back){for(const u of this.sim.units){u.reverse=back;u.gear=1}this.sync()},
 
   // The gas asks for a speed and the foot finds the throttle that holds it. Less pumping on the rocks, and a spinning tire doesn't run away.
@@ -79,6 +80,7 @@ const Hands={
     {side:'r',icon:'up',name:()=>'Shift up',short:'Up',key:'E',show:()=>!this.opt.auto&&u.gears.length>1,tap:A.up},
     {side:'r',icon:'rear',name:()=>'Rear locker',short:'Rear',key:'1',show:()=>r,on:()=>on(false),tap:A.rear},
     {side:'r',icon:'front',name:()=>'Front locker',short:'Front',key:'2',show:()=>f,on:()=>on(true),tap:A.front},
+    {side:'r',icon:'lever',name:()=>'Cutting brake',short:'Cut',key:'L',show:()=>s.P.cutting,on:()=>this.cut>0,hold:1},
     {side:'l',icon:'range',name:()=>A.rangeName(),key:'T',show:()=>u.cases.length>1&&!(this.touch&&s.winch.on),tap:A.range},
     {side:'l',icon:'hook',name:()=>s.winch.on?'Unhook':'Winch',key:'F',show:()=>s.P.winch>0,on:()=>s.winch.on,tap:A.hook},
     {side:'l',icon:'in',name:()=>'Reel in',short:'In',key:'G',show:()=>s.winch.on,on:()=>this.latch>0,latch:1},
@@ -87,8 +89,8 @@ const Hands={
     {side:'q',icon:'sliders',name:()=>'Setup',key:'O',on:()=>!$('tray').hidden,tap:()=>this.tray()},
     {side:'q',icon:'pause',name:()=>'Menu',key:'Esc',tap:A.menu}]},
   // everything fires on touch-down. Phones don't send a click while another finger is already on the glass
-  press(b,o){const up=()=>{b.classList.remove('down');if(o.latch)this.reelUp(o.latch)};b.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId)}catch{}b.classList.add('down');this.tick();o.latch?this.reelDown(o.latch):o.tap()});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,up);
-    b.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});b.addEventListener('click',e=>{if(e.detail)return;if(o.latch){this.reelDown(o.latch);this.reelUp(o.latch)}else o.tap()});return b},
+  press(b,o){const up=()=>{b.classList.remove('down');if(o.latch)this.reelUp(o.latch);if(o.hold){this.cut=0;this.sync()}};b.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId)}catch{}b.classList.add('down');this.tick();if(o.hold){this.cut=1;this.sync()}else o.latch?this.reelDown(o.latch):o.tap()});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,up);
+    b.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});b.addEventListener('click',e=>{if(e.detail)return;if(o.latch){this.reelDown(o.latch);this.reelUp(o.latch)}else if(o.hold){this.cut=1;setTimeout(()=>{this.cut=0;this.sync()},900);this.sync()}else o.tap()});return b},
   tick(){try{navigator.vibrate?.(8)}catch{}Sound.tap('tick')},
   svg(k){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.innerHTML=ICON[k];return s},
   build(){this.btns=[];const box={r:$('racts'),l:$('lacts'),q:$('quick'),t:$('tools')};for(const b of Object.values(box))b.replaceChildren();const add=(box,o,cls,...kids)=>{const b=this.press(el('button',{class:cls,type:'button'},...kids),o),t=b.querySelector('span');this.btns.push({b,o,t});box.append(b)};
@@ -98,10 +100,10 @@ const Hands={
   feel(){if(!this.touch)return;const s=this.sim,u=s.units[0],t=u.reverse?'Backing up':this.held&&!this.feet.stop?'Back up':'Brake';if($('brkt').textContent!==t)$('brkt').textContent=t;$('aim').style.transform=`translateX(${(-s.steer/s.P.steerMax*(this.R||62)).toFixed(1)}px)`},
 
   /* ---------- setup tray: things you set and forget ---------- */
-  tray(on=$('tray').hidden){const box=$('tray');if(!on){box.hidden=true;this.sync();return}if(box.hidden)$('toast').replaceChildren();const o=this.opt,s=this.sim,seg=(name,list,get,set)=>el('div',{class:'ln'},el('span',{textContent:name}),el('div',{class:'seg',role:'group','aria-label':name},list.map(([v,t,i])=>el('button',{type:'button',...(i?{'aria-label':t,title:t}:{}),'aria-pressed':get()===v,on:{click:()=>{set(v);this.save();this.tray(true)}}},i?this.svg(i):t)))),psi=el('b',{class:'num',textContent:Math.round(s.psi)+' psi'}),step=(d,t,l)=>{const b=el('button',{type:'button',textContent:t,'aria-label':l});let h;const go=()=>{this.act.air(d,true);psi.textContent=Math.round(s.psi)+' psi'},end=()=>clearInterval(h);b.addEventListener('pointerdown',()=>{go();h=setInterval(go,170)});for(const n of['pointerup','pointercancel','pointerleave'])b.addEventListener(n,end);b.addEventListener('click',e=>{if(!e.detail)go()});return b},multi=s.P.axles.filter(a=>a.steer).length>1,bar=s.P.axles.some(a=>a.susp.sway);
+  tray(on=$('tray').hidden){const box=$('tray');if(!on){box.hidden=true;this.sync();return}if(box.hidden)$('toast').replaceChildren();const o=this.opt,s=this.sim,seg=(name,list,get,set)=>el('div',{class:'ln'},el('span',{textContent:name}),el('div',{class:'seg',role:'group','aria-label':name},list.map(([v,t,i])=>el('button',{type:'button',...(i?{'aria-label':t,title:t}:{}),'aria-pressed':get()===v,on:{click:()=>{set(v);this.save();this.tray(true)}}},i?this.svg(i):t)))),psi=el('b',{class:'num',textContent:Math.round(s.psi)+' psi'}),step=(d,t,l)=>{const b=el('button',{type:'button',textContent:t,'aria-label':l});let h;const go=()=>{this.act.air(d,true);psi.textContent=Math.round(s.psi)+' psi'},end=()=>clearInterval(h);b.addEventListener('pointerdown',()=>{go();h=setInterval(go,170)});for(const n of['pointerup','pointercancel','pointerleave'])b.addEventListener(n,end);b.addEventListener('click',e=>{if(!e.detail)go()});return b},multi=s.P.axles.filter(a=>a.steer).length>1,bar=s.P.axles.some(a=>a.susp.sway)||s.P.ties?.some(t=>t.valve);
     box.replaceChildren(...[el('div',{class:'ln top'},el('h2',{textContent:'Setup'}),el('button',{type:'button',textContent:'Done',on:{click:()=>this.tray(false)}})),el('div',{class:'ln'},el('span',{textContent:'Tires'}),el('div',{class:'seg air'},step(-1,'−','Air down'),psi,step(1,'+','Air up'))),
       s.cart&&seg('Trailer',[[true,'Hooked up'],[false,'Dropped']],()=>s.ball.on,v=>{if(v!==s.ball.on)this.act.hitch()}),
-      multi&&seg('Steering',[[0,'All'],[1,'Crab'],[2,'Front']],()=>s.mode,v=>s.mode=v),bar&&seg('Sway bars',[[true,'Hooked'],[false,'Loose']],()=>s.sway,v=>s.sway=v),
+      multi&&seg('Steering',[[0,'All'],[1,'Crab'],[2,'Front']],()=>s.mode,v=>s.mode=v),bar&&seg(...(s.P.ties?.some(t=>t.valve)?['Corner valves',[[true,'Closed'],[false,'Open']]]:['Sway bars',[[true,'Hooked'],[false,'Loose']]]),()=>s.sway,v=>s.sway=v),
       s.units[0].u.gears.length>1&&seg('Gears',[[true,'Shifts itself'],[false,'You shift']],()=>o.auto,v=>{o.auto=v;s.units.forEach(u=>u.auto=v)}),seg('Gas',[[true,'Holds a speed'],[false,'Raw throttle']],()=>o.steady,v=>o.steady=v),
       seg('Hour',Object.keys(MOODS).map(k=>[k,MOODS[k].name]),()=>App.hour().split('.')[0],v=>App.setHour(v+'.'+App.hour().split('.')[1])),seg('Weather',Object.keys(SKIES).map(k=>[k,SKIES[k].name]),()=>App.hour().split('.')[1],v=>App.setHour(App.hour().split('.')[0]+'.'+v)),this.touch&&seg('Steer with',[[false,'Left thumb'],[true,'Right thumb']],()=>o.swap,v=>o.swap=v),this.touch&&seg('Buttons',[[.86,'Small'],[1,'Medium'],[1.16,'Large']],()=>o.size,v=>o.size=v)].filter(Boolean));box.hidden=false;this.sync()},
   save(){this.pref('hands',this.opt);this.layout()},
@@ -113,7 +115,7 @@ const Hands={
       roof=this.opt.swap?Math.max(88*m,98):88*m,k=clamp(Math.min(Math.max(base,.76)*this.opt.size,wide?Math.min((h-lift-6-roof)/210,(w-45)/540,1.5):(w-28)/345),.7,1.5);
     this.k=k;this.R=(wide?62:50)*k;this.edge=l;this.edgeR=r;S.setProperty('--k',k.toFixed(3));S.setProperty('--m',m.toFixed(3));S.setProperty('--lift',Math.round(lift)+'px');B.toggle('touch',this.touch);B.toggle('keysin',!this.touch);B.toggle('swap',this.opt.swap)},
   use(t){if(this.touch===t)return;this.touch=t;this.release();this.layout();if(!$('tray').hidden)this.tray(false);this.sync()},
-  release(){this.keys.clear();this.wheel=0;this.feet.go=this.feet.stop=0;this.latch=0;this.latched=false;this.reelT=null;this.off=false;this.drop?.()},
+  release(){this.keys.clear();this.wheel=0;this.feet.go=this.feet.stop=0;this.latch=0;this.cut=0;this.latched=false;this.reelT=null;this.off=false;this.drop?.()},
   fresh(sim){Object.assign(this,{sim,held:true,byHand:false,was:false,calm:0,fade:0,kgo:0,kstop:0,ask:0,brk:0,drag:0,push:0});this.release();sim.units.forEach(u=>u.auto=this.opt.auto);$('tray').hidden=true;this.build();this.layout()},
   wire(h){Object.assign(this,h);const saved=this.pref('hands');Object.assign(this.opt,{auto:this.pref('auto')!==false},saved&&typeof saved==='object'?saved:{});this.touch=matchMedia('(pointer:coarse)').matches;const fit=()=>{this.layout();setTimeout(()=>this.layout(),350)};addEventListener('resize',fit);addEventListener('orientationchange',fit); // phones report the new size late when you turn them
    
@@ -129,6 +131,6 @@ const Hands={
     this.drop=()=>{hid=null;on.clear();pad.classList.remove('on');pad.style.transform=knob.style.transform='';show('go');show('stop')};
     // keys: everything within a finger's reach of W A S D. The older keys still work
     const A=this.act,K={KeyR:A.reverse,KeyE:A.up,KeyQ:A.down,KeyT:A.range,Digit1:A.rear,Digit2:A.front,Digit3:()=>A.air(-1),Digit4:()=>A.air(1),BracketLeft:()=>A.air(-1),BracketRight:()=>A.air(1),KeyC:A.view,KeyZ:A.steer,KeyF:A.hook,KeyB:A.fix,KeyH:A.fix,KeyJ:A.hitch,KeyX:A.recover,Backspace:A.recover,KeyO:()=>this.tray(),Escape:()=>$('tray').hidden?A.menu():this.tray(false),KeyP:A.menu,KeyM:A.menu,Tab:A.ahead},reel={KeyG:1,KeyV:-1};
-    addEventListener('keydown',e=>{if(this.paused()){if(/^(Escape|KeyP|KeyM)$/.test(e.code)&&!e.repeat){e.preventDefault();this.resume()}return}if(!this.driving()||e.target.matches?.('input,textarea,select')||e.metaKey||e.ctrlKey||e.altKey)return;const hold=/^(Key[WASD]|Arrow\w+|Space|Shift\w+)$/.test(e.code),r=reel[e.code];if(!hold&&!r&&!K[e.code])return;if(e.code==='Tab'&&!$('tray').hidden)return;e.preventDefault();this.use(false);if(hold)this.keys.add(e.code);if(e.repeat)return;if(e.code==='KeyS'||e.code==='ArrowDown')this.again=true;if(r){if(this.sim.winch.on)this.reelDown(r)}else K[e.code]?.()});
+    addEventListener('keydown',e=>{if(this.paused()){if(/^(Escape|KeyP|KeyM)$/.test(e.code)&&!e.repeat){e.preventDefault();this.resume()}return}if(!this.driving()||e.target.matches?.('input,textarea,select')||e.metaKey||e.ctrlKey||e.altKey)return;const hold=/^(Key[WASDL]|Arrow\w+|Space|Shift\w+)$/.test(e.code),r=reel[e.code];if(!hold&&!r&&!K[e.code])return;if(e.code==='Tab'&&!$('tray').hidden)return;e.preventDefault();this.use(false);if(hold)this.keys.add(e.code);if(e.repeat)return;if(e.code==='KeyS'||e.code==='ArrowDown')this.again=true;if(r){if(this.sim.winch.on)this.reelDown(r)}else K[e.code]?.()});
     addEventListener('keyup',e=>{this.keys.delete(e.code);if(reel[e.code])this.reelUp(reel[e.code])});addEventListener('blur',()=>this.release());this.layout()}
 };

@@ -74,7 +74,7 @@ class Sim{
       const mw=a.wheel.m,Ih=a.mass*t*t/12,Iw=2*mw*(t*t/4)+mw*a.wheel.R*a.wheel.R*.5,b=mk(a.mass+2*mw,[a.mass*.03+3.5+a.wheel.R*4,Ih+Iw,Ih+Iw],0);
       wheel(b,t/2);wheel(b,-t/2);const x=s.perch,z0=s.offset||0;spring(b,[x,0,z0]);spring(b,[-x,0,z0]);
       const K=4e6;
-      if(s.drawn){for(const l of s.drawn.links)link(b,[l.A[0],a.y+l.A[1],a.z+l.A[2]],l.B,l.k,.12,l);this.wraps.push({b,k:s.wrap+300,c:clamp(s.wrap*.03,900,2400+s.wrap*.006),ang:0})}
+      if(s.drawn){const from=this.links.length;for(const l of s.drawn.links)link(b,[l.A[0],a.y+l.A[1],a.z+l.A[2]],l.B,l.k,.12,l);this.settleLinks(b,this.links.slice(from));this.wraps.push({b,k:Math.min(s.wrap+300,.4*b.I[0]/H/H),c:Math.min(clamp(s.wrap*.03,900,2400+s.wrap*.006),.45*b.I[0]/H),ang:0})}
       else if(s.type==='leaf'||s.type==='leaf-coupled'){
         for(const q of[1,-1])link(b,[q*x,a.y+.10,a.z+dir*.62],[q*x,.06,0],1.8e6);
         link(b,[2.4,a.y+.05,a.z],[0,.05,0],8e5);this.wraps.push({b,k:s.wrap,c:Math.min(s.wrap*.03,Math.max(s.wrap*.012,2400)),ang:0})}
@@ -93,6 +93,11 @@ class Sim{
       link(b,[xi,a.y,a.z-.15],[-q*.12,0,-.15],K,.2);
       const kt=clamp(this.P.brake*14,6e4,2e5);this.wraps.push({b,k:kt,c:.7*Math.sqrt(kt*(2.2+a.wheel.R)),ang:0})} // the arms' wide base keeps the hub from winding up under brakes
     ax.pts=(a.points||[]).map(p=>({l:p.at,b:ax.bodies[0],u:[0,0,0],mu:.4,k:1.8e5,part:p.part}));this.axles.push(ax)}
+
+  /* A bar pushing on the end of a long lever has very little to push against, so each one is damped for what it can feel, not for the whole axle.
+     And however many bars somebody hangs on one axle, together they can't be stiffer than the clock can follow */
+  settleLinks(b,L){let K=0,C=0;for(const l of L){const p=[b.home[0]+l.B[0]-l.A[0],b.home[1]+l.B[1]-l.A[1],b.home[2]+l.B[2]-l.A[2]],n=p.map(v=>v/(l.L||1)),r=l.B,x=r[1]*n[2]-r[2]*n[1],y=r[2]*n[0]-r[0]*n[2],z=r[0]*n[1]-r[1]*n[0];l.w=1/b.m+x*x/b.I[0]+y*y/b.I[1]+z*z/b.I[2];K+=l.k*l.w}
+    const f=Math.min(1,.8/(K*H*H));for(const l of L){l.k*=f;l.c=.28*Math.sqrt(l.k/l.w);C+=l.c*l.w}const g=.9/(C*H);if(g<1)for(const l of L)l.c*=g}
 
   setPsi(psi){this.psi=psi;const seen=new Map();
     for(const w of this.wheels){const o=w.ax.a.wheel,p=w.flat?0:psi,F=4500*(o.wid/.318)*(o.R/.47);let v=seen.get(o.R*1e3+p+o.wid);

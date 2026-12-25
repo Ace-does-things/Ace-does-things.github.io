@@ -74,15 +74,20 @@ How it works: `land.js` makes the country (no drawing), `country.js` draws it, `
 
 ## Step 4. Customizing that makes sense
 
-- [ ] Tap the part you want to change on the rig itself. The camera goes there and shows only what that part can be
-- [ ] Every choice says what it does in plain words: clearance, weight, what's the weak link now
-- [ ] Suspension as a drawing you can edit: links, leafs, coilovers, bars, beams, and ties between corners
-- [ ] New suspension from plain words, saved as your own part with your own name on it
-- [ ] Works three ways: typed in the app and read by a built-in reader, asked of Claude where Claude is there, or pasted in from a chat
+- [x] Tap the part you want to change on the rig itself. The camera goes there, the body turns to glass, and you see only what that part can be
+- [x] Every choice says what it does to the rig you have: clearance, weight, crawl, flex, what breaks first now
+- [x] Motors, gearboxes and transfer cases are really there under the hood, and change when you change them
+- [x] Suspension as a drawing you can edit: links, leafs, coilovers, bars, beams, and ties between corners. It cycles on paper, and on a flex rack in the garage
+- [x] It tells you what your design does: whether it binds, wraps, wanders, steers itself, rolls the pinion or squats
+- [x] New suspension from plain words, with your own name on it, on the shelf for any rig after that
+- [x] Works three ways: typed in the app and read by a built-in reader, asked of Claude where Claude is there, or pasted in from a chat
+- [x] Cutting brakes with a lever to pull, self-leveling struts, corners tied together with valves in the cab
+- [x] Saved versions name themselves after what changed
+- [x] Live (Dec 25, 2026)
 
-Note: the home screen app has no line to Claude. Whatever is typed there has to be understood on the phone, or go through copy and paste.
+His own ideas it builds: leafs shackled at both ends with the shackles tied so they swing opposite, a triangulated front traction bar on a drop link, a pitch lock on a floating plate with a Watts link, two stacked packs, shackles both ends with radius arms, cantilevered coilovers, hydraulic sway bars worked from the cab, a single main leaf with coilovers, cutting brakes, struts that level the body.
 
-His own ideas it has to be able to build: leafs shackled at both ends with the shackles tied so they swing opposite. A triangulated front traction bar. Cutting brakes. Struts that level the body on a side hill.
+How it works: `suspend.js` is the parts language, how each part turns into physics, and the solver that cycles a design (`study`). It agrees with his own suspension lab from October: a 72 inch wishbone on a drop link fights about 280 lb in droop, both places. `words.js` is the reader, `parts.js` the catalog (weights, used prices and tiers, ready for the career), `sketch.js` the drawing, `bench.js` the screen. Stock suspensions still use their old code, so old rigs drive exactly the same.
 
 ## Step 5. Tracks and the weird stuff
 
@@ -155,7 +160,7 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 ## How to check a change
 
 - `node dev/world.mjs` the old mountains must come out exactly the same
-- `node dev/drive.mjs` physics: sits still, climbs, turns, tows, bends, burns
+- `node dev/drive.mjs` physics: sits still, climbs, turns, tows, bends, burns. Then drawn suspensions, tied corners, cutting brakes, and the plain-words reader (`dev/drive2.mjs`)
 - `node dev/fuzz.mjs 60 1` sixty random rigs from seed 1. Slow, so run it when the physics or the build files change
 - `node dev/app.mjs` the phone app start to finish. `node dev/inclaude.mjs` the copy inside Claude
 - `node dev/cost.mjs` what a frame costs, piece by piece. Compare before and after, never as real speed
