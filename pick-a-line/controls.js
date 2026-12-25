@@ -53,7 +53,7 @@ const Hands={
     else if(fresh&&go<.02&&this.held&&!hold){this.face(true);gas=back}
     else{gas=go;brk=stop}
     if(hold)brk=1;
-    if(gas>.02&&!hold){if(this.held){this.held=false;this.fade=.3}this.calm=0}else if(brk>.25&&Math.abs(v)<.3&&this.fastest()<.07){this.calm+=dt;if(this.calm>.12)this.held=true}else{this.calm=0;if(!u.reverse&&stop<.02&&v<-.2)this.held=true}
+    if(gas>.02&&!hold){if(this.held){this.held=false;this.fade=.3}this.calm=0}else if(brk>.25&&Math.abs(v)<.3&&this.rolling()<.07){this.calm+=dt;if(this.calm>.12)this.held=true}else{this.calm=0;if(!u.reverse&&stop<.02&&v<-.2)this.held=true}
     // reeling in with your feet off the pedals: out of gear and off the brake, so the winch does the work
     const W=sim.winch,pull=W.on&&reel>0;if(!W.on)this.latch=reel=0;else if(pull&&W.L<1.1){this.latch=reel=0;this.latched=false;this.say('That’s all the rope.');this.held=true;this.sync()}const roll=pull&&reel>0&&gas<.02&&brk<.02;for(const q of sim.units)q.neutral=roll;
     // heading down, the same pedal still means the same speed: the brakes drag if the engine can't hold it back
@@ -68,6 +68,8 @@ const Hands={
     this.want=top*Math.pow(p,clamp(Math.log(1.15/top)/Math.log(.4),1,4.3));this.band=.4+.12*this.want;this.flow=clamp(this.want/(U.wR/here*a.wheel.R),0,1);
     this.push=clamp(this.push+(this.slowest()<this.want*.55?dt*.7:-dt*1.6),0,.7);this.lim=Math.min(1,.3+1.1*p+this.push)},
   turn(u){return Math.abs(u.out)/u.ax[0].a.gear*u.ax[0].a.wheel.R}, // how fast a motor's tires are turning, m/s
+  // how fast the tires themselves are going. The driveshaft isn't enough to go by: snap an axle shaft and it spins free, and then you'd never count as stopped
+  rolling(){let w=0;for(const q of this.sim.wheels)w=Math.max(w,Math.abs(q.om)*(q.ax.a.wheel.belt?.drive||q.ax.a.wheel.R));return w},
   slowest(){let w=1e9;for(const u of this.sim.units)w=Math.min(w,this.turn(u));return w},fastest(){let w=0;for(const u of this.sim.units)w=Math.max(w,this.turn(u));return w},
   // rigs with a motor per axle get a throttle per axle, so one spinning axle doesn't starve the ones with grip
   foot(){const c=this.ctl,p=this.ask,U=this.sim.units;if(p<.02||!this.opt.steady||p>.97){c.per=null;return p<.02?0:!this.opt.steady?p:1}const per=c.per?.length===U.length?c.per:c.per=U.map(()=>0);let most=0;for(let i=0;i<U.length;i++)most=Math.max(most,per[i]=this.hold(U[i]));return most},

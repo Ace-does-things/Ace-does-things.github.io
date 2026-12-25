@@ -3,7 +3,7 @@
 "use strict";
 const MAP=256,CELL=.25,GN=MAP/CELL,GW=GN+1,FN=GN*2,FW=FN+1,FC=CELL/2,HALF=MAP/2;
 const ROCK=0,DIRT=1,SAND=2,DUFF=3,MUD=4,SNOW=5,WOODS=6,GRAVEL=7,CONCRETE=8,ICE=9,GRASS=10; // GRASS drives like dirt with a little less bite
-SURF[GRASS]={name:'grass',mu:.64,rr:.045};for(const k in TREAD)TREAD[k][GRASS]=TREAD[k][DUFF];
+SURF[GRASS]={name:'grass',mu:.64,rr:.045};for(const k in TREAD)TREAD[k][GRASS]=TREAD[k][DUFF];BELT.mu[GRASS]=1.2;BELT.rr[GRASS]=.047; // and the same for a track, or it locks up solid on the first green spot
 const MAPS={
   forest:{name:'Forest roads',tag:'Two kilometers of logging country, and a blank map',peak:0,big:true},
   burn:{name:'Burned hills',tag:'Two kilometers of last summer’s fire, and the green it missed',peak:0,big:true},
