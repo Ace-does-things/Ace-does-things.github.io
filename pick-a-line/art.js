@@ -90,18 +90,23 @@ class Kit{
 const lettering=(text,o={})=>{const c=document.createElement('canvas'),g=c.getContext('2d'),h=o.h||96;g.font=o.font||`italic 900 ${h*.72}px Overpass, sans-serif`;c.width=Math.ceil(g.measureText(text).width+h*.5);c.height=h;g.font=o.font||`italic 900 ${h*.72}px Overpass, sans-serif`;if(o.back){g.fillStyle=o.back;g.fillRect(0,0,c.width,h)}g.fillStyle=o.color||'#f2f2ee';g.textBaseline='middle';g.textAlign='center';g.fillText(text,c.width/2,h*.54);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return{map:t,ratio:c.width/h}};
 
 /* ---------- Corin's palette. Every colour in the game starts from one of these ---------- */
-const HUE={slate:'#54748d',navy:'#364f66',forest:'#3f5845',moss:'#657b53',khaki:'#b0976e',earth:'#876448',rust:'#b26942',blue:'#547a9d',
-  sky:'#7da8c2',teal:'#507e90',sage:'#8a9a76',straw:'#c2b880',tan:'#c89c6b',apricot:'#d49860',brick:'#ae584c',plum:'#816875',
-  bone:'#dbcdbb',stone:'#a99e92',grey:'#838280',coal:'#3e4144',sand:'#c5ac8c',taupe:'#958474',umber:'#6e6256',pine:'#46504e',
-  amber:'#eab95f',orange:'#d17c43',red:'#ac5042',sea:'#5e8989',deep:'#315273',dusk:'#726675',aqua:'#86bbc3',mint:'#a3c0a5'};
+const HUE={ // Corin's palette, his names and exact values. Everything outdoors is mixed from these
+  // environment and world:  mountain blue    deep slate       forest green     moss             warm sand        earth brown      muted rust       steel blue
+  slate:'#587b98',navy:'#354f68',forest:'#496653',moss:'#788b63',khaki:'#c2a477',earth:'#8c694f',rust:'#b96d48',blue:'#648aa8',
+  // sky, water, plants:     sky blue         lake teal        sage             pale olive       dry grass        golden grass     terracotta       dusty mauve
+  sky:'#91b9d0',teal:'#548c9b',sage:'#98a985',straw:'#c0b985',tan:'#d1a875',apricot:'#d99a5c',brick:'#b65d50',plum:'#887987',
+  // rock, metal, shadow:    warm ivory       stone            concrete         charcoal         light tan        taupe            dark earth       deep green-gray
+  bone:'#e5d7c1',stone:'#b6a99b',grey:'#92918d',coal:'#414548',sand:'#cbb394',taupe:'#9a8978',umber:'#706253',pine:'#45534e',
+  // equipment, lights, UI:  golden amber     trail orange     signal red       weathered teal   deep blue        dusty violet     ice blue         pale mint
+  amber:'#f0bc59',orange:'#db8145',red:'#b84f45',sea:'#649797',deep:'#365a7c',dusk:'#796e83',aqua:'#9acbd0',mint:'#a9c5a8'};
 /* the ground, by surface */
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),pal=(...a)=>a.map(rgb),{moss:_m,forest:_f,earth:_e,tan:_t,umber:_u,taupe:_p,stone:_s,grey:_g,rust:_r,brick:_b,apricot:_a,bone:_o,sand:_n,khaki:_k}=HUE,X=blend;
 const PAINT={
-  idaho:{[ROCK]:pal(X(_g,_p,.5),X(_g,_u,.45),X(_s,_p,.35),_g),[DIRT]:pal(X(_e,_t,.36),X(_e,_t,.14),X(_e,_t,.58),X(_e,_u,.35)),[DUFF]:pal(X(_u,_e,.55),X(_u,_e,.25),X(_u,_k,.3),X(_u,_f,.3)),[GRASS]:pal(X(_m,_k,.24),X(_m,_e,.16),X(_m,HUE.straw,.26),X(_m,_f,.3)),[MUD]:pal(X(_e,'#2f2720',.5),X(_e,'#2f2720',.64)),[GRAVEL]:pal(X(_s,_p,.45),X(_p,_g,.4),X(_s,_n,.35)),[SNOW]:pal('#e7e8e8','#d5dfe6','#f3f1ed'),[SAND]:pal(_n),[WOODS]:pal(X(_e,_u,.3)),[CONCRETE]:pal(X(_s,_g,.3),X(_s,_g,.6)),[ICE]:pal('#bcd3dd')},
-  red:{[ROCK]:pal(_r,X(_r,_b,.55),X(_r,_a,.42),X(HUE.red,_e,.25)),[DIRT]:pal(X(_r,_e,.35),X(_r,_e,.6)),[DUFF]:pal(X(_k,_r,.3),X(_k,_e,.4)),[GRASS]:pal(_k,X(_k,_t,.3)),[MUD]:pal(X(_r,'#3a2620',.55)),[GRAVEL]:pal(X(_t,_r,.4),X(_t,_r,.6),X(_t,_n,.4)),[SNOW]:pal('#efe9df'),[SAND]:pal(_t,X(_t,_k,.35),X(_t,_n,.55),X(_t,_a,.3)),[WOODS]:pal(X(_e,_u,.3)),[CONCRETE]:pal(X(_s,_g,.3)),[ICE]:pal('#bcd3dd')}};
-PAINT.yard={...PAINT.idaho,[GRAVEL]:pal(X(_s,_n,.3),X(_s,_p,.4),X(_s,_o,.35))};PAINT.snow={...PAINT.idaho,[SNOW]:pal('#e8e9ea','#d4dfe7','#f4f2ee','#c8d8e3'),[DUFF]:pal(X(_u,_k,.25),X(_u,_e,.4)),[GRASS]:pal(X(_k,_m,.5),X(_u,_m,.45))};
+  idaho:{[ROCK]:pal(X(_g,_p,.42),X(_g,_u,.34),X(_s,_g,.34),X(_g,HUE.slate,.12)),[DIRT]:pal(X(_e,_p,.36),X(_e,_u,.34),X(X(_e,_k,.40),_p,.24),X(_e,_u,.56)),[DUFF]:pal(X(_u,_e,.42),X(_u,_e,.2),X(_u,_k,.22),X(_u,_f,.34)),[GRASS]:pal(X(_m,HUE.straw,.20),X(_m,_f,.24),X(_m,HUE.sage,.48),X(_m,_k,.24)),[MUD]:pal(X(_u,HUE.coal,.42),X(_u,HUE.coal,.58)),[GRAVEL]:pal(X(_s,_p,.42),X(_p,_g,.45),X(_s,_n,.3)),[SNOW]:pal('#dfe2e2','#c9d6de','#e8e4dc'),[SAND]:pal(_n),[WOODS]:pal(X(_e,_u,.3)),[CONCRETE]:pal(_g,X(_s,_g,.6)),[ICE]:pal(X(HUE.aqua,_o,.42))},
+  red:{[ROCK]:pal(X(_r,_p,.36),X(X(_r,_b,.42),_p,.24),X(X(_r,_k,.42),_s,.22),X(X(_b,_e,.5),_p,.16)),[DIRT]:pal(X(_r,_p,.50),X(_e,_p,.30)),[DUFF]:pal(X(_k,_r,.2),X(_k,_e,.35)),[GRASS]:pal(_k,X(_k,HUE.straw,.35)),[MUD]:pal(X(_r,HUE.coal,.52)),[GRAVEL]:pal(X(_k,_r,.32),X(_k,_r,.5),X(_k,_n,.4)),[SNOW]:pal('#e8e4dc'),[SAND]:pal(X(_k,_n,.40),X(_k,_s,.40),X(_n,_s,.30),X(X(_k,_r,.14),_s,.2)),[WOODS]:pal(X(_e,_u,.3)),[CONCRETE]:pal(X(_s,_g,.4)),[ICE]:pal(X(HUE.aqua,_o,.42))}};
+PAINT.yard={...PAINT.idaho,[GRAVEL]:pal(X(_s,_n,.35),X(_s,_p,.4),X(_s,_g,.3))};PAINT.snow={...PAINT.idaho,[SNOW]:pal('#e0e3e3','#c8d5dd','#e8e5de','#bdcfd9'),[DUFF]:pal(X(_u,_k,.2),X(_u,_e,.35)),[GRASS]:pal(X(_k,_m,.55),X(_u,_m,.45))};
 /* what grows underfoot and what the loose rock looks like: [base, tip] */
-const BRUSH={idaho:{tuft:[X(_m,_e,.2),X(HUE.sage,HUE.straw,.6)],dry:[X(_k,_e,.45),HUE.straw],bush:[X(_f,'#22301f',.25),X(_m,HUE.sage,.2)],rock:[X(_g,_u,.4),X(_s,_p,.25)],moss:X(_m,_u,.2)},snow:{tuft:[X(_u,_k,.3),X(_k,HUE.straw,.4)],dry:[X(_u,_e,.4),HUE.straw],bush:[X(_f,HUE.pine,.4),X(_m,HUE.pine,.3)],rock:[X(_g,HUE.slate,.35),X(_s,HUE.slate,.25)],moss:'#e9ebec'},red:{tuft:[X(_k,_e,.4),X(HUE.straw,_t,.3)],dry:[X(_k,_r,.3),X(HUE.straw,_a,.25)],bush:[X(HUE.pine,HUE.sage,.35),X(HUE.sage,HUE.mint,.35)],rock:[X(_r,HUE.red,.5),X(_r,_a,.4)],moss:null}};BRUSH.yard=BRUSH.idaho;
+const BRUSH={idaho:{tuft:[X(_m,_u,.28),X(HUE.sage,HUE.straw,.55)],dry:[X(_k,_e,.42),X(HUE.straw,_t,.45)],bush:[X(_f,HUE.pine,.5),X(_m,HUE.sage,.3)],rock:[X(_g,_u,.34),X(_s,_p,.25)],moss:X(_m,_u,.2)},snow:{tuft:[X(_u,_k,.3),X(_k,HUE.straw,.4)],dry:[X(_u,_e,.4),HUE.straw],bush:[X(_f,HUE.pine,.5),X(_m,HUE.pine,.35)],rock:[X(_g,HUE.slate,.35),X(_s,HUE.slate,.28)],moss:'#dfe3e4'},red:{tuft:[X(_k,_e,.4),X(HUE.straw,_t,.35)],dry:[X(_k,_e,.3),X(HUE.straw,_a,.25)],bush:[X(HUE.pine,HUE.sage,.35),X(HUE.sage,HUE.mint,.35)],rock:[X(_r,_b,.5),X(_r,_k,.4)],moss:null}};BRUSH.yard=BRUSH.idaho;
 
 /* shade a rig throws on the ground just by sitting there: soft under the belly, dark where each tire meets the dirt */
 T.ShaderChunk.rigshade=`float rigShade(vec3 w){if(air[3].w<.5)return 1.;vec3 d=w-air[3].xyz;if(dot(d,d)>70.)return 1.;vec2 q=abs(vec2(dot(d,air[4].xyz),dot(d,air[5].xyz)))-vec2(air[4].w,air[5].w);float s=1.-air[7].w*smoothstep(.75,-.55,length(max(q,0.))+min(max(q.x,q.y),0.));for(int i=8;i<20;i++){vec4 t=air[i];if(t.w<=0.)continue;vec3 e=w-t.xyz;s*=1.-.6*exp(-2.4*dot(e,e)/(t.w*t.w));}return s;}\n`;
@@ -110,15 +115,15 @@ const groundMat=()=>{const m=matte('#ffffff',{vertexColors:true,roughness:.97,en
 /* ---------- nature ----------
    Conifers are whorls of separate boughs, each a small folded leaf that catches light on one side. Same tips near and far, so nothing jumps when detail drops. */
 const FIRS=[
-  {y0:.1,y1:.965,R:.162,pow:.82,W:11,n:7,droop:.075,lift:.02,wide:.52,leaf:[X(_f,'#1d2b22',.38),X(_m,_f,.18)],bark:X(_e,_u,.45)},      // Douglas fir
-  {y0:.05,y1:.95,R:.195,pow:.95,W:12,n:7,droop:.115,lift:-.004,wide:.6,leaf:[X(_f,'#1c2c29',.42),X(_m,HUE.sea,.28)],bark:X(_e,_u,.3)},    // hemlock
-  {y0:.44,y1:.97,R:.17,crown:1,W:8,n:6,droop:.02,lift:.05,wide:.62,leaf:[X(_f,'#2b3520',.3),X(_m,HUE.straw,.16)],bark:X(_e,_r,.16)},        // ponderosa
-  {y0:.035,y1:.98,R:.098,pow:.7,W:14,n:6,droop:.05,lift:.012,wide:.66,leaf:[X(_f,HUE.navy,.3),X(_f,_m,.5)],bark:X(_u,_e,.3)}];    // subalpine fir
+  {y0:.1,y1:.965,R:.162,pow:.82,W:11,n:7,droop:.075,lift:.02,wide:.52,leaf:[X(_f,'#22312a',.42),X(_m,_f,.26)],bark:X(_e,_u,.45)},      // Douglas fir
+  {y0:.05,y1:.95,R:.195,pow:.95,W:12,n:7,droop:.115,lift:-.004,wide:.6,leaf:[X(_f,'#20322f',.46),X(_m,HUE.sea,.34)],bark:X(_e,_u,.3)},    // hemlock
+  {y0:.44,y1:.97,R:.17,crown:1,W:8,n:6,droop:.02,lift:.05,wide:.62,leaf:[X(_f,'#2e3a26',.36),X(_m,HUE.straw,.16)],bark:X(_e,_r,.12)},        // ponderosa
+  {y0:.035,y1:.98,R:.098,pow:.7,W:14,n:6,droop:.05,lift:.012,wide:.66,leaf:[X(X(_f,HUE.navy,.4),'#22312a',.3),X(X(_f,_m,.45),HUE.slate,.14)],bark:X(_u,_e,.3)}];    // subalpine fir
 const paintTri=(p,c)=>(a,b,d,A,B,D)=>{p.push(...a,...b,...d);c.push(...A,...B,...D)},mixc=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)],scalec=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
 const withColor=(g,f)=>{const P=g.attributes.position,c=new Float32Array(P.count*3);for(let i=0;i<P.count;i+=3){const y=(P.getY(i)+P.getY(i+1)+P.getY(i+2))/3;for(let j=0;j<3;j++){const v=f(P.getX(i+j),P.getY(i+j),P.getZ(i+j),i/3,y);c[(i+j)*3]=v[0];c[(i+j)*3+1]=v[1];c[(i+j)*3+2]=v[2]}}g.setAttribute('color',new T.BufferAttribute(c,3));return g};
 const barkOn=(g,hex,s=1)=>{const b=lin(hex);return withColor(g,(x,y,z,i)=>scalec(b,(.72+.5*h2(i,s))*(.75+.35*smooth(0,.12,y))))};
 /* detail 2: up close. 1: across the draw. 0: hills beyond */
-const firGeo=(kind,detail=2,snow=false)=>{const K=FIRS[kind],p=[],c=[],tri=paintTri(p,c),dark=lin(K.leaf[0]),lite=lin(K.leaf[1]),white=lin('#eceded'),shade=lin(X(HUE.sky,'#dfe6ea',.55)),W=detail?K.W:4,n=detail?K.n:6,span=K.y1-K.y0;
+const firGeo=(kind,detail=2,snow=false)=>{const K=FIRS[kind],p=[],c=[],tri=paintTri(p,c),dark=lin(K.leaf[0]),lite=lin(K.leaf[1]),white=lin('#e3e5e4'),shade=lin(X(HUE.sky,'#dfe6ea',.5)),W=detail?K.W:4,n=detail?K.n:6,span=K.y1-K.y0;
   const rad=t=>K.crown?K.R*(.35+.75*Math.sin(Math.min(1,t*.92+.12)*PI)):K.R*Math.pow(1-t,K.pow)+.012;
   for(let i=0;i<W;i++){const t=(i+.15)/(W-.35),y=K.y0+span*Math.pow(t,.94),R=rad(t),turn=i*2.4+kind;
     if(!detail){const h=span/W*1.75,top=[0,Math.min(1,y+h),0];for(let s=0;s<n;s++){const a=s/n*TAU+turn,b=(s+1)/n*TAU+turn,q=R*1.12*(.8+.4*h2(i,s,kind)),r=R*1.12*(.8+.4*h2(i,(s+1)%n,kind)),A=[Math.cos(a)*q,y-K.droop*.6,Math.sin(a)*q],B=[Math.cos(b)*r,y-K.droop*.6,Math.sin(b)*r],e=mixc(dark,lite,.5+.3*t),f=snow?mixc(e,shade,.62):e;tri(A,top,B,scalec(f,.8),scalec(f,1.15),scalec(f,.8))}continue}
@@ -170,16 +175,16 @@ transformed*=1.-smoothstep(${(reach*.66).toFixed(1)},${reach.toFixed(1)},distanc
 
 /* ---------- times of day ----------
    el/az: where the sun is, degrees up and degrees round from straight ahead. key/fill: sun and sky strength. dens/fall: how thick the haze is and how fast it thins with height. */
-const MOODS={
-  morning:{name:'Morning',el:25,az:62,sun:'#ffe4c2',key:4.3,over:'#b3c5cf',under:'#8f7a5b',fill:2.0,top:'#4f7ba6',mid:'#8db1c8',haze:'#c3d1d3',glow:'#f3dbb2',dens:.0015,fall:.019,cover:.5,cl:'#f3e8d6',cd:'#a9b7c3',ev:1.32},
-  midday:{name:'Midday',el:47,az:78,sun:'#fff1dc',key:4.1,over:'#b1c6d1',under:'#928062',fill:1.9,top:'#4377ab',mid:'#79a8c9',haze:'#b2cad5',glow:'#dadccf',dens:.0010,fall:.013,cover:.55,cl:'#f1ebe0',cd:'#a6b6c4',ev:1.06},
-  evening:{name:'Evening',el:17,az:112,sun:'#ffc48f',key:4.7,over:'#abadc0',under:'#94694a',fill:1.8,top:'#49668e',mid:'#978fa3',haze:'#d5b69c',glow:'#f0bd7f',dens:.0014,fall:.016,cover:.49,cl:'#f0c69b',cd:'#8d8297',ev:1.42},
-  overcast:{name:'Overcast',el:56,az:70,sun:'#e8edef',key:1.35,over:'#bccbd2',under:'#8f8873',fill:3.4,top:'#778f9e',mid:'#9bafb8',haze:'#b3c0c3',glow:'#c3cac6',dens:.0027,fall:.019,cover:.22,cl:'#c6cecf',cd:'#8c9ca5',ev:1.12}};
+const MOODS={ // warm sun, cool shade. The haze is blue-gray and only warms up toward the sun
+  morning:{name:'Morning',el:25,az:62,sun:'#ffe2bd',key:4.35,over:'#a4bfd3',under:'#8b7b62',fill:2.0,top:'#537fa3',mid:HUE.sky,haze:'#b6c8d3',glow:'#ecd8b6',dens:.0015,fall:.019,cover:.5,cl:'#f0e5d3',cd:'#a6b6c4',ev:1.28},
+  midday:{name:'Midday',el:47,az:78,sun:'#fff0d9',key:4.1,over:'#a5c0d2',under:'#8e8067',fill:1.9,top:'#4a7ba5',mid:'#84b0cb',haze:'#aac2d0',glow:'#d6dbd2',dens:.0010,fall:.013,cover:.55,cl:'#efe8dc',cd:'#a4b5c4',ev:1.04},
+  evening:{name:'Evening',el:17,az:112,sun:'#ffcc9c',key:4.5,over:'#98a9c8',under:'#877062',fill:2.05,top:'#4a688f',mid:X(HUE.plum,HUE.sky,.38),haze:'#b3b3bf',glow:'#ecc193',dens:.0014,fall:.016,cover:.49,cl:'#eec8a0',cd:'#8c8499',ev:1.36},
+  overcast:{name:'Overcast',el:56,az:70,sun:'#e8edef',key:1.35,over:'#b7c8d2',under:'#8c8776',fill:3.4,top:'#7991a2',mid:'#9cb1bc',haze:'#aebec6',glow:'#c0c9c8',dens:.0027,fall:.019,cover:.22,cl:'#c4cdd0',cd:'#8b9ca7',ev:1.10}};
 const PLACES={ // what each place does to the light, and what stands on its horizon
-  idaho:{best:'morning',hills:{rock:X(HUE.stone,HUE.slate,.35),wood:X(HUE.forest,HUE.navy,.42),snow:'#eceae6',snowAt:.5}},
-  yard:{best:'midday',hills:{rock:X(HUE.stone,HUE.slate,.35),wood:X(HUE.forest,HUE.navy,.42),snow:'#eceae6',snowAt:.5}},
-  red:{best:'evening',haze:['#dcb893',.4],under:[HUE.rust,.6],mid:['#a9a8a8',.18],hills:{rock:X(HUE.rust,HUE.brick,.35),wood:HUE.khaki,woodTo:.16,snow:null,mesa:true,band:HUE.apricot}},
-  snow:{best:'overcast',haze:['#cfdce4',.5],under:['#b7c8d5',.85],mid:['#a8bfcd',.3],cool:.25,hills:{rock:X(HUE.grey,HUE.slate,.5),wood:X(HUE.forest,HUE.navy,.35),snow:'#eef0f1',snowAt:.12}}};
+  idaho:{best:'morning',hills:{rock:X(HUE.stone,HUE.slate,.62),wood:X(HUE.forest,HUE.navy,.46),snow:'#e2e5e5',snowAt:.5}},
+  yard:{best:'midday',hills:{rock:X(HUE.stone,HUE.slate,.62),wood:X(HUE.forest,HUE.navy,.46),snow:'#e2e5e5',snowAt:.5}},
+  red:{best:'evening',haze:['#cbbcb2',.38],under:[HUE.rust,.42],mid:['#a3adb6',.2],hills:{rock:X(HUE.rust,HUE.plum,.34),wood:X(HUE.khaki,HUE.plum,.2),woodTo:.16,snow:null,mesa:true,band:X(HUE.apricot,HUE.stone,.45)}},
+  snow:{best:'overcast',haze:['#c6d5df',.5],under:['#b4c6d3',.85],mid:['#a5bfce',.3],cool:.25,hills:{rock:X(HUE.grey,HUE.slate,.6),wood:X(HUE.forest,HUE.navy,.4),snow:'#e3e7e9',snowAt:.12}}};
 const lookOf=(map,mood)=>{const P=PLACES[map]||PLACES.idaho,L={...MOODS[mood]||MOODS[P.best]},mix=(k,m,s=1)=>{if(m)L[k]=blend(L[k],m[0],m[1]*s)};mix('haze',P.haze);mix('glow',P.haze,.5);mix('under',P.under);mix('mid',P.mid);if(P.cool){L.sun=blend(L.sun,'#eef3f8',P.cool);L.key*=.86;L.ev*=.9}L.hills=P.hills;L.map=map;L.mood=mood;return L};
 let SUN=V3(.5,.64,.6).normalize();
 /* point everything at one sky. Call before building a scene, and again when you come back to it */

@@ -14,7 +14,7 @@ WORDS = 'A wheeling game with real suspension and drivetrain physics. Pick a rig
 HEAD = f'''<script>window.LINE_APP=1;document.documentElement.classList.add('app')</script>
 <meta name="description" content="{WORDS}">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icons/192.png"><link rel="apple-touch-icon" href="icons/touch.png">
-<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Pick a line"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#283a4a">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Pick a line"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#27394b">
 <meta property="og:title" content="Pick a line"><meta property="og:description" content="{WORDS}"><meta property="og:url" content="{SITE}"><meta property="og:image" content="{SITE}icons/card.jpg"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">'''
 
 def served():

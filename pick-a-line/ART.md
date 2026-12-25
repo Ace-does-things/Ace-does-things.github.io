@@ -1,0 +1,68 @@
+# Art direction
+
+Corin's direction for how Pick a line looks, from his art spec, his palette, and his notes, December 2026.
+
+**In one line:** a handcrafted miniature of the real world. The land is cool and earthy. Warm color comes in through sunlight, dirt, vehicle paint and equipment. That contrast is the game's identity.
+
+## Color rules
+
+- Atmospheric blue-gray for distant mountains, and lighter, less saturated colors with distance.
+- Warm sunlight against cooler shadows.
+- Vegetation is varied but predominantly green, olive and muted gold.
+- Orange, amber and red are reserved for emphasis: vehicles, equipment, points of interest, the main button.
+- No pure black or pure white in most environmental materials.
+- Color varies within a biome. Not every object gets the same shade.
+- Interface colors match the world and stay readable.
+
+## Palette
+
+**Primary: environment and world**
+
+| Mountain blue | Deep slate | Forest green | Moss | Warm sand | Earth brown | Muted rust | Steel blue |
+|---|---|---|---|---|---|---|---|
+| `#587B98` | `#354F68` | `#496653` | `#788B63` | `#C2A477` | `#8C694F` | `#B96D48` | `#648AA8` |
+
+**Secondary: sky, water and vegetation**
+
+| Sky blue | Lake teal | Sage | Pale olive | Dry grass | Golden grass | Terracotta | Dusty mauve |
+|---|---|---|---|---|---|---|---|
+| `#91B9D0` | `#548C9B` | `#98A985` | `#C0B985` | `#D1A875` | `#D99A5C` | `#B65D50` | `#887987` |
+
+**Neutrals: rocks, metal and shadows**
+
+| Warm ivory | Stone | Concrete | Charcoal | Light tan | Taupe | Dark earth | Deep green-gray |
+|---|---|---|---|---|---|---|---|
+| `#E5D7C1` | `#B6A99B` | `#92918D` | `#414548` | `#CBB394` | `#9A8978` | `#706253` | `#45534E` |
+
+**Accents: equipment, lights and UI**
+
+| Golden amber | Trail orange | Signal red | Weathered teal | Deep blue | Dusty violet | Ice blue | Pale mint |
+|---|---|---|---|---|---|---|---|
+| `#F0BC59` | `#DB8145` | `#B84F45` | `#649797` | `#365A7C` | `#796E83` | `#9ACBD0` | `#A9C5A8` |
+
+In code this is `HUE` in `art.js`, with the same names in the comments. Ground, plants, rock, sky and water are mixed from it, so changing a value there changes it everywhere.
+
+## Shape and surface rules
+
+- Medium-density polygons. Facets stay visible on tires, rocks, terrain, trees and curved bodywork. Body panels are smooth and clean.
+- Vehicles read as the real thing: accurate proportions, clear front ends, windows, doors, grilles, lights and bumpers. Axles, diffs, driveshafts and shocks are visible. No logos.
+- Trim is slim. Bezels around the headlights, windshield frames, door posts and grille bars are thin, because thick ones look like a toy.
+- Matte painted metal, weathered paint, subtle glass, dirt and mud. No noisy textures, no glossy plastic.
+- Uneven ground, distinct rocks, simplified grass, tree clusters with mixed outlines, layered mountains. Nothing uniform or repeating.
+- Directional sun, soft shadow edges, shade gathered in nooks. Morning, midday, evening and overcast.
+- Three-quarter camera that shows which way the rig points, how the suspension is working, and the trail ahead. No wide-angle distortion.
+
+It should not look like *Over the Hill*: no bright cyan skies, no oversized black lettering, no exaggerated cartoon proportions, no bright orange or yellow grass, no flat poster scenes, no overly simple vehicles.
+
+## Where it lives in the code
+
+| What | Where |
+|---|---|
+| Palette, ground, undergrowth | `HUE`, `PAINT`, `BRUSH` in `art.js` |
+| Hours of the day, and what each map does to the light | `MOODS`, `PLACES` in `art.js` |
+| Sky, clouds, mountains, sun, haze | `makeSky`, `hills`, `makeLight` in `art.js` |
+| Trees, brush, grass, rocks, logs | the `...Geo` functions in `art.js` |
+| Rigs, paint, dirt | `rigview.js` |
+| The mountain, water, signs, flags | `trail.js` |
+| The garage, which doubles as the test scene for the look | `stage.js` |
+| Interface colors | `:root` at the top of `page.html` |

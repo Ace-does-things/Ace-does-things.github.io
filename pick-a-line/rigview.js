@@ -2,14 +2,14 @@
 "use strict";
 const std=(color,rough=.74,o={})=>new T.MeshStandardMaterial({color,roughness:rough,metalness:0,flatShading:true,vertexColors:true,side:T.DoubleSide,envMapIntensity:.5,...o});
 /* Road dirt. It climbs from the bottom up, settles on anything flat, and takes the colour of wherever you've been. Paint also fades a little on top.
-   fade: how much of a painted panel this is. hold: how well dirt sticks. low, high: where the dirt line sits, measured up from the middle of the rig. */
+   fade: how much of a painted panel this is. Paint also runs a little richer than the ground around it, so the rig is what you look at. hold: how well dirt sticks. low, high: where the dirt line sits, measured up from the middle of the rig. */
 const GRIT=`varying vec3 vB;varying float vH;uniform vec4 grit;
 float g1(vec3 p){p=fract(p*vec3(.1031,.1137,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
 float g3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 e=vec2(1.,0.);return mix(mix(mix(g1(i),g1(i+e.xyy),f.x),mix(g1(i+e.yxy),g1(i+e.xxy),f.x),f.y),mix(mix(g1(i+e.yyx),g1(i+e.xyx),f.x),mix(g1(i+e.yxx),g1(i+1.),f.x),f.y),f.z);}
 `,weather=(m,{hold=1,fade=0,low=-.2,high=.45}={})=>{m.defines={...m.defines,SUNLIT:'air[7].z'};const g=m.userData.grit={value:new T.Vector4(low,high,hold,fade)};m.customProgramCacheKey=()=>'grit';m.onBeforeCompile=s=>{s.uniforms.grit=g;s.vertexShader=s.vertexShader.replace('#include <fog_pars_vertex>','#include <fog_pars_vertex>\nvarying vec3 vB;varying float vH;').replace('#include <project_vertex>','#include <project_vertex>\nvB=position;vH=dot((modelMatrix*vec4(transformed,1.)).xyz-air[3].xyz,cross(air[5].xyz,air[4].xyz));');
   s.fragmentShader=s.fragmentShader.replace('#include <fog_pars_fragment>','#include <fog_pars_fragment>\n'+GRIT).replace('#include <color_fragment>',`#include <color_fragment>
 float gd;{float a=.62*g3(vB*2.6+7.)+.38*g3(vB*8.5+3.),n=air[6].w,flat_=smoothstep(.8,.99,abs(normalize(cross(dFdx(vB),dFdy(vB))).y)),lo=1.-smoothstep(grit.x,grit.y,vH+(a-.5)*.5);
-gd=grit.z*clamp(max(lo*(.25+1.1*n)*smoothstep(.30,.62,a*.9+.42*n*lo),flat_*n*.55*smoothstep(.36,.7,a)),0.,.84);diffuseColor.rgb*=1.+grit.w*(.16*a-.08);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.86+.045,grit.w*flat_*.7);diffuseColor.rgb=mix(diffuseColor.rgb,air[6].rgb*(.72+.5*a),gd);}`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.97,gd);')};return m};
+gd=grit.z*clamp(max(lo*(.25+1.1*n)*smoothstep(.30,.62,a*.9+.42*n*lo),flat_*n*.55*smoothstep(.36,.7,a)),0.,.84);diffuseColor.rgb*=1.+grit.w*(.16*a-.08);diffuseColor.rgb=max(mix(vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11))),diffuseColor.rgb,1.+.26*step(.5,grit.w)),0.);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.86+.045,grit.w*flat_*.7);diffuseColor.rgb=mix(diffuseColor.rgb,air[6].rgb*(.72+.5*a),gd);}`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.97,gd);')};return m};
 class RigView{
   constructor(o,P,opt={}){
     this.o=o;this.P=P;this.root=new T.Group();this.body=new T.Group();this.root.add(this.body);this.struts=[];this.cars=[];this.wheels=[];this.text=[];this.glows=[];
