@@ -27,6 +27,7 @@ const GEAR={
   jack:{name:'Hi-lift jack',lb:29,ft:.5,cost:60,kind:'Get pulled out',say:'Changes a tire on any ground, and gets you up off whatever you’re hung on.'},
   snatch:{name:'Snatch block and line',lb:22,ft:.5,cost:85,kind:'Get pulled out',say:'Twice the pull, or half again the reach.'},
   anchor:{name:'Ground anchor',lb:30,ft:1.1,cost:160,kind:'Get pulled out',say:'Something to winch to where there isn’t a tree.'},
+  drone:{name:'Drone',lb:3,ft:.2,cost:420,kind:'Get through',shelf:1,say:'Two batteries. Goes up, looks at what’s ahead, and draws it on your map.'},
   litter:{name:'Litter and blankets',lb:34,ft:3.2,cost:0,kind:'Lent for this job',lent:1,say:'Folds down to nothing until you need it.'},
   marker:{name:'Survey markers',lb:18,ft:.4,cost:0,kind:'Lent for this job',lent:1,say:'Brass caps, a drill, epoxy.'}};
 

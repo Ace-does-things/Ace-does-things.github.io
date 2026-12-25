@@ -4,7 +4,7 @@
 const pick1=l=>l[Math.floor(Math.random()*l.length)],hm=t=>{t=((t%1440)+1440)%1440;const h=Math.floor(t/60),m=Math.floor(t%60);return`${h}:${String(m).padStart(2,'0')}`};
 class Job{
   constructor(def,o){Object.assign(this,{def,place:`Sheet ${def.sheet}, ${SHEETS[def.sheet].name}`,from:def.from,truck:def.truck,id:def.id,title:def.title,sheet:def.sheet,hour:def.hour||'morning.clear',pack:[...(o.pack||[])],cargo:structuredClone(def.cargo||[]),rng:rng(hash(def.id+(o.n||0))),said:[],lines:[],goals:[],tasks:[],watch:[],bad:[],bill:[],
-    clock:def.at??8*60,spent:0,jolt:0,jolts:0,leaks:0,drips:0,charge:1,flat:false,torch:0,over:null,mapped0:0,n:o.n||0})}
+    clock:def.at??8*60,spent:0,jolt:0,jolts:0,leaks:0,drips:0,charge:1,flat:false,torch:0,each:[],marks:[],over:null,mapped0:0,n:o.n||0})}
   /* ---------- the rig, with everything on it ---------- */
   load(o){const stuff=[],d=structuredClone(o),[,y,z]=Hold.bed(o),rack=o.body.parts.some(p=>p.includes('roof rack')),T=o.tires;for(const k of this.pack){const up=['boards','fuel','water','jack'].includes(k)&&rack?o.belly+3.5+o.body.tall+8:y+9;stuff.push({lb:Hold.weigh([k],T),up,back:up>y+9?undefined:z})}for(const c of this.cargo)stuff.push({lb:c.lb*(c.n||1),up:y+(c.high||16),back:z});
     d.extras=[...(d.extras||[]),...Hold.show(o,this.pack,this.cargo)].slice(0,60);this.lb=stuff.reduce((s,x)=>s+x.lb,0);return Hold.load(d,stuff)}
@@ -15,7 +15,7 @@ class Job{
   pick(l){return l[Math.floor(this.rng()*l.length)]}
 
   /* ---------- on the road ---------- */
-  ready(){this.W=App.world;this.T=App.trail;this.sim=App.sim;this.run=App.run;this.on=true;this.mapped0=this.T.paper?this.T.paper.ink:0;this.t0=this.run.time;this.home={x:this.W.start.x,z:this.W.start.z};if(this.def.rise)this.W.rise=this.def.rise;this.sim.amb={rain:8,fog:4,snow:-4,deep:-9}[this.T.L.sky]??(this.T.L.hour==='night'?2:16);if(this.def.tank)this.sim.had=this.sim.P.fuel.joules*this.def.tank;this.main={it:this.def.run(this)};this.side=[];for(const h of Career.scars?.(this.sheet)||[]){const r=this.W.roads[h.road];if(r){const p=this.W.on_(r,h.s);this.W.harm(r,{...h,shut:1,known:1});this.T.bareTrees(t=>Math.hypot(t.x-p.x,t.z-p.z)<h.b+7,p.x,p.z,h.b+8);this.T.redo(p.x,p.z,h.b+15)}}this.go_(this.main)}
+  ready(){this.W=App.world;this.T=App.trail;this.sim=App.sim;this.run=App.run;this.on=true;this.mapped0=this.T.paper?this.T.paper.ink:0;this.t0=this.run.time;this.home={x:this.W.start.x,z:this.W.start.z};if(this.def.rise)this.W.rise=this.def.rise;this.sim.amb=this.warmth();if(this.def.tank)this.sim.had=this.sim.P.fuel.joules*this.def.tank;this.main={it:this.def.run(this)};this.side=[];for(const h of Career.scars?.(this.sheet)||[]){const r=this.W.roads[h.road];if(r){const p=this.W.on_(r,h.s);this.W.harm(r,{...h,shut:1,known:1});this.T.bareTrees(t=>Math.hypot(t.x-p.x,t.z-p.z)<h.b+7,p.x,p.z,h.b+8);this.T.redo(p.x,p.z,h.b+15)}}this.go_(this.main)}
   // run a script up to the next thing it has to wait for
   go_(q){for(let i=0;i<40;i++){const r=q.it.next();if(r.done){q.wait=()=>false;q.over=true;return}if(typeof r.value==='number'){const t=this.run.time+r.value;q.wait=()=>this.run.time>=t}else if(typeof r.value==='function')q.wait=r.value;else continue;if(!q.wait())return}}
   get x(){return this.sim.ch.x}far(p){return Math.hypot(p.x-this.x[0],p.z-this.x[2])}get still(){return Hands.held||Math.hypot(this.sim.ch.v[0],this.sim.ch.v[2])<.12}
@@ -29,6 +29,7 @@ class Job{
     {const v=S.ch.v[1],a=Math.abs(v-(this.vy??v))/Math.max(dt,.008)/9.81;this.vy=v;this.jolt=Math.max(a,this.jolt*Math.exp(-dt*7));if(this.soft&&a>this.soft.g&&this.run.time-(this.lastJolt||-9)>1.1&&this.run.time-this.t0>2){this.lastJolt=this.run.time;this.jolts++;this.soft.hit?.(this.jolts,a)}}
     if(S.chains){this.fastT=Math.hypot(S.ch.v[0],S.ch.v[2])>11.6?(this.fastT||0)+dt:0;if(this.fastT>2.5){S.chains=false;S.setPsi(S.psi);this.pack=this.pack.filter(k=>k!=='chains');App.warn('Threw a chain. Too fast.');Sound.play('snap',{vol:.6})}}
     if(S.dry&&!this.told_dry){this.told_dry=1;this.say('june','You’re out of fuel? Tell me you’ve got a can.')}if(this.late&&this.now>this.late.at&&!this.late.done){this.late.done=true;this.late.go()}
+    for(const f of this.each)f(dt);
     if((this.hintT=(this.hintT||0)+dt)>.4){this.hintT=0;Hands.sync()}}
 
   /* ---------- things a script can say ---------- */
@@ -45,7 +46,9 @@ class Job{
   when(when,go){this.watch.push({when,go})}
   // something that carries on by itself while the job goes on
   spawn(it){this.side??=[];this.side.push({it,wait:null})}
-  *weather(mood,secs=9){this.hour=mood;yield*App.shift(mood,secs);this.sim.amb={rain:8,fog:4,snow:-4,deep:-9}[this.T.L.sky]??(this.T.L.hour==='night'?2:16)}
+  *weather(mood,secs=9){this.hour=mood;yield*App.shift(mood,secs);this.sim.amb=this.warmth()}
+  // how warm it is out, in Celsius
+  warmth(){const L=this.T.L,dry=this.def.ch===2||this.def.dry;return this.def.amb??(dry?{rain:15,fog:14,smoke:29}[L.sky]??(L.hour==='night'?17:33):{rain:8,fog:4,snow:-4,deep:-9,smoke:24}[L.sky]??(L.hour==='night'?2:16))}
   // the creek comes up: metres, over this many seconds
   *flood(m,secs){const a=this.W.rise,t0=this.run.time;yield()=>{const k=clamp((this.run.time-t0)/secs,0,1);this.W.rise=a+(m-a)*k*k*(3-2*k);return k>=1}}
 
@@ -88,6 +91,7 @@ class Job{
     if(this.has('chains'))o.push(S.chains?{name:'Take the chains off',icon:'tire',mins:9,go:()=>{S.chains=false;S.setPsi(S.psi)}}:{name:'Put the chains on',sub:'For mud, snow and ice. Keep it under 25',icon:'tire',need:['chains'],mins:18,go:()=>{S.chains=true;S.setPsi(S.psi)}});
     if(this.has('air'))o.push(S.psi<18?{name:'Air up for the road',icon:'gauge',need:['air'],mins:12,sound:'air',go:()=>App.act.air(28-S.psi,true)}:{name:'Air down for grip',icon:'gauge',mins:5,sound:'hiss',go:()=>App.act.air(12-S.psi,true)});else if(S.psi>14)o.push({name:'Air down for grip',sub:'No compressor, so it stays down',icon:'gauge',mins:5,sound:'hiss',go:()=>App.act.air(12-S.psi,true)});
     if(S.temp>104)o.push({name:'Shut it off and let it cool',icon:'temp',mins:12,go:()=>{S.temp=Math.max(S.amb+45,S.temp-34);S.boil=false}});
+    if(W.big&&this.has('drone')&&(this.flown||0)<2)o.push({name:'Send up the drone',sub:this.flown?'Last battery':'Two batteries',icon:'drone',mins:3,go:()=>{this.flown=(this.flown||0)+1;App.fly()}});
     if(W.big)o.push({name:'Walk ahead',sub:'See it before you drive it',icon:'boot',go:()=>App.walk(true),now:1});
     if(W.big&&App.goal&&!this.noradio)o.push({name:'Ask June for another way',icon:'radio',mins:2,go:()=>this.ask()});
     if(this.has('bedroll')&&this.sleep)o.push({name:this.sleep.name,icon:'moon',need:['bedroll'],mins:this.sleep.mins,go:()=>this.sleep.go()});
@@ -102,9 +106,9 @@ class Job{
   gaze(x,z,secs=5){this.look_={x,z,t:secs}}
   // hands busy: the clock runs, then it's done
   async do_(o){if(this.busy)return;$('out').hidden=true;if(o.now){o.go();return}this.busy=o;const B=$('work'),mins=o.mins||1,secs=clamp(1.1+mins*.055,1.4,4.2),bars=Array.from({length:14},()=>el('i'));B.replaceChildren(el('b',{textContent:o.name}),el('div',{class:'bars'},bars),el('span',{class:'num',textContent:hm(this.now)}));B.hidden=false;const t0=performance.now(),from=this.now;
-    const noise={saw:()=>beat?null:Sound.play((o.need||[]).includes('bow')?'bowsaw':'chainsaw',{vol:.6}),dig:()=>Sound.play('dig'+(1+Math.floor(Math.random()*3)),{vol:.8,rate:.92+Math.random()*.16}),winch:()=>beat?Sound.play('winch',{vol:.5}):Sound.play('hook',{vol:.4}),crate:()=>Sound.play('crate',{vol:.8,rate:.9+Math.random()*.2}),chain:()=>Sound.play('chain',{vol:.7}),air:()=>Sound.play('compressor',{vol:.35,len:.5}),hiss:()=>Sound.play('hiss',{vol:.3,len:.4})}[o.sound||{crate:'crate',drumi:'crate'}[o.icon]]||(()=>Sound.play('ratchet',{vol:.5,rate:.95+Math.random()*.15}));let beat=0;noise();
+    const noise={saw:()=>beat?null:Sound.play((o.need||[]).includes('bow')?'bowsaw':'chainsaw',{vol:.6}),dig:()=>Sound.play('dig'+(1+Math.floor(Math.random()*3)),{vol:.8,rate:.92+Math.random()*.16}),winch:()=>beat?Sound.play('winch',{vol:.5}):Sound.play('hook',{vol:.4}),crate:()=>Sound.play('crate',{vol:.8,rate:.9+Math.random()*.2}),chain:()=>Sound.play('chain',{vol:.7}),air:()=>Sound.play('compressor',{vol:.35,len:.5}),hiss:()=>Sound.play('hiss',{vol:.3,len:.4}),hose:()=>beat?null:Sound.play('hose',{vol:.6}),groan:()=>beat?Sound.play('ratchet',{vol:.4}):Sound.play('groan',{vol:.5,rate:1.25})}[o.sound||{crate:'crate',drumi:'crate'}[o.icon]]||(()=>Sound.play('ratchet',{vol:.5,rate:.95+Math.random()*.15}));let beat=0;noise();
     await new Promise(done=>{const f=()=>{const k=Math.min(1,(performance.now()-t0)/1e3/secs);bars.forEach((b,i)=>b.classList.toggle('on',i<k*14));B.lastChild.textContent=hm(from+k*mins);if(k>beat+.24){beat=k;noise()}k<1&&this.on?App.fast?done():requestAnimationFrame(f):done()};f()});
-    this.run.time+=mins*60;this.spent+=mins;B.hidden=true;this.busy=null;if(!this.on)return;o.go();Sound.tap('ok');App.act.menuSync?.();Hands.sync()}
+    this.run.time+=mins*60;this.spent+=mins;this.T.fire?.age(mins);B.hidden=true;this.busy=null;if(!this.on)return;o.go();Sound.tap('ok');App.act.menuSync?.();Hands.sync()}
   out(on=$('out').hidden){const V=$('out');if(!on||this.busy){V.hidden=true;Hands.sync();return}const l=this.options();V.replaceChildren(el('div',{class:'ln top'},el('h2',{textContent:'What now'}),el('button',{textContent:'Get back in',on:{click:()=>this.out(false)}})),...l.map(o=>{const b=el('button',{class:'opt'+(o.main?' main':''),disabled:!!o.off,on:{click:()=>this.do_(o)}},Hands.svg(o.icon),el('span',{},el('b',{textContent:o.name}),el('small',{textContent:o.off?`You didn’t bring ${o.lack.map(k=>k==='tools'?'any tools':(/^[aeiou]/i.test(GEAR[k].name)?'an ':/s$|^Water|^Fuel/.test(GEAR[k].name)?'':'a ')+GEAR[k].name.toLowerCase()).join(' or ')}.`:o.sub||o.say||''})),o.mins?el('i',{class:'num',textContent:o.mins+' min'}):null);return b}));V.hidden=false;Hands.sync()}
 
   // the job on the pause screen: what's done, what's next, and what everybody said
@@ -116,5 +120,5 @@ class Job{
   fail(why){if(this.over)return;this.over={ok:false,why,time:Math.round((this.run.time-this.t0)/60),mapped:0,broke:[...new Set(this.run.broke)]};Career.finish(this)}
   // is there something here worth getting out for?
   get handy(){const S=this.sim;if(!S)return false;return this.tasks.some(t=>t.near())||this.bad.length>0||!!S.dead||S.temp>108||S.wheels.some(w=>w.broke||w.flat)||!!this.W.big&&this.W.roads.some(r=>r.hits.some(h=>(h.t==='log'||(h.t==='gully'||h.t==='berm')&&!(h.dug>0)&&h.a>.3)&&Math.hypot(h.x-this.x[0],h.z-this.x[2])<11))}
-  stop(){this.on=false;this.lines.length=0;this.line=null;document.documentElement.style.setProperty('--rh','0px');App.goal=null;for(const k of['radio','out','work'])$(k).hidden=true;App.lamps?.(1,0)}
+  stop(){this.on=false;this.meter=null;App.gauge?.();this.lines.length=0;this.line=null;document.documentElement.style.setProperty('--rh','0px');App.goal=null;for(const k of['radio','out','work'])$(k).hidden=true;App.lamps?.(1,0)}
 }

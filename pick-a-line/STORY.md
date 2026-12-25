@@ -137,7 +137,7 @@ Every one of these is the real thing happening to the real simulation, not a mes
 **The people**
 
 - Somebody's late, and the job you're on has to wait
-- Two calls at once. You can only make one (chapter two)
+- Two calls at once. You can only make one ✓
 - The other outfit is on the same job
 - The person who hired you wants something the map shouldn't have on it
 
@@ -204,18 +204,35 @@ At the top, at sunrise, there's a brass marker set in the rock. *W.H. 1986.* It 
 
 **Odd jobs** ✓ start right after the first one. The board keeps three to five up, written fresh from who you've worked for, which of the forty sheets it's on, one condition and a deck of trouble. Lyle Odegaard's calf, Dot Kessler's mail truck, Mave Quinn's planting crew, Teo from the county, Pike up a tower, Arlo and Bea who went for a drive.
 
-#### Chapter 2. Dry (August)
+#### Chapter 2. Dry (August) ✓
 
-Nothing's washed out now. It's on fire.
+Nothing's washed out now. It's on fire. Written in `dry.js`, with the fire itself in `fire.js`.
 
-1. **Tank** · Fire District 6 · Two hundred gallons of water is 1,670 pounds, it slops, and the fire's at the top. Halfway up, the wind turns and the road home is the wrong side of it.
-2. **Second place** · Long Draw · A mapping bid. Cole Varga and his new truck get the easy half. Find something on your half that's worth more than being first.
-3. **Two calls** · Search & Rescue, Halvorsen · A crew bus with a broken axle and a hiker with a broken leg. Different ends of the map. Forty minutes of usable air. Whoever you don't go to remembers it, and so do you.
-4. **Lookout 7** · Fire District 6 · Night, smoke, no headlights past the closure. Bring the lookout down. He doesn't want to come.
-5. **Backburn** · Fire District 6 · Carry fire along a ridge at exactly four miles an hour, not three and not five, while the engine cooks.
-6. **What's left** · Long Draw · The first rain. The whole burn starts to move. Map what's safe before the county lets people back in. In the ash at the old guard station there's a steel drawer of blueprints. The machine is called Number Nine.
+**1. Two hundred gallons** ✓ · Fire District 6 · *Kettle Gulch, sheet 10* · smoke, 101 degrees
+Rey Ortega has six people and a pump at the lookout, and nothing to put through it. Fill the tank as far as you want at the gate. It's real water: a full one just sits there and weighs 1,800 pounds, a half one runs to the low side and gets there late, and every time it hits the lid you lose a gallon. While you're pumping it out, the wind goes around and the fire runs across your road.
+Go through (it's a decent firebreak, hot on both sides), go around, wait an hour in the black, or keep sixty gallons back and wet the truck down.
 
-*Opens:* 35s, doublers, skid plates, bigger radiators, the drone, long links. You draw your first suspension for a job that needs one.
+**2. Second place** ✓ · Long Draw · *Saddle Creek, sheet 9* · haze
+A mapping bid, first one back takes it. Cole Varga and an eighty-four-thousand-dollar truck got the good half. Halfway through, June sees a W on the old sheet, up a road that isn't on your list. It's a railroad tank with a spring running into it: forty thousand gallons in the middle of a fire. You can win the race or go see what the W is. Almost nobody can do both.
+
+**3. Two calls** ✓ · Search & Rescue · *Hemlock Gulch, sheet 22* · smoke settling
+A bus full of tree planters with a broken axle and a hiker with a broken leg, at different ends, and twenty-two minutes of air. Cole goes for the one you don't. Everybody lives. The talk around the table after is different for each one, and so is who's sitting there.
+
+**4. Lookout 7** ✓ · Fire District 6 · *Thunder Gulch, sheet 38* · night, smoke
+Orrin Pell has been up there thirty-one summers and isn't answering. He won't leave without Sergeant, who's orange, and under something. The fire finder and the logbooks are up to you: they weigh something and every minute lets the fire closer. Then it crosses your road, and burning trees start coming down. Yellow fog lights see farther than bright ones.
+*The logbooks:* "August 9, 1986. 6:10 a.m. Three trucks, northbound. W. Haskett waved." "September 30. One truck, southbound. Nobody waved."
+
+**5. Four miles an hour** ✓ · Fire District 6 · *Whiskey Creek, sheet 25* · evening, 104 degrees
+Hang a drip torch off the bumper and walk it a third of a mile along the ridge road. Three to five miles an hour. Faster leaves gaps, slower lights your tires, and at that speed there's no air over the radiator. Then the real fire gets there and finds nothing to eat.
+
+**6. What's left** ✓ · Long Draw · *Kettle Gulch again, all of it black* · first rain in ninety days
+Forty families in a gym want to know which road. Drive three, call each one good or bad, and be right, while the hill comes down in pieces behind you. In the old guard station there's a steel drawer of blueprints. Four tracks, and it bends in the middle. It says Number Nine, and it says Long Draw. Dell was the welder. Page six of eleven is missing: it's the part where it bends. Walt knows right where he left it. Up high.
+
+*Opens, one job at a time:* a 4BT, a twin turbo 1UZ, Dana 80s, independent suspension, the drone, a twelve-valve, and at the end everything for the high country.
+
+**What carries over:** sheets that burned stay burned. If you found the water, Rey has it on the backburn. If you took the logbooks, June reads them out loud.
+
+In August the odd jobs change too: heat and smoke on the board instead of rain and snow. Once Fire District 6 knows you, they call too: a water run where you decide how full to fill the tank, a pump that can't be dropped, and three smokes on the map that get bigger while you think about it. You can see them from the next ridge.
 
 #### Chapter 3. The high side (September, October)
 

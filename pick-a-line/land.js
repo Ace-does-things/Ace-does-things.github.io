@@ -47,9 +47,9 @@ class Country{
   constructor(map,seed,brief){this.map=MAPS[map]?map:'forest';this.big=true;this.half=SPAN/2;this.size=SPAN;this.seed=String(seed);const r=this.R=rng(hash(this.seed+'|'+this.map));this.name=nameOf(this.map,r);this.brief={...BRIEF,...brief};if(brief?.name)this.name=brief.name;
     const p=new Uint8Array(512),a=[...Array(256).keys()];for(let i=255;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}for(let i=0;i<512;i++)p[i]=a[i&255];this.p=p;this.seedN=hash(this.seed+'|stones');this.blocks=new Map();this.gx=this.gz=0;this.top=1e6;this.roads=[];this.creeks=[];this.spots=[];this.pads=[];this.builds=[]}
 
-  /* burned country. burn is which way the fire went and how far along that it's got, in metres. Patches of green get skipped, the way they do.
-     0 is untouched, 1 is black */
-  burnt(x,z){const B=this.burn;if(!B)return 0;const v=smooth(-9,9,B.front-(x*B.x+z*B.z)+46*this.n(x*.011+7,z*.011)+15*this.n(x*.047,z*.047+3));return v?v*(1-.94*smooth(.26,.4,this.n(x*.0052+31,z*.0052-8)+.12*this.n(x*.04,z*.04+60))):0}
+  /* burned country. burn is a list of fires. Each one has the way it's headed (x, z), how far along that it's got (front), and if it's one tongue and not a whole front:
+     where it started (u, s), how fast it narrows (curve) and where its back end is (tail). Patches of green get skipped, the way they do. 0 is untouched, 1 is black */
+  burnt(x,z){const B=this.burn;if(!B)return 0;const n=46*this.n(x*.011+7,z*.011)+15*this.n(x*.047,z*.047+3);let v=0;for(const b of B){const u=x*b.x+z*b.z-(b.u||0),s=z*b.x-x*b.z-(b.s||0),a=b.front-(b.curve||0)*s*s-u+n;if(a<-9)continue;const e=smooth(-9,9,a)*(b.tail==null?1:smooth(-9,9,u-b.tail+n*.3));if(e>v)v=e}return v?v*(1-.94*smooth(.26,.4,this.n(x*.0052+31,z*.0052-8)+.12*this.n(x*.04,z*.04+60))):0}
   kind(t){const k=treeKind(this.map,t.tone);return this.burn&&this.burnt(t.x,t.z)>.22+.5*((t.tone*31)%1)?4:k}
 
   /* ---------- the hills ----------
@@ -138,7 +138,9 @@ class Country{
     this.creeks.forEach((c,q)=>{for(let i=1;i<c.pts.length;i++)drop(W,(c.pts[i].x+c.pts[i-1].x)/2,(c.pts[i].z+c.pts[i-1].z)/2,c.pts[i].w*3+9,q<<16|i)});
     for(const r of this.roads){const P=r.pts,K=ROADS[r.kind];r.hits=[];const add=(t,s,o={})=>r.hits.push({t,s,...o});
       // creeks. A road that matters gets a bridge or a pipe. The rest drive through
-      for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],l=W[Math.floor((a.x-LO)/16)+Math.floor((a.z-LO)/16)*n];if(l)for(const v of l){const c=this.creeks[v>>16],A=c.pts[(v&65535)-1],B=c.pts[v&65535],q=hit(a,b,A,B);if(!q)continue;const w=lerp(A.w,B.w,q[1]),y=lerp(A.y,B.y,q[1]),how=w>1.05&&(r.id||a.s>24)&&(r.kind==='main'||r.kind==='good'&&w>1.5)?'bridge':r.kind==='main'||r.kind==='good'?'pipe':'ford';if(r.hits.some(h=>h.c&&Math.abs(h.s-(a.s+q[0]*(b.s-a.s)))<14))continue;const la=Math.hypot(b.x-a.x,b.z-a.z)||1,lb=Math.hypot(B.x-A.x,B.z-A.z)||1,sn=Math.max(.42,Math.abs((b.x-a.x)*(B.z-A.z)-(b.z-a.z)*(B.x-A.x))/la/lb),l=(w+1.3)/sn+K.w*Math.sqrt(1-sn*sn)/sn+1;add(how,a.s+q[0]*(b.s-a.s),{c:1,w,y,l,x:lerp(a.x,b.x,q[0]),z:lerp(a.z,b.z,q[0])})}}
+      for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],l=W[Math.floor((a.x-LO)/16)+Math.floor((a.z-LO)/16)*n];if(l)for(const v of l){const c=this.creeks[v>>16],A=c.pts[(v&65535)-1],B=c.pts[v&65535],q=hit(a,b,A,B);if(!q)continue;const w=lerp(A.w,B.w,q[1]),y=lerp(A.y,B.y,q[1]),how=w>1.05&&(r.id||a.s>24)&&(r.kind==='main'||r.kind==='good'&&w>1.5)?'bridge':r.kind==='main'||r.kind==='good'?'pipe':'ford';if(r.hits.some(h=>h.c&&Math.abs(h.s-(a.s+q[0]*(b.s-a.s)))<14))continue;const la=Math.hypot(b.x-a.x,b.z-a.z)||1,lb=Math.hypot(B.x-A.x,B.z-A.z)||1,sn=Math.max(.42,Math.abs((b.x-a.x)*(B.z-A.z)-(b.z-a.z)*(B.x-A.x))/la/lb),l=(w+1.3)/sn+K.w*Math.sqrt(1-sn*sn)/sn+1,s=a.s+q[0]*(b.s-a.s);
+        // a bridge needs a road at both ends of it. This close to a junction, or to another bridge, it's a pipe and a lot of dirt
+        const crowd=how==='bridge'&&!this.brief.bridges&&(r.off!=null&&s<l+K.w+8||s>r.len-l-(r.into!=null?K.w+8:5)||r.hits.some(h=>h.t==='bridge'&&Math.abs(h.s-s)<h.l+l+9));add(crowd?'pipe':how,s,{c:1,w,y,l,x:lerp(a.x,b.x,q[0]),z:lerp(a.z,b.z,q[0])})}}
       // small draws, dry most of the year. Keep the pipe clear and nothing happens. Don't, and the road goes down the hill
       const F=this.cut;let last=-60;for(let i=4;i<P.length-4;i++){const p=P[i];if(p.s-last<34)continue;let a=0;const k=L.id(p.x,p.z);for(const m of[k,k+1,k-1,k+L.n,k-L.n])a=Math.max(a,this.stem[m]?0:F.area[m]);if(a<7e3||this.reach[k]<20||r.faint)continue;const v=R();last=p.s;if(K.wear<.5)add('pipe',p.s,{w:.3,y:p.y-1.1,x:p.x,z:p.z,dry:1});else if(v<(r.kind==='old'?.62:.30))add('gully',p.s,{a:.45+1.0*R()*(r.kind==='old'?1.15:.8),b:.9+1.3*R(),x:p.x,z:p.z});else if(v<.8)add('mud',p.s,{a:.14+.2*R(),b:2.6+2.4*R(),x:p.x,z:p.z})}
       const at=s=>{let i=1;while(i<P.length-1&&P[i].s<s)i++;const a=P[i-1],b=P[i],t=(s-a.s)/(b.s-a.s||1);return{x:lerp(a.x,b.x,t),z:lerp(a.z,b.z,t),y:lerp(a.y,b.y,t),i}},clear=(s,g)=>s>g&&s<r.len-g&&!r.hits.some(h=>Math.abs(h.s-s)<g),many=(per,f)=>{for(let q=0,n=Math.floor(r.len/per+R());q<n;q++){const s=14+R()*(r.len-28);if(clear(s,13))f(s,at(s))}};
@@ -165,6 +167,7 @@ class Country{
         if(h.t==='bridge')this.decks.push({x:h.x,z:h.z,ux:h.ux,uz:h.uz,l:h.l+.9,w:K.w+.3,y:h.top??p.y,g:h.g??0});
         if(h.t==='log'){const c=Math.cos(h.k+1.57),s2=Math.sin(h.k+1.57),ax=h.ux*c-h.uz*s2,az=h.uz*c+h.ux*s2,n=3.4+3*R();this.logs.push({x:h.x-ax*(R()-.5)*2,z:h.z-az*(R()-.5)*2,ax,az,l:n,r:h.a,road:r.id})}}
       for(let i=1;i<P.length;i++)drop(B,(P[i].x+P[i-1].x)/2,(P[i].z+P[i-1].z)/2,K.w+13,r.id<<16|i)}
+    this.dbin=new Map();for(const d of this.decks)for(let j=Math.floor((d.z-d.l-5)/16);j<=Math.floor((d.z+d.l+5)/16);j++)for(let i=Math.floor((d.x-d.l-5)/16);i<=Math.floor((d.x+d.l+5)/16);i++){const k=i*4096+j;this.dbin.has(k)||this.dbin.set(k,[]);this.dbin.get(k).push(d)}
     yield .52;
     for(const r of this.roads){const m=Math.ceil(r.len/8)+2;r.near=Array.from({length:m},()=>null);for(const h of r.hits){const g=(h.b||1)*2.4+3;for(let i=Math.max(0,Math.floor((h.s-g)/8));i<=Math.min(m-1,Math.floor((h.s+g)/8));i++)(r.near[i]??=[]).push(h)}}
     yield .54}
@@ -177,7 +180,7 @@ class Country{
     for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=i+j*n,x=i*q+LO,z=j*q+LO,f=fl.a[k],s=st.a[k],y=h[k]/this.brief.relief;let d=.95,t=1+.35*this.fbm(x*.006+20,z*.006,2)+.18*f;d*=1-.95*smooth(.45,.95,f)*smooth(-.22,.06,this.n(x*.0062+31,z*.0062));d*=1-.5*smooth(.52,.75,s);d*=1-.55*smooth(.74,.97,y+.08*this.n(x*.012,z*.012));d*=1-.85*smooth(.2,.36,this.n(x*.0068+5,z*.0068+3)+.3*this.n(x*.02,z*.02));
       for(const u of this.units){const dx=x-u.x,dz=z-u.z,c=Math.cos(u.a),e=Math.sin(u.a),r=Math.hypot((dx*c+dz*e)*u.s,(dz*c-dx*e)/u.s)/(u.r*(1+.28*this.n(x*.02+u.x,z*.02)));if(r<1.08){const v=1-smooth(.98,1.08,r);if(u.kind==='fresh'){d=lerp(d,.03,v);t=lerp(t,.35,v)}else if(u.kind==='seed'){d=lerp(d,.10,v);t=lerp(t,1.35,v)}else{d=lerp(d,1,v);t=lerp(t,.42+.1*this.n(u.x,u.z),v)}}}
       const w=this.lineAt?this.lineAt(x,z):99;if(w<24)d*=smooth(15,21,w);wo.a[k]=clamp(d,0,1);age.a[k]=clamp(t,.25,1.6)}
-    this.start={x:this.gate[0],z:this.gate[1],yaw:0};{const P=this.roads[0].pts,a=P[0],b=P[Math.min(4,P.length-1)];this.start.yaw=Math.atan2(b.x-a.x,b.z-a.z)}if(this.brief.burn)this.burn=typeof this.brief.burn==='function'?this.brief.burn(this):{...this.brief.burn};if(this.map==='burn'){const s=this.start,l=Math.hypot(s.x,s.z)||1;this.burn={x:-s.x/l,z:-s.z/l,front:470}}
+    this.start={x:this.gate[0],z:this.gate[1],yaw:0};{const P=this.roads[0].pts,a=P[0],b=P[Math.min(4,P.length-1)];this.start.yaw=Math.atan2(b.x-a.x,b.z-a.z)}if(this.brief.burn)this.burn=typeof this.brief.burn==='function'?this.brief.burn(this):structuredClone(this.brief.burn);if(this.map==='burn'){const s=this.start,l=Math.hypot(s.x,s.z)||1;this.burn=[{x:-s.x/l,z:-s.z/l,front:470}]}
     this.pbin=new Map();for(const p of this.pads)for(let j=Math.floor((p.z-p.r-14)/32);j<=Math.floor((p.z+p.r+14)/32);j++)for(let i=Math.floor((p.x-p.r-14)/32);i<=Math.floor((p.x+p.r+14)/32);i++){const k=i*4096+j;this.pbin.has(k)||this.pbin.set(k,[]);this.pbin.get(k).push(p)}yield .56}
 
   /* the nearest bit of each road that comes past here, closest last. Fills this.rq with [distance, along, side, height, road] and says how many */
@@ -204,6 +207,8 @@ class Country{
       if(this.on===2){if(d<w+.4)s=K.surf;continue}y=this.bench(r,K,Q[1],d,Q[2],Q[3],y,x,z,q,creek);if(this.rs>=0)s=this.rs;
       // where the hillside let go and took the road with it
       if(this.scars){const l=r.near[Q[1]/8|0];if(l)for(const h of l)if(h.t==='scar'){const g=Math.abs(Q[1]-h.s+1.5*this.n(x*.19,z*.19))/h.b;if(g>=1)continue;const G=(1-smooth(.60,1,g))*(1-smooth(w+6,w+11.5,d));y-=G*(h.a*(.86+.3*this.n(x*.16+9,z*.16))+.22*this.n(x*.9,z*.9));if(G>.12){s=this.n(x*.4,z*.4)>.12?GRAVEL:DIRT;this.on=0}}}}
+    // the last few feet before a bridge come up, or down, to meet the boards
+    const D=this.dbin?.get(Math.floor(x/16)*4096+Math.floor(z/16));if(D)for(const d of D){const X=x-d.x,Z=z-d.z,t=X*d.ux+Z*d.uz,e=Math.abs(t)-d.l,v=Math.abs(X*d.uz-Z*d.ux);if(e<-.3||e>3.6||v>d.w+.9)continue;const to=d.y+d.g*(t<0?-d.l:d.l)-.03;y=lerp(y,to,(1-smooth(0,3.6,e))*(1-smooth(d.w-.1,d.w+.9,v)))}
     this.sf=s;return y}
 
   /* a road's cross-section: the surface with whatever is wrong with it, a ditch if it's been looked after, then the cut above and the fill below until they meet the hill */

@@ -162,7 +162,8 @@ Its own mode on the opening screen, with its own save. The whole plot and every 
 - [x] Things that can happen to a road are a deck of cards. Before one gets played, it checks there's another way your rig could take, or that you brought something that'll open it
 - [x] Doing right by a company gets you parts nobody else will sell you yet
 - [ ] At each unlock you design your own version, in plain words or drawn, inside a budget. It goes in your catalog under your name
-- [ ] Chapters two through eight
+- [x] Chapter two, Dry: six jobs, a real fire, water that slops, a race, a choice, a backburn (Dec 25, 2026)
+- [ ] Chapters three through eight
 
 First sketch of the ladder, each rung for every kind of part:
 
@@ -199,6 +200,9 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 - [x] Hints sit on the control they're about and go away once you've done it. No more tips on top of the radio
 - [x] Get out only lights up when there's something to get out for
 - [x] The radio, the goal and the small notices stack instead of covering each other, either way you hold the phone
+- [x] Every bridge meets its road. About one in fifteen used to hang over a junction with a step up to it
+- [x] A drone: two batteries, goes up, looks ahead, fills in the map. In free roam too
+- [x] Odd jobs for Fire District 6: water runs, a pump, and three smokes you can see from the next ridge
 - [x] Burned hills: a new two kilometer map, black snags and ash with green the fire missed. Smoke is a kind of weather now
 
 ## How to check a change

@@ -13,7 +13,7 @@ const FIRMS={
   rescue:{name:'Kaniksu Search & Rescue',short:'Search & Rescue',color:'#c96e42',wants:'Quick, and a soft ride home'}};
 // the 1986 sheets. seed is the word the land grows from. what: how it reads on the board
 const SHEETS={
-  5:{no:5,seed:'sheet 5',brief:{lines:[{from:'1450G',via:[-608,608],to:[-701,-345],name:'A line in the trees'}]},name:'Lookout Gulch',what:'Main road, a lookout, and more old spurs than anybody’s counted'},
+  5:{no:5,seed:'sheet 5',brief:{bridges:1,lines:[{from:'1450G',via:[-608,608],to:[-701,-345],name:'A line in the trees'}]},name:'Lookout Gulch',what:'Main road, a lookout, and more old spurs than anybody’s counted'},
   14:{no:14,seed:'sheet 14',name:'Cedar Creek',what:'Good gravel to the top, and a trail that goes straight there'},
   18:{no:18,seed:'sheet 18',name:'Cutthroat Creek',what:'Five bridges in a mile'}};
 

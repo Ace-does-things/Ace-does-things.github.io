@@ -1,0 +1,8 @@
+// does every bridge meet its road, on all forty sheets and a handful of other words? node dev/roads.mjs [DIR]
+import vm from 'vm';import fs from 'fs';
+const dir=(process.argv[2]||new URL('..',import.meta.url).pathname)+'/',c={console,performance,structuredClone,module:undefined,Backcountry:class{},document:{createElement:()=>({})},window:{}};vm.createContext(c);
+vm.runInContext(['physics.js','rigs.js','suspend.js','tow.js','garage.js','parts.js','words.js','gear.js','terrain.js','land.js','happen.js','trouble.js','story.js','sheets.js','jobs.js','job.js','deck.js','odd.js'].map(f=>fs.readFileSync(dir+f,'utf8')).join('\n')+'\nconst n0=v=>Math.round(v).toLocaleString("en-US"),plural=(n,w)=>n+" "+w+(n===1?"":"s");Object.assign(this,{SHEETS,Country});',c);
+let n=0,bad=0,worst=0;const T0=Date.now();
+for(const seed of[...Array(40).keys()].map(i=>'sheet '+(i+1)).concat(['cedar','creek','snow','map','pine','moose'])){const W=new c.Country('forest',seed,c.SHEETS[+seed.slice(6)]?.brief);for(const s of['raise','water_','plan','wear','cover'])for(const _ of W[s]());
+  for(const d of W.decks){n++;for(const e of[-1,1]){const at=q=>W.height(d.x+d.ux*q*e,d.z+d.uz*q*e),l=[d.y+d.g*d.l*e,...[.1,.4,.8,1.2,1.6,2,2.4,2.8,3.2,3.6,4].map(q=>at(d.l+q))],step=Math.max(...l.slice(1).map((v,i)=>Math.abs(v-l[i])));worst=Math.max(worst,step);if(step>.3){bad++;console.log(' FAIL ',seed,'a bridge at',d.x.toFixed(0),d.z.toFixed(0),'has a',(step*39.4).toFixed(0),'inch lip')}}}}
+console.log(bad?'':'  ok  ',n+' bridges, the biggest lip is '+(worst*39.4).toFixed(0)+' inches');console.log(bad?bad+' FAILED':'all good');process.exit(bad?1:0);

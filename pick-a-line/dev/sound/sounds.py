@@ -331,6 +331,29 @@ def belt():
         x=o[:n]+wash(300+60*slow(n,4),np.full(n,.22,np.float32),.7);sq=np.clip(np.sin(2*np.pi*1.5*t)-.72,0,1)*3;x=x+np.sin(2*np.pi*np.cumsum(1320+60*np.sin(2*np.pi*3*t))/SR)*sq*.045
         return x.astype(np.float32)
     return norm(loop(f,4.0,.25),-21)
+# ====================================================================== the hill's on fire
+def blaze():
+    """A wildfire from close up. It isn't a crackle, it's a wind that eats: a wide low roar that swells and leans, with whole trees popping somewhere inside it."""
+    def snap_():
+        v=rng.uniform(.1,1)**2;x=click(rng.uniform(1100,5200),rng.uniform(.7,2),rng.uniform(.0008,.006),v)
+        if v>.42:m=modes(.16,[rng.uniform(170,330),rng.uniform(420,760),rng.uniform(1200,1900)],[.8,.5,.25],[.030,.018,.010],burst=.0012,soft=3800,noise=.35);k=max(len(x),len(m));y=np.zeros(k,np.float32);y[:len(x)]+=x;y[:len(m)]+=m*v*.9;x=y
+        return x
+    def f(s):
+        n=int(s*SR);swell=1+.34*slow(n,.55)+.16*slow(n,1.7);o=np.stack([(wash(62+18*slow(n,1.1),1.05*(1+.3*slow(n,1.5)),.6)+wash(165+70*slow(n,1.3),.80*(1+.35*slow(n,2.2)),.55)+wash(430+210*slow(n,1.9),.34*(1+.4*slow(n,3.1)),.55)+wash(1250+420*slow(n,2.6),.105*(1+.5*slow(n,4.2)),.6)+wash(3600+700*slow(n,3),.030*np.clip(.8+.6*slow(n,5),.1,2),.6)) for _ in range(2)])*swell
+        return o*.62+np.tanh(grains(s,30,snap_,.75)*.30)
+    return norm(loop(f,12,1.4),-19,-2)
+def torch_():
+    """One tree going up all at once: a breath in, then all of it."""
+    n=int(3.1*SR);t=np.arange(n)/SR;e=np.where(t<.62,(t/.62)**2.2,np.exp(-(t-.62)/.72));c=170+760*np.exp(-((t-.66)/.42)**2)+120*np.exp(-t/1.4);o=np.stack([wash(c*(1+.1*slow(n,4)),e*(1+.3*slow(n,9)),.8)+wash(np.full(n,74.),e*.9,.7)+wash(c*3.1,e*.22,.8) for _ in range(2)]);k=grains(3.1,70,lambda:click(rng.uniform(1500,6000),1.5,rng.uniform(.0006,.003),rng.uniform(.1,.8)),.6);return hit(tidy(o+k*np.exp(-np.maximum(0,t-.7)/.8)*(t>.35)*.55,.4,.01),-3)
+def hose():
+    """A little gas pump getting its prime, and then a hose with somewhere to be."""
+    n=int(4.6*SR);t=np.arange(n)/SR;put=np.clip((t-.25)/.5,0,1);hz=46+10*np.clip(t/.9,0,1);ph=np.cumsum(hz)/SR;b=np.sin(2*np.pi*ph)+.6*np.sin(4*np.pi*ph+.4)+.42*np.sin(6*np.pi*ph)+.3*np.sin(10*np.pi*ph);b=lp((b*(1+.12*slow(n,18))).astype(np.float32),900)*.30*np.clip(t/.2,0,1);o=np.stack([b+wash(2900+500*slow(n,3),.34*put*(1+.2*slow(n,8)),.6)+wash(820+160*slow(n,4),.24*put,.7)+wash(6400+500*slow(n,5),.12*put,.7) for _ in range(2)]);return hit(tidy(o,.5,.01),-5)
+def meow():
+    """Sergeant."""
+    n=int(.82*SR);t=np.arange(n)/SR;u=t/.82;f0=np.interp(u,[0,.18,.42,.8,1],[560,705,690,520,430])*(1+.012*np.sin(2*np.pi*6.5*t));ph=np.cumsum(f0)/SR;F1=np.interp(u,[0,.22,.5,.85,1],[330,820,960,520,380]);F2=np.interp(u,[0,.22,.5,.85,1],[2500,1900,1450,1000,820]);x=np.zeros(n)
+    for k in range(1,16):
+        f=f0*k;g=1/(1+((f-F1)/170)**2)+.55/(1+((f-F2)/260)**2)+.18/(1+((f-3300)/500)**2)+.02;x+=np.sin(2*np.pi*ph*k+k*.7)*g/k**.35*(f<11000)
+    e=np.interp(u,[0,.07,.3,.7,1],[0,.8,1,.6,0])**1.2;return hit(tidy(x*e+wash(np.full(n,2600.),e*.05,.7),.09,.012),-8)
 # ====================================================================== buttons: small pieces of wood, brass and cloth
 def tap(f=620,v=1,br=.004):x=modes(.16,[f,f*2.42,f*4.9],[1,.35,.12],[.045,.022,.012],burst=br*.35,soft=4200,noise=.25);return hit(tidy(x),-13+3*(v-1))
 def two(a,b,gap=.055):
@@ -408,6 +431,7 @@ LIB={ # each entry is one file. Files hold what gets used together, so a phone n
  'machine':dict(rate='112k',mono=True,loops=dict(winch=winch,compressor=compressor,turbo=turbo,motor=motor,pump=pump,reactor=reactor,gears=gears,belt=belt)),
  'hits':dict(rate='128k',hits=dict(bang1=lambda:bang(1),bang2=lambda:bang(.86,2100),bang3=lambda:bang(1.18,3000),thud1=lambda:bang(.62,900,.7,.6,1),thud2=lambda:bang(.7,1100,.7,.6,1),crumple1=crumple,crumple2=crumple,tree=tree_hit,snap=snap,pop=pop,glass=glass,clunk1=clunk,clunk2=clunk,creak1=creak,creak2=lambda:creak(120,210,.9),creak3=lambda:creak(230,170,.55),splash=splash,hook=hook,rope=rope,hiss=hiss,locker=locker,lever=lever,ratchet=ratchet,crank=starter,crank_d=lambda:starter(78,6,4.6,True))),
  'work':dict(rate='112k',loops=dict(river=river),hits=dict(slide=hillside,treefall=treefall,timbers=timbers,groan=groan,horn=horn,chainsaw=chainsaw,bowsaw=bowsaw,dig1=lambda:dig(1),dig2=lambda:dig(.9),dig3=lambda:dig(1.12),open=squelch,close=lambda:squelch(.10,0),rockroll=rockroll,crate=crate,chain=chain,squeal=squeal)),
+ 'blaze':dict(rate='112k',loops=dict(blaze=blaze),hits=dict(torch=torch_,hose=hose,meow=meow)),
  'ui':dict(rate='96k',mono=True,hits=dict(tap=tap,ok=lambda:two(620,930),back=lambda:two(780,520),tick=tick,stamp=stamp,page=page,no=buzz,door=door,note=note,swish=swish)),
  'air':dict(rate='112k',loops=dict(creek=creek,wind=gust,cab=cab_wind)),
  'rain':dict(rate='112k',loops=dict(rain=rain,roof=rain_roof),hits=dict(thunder1=lambda:thunder(1),thunder2=lambda:thunder(2),thunder3=lambda:thunder(3))),

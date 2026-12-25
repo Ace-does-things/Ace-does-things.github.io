@@ -14,6 +14,8 @@ const ICON={
   lever:'<path d="M6 20.5h12M9.6 20.5L7.6 7.4M14.4 20.5l2-13.1"/><circle cx="7.3" cy="5.2" r="2.1"/><circle cx="16.7" cy="5.2" r="2.1"/>',
   hitch:'<circle cx="12" cy="7.4" r="3.4"/><path d="M12 10.8v3.4M7 14.2h10M5 20h14M12 14.2V20"/>',
   camera:'<path d="M4 8.5h3.2L9 5.8h6l1.8 2.7H20v10H4z"/><circle cx="12" cy="13.2" r="3.2"/>',
+  drone:'<circle cx="5.6" cy="6.4" r="2.7"/><circle cx="18.4" cy="6.4" r="2.7"/><circle cx="5.6" cy="17.6" r="2.7"/><circle cx="18.4" cy="17.6" r="2.7"/><path d="M7.6 8.4l2.6 2.4M16.4 8.4l-2.6 2.4M7.6 15.6l2.6-2.4M16.4 15.6l-2.6-2.4"/><rect x="9.6" y="9.8" width="4.8" height="4.4" rx=".6"/>',
+  drop:'<path d="M12 3.2c3.6 4.3 6 7.4 6 10.6a6 6 0 0 1-12 0c0-3.2 2.4-6.3 6-10.6z"/><path d="M9.2 14.2a2.9 2.9 0 0 0 2.6 2.7"/>',
   sliders:'<path d="M4 7.5h8M17 7.5h3M4 16.5h3M12 16.5h8"/><circle cx="14.5" cy="7.5" r="2.3"/><circle cx="9.5" cy="16.5" r="2.3"/>',
   pause:'<path d="M8.5 6v12M15.5 6v12" stroke-width="3.4"/>',
   morning:'<path d="M3 19.5h18M6.5 19.5a5.5 5.5 0 0 1 11 0M12 10V4M9.4 6.4L12 3.8l2.6 2.6M4.7 13.6l1.5.9M19.3 13.6l-1.5.9"/>',
@@ -23,6 +25,7 @@ const ICON={
   dawn:'<path d="M3 19.5h18M6.5 19.5a5.5 5.5 0 0 1 11 0M12 10V4M9.4 6.4L12 3.8l2.6 2.6"/>',
   rain:'<path d="M7 14.5a3.6 3.6 0 0 1-.3-7.2 5.2 5.2 0 0 1 10 1.1 3.1 3.1 0 0 1-.4 6.1z"/><path d="M8 17.8l-1 2.7M12.4 17.8l-1 2.7M16.8 17.8l-1 2.7"/>',
   fog:'<path d="M7.4 12.4a3.4 3.4 0 0 1-.2-6.8 5 5 0 0 1 9.6 1.1 3 3 0 0 1 .3 5.7M4 16h16M7 19.6h10"/>',
+  smoke:'<path d="M6.5 20c-2.6-2.4 1.6-4 .2-6.8-1.3-2.6 1.6-3.6 1-6.2M12 20c-2.6-2.4 1.6-4.4.2-7.6-1.4-3.2 1.7-4.6 1-8.4M17.5 20c-2.6-2.4 1.6-4 .2-6.8-1.3-2.6 1.6-3.6 1-6.2"/>',
   snow:'<path d="M12 3.5v17M4.6 7.8l14.8 8.4M19.4 7.8L4.6 16.2M9.8 4.9L12 7l2.2-2.1M9.8 19.1L12 17l2.2 2.1"/>',
   deep:'<path d="M3 18.5c2.4-2 4.6-2 7 0s4.6 2 7 0 2.8-1.4 4-1.2M12 3v11M7.2 5.8l9.6 5.4M16.8 5.8l-9.6 5.4"/>',
   overcast:'<path d="M7 18.5a4 4 0 0 1-.4-8 5.6 5.6 0 0 1 10.8 1.2 3.5 3.5 0 0 1-.4 6.8z"/>'};
@@ -84,6 +87,8 @@ const Hands={
     {side:'r',cta:1,icon:'cab',name:()=>'Get back in',short:'Back in',key:'H',show:()=>!!App.walking,tap:()=>App.walk(false)},
     {side:'r',cta:1,icon:'wrench',name:()=>'Fix it',key:'B',show:()=>!App.job&&(s.dead||s.wheels.some(w=>w.broke||w.flat||w.bent)),tap:A.fix},
     {side:'r',cta:()=>App.job?.handy,icon:'boot',name:()=>'Get out',key:'H',show:()=>App.job&&this.held&&!App.walking&&!App.job.busy&&(this.D.dist>12||App.job.handy),tap:()=>App.job.out()},
+    {side:'r',cta:1,icon:'cab',name:()=>'Bring it back',short:'Land it',key:'H',show:()=>!!App.flight,tap:()=>App.land()},
+    {side:'r',icon:'drone',name:()=>'Send up the drone',short:'Drone',key:'U',show:()=>!App.job&&s.world.big&&this.held&&!App.walking&&!App.flight&&!this.byHand,tap:()=>App.fly()},
     {side:'r',icon:'boot',name:()=>'Walk ahead',short:'Walk',key:'H',show:()=>!App.job&&s.world.big&&this.held&&!App.walking&&!this.byHand&&!s.dead,tap:()=>App.walk(true)},
     {side:'r',cta:1,icon:'hitch',name:()=>'Hook up',key:'J',show:()=>s.cart&&!s.ball.on&&this.D.near,tap:A.hitch},
     {side:'r',cta:1,icon:'flip',name:()=>'Flip it back',short:'Flip it',key:'X',show:()=>this.D.rolled>1.5,tap:A.recover},
@@ -106,7 +111,7 @@ const Hands={
   svg(k){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.innerHTML=ICON[k];return s},
   build(){this.btns=[];const box={r:$('racts'),l:$('lacts'),q:$('quick'),t:$('tools')};for(const b of Object.values(box))b.replaceChildren();const add=(box,o,cls,...kids)=>{const b=this.press(el('button',{class:cls,type:'button'},...kids),o),t=b.querySelector('span');this.btns.push({b,o,t});box.append(b)};
     for(const o of this.items()){add(box.t,o,o.cta&&typeof o.cta!=='function'?'cta':'',el('span'),el('kbd',{textContent:o.key}));add(box[o.side],o,o.side==='q'?'qb':'act'+(o.cta&&typeof o.cta!=='function'?' cta':''),this.svg(o.icon),o.side==='q'?null:el('span',{class:'s'}))}this.sync()},
-  sync(){if(!this.sim)return;const afoot=!!App.walking;for(const{b,o,t}of this.btns){const show=(!o.show||!!o.show())&&!(afoot&&o.side!=='q'&&o.icon!=='cab');if(b.hidden===show)b.hidden=!show;if(!show)continue;const n=o.name(),s=t?.className==='s'&&o.short||n;if(t&&t.textContent!==s)t.textContent=s;if(b.getAttribute('aria-label')!==n)b.setAttribute('aria-label',n);if(o.on)b.setAttribute('aria-pressed',!!o.on());if(typeof o.cta==='function')b.classList.toggle('cta',!!o.cta())}},
+  sync(){if(!this.sim)return;const afoot=!!App.walking;for(const{b,o,t}of this.btns){const show=(!o.show||!!o.show())&&!((afoot||App.flight)&&o.side!=='q'&&o.icon!=='cab');if(b.hidden===show)b.hidden=!show;if(!show)continue;const n=o.name(),s=t?.className==='s'&&o.short||n;if(t&&t.textContent!==s)t.textContent=s;if(b.getAttribute('aria-label')!==n)b.setAttribute('aria-label',n);if(o.on)b.setAttribute('aria-pressed',!!o.on());if(typeof o.cta==='function')b.classList.toggle('cta',!!o.cta())}},
   // the little things that move while you drive
   feel(){if(!this.touch)return;const s=this.sim,u=s.units[0],t=App.walking?'Back':u.reverse?'Backing up':this.held&&!this.feet.stop?'Back up':'Brake';if($('brkt').textContent!==t){$('brkt').textContent=t;$('gast').textContent=App.walking?'Walk':'Gas'}$('aim').style.transform=`translateX(${(-s.steer/s.P.steerMax*(this.R||62)).toFixed(1)}px)`},
 

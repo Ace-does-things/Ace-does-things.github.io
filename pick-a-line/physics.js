@@ -189,7 +189,7 @@ class Sim{
       const S=w.b.R;w.b.spin(Tb*S[0],Tb*S[3],Tb*S[6]);if(!Number.isFinite(w.om))w.om=0;w.om=clamp(w.om,-400,400);w.roll+=w.om*H}}
     // metal on rock: skid plate, sliders, bumpers, roof, diffs
     this.scrape*=.98;for(const p of this.skid)this.touch(ch,p);for(const a of this.axles)for(const p of a.pts)this.touch(p.b,p);
-    this.trees();this.water();this.rope(c);{const v=ch.v,q=this.P.air*Math.sqrt(v[0]*v[0]+v[1]*v[1]+v[2]*v[2]);ch.f[0]-=q*v[0];ch.f[1]-=q*v[1];ch.f[2]-=q*v[2]}
+    this.trees();this.water();this.rope(c);if(this.P.slop)this.slosh();{const v=ch.v,q=this.P.air*Math.sqrt(v[0]*v[0]+v[1]*v[1]+v[2]*v[2]);ch.f[0]-=q*v[0];ch.f[1]-=q*v[1];ch.f[2]-=q*v[2]}
     ch.step(H);for(const b of this.cars)b.step(H);
     // the trailer has its own brakes. They come on with yours, and stay on when it's standing by itself
     if(this.cart&&!(this.rest>1)){const k=this.cc??={throttle:0,brake:0,steer:0,park:false,reel:0};k.brake=this.ball.on?Math.max(c.brake*.8,c.park?.9:0):1;this.cart.step(k);
@@ -305,6 +305,15 @@ class Sim{
     let fx=-9e4*u[0]-2500*tx,fy=-9e4*u[1]-2500*ty,fz=-9e4*u[2]-2500*tz;const F=Math.sqrt(fx*fx+fy*fy+fz*fz),cap=p.mu*N;if(F>cap){const s=cap/F;fx*=s;fy*=s;fz*=s;u[0]=-fx/9e4;u[1]=-fy/9e4;u[2]=-fz/9e4;this.scrape=Math.max(this.scrape,Math.min(1,Math.sqrt(tx*tx+ty*ty+tz*tz)*N/9e3))}
     if(!p.hit&&vn<-.35){this.bang=Math.max(this.bang,-vn*Math.min(1,b.m/900));}if(p.soft&&N>p.soft[0]){const e=Math.min(p.soft[2],(N-p.soft[0])/p.soft[1]);if(e>p.deep+.016){p.deep=e;const R=b.R;this.events.push(['dent',{at:p.l,n:[R[0]*nx+R[3]*ny+R[6]*nz,R[1]*nx+R[4]*ny+R[7]*nz,R[2]*nx+R[5]*ny+R[8]*nz],d:e,part:p.part}])}}p.hit=N;p.time=this.time;b.push(fx+N*nx,fy+N*ny,fz+N*nz,A)}
 
+  /* water in a tank. It runs to the low side, gets there late, and leans on the rig after the rig has quit leaning. A full tank has nowhere to run and an empty one has nothing to run with, so half full is the worst.
+     P.slop: {m: kilos of it, b, l: half the tank's width and length, h: its height, fill: 0 to 1, y, z: where the tank is from the middle of the rig, damp} */
+  slosh(){const T=this.P.slop,ch=this.ch,R=ch.R,S=this.sl??={x:0,z:0,u:0,w:0,v:[...ch.v],a:[0,0,0]},k=Math.min(1,H*24);for(let i=0;i<3;i++){S.a[i]+=((ch.v[i]-S.v[i])/H-S.a[i])*k;S.v[i]=ch.v[i]}
+    const fx=-S.a[0],fy=-GRAV-S.a[1],fz=-S.a[2],up=Math.max(2,-(fx*R[1]+fy*R[4]+fz*R[7])),deep=Math.max(.06,T.h*T.fill),free=Math.min(T.fill,1-T.fill)*1.25,run=(half,lat,p,v)=>{const w2=GRAV*Math.PI/(2*half)*Math.tanh(Math.PI*deep/(2*half)),most=half*free,to=clamp(lat/up*half*half/(3*deep),-most,most),a=w2*(to-p)-2*(T.damp||.07)*Math.sqrt(w2)*v;return[a,most]};
+    const[ax,mx]=run(T.b,fx*R[0]+fy*R[3]+fz*R[6],S.x,S.u),[az,mz]=run(T.l,fx*R[2]+fy*R[5]+fz*R[8],S.z,S.w);S.u+=ax*H;S.w+=az*H;S.x+=S.u*H;S.z+=S.w*H;S.hit=0;if(Math.abs(S.x)>mx){S.hit=Math.abs(S.u);S.x=clamp(S.x,-mx,mx);S.u*=-.25}if(Math.abs(S.z)>mz){S.hit=Math.max(S.hit,Math.abs(S.w));S.z=clamp(S.z,-mz,mz);S.w*=-.25}
+    // its weight, off to whichever side it went
+    const W=T.m*up;ch.spin(W*(S.z*R[0]-S.x*R[2]),W*(S.z*R[3]-S.x*R[5]),W*(S.z*R[6]-S.x*R[8]))
+    // and the shove as it gets there
+    const px=clamp(-T.m*.55*ax,-9e3,9e3),pz=clamp(-T.m*.55*az,-9e3,9e3);if(px||pz){const A=ch.at([0,T.y,T.z],this.A_??=[0,0,0])||this.A_;ch.push(px*R[0]+pz*R[2],px*R[3]+pz*R[5],px*R[6]+pz*R[8],this.A_)}}
   trees(){for(const t of this.near){const c=this.ch,P=this.P;
       // the trunk against the body, as a rectangle seen from above
       B[0]=t.x;B[2]=t.z;B[1]=c.x[1];c.toLocal(B,A);const ov=Math.min(P.half+t.r-Math.abs(A[0]),A[2]>0?P.nose+t.r-A[2]:P.tail+t.r+A[2]);
