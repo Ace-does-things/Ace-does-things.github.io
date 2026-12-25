@@ -1,4 +1,4 @@
-// node dev/shot.mjs OUT.png WxH "js step" "js step" ...   (env: TOUCH=1, MOCK=file, SITE=dir, COLS=n, HUD=0 to hide the interface, SCALE=1, HOLD=1 keep going on error)
+// node dev/shot.mjs OUT.png WxH "js step" "js step" ...   (env: Q= opens on the opening screen instead of the garage, TOUCH=1, MOCK=file, SITE=dir, COLS=n, HUD=0 to hide the interface, SCALE=1, HOLD=1 keep going on error)
 import {createRequire} from 'module';import {spawn,execFileSync} from 'child_process';import fs from 'fs';import path from 'path';import os from 'os';
 const {chromium}=createRequire('/opt/npm-tools/')('playwright');
 const [out,wh,...steps]=process.argv.slice(2),[w,h]=wh.split('x').map(Number),E=process.env,site=path.resolve(E.SITE||new URL('..',import.meta.url).pathname),port=8100+Math.floor(Math.random()*800);
@@ -8,7 +8,7 @@ const ctx=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:+(E.
 p.on('console',m=>/error|warn/.test(m.type())&&!/GL Driver|GPU stall|AudioContext|ERR_|Failed to load resource/.test(m.text())&&console.log(m.type(),m.text().slice(0,900)));p.on('pageerror',e=>console.log('ERR',e.message,(e.stack||'').split('\n').slice(1,4).join(' | ')));
 await p.route(/googleapis|gstatic/,r=>r.abort());
 await p.addInitScript(fs.readFileSync(E.MOCK||new URL('./mock.js',import.meta.url),'utf8'));if(E.SEEDJS)await p.addInitScript(E.SEEDJS);
-const t0=Date.now();await p.goto(`http://localhost:${port}/${E.PAGE||'page.html'}${E.Q||''}`);await p.waitForFunction('typeof App!=="undefined"&&App.ready',{timeout:120000});await p.evaluate('App.frozen=true;1');if(E.V)console.log('ready',Date.now()-t0);
+const t0=Date.now();await p.goto(`http://localhost:${port}/${E.PAGE||'page.html'}${E.Q??'#garage'}`);await p.waitForFunction('typeof App!=="undefined"&&App.ready',{timeout:120000});await p.evaluate('App.frozen=true;1');if(E.V)console.log('ready',Date.now()-t0);
 await p.addScriptTag({content:fs.readFileSync(new URL('./helpers.js',import.meta.url),'utf8')});if(E.HUD==='0')await p.addStyleTag({content:'body>*:not(#view){visibility:hidden!important}body>*:not(#view) *{visibility:hidden!important}'});
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'shot-')),files=[];let i=0;
 for(const s of steps){const t=Date.now();try{const r=await p.evaluate(s);if(r!==undefined&&r!==1&&r!==null)console.log(i,JSON.stringify(r).slice(0,1200));if(!s.includes('/*noshot*/')){const f=path.join(dir,i+'.png');await p.screenshot({path:f});files.push(f)}}catch(e){console.log('STEP',i,e.message.slice(0,900))}if(E.V)console.log('step',i,Date.now()-t,'ms');i++}

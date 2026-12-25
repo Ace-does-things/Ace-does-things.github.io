@@ -1,12 +1,16 @@
-/* Keeps the whole game on the device, so it opens with no signal. Written by tools/ship.py: change the template, not sw.js. */
-const V='585d99e2da',ROOT=new URL('./',self.location).href,FILES=["index.html", "app.js?v=585d99e2da", "art.js?v=585d99e2da", "audio.js?v=585d99e2da", "build-format.md", "controls.js?v=585d99e2da", "fonts/overpass.woff2", "fonts/permanent-marker.woff2", "game.js?v=585d99e2da", "garage.js?v=585d99e2da", "icons/192.png", "icons/touch.png", "lib/three-lib.js?v=585d99e2da", "manifest.webmanifest", "physics.js?v=585d99e2da", "rigs.js?v=585d99e2da", "rigview.js?v=585d99e2da", "shop.js?v=585d99e2da", "stage.js?v=585d99e2da", "store.js?v=585d99e2da", "terrain.js?v=585d99e2da", "track.js?v=585d99e2da", "trail.js?v=585d99e2da"];
+/* Keeps the whole game on the device, so it opens with no signal. Written by tools/ship.py: change the template, not sw.js.
+   The code has a cache per version. Big things that rarely change (sounds, fonts, pictures, the 3D library) share one, filed under a fingerprint of what's in them, so an update only downloads what's different. */
+const V='e2a5c131b0',ROOT=new URL('./',self.location).href,FILES=["index.html", "app.js?v=e2a5c131b0", "art.js?v=e2a5c131b0", "audio.js?v=e2a5c131b0", "build-format.md", "controls.js?v=e2a5c131b0", "game.js?v=e2a5c131b0", "garage.js?v=e2a5c131b0", "manifest.webmanifest", "overlook.js?v=e2a5c131b0", "physics.js?v=e2a5c131b0", "rigs.js?v=e2a5c131b0", "rigview.js?v=e2a5c131b0", "shop.js?v=e2a5c131b0", "stage.js?v=e2a5c131b0", "store.js?v=e2a5c131b0", "terrain.js?v=e2a5c131b0", "track.js?v=e2a5c131b0", "trail.js?v=e2a5c131b0"],BIG={"fonts/overpass.woff2": "29217ef8ad", "fonts/permanent-marker.woff2": "4884fec2c7", "icons/192.png": "cffd473e83", "icons/touch.png": "3a89e5d092", "lib/three-lib.js": "442b5efad9", "sound/air.m4a": "97e7ca8426", "sound/camp.m4a": "2020ceb00d", "sound/desert.m4a": "24e27b2450", "sound/eng-five_d.m4a": "31000a387f", "sound/eng-four.m4a": "b3929df0fd", "sound/eng-four_d.m4a": "87879c8ff4", "sound/eng-six.m4a": "a29426babb", "sound/eng-six_d.m4a": "e1e18e4142", "sound/eng-three_d.m4a": "1117028b05", "sound/eng-v8.m4a": "a6ae9ad9e6", "sound/evening.m4a": "fa6febfd80", "sound/flag.m4a": "c1d342d5fc", "sound/forest.m4a": "d4bae863e0", "sound/garage.m4a": "94c60ff0ac", "sound/ground.m4a": "e280c8322f", "sound/high.m4a": "78d0327b0c", "sound/hits.m4a": "30efe22bd3", "sound/library.json": "8df8ca02df", "sound/machine.m4a": "a8ed1bb2b5", "sound/paid.m4a": "40a47fc053", "sound/rain.m4a": "8289f6bc0c", "sound/summit.m4a": "f7e755e8bc", "sound/theme.m4a": "ec43530fad", "sound/ui.m4a": "de7d9697f5", "sound/unlock.m4a": "4aa6bce1ed"},big=p=>ROOT+p+'?h='+BIG[p];
+const get=async(u,n)=>{const r=await fetch(new Request(u,{cache:'reload'}));if(!r.ok)throw Error(n+' '+r.status);return r};
 self.addEventListener('install',e=>e.waitUntil((async()=>{
-  const c=await caches.open('line-'+V);
-  await Promise.all(FILES.map(async f=>{const r=await fetch(new Request(ROOT+f,{cache:'reload'}));if(!r.ok)throw Error(f+' '+r.status);
+  const c=await caches.open('line-'+V),k=await caches.open('line-big');
+  await Promise.all([...FILES.map(async f=>{const r=await get(ROOT+f,f);
     // right after a release the page itself can still be the old one for a minute. Then try again another time
-    if(f==='index.html'&&!(await r.clone().text()).includes('?v='+V))throw Error('page is behind');await c.put(ROOT+f,r)}))})()));
-self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('line-')&&k!=='line-'+V)await caches.delete(k);await self.clients.claim()})()));
+    if(f==='index.html'&&!(await r.clone().text()).includes('?v='+V))throw Error('page is behind');await c.put(ROOT+f,r)}),
+    ...Object.keys(BIG).map(async p=>{if(!await k.match(big(p)))await k.put(big(p),await get(big(p),p))})])})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const n of await caches.keys())if(n.startsWith('line-')&&n!=='line-'+V&&n!=='line-big')await caches.delete(n);
+  const k=await caches.open('line-big'),want=new Set(Object.keys(BIG).map(big));for(const q of await k.keys())if(!want.has(q.url))await k.delete(q);await self.clients.claim()})()));
 self.addEventListener('message',e=>{if(e.data==='go')self.skipWaiting()});
 self.addEventListener('fetch',e=>{const q=e.request;if(q.method!=='GET'||!q.url.startsWith(ROOT))return;
-  const key=q.mode==='navigate'?ROOT+'index.html':q.url;
-  e.respondWith((async()=>{const c=await caches.open('line-'+V),r=await c.match(key);if(r)return r;return fetch(q)})())});
+  const key=q.mode==='navigate'?ROOT+'index.html':q.url,p=decodeURI(key.slice(ROOT.length).split(/[?#]/)[0]),heavy=Object.hasOwn(BIG,p);
+  e.respondWith((async()=>{const c=await caches.open(heavy?'line-big':'line-'+V),r=await c.match(heavy?big(p):key);if(r)return r;return fetch(q)})())});

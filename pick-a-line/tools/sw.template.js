@@ -1,12 +1,16 @@
-/* Keeps the whole game on the device, so it opens with no signal. Written by tools/ship.py: change the template, not sw.js. */
-const V='__V__',ROOT=new URL('./',self.location).href,FILES=__FILES__;
+/* Keeps the whole game on the device, so it opens with no signal. Written by tools/ship.py: change the template, not sw.js.
+   The code has a cache per version. Big things that rarely change (sounds, fonts, pictures, the 3D library) share one, filed under a fingerprint of what's in them, so an update only downloads what's different. */
+const V='__V__',ROOT=new URL('./',self.location).href,FILES=__FILES__,BIG=__BIG__,big=p=>ROOT+p+'?h='+BIG[p];
+const get=async(u,n)=>{const r=await fetch(new Request(u,{cache:'reload'}));if(!r.ok)throw Error(n+' '+r.status);return r};
 self.addEventListener('install',e=>e.waitUntil((async()=>{
-  const c=await caches.open('line-'+V);
-  await Promise.all(FILES.map(async f=>{const r=await fetch(new Request(ROOT+f,{cache:'reload'}));if(!r.ok)throw Error(f+' '+r.status);
+  const c=await caches.open('line-'+V),k=await caches.open('line-big');
+  await Promise.all([...FILES.map(async f=>{const r=await get(ROOT+f,f);
     // right after a release the page itself can still be the old one for a minute. Then try again another time
-    if(f==='index.html'&&!(await r.clone().text()).includes('?v='+V))throw Error('page is behind');await c.put(ROOT+f,r)}))})()));
-self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('line-')&&k!=='line-'+V)await caches.delete(k);await self.clients.claim()})()));
+    if(f==='index.html'&&!(await r.clone().text()).includes('?v='+V))throw Error('page is behind');await c.put(ROOT+f,r)}),
+    ...Object.keys(BIG).map(async p=>{if(!await k.match(big(p)))await k.put(big(p),await get(big(p),p))})])})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const n of await caches.keys())if(n.startsWith('line-')&&n!=='line-'+V&&n!=='line-big')await caches.delete(n);
+  const k=await caches.open('line-big'),want=new Set(Object.keys(BIG).map(big));for(const q of await k.keys())if(!want.has(q.url))await k.delete(q);await self.clients.claim()})()));
 self.addEventListener('message',e=>{if(e.data==='go')self.skipWaiting()});
 self.addEventListener('fetch',e=>{const q=e.request;if(q.method!=='GET'||!q.url.startsWith(ROOT))return;
-  const key=q.mode==='navigate'?ROOT+'index.html':q.url;
-  e.respondWith((async()=>{const c=await caches.open('line-'+V),r=await c.match(key);if(r)return r;return fetch(q)})())});
+  const key=q.mode==='navigate'?ROOT+'index.html':q.url,p=decodeURI(key.slice(ROOT.length).split(/[?#]/)[0]),heavy=Object.hasOwn(BIG,p);
+  e.respondWith((async()=>{const c=await caches.open(heavy?'line-big':'line-'+V),r=await c.match(heavy?big(p):key);if(r)return r;return fetch(q)})())});

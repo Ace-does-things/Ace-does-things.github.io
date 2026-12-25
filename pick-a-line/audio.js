@@ -1,26 +1,100 @@
-/* Every sound is made here, no samples. An engine is one loop of cylinder pulses played faster as it revs. */
+/* Everything you hear. The files in sound/ were all made from scratch in dev/sound: no samples from anywhere.
+   A file opens when it's needed and closes when it isn't, so a phone never holds the whole library. If one can't be read, a plain live-made engine and some noise stand in. */
 "use strict";
-const Sound={ac:null,mute:false,
-  start(){if(this.ac){this.ac.resume?.();return}try{const ac=this.ac=new(window.AudioContext||window.webkitAudioContext)();this.out=ac.createGain();this.out.gain.value=this.mute?0:.8;const c=ac.createDynamicsCompressor();this.out.connect(c).connect(ac.destination);
-      const n=this.noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const bed=(type,f,q)=>{const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=n;s.loop=true;b.type=type;b.frequency.value=f;b.Q.value=q;g.gain.value=0;s.connect(b).connect(g).connect(this.out);s.start();return{b,g}};
-      this.tire=bed('bandpass',420,.7);this.scrape=bed('bandpass',1500,1.6);this.wind=bed('lowpass',300,.5);this.rain=bed('highpass',2600,.3);this.roof=bed('bandpass',850,.9);const w=ac.createOscillator(),wf=ac.createBiquadFilter(),wg=ac.createGain();w.type='sawtooth';w.frequency.value=95;wf.type='bandpass';wf.frequency.value=700;wf.Q.value=2;wg.gain.value=0;w.connect(wf).connect(wg).connect(this.out);w.start();this.winch={w,wg}}catch{this.ac=null}},
-  setMute(m){this.mute=m;if(this.ac)this.out.gain.setTargetAtTime(m?0:.8,this.ac.currentTime,.03)},
-  engine(o){this.stopEngine();if(!this.ac)return;const ac=this.ac,E=o.engine,sr=ac.sampleRate,servo=E.kind==='electric'||E.kind==='hydraulic';this.E=E;
-    if(servo){const a=ac.createOscillator(),b=ac.createOscillator(),h=ac.createOscillator(),g=ac.createGain(),hg=ac.createGain(),f=ac.createBiquadFilter();a.type='triangle';b.type='sine';h.type='sine';h.frequency.value=E.source.toLowerCase().includes('fusion')?58:46;f.type='lowpass';f.frequency.value=2200;g.gain.value=0;hg.gain.value=0;a.connect(f);b.connect(f);f.connect(g).connect(this.out);h.connect(hg).connect(this.out);a.start();b.start();h.start();this.eng={servo,a,b,h,g,hg,f,nodes:[a,b,h]};return}
-    const cyl=Math.max(1,E.cylinders||8),cycles=4,ref=900,len=Math.round(sr*120/ref*cycles),buf=ac.createBuffer(1,len,sr),d=buf.getChannelData(0),diesel=E.kind==='diesel',n=cyl*cycles,body=diesel?[72,155,390]:cyl>=8?[62,118,240]:[84,170,330];
-    for(let p=0;p<n;p++){const c=p%cyl,uneven=cyl===8?[1,.72,.95,.6,1.04,.7,.88,.66][c]:.82+.3*h2(c,3),jit=cyl===8?[0,.06,-.04,.05,0,-.05,.04,-.03][c]:(h2(c,5)-.5)*.05,at=Math.floor(((p+jit+1)%n)/n*len),amp=uneven*(.94+.12*Math.random());for(let i=0;i<sr*.075;i++){const t=i/sr,e=Math.exp(-t*(diesel?60:44)),v=amp*(e*(Math.sin(TAU*body[0]*t)+.6*Math.sin(TAU*body[1]*t+.6)+.28*Math.sin(TAU*body[2]*t))+(diesel?.55*Math.exp(-t*260)*(Math.random()*2-1):.12*Math.exp(-t*120)*(Math.random()*2-1)));d[(at+i)%len]+=v}}
-    let mx=0;for(let i=0;i<len;i++)mx=Math.max(mx,Math.abs(d[i]));for(let i=0;i<len;i++)d[i]=d[i]/mx*.9;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=buf;s.loop=true;f.type='lowpass';f.frequency.value=600;g.gain.value=0;s.connect(f).connect(g).connect(this.out);s.start();this.eng={s,f,g,ref,diesel,nodes:[s]};
-    if(E.turbo){const w=ac.createOscillator(),wg=ac.createGain();w.type='sine';wg.gain.value=0;w.connect(wg).connect(this.out);w.start();this.eng.w=w;this.eng.wg=wg;this.eng.nodes.push(w)}},
-  stopEngine(){if(!this.eng)return;for(const n of this.eng.nodes){try{n.stop()}catch{}}this.eng=null},
-  quiet(){if(!this.ac)return;const t=this.ac.currentTime;for(const g of[this.eng?.g,this.eng?.hg,this.eng?.wg,this.tire?.g,this.scrape?.g,this.wind?.g,this.rain?.g,this.roof?.g,this.winch?.wg])g?.gain.setTargetAtTime(0,t,.05)},
-  update(sim,c,cab){if(!this.ac||!this.eng)return;const t=this.ac.currentTime,u=sim.units[0],e=this.eng,set=(p,v,k=.05)=>p.setTargetAtTime(v,t,k),near=cab?1:.72;
-    if(e.servo){const w=Math.min(1,u.we/u.u.wR),load=Math.min(1,Math.abs(u.T)/u.u.Tmax);set(e.a.frequency,60+1500*w);set(e.b.frequency,122+3050*w);set(e.g.gain,(.012+.05*load)*Math.min(1,w*14)*near);set(e.hg.gain,(.05+.06*load)*near)}
-    else{const rpm=u.we*30/Math.PI,r=rpm/(u.u.wR*30/Math.PI),load=sim.dead?0:c.throttle;set(e.s.playbackRate,Math.max(.12,rpm/e.ref),.03);set(e.f.frequency,(e.diesel?900:420)+1500*r+1700*load*(.4+r));set(e.g.gain,sim.dead?0:(.16+.24*load+.12*r)*near);if(e.w){set(e.w.frequency,1800+6200*r*(.4+.6*load),.2);set(e.wg.gain,.012*r*load*near,.2)}}
-    let sl=0;for(const w of sim.wheels)if(!w.air)sl+=Math.min(3,w.slip)*Math.min(1,w.N/5e3);const rock=sim.wheels.filter(w=>!w.air&&(w.surf===ROCK||w.surf===CONCRETE)).length/sim.wheels.length,v=Math.hypot(...sim.ch.v);set(this.tire.b.frequency,300+500*rock+60*sl,.08);set(this.tire.g.gain,Math.min(.22,sl*.035+v*.004),.06);set(this.scrape.g.gain,Math.min(.2,sim.scrape*.24),.03);set(this.wind.g.gain,Math.min(.12,v*v*.00016),.2);
-    set(this.winch.wg.gain,sim.winch.on&&c.reel?.05:0,.05);set(this.winch.w.frequency,95-28*Math.min(1,sim.winch.T/sim.P.winch),.1);if(sim.bang>.3)this.thud(Math.min(1,sim.bang*.42));sim.bang=0},
-  // rain on the ground, rain on the roof, wind with the snow, and now and then thunder a long way off
-  sky(L,cab,dt){if(!this.ac)return;const t=this.ac.currentTime,r=L.rain||0,s=L.flakes||0;this.rain.g.gain.setTargetAtTime(r*(cab?.022:.05),t,.6);this.roof.g.gain.setTargetAtTime(r*(cab?.085:.012),t,.4);if(s||L.sky==='fog')this.gust=(this.gust||0)+dt;if(s)this.wind.g.gain.setTargetAtTime(.055+.03*Math.sin(this.gust*.5)*Math.sin(this.gust*.23),t,.5);if(r&&(this.boom=(this.boom??14)-dt)<0){this.boom=22+38*Math.random();this.hit(.10+.12*Math.random(),130,3.4)}},
-  hit(vol,freq,len,type='lowpass'){if(!this.ac||this.mute)return;const ac=this.ac,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;s.buffer=this.noise;s.loop=true;f.type=type;f.frequency.setValueAtTime(freq,t);f.frequency.exponentialRampToValueAtTime(Math.max(50,freq*.2),t+len);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);s.connect(f).connect(g).connect(this.out);s.start(t,Math.random());s.stop(t+len)},
-  thud(v){this.hit(.55*v,520,.22);this.hit(.18*v,2600,.07,'bandpass')},snap(){this.hit(.9,3400,.12,'bandpass');this.hit(.7,700,.35)},pop(){this.hit(.8,1200,.3)},
-  ping(...hz){if(!this.ac||this.mute)return;hz.forEach((h,i)=>{const ac=this.ac,o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.09;o.type='triangle';o.frequency.value=h;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12,t+.012);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(this.out);o.start(t);o.stop(t+.32)})}
+// how each kind of ground sounds: its rolling loop, how loud it is, and whether a spinning tire groans on it or digs
+const UNDER={[ROCK]:['rock',.85,1],[DIRT]:['dirt',.8,0],[SAND]:['sand',1,0],[DUFF]:['dirt',.62,0],[MUD]:['mud',1.1,0],[SNOW]:['snow',1,0],[WOODS]:['dirt',.7,1],[GRAVEL]:['gravel',1,0],[CONCRETE]:['rock',.35,1],[ICE]:['snow',.5,1],[GRASS]:['grass',1,0]};
+const AIRS={idaho:'forest',yard:'desert',red:'desert',snow:'high'};
+const Sound={ac:null,lib:null,bufs:new Map(),loops:new Map(),vol:{music:.7,sound:.8,loud:false},eng:null,tune:null,E:null,here:'',last:{},
+
+  /* ---------- waking up. Phones keep a page silent until you touch it ---------- */
+  start(){if(this.ac){this.wake();return this.ac}try{const S=navigator.audioSession;if(S)S.type=this.vol.loud?'playback':'ambient'}catch{}
+    try{return this.build(new(window.AudioContext||window.webkitAudioContext)())}catch(e){console.warn('no sound',e);this.ac=null}},
+  build(ac){this.ac=ac;const gain=(to,v=1)=>{const g=ac.createGain();g.gain.value=v;g.connect(to);return g},c=ac.createDynamicsCompressor();c.threshold.value=-9;c.knee.value=9;c.ratio.value=9;c.attack.value=.004;c.release.value=.16;c.connect(ac.destination);
+    this.out=gain(c,1);this.mus=gain(this.out,0);this.fx=gain(this.out,0);this.ui=gain(this.fx);this.sky=gain(this.fx);const f=this.cab=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=18000;f.Q.value=.3;f.connect(this.fx);this.world=gain(f);this.levels(0);
+    const n=this.noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.library();return ac},
+  wake(){const a=this.ac;if(a&&a.state!=='running'&&!document.hidden)a.resume?.()?.catch?.(()=>{})},
+  sleep(){if(this.ac?.state==='running')this.ac.suspend?.()?.catch?.(()=>{})},
+  // sliders run 0 to 1. Ears work in ratios, so the middle of the slider is a quarter of the power
+  levels(k=.05){if(!this.ac)return;const t=this.ac.currentTime,v=this.vol;this.mus.gain.setTargetAtTime(v.music*v.music*1.25,t,k||.001);this.fx.gain.setTargetAtTime(v.sound*v.sound*1.05,t,k||.001)},
+  setVol(o){Object.assign(this.vol,o);if('loud'in o)try{navigator.audioSession.type=o.loud?'playback':'ambient'}catch{}this.levels()},
+
+  /* ---------- files ---------- */
+  library(){return this.wait??=fetch('sound/library.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(l=>{const w=this.where={};for(const[f,o]of Object.entries(l))if(o.at)for(const[k,v]of Object.entries(o.at))if(!f.startsWith('eng-'))w[k]={f,at:v[0],len:v[1]};this.lib=l;return l}).catch(e=>{console.warn('sound library',e);this.wait=null;return null})},
+  // one file, opened once however many things ask for it. Library files start with a tick at .03 s, which shows where this phone's decoder put zero
+  open(n){let p=this.bufs.get(n);if(p)return p;const job={b:null,zero:0};p=(async()=>{const r=await fetch('sound/'+n+'.m4a');if(!r.ok)throw Error(n+' '+r.status);const raw=await r.arrayBuffer(),b=await new Promise((ok,no)=>{const q=this.ac.decodeAudioData(raw,ok,no);q?.then?.(ok,no)});
+      if(this.lib?.[n]){const d=b.getChannelData(0),sr=b.sampleRate;let m=0,k=0;for(let i=0;i<.15*sr;i++){const a=Math.abs(d[i]);if(a>m){m=a;k=i}}if(m>.3)job.zero=k/sr-.03}job.b=b;return job})();p.job=job;this.bufs.set(n,p);p.catch(e=>{console.warn('sound',n,e?.message||e);setTimeout(()=>this.bufs.delete(n),2e4)});return p},
+  shut(n){this.bufs.delete(n)},ready(n){const j=this.bufs.get(n)?.job;return j?.b?j:null},
+  // have these on hand before they're wanted
+  async stock(...l){if(!this.ac)return;await this.library();for(const n of l)if(n)this.open(n).catch(()=>{})},
+
+  /* ---------- one-shots and loops ---------- */
+  play(name,{vol=1,rate=1,pan=0,wait=0,len=0,bus='fx'}={}){const ac=this.ac;if(!ac||ac.state!=='running')return null;const w=this.where?.[name];if(!w){this.library();return null}const f=this.ready(w.f);if(!f){this.open(w.f).catch(()=>{});return null}
+    const s=ac.createBufferSource(),g=ac.createGain();s.buffer=f.b;s.playbackRate.value=rate;g.gain.value=vol;s.connect(g);let o=g;if(pan&&ac.createStereoPanner){o=ac.createStereoPanner();o.pan.value=clamp(pan,-1,1);g.connect(o)}o.connect(this[bus]);s.start(ac.currentTime+wait,f.zero+w.at,len||w.len);if(len){const t=ac.currentTime+wait+len/rate;g.gain.setTargetAtTime(0,t-.12,.04)}return s},
+  // a loop runs only while it can be heard. Nudge it every frame with how loud and how fast
+  bed(name,vol,rate=1,k=.07,bus='world'){let l=this.loops.get(name);const ac=this.ac,t=ac.currentTime;
+    if(!l){if(vol<.003)return;const w=this.where?.[name],f=w&&this.ready(w.f);if(!f){if(w)this.open(w.f).catch(()=>{});return}const s=ac.createBufferSource(),g=ac.createGain();s.buffer=f.b;s.loop=true;s.loopStart=f.zero+w.at;s.loopEnd=s.loopStart+w.len;s.playbackRate.value=rate;g.gain.value=0;s.connect(g).connect(this[bus]);s.start(t,s.loopStart+Math.random()*w.len);l={s,g,bus,v:0,r:rate,off:0};this.loops.set(name,l)}
+    if(Math.abs(vol-l.v)>.002+.03*l.v){l.v=vol;l.g.gain.setTargetAtTime(vol,t,k)}if(Math.abs(rate-l.r)>.004*l.r){l.r=rate;l.s.playbackRate.setTargetAtTime(rate,t,Math.min(k,.06))}
+    if(vol<.003){l.off||=t;if(t-l.off>2){l.s.stop();l.s.disconnect();l.g.disconnect();this.loops.delete(name)}}else l.off=0},
+  still(bus){if(!this.ac)return;const t=this.ac.currentTime;for(const[k,l]of this.loops)if(!bus||l.bus===bus){l.g.gain.cancelScheduledValues(t);l.g.gain.setTargetAtTime(0,t,.09);l.s.stop(t+.7);l.s.onended=()=>l.g.disconnect();this.loops.delete(k)}},
+
+  /* ---------- buttons. Little pieces of wood, and every one plays a note from the same key as the music ---------- */
+  tap(kind='tap',i=0){if(!this.ac)return;if(kind==='note'){this.play('note',{rate:Math.pow(2,[-5,-3,0,2,4,7,9,12,14,16,19][clamp(Math.round(i),0,10)]/12),vol:.55,bus:'ui'});return}this.play(kind,{vol:{tap:.8,ok:1,back:.8,tick:.8,stamp:1,page:.9,no:1,door:.8,swish:.8}[kind]||1,rate:kind==='tick'?.94+.12*Math.random():1,bus:'ui'})},
+
+  /* ---------- music ---------- */
+  async music(n,{fade=1.8,rise=.02,vol=1}={}){if(!this.ac||this.tune?.n===n)return;const old=this.tune,me=this.tune=n?{n}:null;if(old)this.hush(old,fade);if(!n)return;await this.library();const f=await this.open(n).catch(()=>null);if(this.tune!==me)return;if(!f){this.tune=null;return}
+    const ac=this.ac,t=ac.currentTime,s=ac.createBufferSource(),g=ac.createGain(),L=this.lib?.music?.[n];s.buffer=f.b;if(L){s.loop=true;s.loopStart=L[0];s.loopEnd=L[0]+L[1]}g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+Math.max(.02,rise));s.connect(g).connect(this.mus);s.start(t);Object.assign(me,{s,g,vol});s.onended=()=>{g.disconnect();if(this.tune===me){this.tune=null;this.shut(n);this.over?.(n)}}},
+  hush(o,fade){if(!o.s)return;const t=this.ac.currentTime,p=o.g.gain;p.cancelScheduledValues(t);p.setValueAtTime(p.value,t);p.linearRampToValueAtTime(0,t+fade);o.s.onended=()=>o.g.disconnect();try{o.s.stop(t+fade+.05)}catch{}setTimeout(()=>{if(this.tune?.n!==o.n)this.shut(o.n)},fade*1e3+400)},
+  lean(v,k=.6){const o=this.tune;if(o?.g){o.g.gain.cancelScheduledValues(0);o.g.gain.setTargetAtTime(v,this.ac.currentTime,k)}},
+  // the short pieces: a flag, the summit, something new. Everything else steps back for a moment
+  async bell(n){if(!this.ac)return;const f=await this.open(n).catch(()=>null);if(!f)return;const ac=this.ac,t=ac.currentTime,s=ac.createBufferSource();s.buffer=f.b;const g=ac.createGain();g.gain.value=1.1;s.connect(g).connect(this.mus);s.start(t);const w=this.world.gain,d=f.b.duration;w.setTargetAtTime(.45,t,.12);w.setTargetAtTime(1,t+d*.7,.6)},
+
+  /* ---------- engines ----------
+     Each one was made at four speeds, coasting and pulling. The two nearest speeds cross over, stretched to match, and your foot crosses between the other two */
+  kind(E){const s=(E.name+' '+E.source).toLowerCase(),n=E.cylinders||(/cummins|4bt|kubota|perkins/.test(s)?4:8),d=E.kind==='diesel'||E.kind!=='gas';return d?n>=6?'six_d':n===5?'five_d':n===4?'four_d':'three_d':n>=8?'v8':n>=5?'six':'four'},
+  voice(kind,cyl){const ac=this.ac,v={g:ac.createGain(),s:[],cyl,n:{v8:8,six:6,four:4,five_d:5,four_d:4,three_d:3,six_d:6}[kind],load:0};v.g.gain.value=0;v.g.connect(this.world);const t=()=>ac.currentTime;
+    this.library().then(l=>l&&this.open('eng-'+kind)).then(f=>{if(v.dead)return;if(!f)throw 0;const S=this.lib['eng-'+kind];v.steps=S.steps;S.steps.forEach((r,i)=>{for(const l of[0,1]){const w=S.at[r+(l?'l':'i')],s=ac.createBufferSource(),g=ac.createGain();s.buffer=f.b;s.loop=true;s.loopStart=f.zero+w[0];s.loopEnd=s.loopStart+w[1];g.gain.value=0;s.connect(g).connect(v.g);s.start(t(),s.loopStart);v.s.push({s,g,i,l,r})}})}).catch(()=>{if(!v.dead)this.plainVoice(v,kind)});return v},
+  // cylinders thumping, made on the spot. Only for when the real one can't be read
+  plainVoice(v,kind){const ac=this.ac,sr=ac.sampleRate,cyl=Math.max(1,v.cyl||8),ref=900,len=Math.round(sr*120/ref*4),b=ac.createBuffer(1,len,sr),d=b.getChannelData(0),D=kind.endsWith('_d'),body=D?[72,155,390]:cyl>=8?[62,118,240]:[84,170,330];for(let p=0;p<cyl*4;p++){const at=Math.floor(p/(cyl*4)*len),a=.8+.3*h2(p%cyl,3);for(let i=0;i<sr*.07;i++){const t=i/sr,e=Math.exp(-t*50);d[(at+i)%len]+=a*(e*(Math.sin(TAU*body[0]*t)+.6*Math.sin(TAU*body[1]*t)+.28*Math.sin(TAU*body[2]*t))+(D?.5*Math.exp(-t*260)*(Math.random()*2-1):0))}}let m=0;for(const x of d)m=Math.max(m,Math.abs(x));for(let i=0;i<len;i++)d[i]*=.35/m;
+    const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.loop=true;s.connect(g).connect(v.g);s.start();v.steps=[ref];v.n=cyl;v.s=[{s,g,i:0,l:0,r:ref}]},
+  run(v,rpm,load,vol){if(!v.steps)return;const t=this.ac.currentTime,S=v.steps,x=Math.max(60,rpm)*v.cyl/v.n,n=S.length;let i=0;while(i<n-2&&x>S[i+1])i++;const k=n<2?0:clamp(Math.log(x/S[i])/Math.log(S[i+1]/S[i]),0,1),a=clamp(load,0,1)*PI/2,W=[Math.cos(k*PI/2),Math.sin(k*PI/2)],Q=[Math.cos(a),Math.sin(a)];
+    for(const s of v.s){const w=n<2?1:(s.i===i?W[0]:s.i===i+1?W[1]:0)*Q[s.l];if(w!==s.w){s.w=w;s.g.gain.setTargetAtTime(w,t,.04)}s.s.playbackRate.setTargetAtTime(clamp(x/s.r,.2,4),t,.03)}v.g.gain.setTargetAtTime(vol,t,.05)},
+  engine(o){this.stopEngine();if(!this.ac)return;const E=this.E=o.engine,s=(E.source+' '+E.name).toLowerCase(),servo=E.kind==='electric'||E.kind==='hydraulic',e=this.eng={servo,turbo:E.turbo,boost:0,load:0,born:this.ac.currentTime,flare:servo?0:1};
+    if(!servo)e.v=this.voice(this.kind(E),E.cylinders||8);else{e.whine=E.kind==='hydraulic'?'pump':'motor';if(/fusion|reactor|fission/.test(s))e.hum='reactor';else if(/diesel|cummins|4bt|gas|generator|turbine|kubota/.test(s))e.v=this.voice(this.kind(E),E.cylinders||4)}
+    this.stock('machine','ground','hits','ui','air');if(!servo){this.world.gain.cancelScheduledValues(0);const D=E.kind==='diesel';e.born+=D?.95:.62;this.play(D?'crank_d':'crank',{vol:.55,bus:'world'})}},
+  stopEngine(){const e=this.eng;if(!e)return;this.eng=null;if(e.v){e.v.dead=true;const t=this.ac.currentTime;e.v.g.gain.setTargetAtTime(0,t,.12);for(const s of e.v.s){s.s.playbackRate.setTargetAtTime(.3,t,.25);s.s.stop(t+.9)}setTimeout(()=>e.v.g.disconnect(),1200)}for(const k of['motor','pump','reactor','turbo','gears'])if(this.loops.has(k))this.bed(k,0,1,.12)},
+
+  /* ---------- the drive ---------- */
+  rest(on){if(this.ac)this.world.gain.setTargetAtTime(on?0:1,this.ac.currentTime,.08)}, // pause: the rig goes quiet, the place doesn't
+  update(sim,c,cab,dt,cam,world,L){const ac=this.ac;if(!ac||ac.state!=='running')return;this.tk=(this.tk||0)+dt;if(this.tk<.028)return;dt=this.tk;this.tk=0;const t=ac.currentTime,u=sim.units[0],e=this.eng,Z=this.last,set=(n,v,r,k,b)=>this.bed(n,v,r,k,b);
+    if(Z.cab!==cab){Z.cab=cab;this.cab.frequency.setTargetAtTime(cab?2600:18000,t,.08)}
+    if(e){const v2=sim.dead?0:c.throttle||0;e.load+=(v2-e.load)*(1-Math.exp(-dt*9));const r=clamp(u.we/u.u.wR,0,1.1),out=Math.abs(u.out||0),low=u.u.cases?.[u.range]||1;
+      if(e.v&&!e.servo){const age=t-e.born,fl=age<0?0:e.flare*Math.exp(-age/.32)*1.1,rpm=u.we*30/PI*(1+fl)*(1+.006*Math.sin(t*3.1)*Math.sin(t*1.3)),vol=age<0||sim.dead?0:(.40+.42*e.load+.22*r)*(cab?1.0:.92);this.run(e.v,rpm,e.load+fl*.4,vol);
+        if(e.turbo){const was=e.boost;e.boost+=(e.load*clamp(r*1.7,0,1)-e.boost)*(1-Math.exp(-dt*(e.load>was?2.2:5)));set('turbo',sim.dead?0:.16*e.boost*e.boost,.5+1.25*e.boost,.12);if(was-e.boost>.02&&was>.45&&e.load<.12&&!(t<e.puff)){e.puff=t+1.5;this.play('hiss',{vol:.16*was,rate:1.25,bus:'world'})}}}
+      else if(e.servo){const w=clamp(u.we/u.u.wR,0,1),q=clamp(Math.abs(u.T)/u.u.Tmax,0,1);if(e.whine==='motor')set('motor',(.05+.30*q)*Math.min(1,w*16),.10+2.7*w);else set('pump',.10+.26*q,.82+.22*q+.12*w);if(e.hum)set('reactor',.30+.22*q,1+.05*q);if(e.v){e.rpm=(e.rpm||1100)+((1050+1500*Math.pow(clamp(Math.abs(u.T*u.we)*sim.units.length/(u.u.Pmax*sim.units.length+1),0,1),.6))-(e.rpm||1100))*(1-Math.exp(-dt*1.4));this.run(e.v,e.rpm,.25+.6*q,t<e.born?0:.34)}}
+      // straight-cut gears sing in low range
+      const teeth=out*low/TAU*29;set('gears',teeth<30?0:Math.min(.13,(low>1.5?.10:.022)*(.35+.8*e.load)*Math.min(1,teeth/240)),clamp(teeth/260,.12,3.4))}
+    // tires: a loop for each kind of ground under you, and two for spinning
+    const N=sim.wheels.length,mean=sim.P.total*GRAV/N,lv=this.lv??={};for(const k in lv)lv[k]=0;let groan=0,dig=0,wet=0,run=0,sp=0;
+    for(const w of sim.wheels){if(w.air>.05)continue;const o=w.ax.a.wheel,G=UNDER[w.surf]||UNDER[DIRT],v=Math.abs(w.om)*o.R,p=Math.min(1.8,w.N/mean),big=clamp(o.wid/.32,.7,1.6),q=p*big/N*4,under=world.water!=null&&w.c[1]-o.R<world.water-.02&&world.isWater(w.c[0],w.c[2]),s=clamp((w.slip-.3)/2.4,0,1.2)*Math.min(1.3,p);run+=v/N;
+      if(under)wet+=q*Math.min(1,.12+v*.35);else{lv[G[0]]=(lv[G[0]]||0)+q*G[1]*Math.min(1,Math.pow(v/6.5,.7));if(G[2])groan+=s;else dig+=s;sp=Math.max(sp,w.slip)}}
+    const pace=clamp(.72+run*.075,.7,1.5);for(const k in lv)set(k,Math.min(.75,.20*lv[k]),pace,.09);set('water',Math.min(.7,.26*wet),.85+.04*run,.1);set('spin_rock',Math.min(.42,.17*groan),clamp(.72+.13*sp,.7,1.6),.05);set('spin_dirt',Math.min(.5,.20*dig),clamp(.8+.08*sp,.8,1.4),.05);
+    set('scrape',Math.min(.5,sim.scrape*sim.scrape*.62),.8+.35*sim.scrape,.03);
+    // things that knock, creak and splash
+    if(sim.bang>.3&&!(t<Z.knock)){const b=Math.min(1,sim.bang*.42);Z.knock=t+.11;this.knock(b,Z.part)}sim.bang=0;if(wet>.8&&run>1.2&&!(Z.wet>.8)&&!(t<Z.splash)){Z.splash=t+1.2;this.play('splash',{vol:Math.min(.8,.25+run*.09),bus:'world'})}Z.wet=wet;
+    let twist=0;sim.springs.forEach((s,i)=>{const d=(Z['s'+i]??s.s)-s.s;Z['s'+i]=s.s;twist+=Math.abs(d)/dt});if(twist>.35&&run<2.6&&!(t<Z.creak)&&Math.random()<dt*(1.1+twist)){const leaf=sim.P.axles.some(a=>a.susp.type.startsWith('leaf'));Z.creak=t+(leaf?1.5:3.5)+Math.random()*3;this.play('creak'+(1+Math.floor(Math.random()*3)),{vol:(leaf?.13:.06)*Math.min(1.6,twist),rate:.8+.4*Math.random(),pan:Math.random()*.8-.4,bus:'world'})}
+    // the winch leans into its load
+    const W=sim.winch,k=clamp(W.T/(sim.P.winch||1),0,1);set('winch',W.on&&c.reel?.30+.10*k:0,(c.reel<0?1.18:1.05)-.34*k,.05);if(W.on&&k>.35&&!(t<Z.rope)&&Math.random()<dt*.9*k){Z.rope=t+2.2;this.play('rope',{vol:.16*k,rate:.85+.3*Math.random(),bus:'world'})}
+    this.place(world,L,cab,dt,sim.ch.x,Math.hypot(...sim.ch.v))},
+  knock(b,part){const soft=part==='tree',n=soft?'tree':b>.75?'crumple'+(1+Math.floor(Math.random()*2)):b>.3?'bang'+(1+Math.floor(Math.random()*3)):'thud'+(1+Math.floor(Math.random()*2));this.play(n,{vol:.22+.75*b,rate:.88+.24*Math.random(),pan:Math.random()*.5-.25,bus:'world'})},
+
+  /* ---------- the place: birds and wind, rain on the leaves and on the roof, water you can walk toward ---------- */
+  place(world,L,cab,dt,x,v=0,k=1){const Z=this.last,t=this.ac.currentTime,r=L.rain||0,s=L.flakes||0,fog=L.sky==='fog',hush=1-.75*Math.max(r,s*.8),name=(L.hour==='evening'||L.hour==='dusk')&&(world?.map||L.map)!=='snow'?'evening':AIRS[world?.map||L.map]||'forest',set=(n,g,q=1,a=.6)=>this.bed(n,g*k,q,a,'sky');
+    if(this.here!==name){const was=this.here;this.here=name;if(was)this.bed(was,0,1,.8,'sky');this.stock(name)}
+    if(world&&this.loops.has('fire'))set('fire',0);set(name,(cab?.34:.8)*hush);if(r){set('rain',r*(cab?.20:.62));set('roof',r*(cab?.85:.10),1,.3);if((Z.boom=(Z.boom??9)-dt)<0){Z.boom=20+40*Math.random();this.play('thunder'+(1+Math.floor(Math.random()*3)),{vol:.35+.4*Math.random(),rate:.8+.3*Math.random(),pan:Math.random()-.5,bus:'sky'})}}else{set('rain',0);set('roof',0)}
+    const high=world?.sum&&x?clamp((x[1]-world.spots?.[0]?.y*.45)/14,0,1):0;set('wind',Math.max(s*.75,fog?.12:0,(world?.map==='snow'?.36:.20)*high,world?.map==='red'?.10:0)*(cab?.5:1),1,.9);set('cab',Math.min(.42,v*v*.0011)*(cab?1.3:.7),clamp(.7+v*.03,.7,1.4),.2);
+    // the creek gets louder as you come up on it
+    if(world?.water!=null&&x&&(Z.look=(Z.look||0)-dt)<0){Z.look=.35;let d=40;for(const q of[0,3,6,10,15,21,28])for(let i=0;i<(q?10:1)&&q<d;i++){const a=i/10*TAU+q;if(world.isWater(x[0]+Math.cos(a)*q,x[2]+Math.sin(a)*q))d=q}Z.creek=d>30?0:Math.pow(1-d/32,1.7)}set('creek',(world?.water!=null?(Z.creek||0):0)*(cab?.35:.75),1,.5)},
+  // standing around: the opening and the garage
+  camp(dt,L,fire){const a=this.ac;if(!a||a.state!=='running')return;this.tk=(this.tk||0)+dt;if(this.tk<.1)return;dt=this.tk;this.tk=0;this.place(null,L,false,dt,null,0,.6);this.bed('fire',fire?.62:0,1,.6,'sky')},
+  leave(){this.stopEngine();this.still();this.here='';this.last={};if(this.ac){this.world.gain.cancelScheduledValues(0);this.world.gain.setTargetAtTime(1,this.ac.currentTime,.1)}for(const n of['ground','machine','hits','air','rain'])this.shut(n);for(const n of this.bufs.keys())if(n.startsWith('eng-'))this.shut(n)}
 };

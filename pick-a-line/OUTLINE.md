@@ -13,6 +13,10 @@ What this game is turning into, what's done, and what's next. Read this first, u
 
 Older rules that still stand: courses have no marked path. His own projects should be drivable. Playing with friends can come a lot later. Quality settings never change by themselves. It stays a home screen web app for now. The look is in `ART.md`.
 
+How it should feel, from him the same night: he loves the sound design, visuals, menus and effects of *Alto's Adventure* and *Alto's Odyssey*. *Mini Motorways* is his favorite phone game interface: satisfying, tactile. *Smashy Road* has a fun feel, not something to copy. Trucks and land stay muted, sky and light go bold, and the environment should be the beautiful part of the game.
+
+After this list there's a studio pass, to make it feel like a well-designed phone game and not a web app. The research for it is here: https://claude.ai/artifact/VwBdY36q8DAT3VuRgEgKm7
+
 ## Rules for working on it
 
 1. One step at a time. Each one goes live when it works, then gets ticked off here.
@@ -29,6 +33,22 @@ Older rules that still stand: courses have no marked path. His own projects shou
 - [x] Cheaper to draw: about a third of the draw calls and 15 to 30 percent less time in the test renderer, same picture
 - [x] A chase camera that holds still and does the same thing every time. Same distance, same angle, and it only moves for a real turn or a hill in the way
 - [x] Checked and live (Dec 24, 2026)
+
+## Step 1b. Music, sounds and an opening screen
+
+Asked for Dec 24: "put together a sound library, and create some high quality and resolution synthesized audio for the game", "a well written original score for the main theme. Something that fits the game really well", "a pretty Home Screen when you first open it."
+
+- [x] Main theme, "Low Range". Written and rendered here (`dev/sound/theme.py`), then Corin ran it through Suno for a more natural feel. His take is the one in the game: `dev/sound/in/theme-suno.m4a`, made ready by `dev/sound/bring.py`
+- [x] The garage loop is the first 24 bars of his take, so the two sound like one band
+- [x] Little pieces cut from the same tune: a flag, the summit, something new, getting paid (the last two wait for the career)
+- [x] Sound library, all from scratch (`dev/sound/sounds.py`): seven engines at four speeds each, coasting and pulling. Tires on eight kinds of ground, two ways to spin. Metal, shafts, beads, glass, springs, winch, air, starters, weather, places, a campfire, buttons that play notes
+- [x] Opening screen: the last rig you drove, parked over a lake at dusk with a fire going
+- [x] A curtain between places in the colors of wherever you're headed. No more pop-up with a progress bar
+- [x] Settings in one place: music, sounds, on silent (iPhone), graphics
+- [x] Updates only download what changed
+- [x] Live (Dec 24, 2026)
+
+Claude can't hear. Everything is checked by measurement (`dev/listen.mjs` records what the game plays), so what Corin says it sounds like beats what the numbers say. Real recordings of a real 5.0 would beat both.
 
 ## Step 2. The rest of the October list
 
@@ -132,5 +152,6 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 - `node dev/drive.mjs` physics: sits still, climbs, turns, tows, bends, burns
 - `node dev/app.mjs` the phone app start to finish. `node dev/inclaude.mjs` the copy inside Claude
 - `node dev/cost.mjs` what a frame costs, piece by piece. Compare before and after, never as real speed
+- `node dev/listen.mjs OUT.wav SECONDS "setup" "every frame"` records what the game plays and prints how loud each part is
 - `node dev/shot.mjs OUT.png 874x402 "go('monster','idaho','cedar')"` pictures
 - `python3 tools/ship.py` builds `index.html` and `sw.js` from `page.html`. Never edit those two by hand

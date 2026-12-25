@@ -3,28 +3,28 @@
    Only the website loads this file. Inside Claude the game runs without it. */
 "use strict";
 {
-const B=$('appb'),alone=()=>navigator.standalone===true||matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches,
+const B=[$('appb'),$('appt')],alone=()=>navigator.standalone===true||matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches,
   ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
 let ask=null,next=null,touched=false,going=false;
 for(const n of['pointerdown','keydown'])addEventListener(n,()=>touched=true,{capture:true,once:true});
 
 /* ---------- the one button up top: a new version if there is one, otherwise the home screen ---------- */
-const show=()=>{const t=next?'Update':alone()?'':ask||ios?'Add to home screen':'';B.hidden=!t;B.textContent=t;B.classList.toggle('cta',!!next)};
-B.onclick=async()=>{if(next){if(Shop.draft){App.warn('Save your changes or undo them first, then update.');return}swap();return}
+const show=()=>{const t=next?'Update':alone()?'':ask||ios?'Add to home screen':'';for(const b of B){b.hidden=!t;b.textContent=t;b.classList.toggle('cta',!!next)}};
+for(const b of B)b.onclick=async()=>{if(next){if(Shop.draft){App.warn('Save your changes or undo them first, then update.');return}swap();return}
   if(ask){const a=ask;ask=null;a.prompt();await a.userChoice.catch(()=>{});show();return}guide()};
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;show()});addEventListener('appinstalled',()=>{ask=null;show()});
 
 // iPhones won't let a page add itself, so say exactly where to tap
 const SHARE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 6.5L12 2.8l4 3.7M7 10H5.5v10.5h13V10H17"/></svg>',DOTS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.6"/></svg>';
 const step=(...k)=>el('li',{},el('span',{},...k)),icon=h=>{const s=el('span');s.innerHTML=h;return s.firstChild},b=t=>el('b',{textContent:t});
-const guide=()=>{const made=Store.backup(),some=made.rigs.length+made.runs.length,say=el('p',{class:'say',role:'status'}),tell=t=>say.textContent=t,shut=()=>{box.remove();B.focus()};
+const guide=()=>{const made=Store.backup(),some=made.rigs.length+made.runs.length,say=el('p',{class:'say',role:'status'}),tell=t=>say.textContent=t,from=document.activeElement,shut=()=>{box.remove();from?.focus?.()};
   const box=el('div',{class:'veil',on:{click:e=>{if(e.target===box)shut()},keydown:e=>{if(e.key==='Escape')shut()}}},el('section',{class:'panel',role:'dialog','aria-labelledby':'apph'},el('h2',{id:'apph',textContent:'Put it on your home screen'}),el('p',{class:'say',textContent:'Then it opens full screen and runs with no signal.'}),
     el('ol',{class:'steps'},step('Tap Share ',icon(SHARE),'. In newer Safari it’s behind the ',icon(DOTS),' button.'),step('Scroll down and tap ',b('Add to Home Screen'),'.'),step('Leave ',b('Open as Web App'),' on and tap Add.')),
     el('p',{class:'say',textContent:some?'The app keeps its own garage, apart from this page. Save a backup here, then load it there from the Build file tab.':'Do it before you build anything. The app keeps its own garage, apart from this page.'}),say,
     el('div',{class:'row',style:'justify-content:flex-end'},some?el('button',{textContent:'Save a backup',on:{click:()=>Shop.keep(tell)}}):null,el('button',{class:'cta',textContent:'Got it',on:{click:shut}}))));document.body.append(box);box.querySelector('.cta').focus()};
 
 /* ---------- on the phone for good ---------- */
-const SW=navigator.serviceWorker,idle=()=>App.ready&&App.mode==='garage'&&!Shop.draft&&$('maker').hidden,swap=()=>{going=true;next.postMessage('go')};
+const SW=navigator.serviceWorker,idle=()=>App.ready&&(App.mode==='garage'||App.mode==='title')&&!Shop.draft&&$('maker').hidden,swap=()=>{going=true;next.postMessage('go')};
 if(SW){SW.addEventListener('controllerchange',()=>{if(going)location.reload()});
   const start=()=>SW.register('sw.js').then(reg=>{
     // a fresh version that lands before you've touched anything goes straight in. After that it waits for the button, or the next time you open it

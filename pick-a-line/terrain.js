@@ -13,9 +13,10 @@ const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.codePointAt(0);h=
 const smooth=(a,b,x)=>{x=x<=a?0:x>=b?1:(x-a)/(b-a);return x*x*(3-2*x)};
 const WORDS=['Cedar','Tamarack','Granite','Lookout','Copper','Hemlock','Badger','Larkspur','Kettle','Juniper','Saddle','Thunder','Miner','Cutthroat','Ponderosa','Blackwell','Elkhorn','Sagebrush','Hoodoo','Whiskey'],ENDS=['Ridge','Knob','Point','Butte','Mountain','Hump','Peak','Dome'];
 
+// what a word turns into, without raising the whole mountain to find out
+const nameOf=(map,r)=>map==='yard'?'Test yard':WORDS[Math.floor(r()*WORDS.length)]+' '+ENDS[Math.floor(r()*ENDS.length)],placeName=(map,seed)=>nameOf(map,rng(hash(String(seed)+'|'+map)));
 class World{
-  constructor(map,seed){this.map=MAPS[map]?map:'idaho';this.seed=String(seed);const r=rng(hash(this.seed+'|'+this.map));this.R=r;
-    this.name=this.map==='yard'?'Test yard':WORDS[Math.floor(r()*WORDS.length)]+' '+ENDS[Math.floor(r()*ENDS.length)];
+  constructor(map,seed){this.map=MAPS[map]?map:'idaho';this.seed=String(seed);const r=rng(hash(this.seed+'|'+this.map));this.R=r;this.name=nameOf(this.map,r);
     const p=new Uint8Array(512),a=[...Array(256).keys()];for(let i=255;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}for(let i=0;i<512;i++)p[i]=a[i&255];this.p=p;
     this.h=new Float32Array(GW*GW);this.surf=new Uint8Array(GW*GW);this.shade=new Uint8Array(GW*GW).fill(128);this.jx=new Float32Array(GW*GW);this.jz=new Float32Array(GW*GW);this.f=new Float32Array(FW*FW);
     this.gx=0;this.gz=0;this.top=1e6;this.water=null;this.trees=[];this.plants=[];this.spots=[];this.route=[];this.grid=new Map();this.builds=[]}

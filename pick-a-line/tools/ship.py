@@ -10,6 +10,7 @@ import hashlib, json, pathlib, re, sys
 HERE = pathlib.Path(__file__).resolve().parent.parent
 SITE = 'https://ace-does-things.github.io/pick-a-line/'
 SKIP = {'sw.js', 'index.html', 'page.html', 'worker.js'}          # worker.js and lib/vision-* are head tracking, which only runs inside Claude
+BIG = ('sound/', 'fonts/', 'icons/', 'lib/')                         # these only download again when they change
 WORDS = 'A wheeling game with real suspension and drivetrain physics. Pick a rig, pick a mountain, find your own line up it.'
 HEAD = f'''<script>window.LINE_APP=1;document.documentElement.classList.add('app')</script>
 <meta name="description" content="{WORDS}">
@@ -39,14 +40,15 @@ def main():
     page = one(page, '<script src="game.js"></script>', '<script src="game.js"></script><script src="app.js"></script>')
     files, h = served(), hashlib.sha256()
     for f in files: h.update(f.encode() + (HERE/f).read_bytes())
+    big = {f: hashlib.sha256((HERE/f).read_bytes()).hexdigest()[:10] for f in files if f.startswith(BIG)}
     h.update(page.encode() + sw.encode()); v = h.hexdigest()[:10]
     page = re.sub(r'<script src="([\w./-]+\.js)">', lambda m: f'<script src="{m[1]}?v={v}">', page)
     scripts = set(re.findall(r'<script src="([\w./-]+\.js)\?v=', page))
     missing = scripts - set(files); assert not missing, f'the page loads files that are not here: {missing}'
     unused = [f for f in files if f.endswith('.js') and f not in scripts]; assert not unused, f'not loaded by the page: {unused}'
-    keep = ['index.html'] + [f + ('?v=' + v if f in scripts else '') for f in files]
+    keep = ['index.html'] + [f + ('?v=' + v if f in scripts else '') for f in files if f not in big]
     (HERE/'index.html').write_text(page)
-    (HERE/'sw.js').write_text(sw.replace('__V__', v).replace('__FILES__', json.dumps(keep)))
-    print('version', v, '|', len(keep), 'files,', round(sum((HERE/f).stat().st_size for f in files)/1024), 'KB kept on the phone')
+    (HERE/'sw.js').write_text(sw.replace('__V__', v).replace('__FILES__', json.dumps(keep)).replace('__BIG__', json.dumps(big)))
+    print('version', v, '|', len(keep), 'files and', len(big), 'big ones,', round(sum((HERE/f).stat().st_size for f in files)/1024), 'KB kept on the phone')
 
 if __name__ == '__main__': sys.exit(main())

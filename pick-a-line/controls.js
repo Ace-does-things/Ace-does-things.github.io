@@ -87,7 +87,7 @@ const Hands={
   // everything fires on touch-down. Phones don't send a click while another finger is already on the glass
   press(b,o){const up=()=>{b.classList.remove('down');if(o.latch)this.reelUp(o.latch)};b.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId)}catch{}b.classList.add('down');this.tick();o.latch?this.reelDown(o.latch):o.tap()});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,up);
     b.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});b.addEventListener('click',e=>{if(e.detail)return;if(o.latch){this.reelDown(o.latch);this.reelUp(o.latch)}else o.tap()});return b},
-  tick(){try{navigator.vibrate?.(8)}catch{}},
+  tick(){try{navigator.vibrate?.(8)}catch{}Sound.tap('tick')},
   svg(k){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.innerHTML=ICON[k];return s},
   build(){this.btns=[];const box={r:$('racts'),l:$('lacts'),q:$('quick'),t:$('tools')};for(const b of Object.values(box))b.replaceChildren();const add=(box,o,cls,...kids)=>{const b=this.press(el('button',{class:cls,type:'button'},...kids),o),t=b.querySelector('span');this.btns.push({b,o,t});box.append(b)};
     for(const o of this.items()){add(box.t,o,o.cta?'cta':'',el('span'),el('kbd',{textContent:o.key}));add(box[o.side],o,o.side==='q'?'qb':'act'+(o.cta?' cta':''),this.svg(o.icon),o.side==='q'?null:el('span',{class:'s'}))}this.sync()},
