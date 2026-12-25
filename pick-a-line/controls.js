@@ -29,6 +29,7 @@ const ICON={
   smoke:'<path d="M6.5 20c-2.6-2.4 1.6-4 .2-6.8-1.3-2.6 1.6-3.6 1-6.2M12 20c-2.6-2.4 1.6-4.4.2-7.6-1.4-3.2 1.7-4.6 1-8.4M17.5 20c-2.6-2.4 1.6-4 .2-6.8-1.3-2.6 1.6-3.6 1-6.2"/>',
   snow:'<path d="M12 3.5v17M4.6 7.8l14.8 8.4M19.4 7.8L4.6 16.2M9.8 4.9L12 7l2.2-2.1M9.8 19.1L12 17l2.2 2.1"/>',
   deep:'<path d="M3 18.5c2.4-2 4.6-2 7 0s4.6 2 7 0 2.8-1.4 4-1.2M12 3v11M7.2 5.8l9.6 5.4M16.8 5.8l-9.6 5.4"/>',
+  flask:'<path d="M9 3.5h6M10.4 3.5v6.2L5.6 18a1.7 1.7 0 0 0 1.5 2.5h9.8a1.7 1.7 0 0 0 1.5-2.5l-4.8-8.3V3.5M8.2 15h7.6"/>',
   overcast:'<path d="M7 18.5a4 4 0 0 1-.4-8 5.6 5.6 0 0 1 10.8 1.2 3.5 3.5 0 0 1-.4 6.8z"/>'};
 
 const Hands={
@@ -91,6 +92,7 @@ const Hands={
     {side:'r',cta:1,icon:'wrench',name:()=>'Fix it',key:'B',show:()=>!App.job&&(s.dead||s.wheels.some(w=>w.broke||w.flat||w.bent)),tap:A.fix},
     {side:'r',cta:()=>App.job?.handy,icon:'boot',name:()=>'Get out',key:'H',show:()=>App.job&&this.held&&!App.walking&&!App.job.busy&&(this.D.dist>12||App.job.handy),tap:()=>App.job.out()},
     {side:'r',cta:1,icon:'cab',name:()=>'Bring it back',short:'Land it',key:'H',show:()=>!!App.flight,tap:()=>App.land()},
+    {side:'r',icon:'cab',name:()=>'Put the truck here',short:'Put it here',key:'N',show:()=>!!App.flight?.free,tap:()=>Lab.dropIn()},
     {side:'r',icon:'drone',name:()=>'Send up the drone',short:'Drone',key:'U',show:()=>!App.job&&s.world.big&&this.held&&!App.walking&&!App.flight&&!this.byHand,tap:()=>App.fly()},
     {side:'r',icon:'boot',name:()=>'Walk ahead',short:'Walk',key:'H',show:()=>!App.job&&s.world.big&&this.held&&!App.walking&&!this.byHand&&!s.dead,tap:()=>App.walk(true)},
     {side:'r',cta:1,icon:'hitch',name:()=>'Hook up',key:'J',show:()=>s.cart&&!s.ball.on&&this.D.near,tap:A.hitch},
@@ -107,6 +109,7 @@ const Hands={
     {side:'l',icon:'out',name:()=>'Let out',short:'Out',key:'V',show:()=>s.winch.on,on:()=>this.latch<0,latch:-1},
     {side:'q',icon:'camera',name:()=>A.viewName()+' view',key:'C',tap:A.view},
     {side:'q',icon:'sliders',name:()=>'Setup',key:'O',on:()=>!$('tray').hidden,tap:()=>this.tray()},
+    {side:'q',icon:'flask',name:()=>'Dev screen',key:'`',show:()=>Lab.on,tap:()=>Lab.show()},
     {side:'q',icon:'pause',name:()=>'Menu',key:'Esc',tap:A.menu}]},
   // everything fires on touch-down. Phones don't send a click while another finger is already on the glass
   press(b,o){const up=()=>{b.classList.remove('down');if(o.latch)this.reelUp(o.latch);if(o.hold){this.cut=0;this.sync()}};b.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId)}catch{}b.classList.add('down');this.tick();if(o.hold){this.cut=1;this.sync()}else o.latch?this.reelDown(o.latch):o.tap()});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,up);
@@ -154,7 +157,7 @@ const Hands={
     feet.addEventListener('pointerdown',e=>{grab(feet,e);const f={q:which(e.clientX),y:e.clientY};on.set(e.pointerId,f);if(f.q==='stop')this.again=true;this.tick();work(e,f)});feet.addEventListener('pointermove',e=>{const f=on.get(e.pointerId);if(f)work(e,f)});ends(feet,e=>{const f=on.get(e.pointerId);if(f){on.delete(e.pointerId);free(f.q)}});
     this.drop=()=>{hid=null;this.gripped=false;this.rim=0;rim.classList.remove('on');on.clear();pad.classList.remove('on');pad.style.transform=knob.style.transform='';show('go');show('stop')};
     // keys: everything within a finger's reach of W A S D. The older keys still work
-    const A=this.act,air=d=>App.job?this.say('Park and get out to change the tires.'):A.air(d),K={KeyR:A.reverse,KeyE:A.up,KeyQ:A.down,KeyT:A.range,KeyY:A.drive,Digit1:A.rear,Digit2:A.front,Digit3:()=>air(-1),Digit4:()=>air(1),BracketLeft:()=>air(-1),BracketRight:()=>air(1),KeyC:A.view,KeyZ:A.steer,KeyF:A.hook,KeyB:A.fix,KeyH:()=>App.walking?App.walk(false):App.job?A.fix():this.held&&this.sim.world.big&&App.walk(true),KeyJ:A.hitch,KeyX:A.recover,Backspace:A.recover,KeyO:()=>this.tray(),Escape:()=>$('tray').hidden?A.menu():this.tray(false),KeyP:A.menu,KeyM:A.menu,Tab:A.ahead},reel={KeyG:1,KeyV:-1};
+    const A=this.act,air=d=>App.job?this.say('Park and get out to change the tires.'):A.air(d),K={KeyR:A.reverse,KeyE:A.up,KeyQ:A.down,KeyT:A.range,KeyY:A.drive,Digit1:A.rear,Digit2:A.front,Digit3:()=>air(-1),Digit4:()=>air(1),BracketLeft:()=>air(-1),BracketRight:()=>air(1),KeyC:A.view,KeyZ:A.steer,KeyF:A.hook,KeyB:A.fix,KeyH:()=>App.walking?App.walk(false):App.job?A.fix():this.held&&this.sim.world.big&&App.walk(true),KeyJ:A.hitch,Backquote:()=>Lab.on&&Lab.show(),KeyN:()=>App.flight?.free&&Lab.dropIn(),KeyX:A.recover,Backspace:A.recover,KeyO:()=>this.tray(),Escape:()=>$('tray').hidden?A.menu():this.tray(false),KeyP:A.menu,KeyM:A.menu,Tab:A.ahead},reel={KeyG:1,KeyV:-1};
     addEventListener('keydown',e=>{if(this.paused()){if(/^(Escape|KeyP|KeyM)$/.test(e.code)&&!e.repeat){e.preventDefault();this.resume()}return}if(!this.driving()||e.target.matches?.('input,textarea,select')||e.metaKey||e.ctrlKey||e.altKey)return;const hold=/^(Key[WASDL]|Arrow\w+|Space|Shift\w+)$/.test(e.code),r=reel[e.code];if(!hold&&!r&&!K[e.code])return;if(e.code==='Tab'&&!$('tray').hidden)return;e.preventDefault();this.use(false);if(hold)this.keys.add(e.code);if(e.repeat)return;if(e.code==='KeyS'||e.code==='ArrowDown')this.again=true;if(r){if(this.sim.winch.on)this.reelDown(r)}else K[e.code]?.()});
     addEventListener('keyup',e=>{this.keys.delete(e.code);if(reel[e.code])this.reelUp(reel[e.code])});addEventListener('blur',()=>this.release());this.layout()}
 };

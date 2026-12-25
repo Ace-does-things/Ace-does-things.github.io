@@ -125,5 +125,5 @@ class Backcountry extends Trail{
     const seg=[];for(let i=1;i<tops.length;i++){const A=tops[i-1],B=tops[i],d=Math.hypot(A[0]-B[0],A[2]-B[2]),sag=d*d/9000;for(const[off,h,k]of[[-out,arm-.1,1],[0,arm-.1,1],[out,arm-.1,1],[-2.2,18,.7],[2.2,18,.7]]){let last=null;for(let t=0;t<=16;t++){const f=t/16,p=[lerp(A[0],B[0],f)+Math.cos(a)*off,lerp(A[1],B[1],f)+h-4*sag*k*f*(1-f),lerp(A[2],B[2],f)-Math.sin(a)*off];if(last)seg.push(...last,...p);last=p}}}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(seg,3));const l=new T.LineSegments(g,new T.LineBasicMaterial({color:X(HUE.slate,HUE.coal,.4),transparent:true,opacity:.75}));l.frustumCulled=false;this.scene.add(l)}
   signs(){}
-  update(dt,sim,view,cam){const p=App.eyes&&0||sim.ch.x;this.slid(this.w.follow(p[0],p[2],2));if(this.w.job)this.box();this.tend(dt);this.fire?.tick(dt,p,cam);super.update(dt,sim,view,cam)}
+  update(dt,sim,view,cam){const p=App.roam||sim.ch.x;this.slid(this.w.follow(p[0],p[2],2));if(this.w.job)this.box();this.tend(dt);this.fire?.tick(dt,p,cam);super.update(dt,sim,view,cam)}
 }
