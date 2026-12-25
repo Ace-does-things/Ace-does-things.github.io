@@ -2,7 +2,7 @@
    Kept per word on this device, so you can come back and finish. */
 "use strict";
 // feet above the sea where the bottom of each map sits
-const SEA={forest:2700,burn:2900,idaho:3900,red:4600,snow:6900,yard:2140};
+const SEA={forest:2700,burn:2900,granite:5400,idaho:3900,red:4600,snow:6900,yard:2140};
 const PAPER=1024,PCELL=16,PN=SPAN/PCELL; // a dot of paper is 2 m. What you've seen is kept by the 16 m square
 const pack=a=>{let s='';for(let i=0;i<a.length;i+=8){let b=0;for(let k=0;k<8;k++)if(a[i+k])b|=1<<k;s+=String.fromCharCode(b)}return btoa(s)},unpack=(t,n)=>{const o=new Uint8Array(n);try{const s=atob(t||'');for(let i=0;i<n;i++)o[i]=s.charCodeAt(i>>3)>>(i&7)&1}catch{}return o};
 const MARKS={gully:'Washout',slide:'Slide',scar:'Road gone',log:'Tree down',berm:'Closed',ford:'Ford',bridge:'Bridge'};

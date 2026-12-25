@@ -36,8 +36,8 @@ const Dash={
 
   /* the drivetrain from above: how much each tire is carrying, which ones are spinning, what's locked */
   train(c,sim){const P=sim.P,A=P.axles,n=A.length,mid=(A[0].z+A[n-1].z)/2,s=(n>2?46:36)/(A[0].z-A[n-1].z||1),st=P.total*GRAV/(2*n),tw=10,th=n>3?10:n>2?13:20,xw=17,Y=z=>33-(z-mid)*s,g=this.fit(c,54,66);
-    g.lineWidth=1.6;g.strokeStyle='#8d8878';g.beginPath();g.moveTo(27,Y(A[0].z));g.lineTo(27,Y(A[n-1].z));for(const a of A){g.moveTo(27-xw,Y(a.z));g.lineTo(27+xw,Y(a.z))}g.stroke();g.fillStyle=INST.well;g.strokeStyle='#8d8878';g.beginPath();g.rect(23.6,33-3.4+(n===2?-1:0),6.8,6.8);if(n===2){g.fill();g.stroke()}
-    for(const a of sim.axles){const y=Y(a.a.z);g.beginPath();g.rect(27-4,y-4,8,8);g.fillStyle=a.locked?INST.amber:INST.well;g.fill();g.strokeStyle=a.locked?INST.amber:'#8d8878';g.stroke()}
+    g.lineWidth=1.6;g.strokeStyle='#8d8878';g.beginPath();g.moveTo(27,sim.two?33:Y(A[0].z));g.lineTo(27,Y(A[n-1].z));for(const a of A){g.moveTo(27-xw,Y(a.z));g.lineTo(27+xw,Y(a.z))}g.stroke();g.fillStyle=INST.well;g.strokeStyle='#8d8878';g.beginPath();g.rect(23.6,33-3.4+(n===2?-1:0),6.8,6.8);if(n===2){g.fill();g.stroke()}
+    for(const a of sim.axles){const y=Y(a.a.z);if(a.front===false){g.strokeStyle='#8d887855';g.beginPath();g.moveTo(27,33-4);g.lineTo(27,y+4);g.stroke()}g.beginPath();g.rect(27-4,y-4,8,8);g.fillStyle=a.locked?INST.amber:INST.well;g.fill();g.strokeStyle=a.locked?INST.amber:'#8d8878';g.stroke()}
     for(const w of sim.wheels){const x=27-w.side*xw,y=Y(w.ax.a.z),air=w.air>.06,bad=w.broke||w.flat,k=clamp(w.load/st/2,0,1);g.save();g.translate(x,y);g.rotate(-w.steer);g.fillStyle=INST.bg;g.fillRect(-tw/2,-th/2,tw,th);if(!air){g.fillStyle=bad?INST.red:w.slip>.45?INST.orange:INST.green;const h=(th-2)*k;g.fillRect(-tw/2+1,th/2-1-h,tw-2,h)}g.lineWidth=1.3;g.strokeStyle=bad||air?INST.red:'#b9ae98';g.strokeRect(-tw/2,-th/2,tw,th);g.restore()}},
 
   /* pitch and roll, like the gauge pod on an old Pajero */

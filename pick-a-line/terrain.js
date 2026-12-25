@@ -7,6 +7,7 @@ SURF[GRASS]={name:'grass',mu:.64,rr:.045};for(const k in TREAD)TREAD[k][GRASS]=T
 const MAPS={
   forest:{name:'Forest roads',tag:'Two kilometers of logging country, and a blank map',peak:0,big:true},
   burn:{name:'Burned hills',tag:'Two kilometers of last summer’s fire, and the green it missed',peak:0,big:true},
+  granite:{name:'High granite',tag:'Slabs, ledges and gold larches. Hardly a road in it',peak:0,big:true},
   idaho:{name:'North Idaho',tag:'Meadow, creek, pines and granite',peak:46},
   red:{name:'Red rock',tag:'Ledges, slickrock and sand',peak:44},
   snow:{name:'Snow pass',tag:'Low grip, deep drifts',peak:27},
@@ -17,7 +18,7 @@ const WORDS=['Cedar','Tamarack','Granite','Lookout','Copper','Hemlock','Badger',
 
 const NX=new Float64Array([1,-1,1,-1,.7,.7,-.7,-.7]),NY=new Float64Array([.7,.7,-.7,-.7,1,-1,1,-1]);
 // what a word turns into, without raising the whole mountain to find out
-const nameOf=(map,r)=>map==='yard'?'Test yard':map==='forest'||map==='burn'?WORDS[Math.floor(r()*WORDS.length)]+[' Creek',' Creek',' Creek',' Fork',' Gulch'][Math.floor(r()*5)]:WORDS[Math.floor(r()*WORDS.length)]+' '+ENDS[Math.floor(r()*ENDS.length)],placeName=(map,seed)=>nameOf(map,rng(hash(String(seed)+'|'+map)));
+const nameOf=(map,r)=>map==='yard'?'Test yard':map==='granite'?WORDS[Math.floor(r()*WORDS.length)]+[' Basin',' Crags',' Divide',' Basin',' Lakes'][Math.floor(r()*5)]:map==='forest'||map==='burn'?WORDS[Math.floor(r()*WORDS.length)]+[' Creek',' Creek',' Creek',' Fork',' Gulch'][Math.floor(r()*5)]:WORDS[Math.floor(r()*WORDS.length)]+' '+ENDS[Math.floor(r()*ENDS.length)],placeName=(map,seed)=>nameOf(map,rng(hash(String(seed)+'|'+map)));
 class World{
   constructor(map,seed){this.map=MAPS[map]?map:'idaho';this.seed=String(seed);const r=rng(hash(this.seed+'|'+this.map));this.R=r;this.name=nameOf(this.map,r);
     const p=new Uint8Array(512),a=[...Array(256).keys()];for(let i=255;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}for(let i=0;i<512;i++)p[i]=a[i&255];this.p=p;

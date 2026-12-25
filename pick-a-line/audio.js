@@ -3,7 +3,7 @@
 "use strict";
 // how each kind of ground sounds: its rolling loop, how loud it is, and whether a spinning tire groans on it or digs
 const UNDER={[ROCK]:['rock',.85,1],[DIRT]:['dirt',.8,0],[SAND]:['sand',1,0],[DUFF]:['dirt',.62,0],[MUD]:['mud',1.1,0],[SNOW]:['snow',1,0],[WOODS]:['dirt',.7,1],[GRAVEL]:['gravel',1,0],[CONCRETE]:['rock',.35,1],[ICE]:['snow',.5,1],[GRASS]:['grass',1,0]};
-const AIRS={burn:'desert',idaho:'forest',yard:'desert',red:'desert',snow:'high'};
+const AIRS={burn:'desert',granite:'high',idaho:'forest',yard:'desert',red:'desert',snow:'high'};
 const Sound={ac:null,lib:null,bufs:new Map(),loops:new Map(),vol:{music:.7,sound:.8,loud:false},eng:null,tune:null,E:null,here:'',last:{},
 
   /* ---------- waking up. Phones keep a page silent until you touch it ---------- */

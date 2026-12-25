@@ -203,7 +203,11 @@ const logGeo=(len=4,r=.2)=>{const e=lin(_k),b=lin(X(_u,_e,.35)),m=lin(_m),l=[-.5
 const stumpGeo=()=>T.mergeGeometries([barkOn(pipe([[0,-.1,0],[0,.06,0],[.01,.42,0]],[.36,.26,.225],9),X(_u,_e,.35),5),withColor(put(cyl(.215,.02,9),.01,.42,0),(x,y,z,i)=>scalec(lin(_k),.85+.3*h2(i,1)))]);
 
 /* leaves and needles: darker underneath, and they move a little in the wind */
-const leafMat=(o={},sway=.011)=>{const m=matte('#ffffff',{vertexColors:true,roughness:.96,side:T.DoubleSide,envMapIntensity:.35,...o});m.userData.sway=sway;const own=m.onBeforeCompile;m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>',`vec3 transformed=position;
+const leafMat=(o={},sway=.011)=>{const m=matte('#ffffff',{vertexColors:true,roughness:.96,side:T.DoubleSide,envMapIntensity:.35,...o});m.userData.sway=sway;const own=m.onBeforeCompile;m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
+#ifdef USE_INSTANCING_COLOR
+// a larch turns gold. Its trunk doesn't
+if(instanceColor.r>3.&&color.r>color.g)vColor.xyz=color.xyz*.9;
+#endif`).replace('#include <begin_vertex>',`vec3 transformed=position;
 #ifdef USE_INSTANCING
 {float a=air[7].x*1.1+instanceMatrix[3].x*.21+instanceMatrix[3].z*.17;transformed.xz+=vec2(sin(a),cos(a*.83))*${sway.toFixed(4)}*air[7].y*position.y*position.y;}
 #endif`);s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nif(!gl_FrontFacing)diffuseColor.rgb*=.52;');m.userData.more?.(s)};m.customProgramCacheKey=()=>'leaf'+sway+(m.userData.more?'+':'');return m};

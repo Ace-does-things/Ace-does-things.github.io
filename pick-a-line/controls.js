@@ -8,6 +8,7 @@ const ICON={
   rear:'<path d="M6 4.5v4M18 4.5v4M12 6.5v9" opacity=".45"/><path d="M6 14.5v6M18 14.5v6M6 17.5h12"/><circle cx="12" cy="17.5" r="2.4" fill="currentColor"/>',
   front:'<path d="M6 15.5v4M18 15.5v4M12 8.5v9" opacity=".45"/><path d="M6 3.5v6M18 3.5v6M6 6.5h12"/><circle cx="12" cy="6.5" r="2.4" fill="currentColor"/>',
   up:'<path d="M6 14.5l6-6 6 6"/>',down:'<path d="M6 9.5l6 6 6-6"/>',
+  four:'<path d="M6 3.8v5M18 3.8v5M6 15.2v5M18 15.2v5M6 6.3h12M6 17.7h12M12 6.3v11.4"/><circle cx="12" cy="12" r="2.1" fill="currentColor"/>',
   range:'<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l3.6-5.6"/>',
   hook:'<path d="M12 3.5v7.2a4.6 4.6 0 1 1-4.6 4.6"/><path d="M9.2 3.5h5.6"/>',
   in:'<path d="M12 4v10.5M7.2 10l4.8 4.8L16.8 10M5 20h14"/>',out:'<path d="M12 15.5V5M7.2 9.5L12 4.7l4.8 4.8M5 20h14"/>',
@@ -97,7 +98,8 @@ const Hands={
     {side:'r',icon:'rear',name:()=>'Rear locker',short:'Rear',key:'1',show:()=>r,on:()=>on(false),tap:A.rear},
     {side:'r',icon:'front',name:()=>'Front locker',short:'Front',key:'2',show:()=>f,on:()=>on(true),tap:A.front},
     {side:'r',icon:'lever',name:()=>'Cutting brake',short:'Cut',key:'L',show:()=>s.P.cutting,on:()=>this.cut>0,hold:1},
-    {side:'l',icon:'range',name:()=>A.rangeName(),key:'T',show:()=>u.cases.length>1&&!(this.touch&&s.winch.on),tap:A.range},
+    {side:'l',icon:'range',name:()=>A.rangeName(),key:'T',show:()=>u.cases.length>1&&!(this.touch&&s.winch.on),on:()=>(this.D.rangeTo??s.units[0].range)>0,tap:A.range},
+    {side:'l',icon:'four',name:()=>s.two?'2WD':'4WD',key:'Y',show:()=>A.twoable()&&!(this.touch&&s.winch.on),on:()=>!s.two,tap:A.drive},
     {side:'l',icon:'hook',name:()=>s.winch.on?'Unhook':'Winch',key:'F',show:()=>s.P.winch>0,on:()=>s.winch.on,tap:A.hook},
     {side:'l',icon:'in',name:()=>'Reel in',short:'In',key:'G',show:()=>s.winch.on,on:()=>this.latch>0,latch:1},
     {side:'l',icon:'out',name:()=>'Let out',short:'Out',key:'V',show:()=>s.winch.on,on:()=>this.latch<0,latch:-1},
@@ -125,11 +127,13 @@ const Hands={
   save(){this.pref('hands',this.opt);this.layout()},
 
   /* ---------- thumbs ---------- */
+  /* a phone on its side asks for the same room at both ends, but only one end has the island in it. The other gets enough to clear the round corners */
+  sides(l,r,wide){if(!wide||l<34||r<34)return[l,r];const a=window.screen?.orientation?.angle??window.orientation??90;return a===270||a===-90?[20,r]:[l,20]},
   // controls grow with the screen, stop short of the map, and never meet in the middle when the phone is upright
-  layout(){const cs=getComputedStyle($('safe')),n=q=>parseFloat(cs[q])||0,l=n('paddingLeft'),r=n('paddingRight'),V=$('view'),W=V.clientWidth||innerWidth,H=V.clientHeight||innerHeight,w=W-Math.max(12,l)-Math.max(12,r),h=H-Math.max(12,n('paddingTop'))-Math.max(12,n('paddingBottom')),wide=W>H,S=document.documentElement.style,B=document.body.classList,
+  layout(){const cs=getComputedStyle($('safe')),n=q=>parseFloat(cs[q])||0,V=$('view'),W=V.clientWidth||innerWidth,H=V.clientHeight||innerHeight,[l,r]=this.sides(n('paddingLeft'),n('paddingRight'),W>H),w=W-Math.max(12,l)-Math.max(12,r),h=H-Math.max(12,n('paddingTop'))-Math.max(12,n('paddingBottom')),wide=W>H,S=document.documentElement.style,B=document.body.classList,
       lift=clamp((h-420)*.15,wide?6:14,96),base=wide?Math.min(h/342,w/616):Math.min(w/366,h/580),m=clamp(wide?Math.min(h/342,w/664):Math.min(base,w/346),.7,1.3),
       roof=(this.opt.swap?104:98)*m,k=clamp(Math.min(Math.max(base,.76)*this.opt.size,wide?Math.min((h-lift-6-roof)/210,(w-45)/540,1.5):(w-28)/345,this.opt.steer==='wheel'&&wide?(h-lift-106*m)/246:9),.7,1.5);Dash.refit();
-    this.k=k;this.R=(wide?62:50)*k;this.edge=l;this.edgeR=r;S.setProperty('--k',k.toFixed(3));S.setProperty('--m',m.toFixed(3));S.setProperty('--lift',Math.round(lift)+'px');B.toggle('touch',this.touch);B.toggle('keysin',!this.touch);B.toggle('swap',this.opt.swap);B.toggle('rimmed',this.opt.steer==='wheel')},
+    this.k=k;this.R=(wide?62:50)*k;this.edge=l;this.edgeR=r;S.setProperty('--sl',l+'px');S.setProperty('--sr',r+'px');S.setProperty('--k',k.toFixed(3));S.setProperty('--m',m.toFixed(3));S.setProperty('--lift',Math.round(lift)+'px');B.toggle('touch',this.touch);B.toggle('keysin',!this.touch);B.toggle('swap',this.opt.swap);B.toggle('rimmed',this.opt.steer==='wheel')},
   use(t){if(this.touch===t)return;this.touch=t;this.release();this.layout();if(!$('tray').hidden)this.tray(false);this.sync()},
   release(){this.keys.clear();this.wheel=0;this.feet.go=this.feet.stop=0;this.latch=0;this.cut=0;this.latched=false;this.reelT=null;this.off=false;this.drop?.()},
   fresh(sim){Object.assign(this,{sim,held:true,byHand:false,was:false,calm:0,fade:0,kgo:0,kstop:0,ask:0,brk:0,drag:0,push:0});this.release();sim.units.forEach(u=>u.auto=this.opt.auto);$('tray').hidden=true;this.build();this.layout()},
@@ -148,7 +152,7 @@ const Hands={
     feet.addEventListener('pointerdown',e=>{grab(feet,e);const f={q:which(e.clientX),y:e.clientY};on.set(e.pointerId,f);if(f.q==='stop')this.again=true;this.tick();work(e,f)});feet.addEventListener('pointermove',e=>{const f=on.get(e.pointerId);if(f)work(e,f)});ends(feet,e=>{const f=on.get(e.pointerId);if(f){on.delete(e.pointerId);free(f.q)}});
     this.drop=()=>{hid=null;this.gripped=false;this.rim=0;rim.classList.remove('on');on.clear();pad.classList.remove('on');pad.style.transform=knob.style.transform='';show('go');show('stop')};
     // keys: everything within a finger's reach of W A S D. The older keys still work
-    const A=this.act,air=d=>App.job?this.say('Park and get out to change the tires.'):A.air(d),K={KeyR:A.reverse,KeyE:A.up,KeyQ:A.down,KeyT:A.range,Digit1:A.rear,Digit2:A.front,Digit3:()=>air(-1),Digit4:()=>air(1),BracketLeft:()=>air(-1),BracketRight:()=>air(1),KeyC:A.view,KeyZ:A.steer,KeyF:A.hook,KeyB:A.fix,KeyH:()=>App.walking?App.walk(false):App.job?A.fix():this.held&&this.sim.world.big&&App.walk(true),KeyJ:A.hitch,KeyX:A.recover,Backspace:A.recover,KeyO:()=>this.tray(),Escape:()=>$('tray').hidden?A.menu():this.tray(false),KeyP:A.menu,KeyM:A.menu,Tab:A.ahead},reel={KeyG:1,KeyV:-1};
+    const A=this.act,air=d=>App.job?this.say('Park and get out to change the tires.'):A.air(d),K={KeyR:A.reverse,KeyE:A.up,KeyQ:A.down,KeyT:A.range,KeyY:A.drive,Digit1:A.rear,Digit2:A.front,Digit3:()=>air(-1),Digit4:()=>air(1),BracketLeft:()=>air(-1),BracketRight:()=>air(1),KeyC:A.view,KeyZ:A.steer,KeyF:A.hook,KeyB:A.fix,KeyH:()=>App.walking?App.walk(false):App.job?A.fix():this.held&&this.sim.world.big&&App.walk(true),KeyJ:A.hitch,KeyX:A.recover,Backspace:A.recover,KeyO:()=>this.tray(),Escape:()=>$('tray').hidden?A.menu():this.tray(false),KeyP:A.menu,KeyM:A.menu,Tab:A.ahead},reel={KeyG:1,KeyV:-1};
     addEventListener('keydown',e=>{if(this.paused()){if(/^(Escape|KeyP|KeyM)$/.test(e.code)&&!e.repeat){e.preventDefault();this.resume()}return}if(!this.driving()||e.target.matches?.('input,textarea,select')||e.metaKey||e.ctrlKey||e.altKey)return;const hold=/^(Key[WASDL]|Arrow\w+|Space|Shift\w+)$/.test(e.code),r=reel[e.code];if(!hold&&!r&&!K[e.code])return;if(e.code==='Tab'&&!$('tray').hidden)return;e.preventDefault();this.use(false);if(hold)this.keys.add(e.code);if(e.repeat)return;if(e.code==='KeyS'||e.code==='ArrowDown')this.again=true;if(r){if(this.sim.winch.on)this.reelDown(r)}else K[e.code]?.()});
     addEventListener('keyup',e=>{this.keys.delete(e.code);if(reel[e.code])this.reelUp(reel[e.code])});addEventListener('blur',()=>this.release());this.layout()}
 };
