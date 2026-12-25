@@ -192,6 +192,15 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 
 ---
 
+## Step 8. Things the first hour needed (Dec 25, 2026)
+
+- [x] The small map opens into a full one: drag, pinch, stick a pin in it, draw on it with a grease pencil. It tells you how far by the roads you know
+- [x] The map is a real topographic sheet: contours every forty feet with heights on them, a lettered grid, north and a scale. In the campaign it comes with the 1986 roads printed on it, right or wrong
+- [x] Hints sit on the control they're about and go away once you've done it. No more tips on top of the radio
+- [x] Get out only lights up when there's something to get out for
+- [x] The radio, the goal and the small notices stack instead of covering each other, either way you hold the phone
+- [x] Burned hills: a new two kilometer map, black snags and ash with green the fire missed. Smoke is a kind of weather now
+
 ## How to check a change
 
 - `node dev/world.mjs` the old mountains must come out exactly the same

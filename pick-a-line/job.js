@@ -33,8 +33,8 @@ class Job{
 
   /* ---------- things a script can say ---------- */
   say(who,text,o={}){this.lines.push({who,text,...o})}
-  radio(dt){if(this.line){this.line.t-=dt;if(this.line.t<=0)this.hush();return}const l=this.lines.shift();if(!l)return;l.t=l.secs||Math.max(2.8,1.4+l.text.split(' ').length*.31);this.line=l;this.said.push(l);const P=PEOPLE[l.who]||{};$('radio').replaceChildren(el('b',{class:'lbl',textContent:P.name||l.who}),el('p',{textContent:l.text}));$('radio').hidden=false;$('radio').style.animation='none';$('radio').offsetWidth;$('radio').style.animation='';if(l.who!=='you')Sound.play('open',{vol:.55,rate:.94+.12*Math.random()});l.do?.()}
-  hush(){if(this.line&&this.line.who!=='you'&&this.on)Sound.play('close',{vol:.45});this.line=null;$('radio').hidden=true}
+  radio(dt){if(this.line){this.line.t-=dt;if(this.line.t<=0)this.hush();return}const l=this.lines.shift();if(!l)return;l.t=l.secs||Math.max(2.8,1.4+l.text.split(' ').length*.31);this.line=l;this.said.push(l);const P=PEOPLE[l.who]||{};$('radio').replaceChildren(el('b',{class:'lbl',textContent:P.name||l.who}),el('p',{textContent:l.text}));$('radio').hidden=false;$('radio').style.animation='none';document.documentElement.style.setProperty('--rh',$('radio').offsetHeight+9+'px');$('radio').style.animation='';if(l.who!=='you')Sound.play('open',{vol:.55,rate:.94+.12*Math.random()});l.do?.()}
+  hush(){if(this.line&&this.line.who!=='you'&&this.on)Sound.play('close',{vol:.45});this.line=null;$('radio').hidden=true;document.documentElement.style.setProperty('--rh','0px')}
   get quiet(){return()=>!this.lines.length&&!this.line}
   // what you're doing now. Crosses off the last one
   goal(text,at){const g=this.goals.at(-1);if(g)g.done=true;if(text)this.goals.push({text,at});App.goal=at?{x:at.x,z:at.z}:null;this.T?.point?.(at);this.now_=text||'';Sound.play('note',{vol:.0});return g}
@@ -93,6 +93,8 @@ class Job{
     if(this.has('bedroll')&&this.sleep)o.push({name:this.sleep.name,icon:'moon',need:['bedroll'],mins:this.sleep.mins,go:()=>this.sleep.go()});
     if(this.bad.length||S.dead||S.wheels.some(w=>w.broke||w.flat)||App.D.rolled>1.5||this.run.rescue>1)o.push({name:'Call Dell for a tow',sub:'He’ll come get you, and that’s the job over',icon:'radio',mins:90,last:1,go:()=>{this.towed=1;this.fail('He brought the wrecker and didn’t say much.')}});
     for(const q of o){q.lack=lack(q.need);if(q.lack.length)q.off=1}return o.sort((a,b)=>(a.last||0)-(b.last||0)||(b.main||0)-(a.main||0)||(a.off||0)-(b.off||0))}
+  // a road the old sheet shows, even though it's been closed for years
+  sheet86(p){const w=p&&this.W.way(this.W.start,p);if(w)this.T.paper?.print(w.legs.filter(g=>g.r.kind==='old').map(g=>g.r))}
   // June looks at the old sheets and marks a way that isn't blocked by anything you've found
   ask(soft){const W=this.W,P=this.T.paper,w=W.way({x:this.x[0],z:this.x[2]},App.goal,{no:h=>h.known});if(!w){this.say('june','I’ve got nothing. Every line I have goes through where you just were.');return}for(const g of w.legs)for(let i=Math.min(g.a,g.b);i<=Math.max(g.a,g.b);i++)if(!P.inked[g.r.k0+i])P.spied[g.r.k0+i]=1;P.all();P.dirty=true;if(soft)return;const odd=w.legs.filter(g=>Math.abs(g.a-g.b)>6&&!P.inked[g.r.k0+Math.round((g.a+g.b)/2)]),k=odd[0]?.r;
     this.say('june',k?{jeep:`There’s a jeep trail${k.name&&k.name!=='Shortcut'?', '+k.name.toLowerCase():k.name?' somebody called the Shortcut':''}. It’s steep. I marked it on your map.`,old:`There’s an old road, ${k.no}. Closed since before I was born. It’s on your map now.`}[k.kind]||`Try ${k.name||k.no}. I marked it on your map.`:'You’re on the best road there is. Stay on it.')}
@@ -112,5 +114,7 @@ class Job{
   pay(name,usd){this.bill.push([name,Math.round(usd)])}
   done(){if(this.over)return;this.goal('');const paper=this.T.paper,map=paper?Math.max(0,paper.ink-this.mapped0):0;this.over={ok:true,time:Math.round((this.run.time-this.t0)/60),mapped:map,broke:[...new Set(this.run.broke)],dents:this.run.dents||0};Career.finish(this)}
   fail(why){if(this.over)return;this.over={ok:false,why,time:Math.round((this.run.time-this.t0)/60),mapped:0,broke:[...new Set(this.run.broke)]};Career.finish(this)}
-  stop(){this.on=false;this.lines.length=0;this.line=null;App.goal=null;for(const k of['radio','out','work'])$(k).hidden=true;App.lamps?.(1,0)}
+  // is there something here worth getting out for?
+  get handy(){const S=this.sim;if(!S)return false;return this.tasks.some(t=>t.near())||this.bad.length>0||!!S.dead||S.temp>108||S.wheels.some(w=>w.broke||w.flat)||!!this.W.big&&this.W.roads.some(r=>r.hits.some(h=>(h.t==='log'||(h.t==='gully'||h.t==='berm')&&!(h.dug>0)&&h.a>.3)&&Math.hypot(h.x-this.x[0],h.z-this.x[2])<11))}
+  stop(){this.on=false;this.lines.length=0;this.line=null;document.documentElement.style.setProperty('--rh','0px');App.goal=null;for(const k of['radio','out','work'])$(k).hidden=true;App.lamps?.(1,0)}
 }

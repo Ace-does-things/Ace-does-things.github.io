@@ -47,6 +47,11 @@ class Country{
   constructor(map,seed,brief){this.map=MAPS[map]?map:'forest';this.big=true;this.half=SPAN/2;this.size=SPAN;this.seed=String(seed);const r=this.R=rng(hash(this.seed+'|'+this.map));this.name=nameOf(this.map,r);this.brief={...BRIEF,...brief};if(brief?.name)this.name=brief.name;
     const p=new Uint8Array(512),a=[...Array(256).keys()];for(let i=255;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}for(let i=0;i<512;i++)p[i]=a[i&255];this.p=p;this.seedN=hash(this.seed+'|stones');this.blocks=new Map();this.gx=this.gz=0;this.top=1e6;this.roads=[];this.creeks=[];this.spots=[];this.pads=[];this.builds=[]}
 
+  /* burned country. burn is which way the fire went and how far along that it's got, in metres. Patches of green get skipped, the way they do.
+     0 is untouched, 1 is black */
+  burnt(x,z){const B=this.burn;if(!B)return 0;const v=smooth(-9,9,B.front-(x*B.x+z*B.z)+46*this.n(x*.011+7,z*.011)+15*this.n(x*.047,z*.047+3));return v?v*(1-.94*smooth(.26,.4,this.n(x*.0052+31,z*.0052-8)+.12*this.n(x*.04,z*.04+60))):0}
+  kind(t){const k=treeKind(this.map,t.tone);return this.burn&&this.burnt(t.x,t.z)>.22+.5*((t.tone*31)%1)?4:k}
+
   /* ---------- the hills ----------
      Lift the land unevenly, let water cut it down for a few million years on a 16 m grid, stir it a little so nothing lines up with the grid, then do it again at 8 m */
   *raise(){const B=this.brief,R=this.R,S=SPAN,edge=(x,z)=>smooth(760,1010,Math.max(Math.abs(x),z)),lift=(n,q)=>{const up=new Float32Array(n*n),hard=new Float32Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=i*q+LO,z=j*q+LO,k=i+j*n;up[k]=Math.max(.25,.9+1.5*this.fbm(x*.0021+3,z*.0021,3)+.45*edge(x,z));hard[k]=.022*(1+.8*this.fbm(x*.0045+50,z*.0045,3))*(.75+.5*R())}return[up,hard]};
@@ -172,7 +177,7 @@ class Country{
     for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=i+j*n,x=i*q+LO,z=j*q+LO,f=fl.a[k],s=st.a[k],y=h[k]/this.brief.relief;let d=.95,t=1+.35*this.fbm(x*.006+20,z*.006,2)+.18*f;d*=1-.95*smooth(.45,.95,f)*smooth(-.22,.06,this.n(x*.0062+31,z*.0062));d*=1-.5*smooth(.52,.75,s);d*=1-.55*smooth(.74,.97,y+.08*this.n(x*.012,z*.012));d*=1-.85*smooth(.2,.36,this.n(x*.0068+5,z*.0068+3)+.3*this.n(x*.02,z*.02));
       for(const u of this.units){const dx=x-u.x,dz=z-u.z,c=Math.cos(u.a),e=Math.sin(u.a),r=Math.hypot((dx*c+dz*e)*u.s,(dz*c-dx*e)/u.s)/(u.r*(1+.28*this.n(x*.02+u.x,z*.02)));if(r<1.08){const v=1-smooth(.98,1.08,r);if(u.kind==='fresh'){d=lerp(d,.03,v);t=lerp(t,.35,v)}else if(u.kind==='seed'){d=lerp(d,.10,v);t=lerp(t,1.35,v)}else{d=lerp(d,1,v);t=lerp(t,.42+.1*this.n(u.x,u.z),v)}}}
       const w=this.lineAt?this.lineAt(x,z):99;if(w<24)d*=smooth(15,21,w);wo.a[k]=clamp(d,0,1);age.a[k]=clamp(t,.25,1.6)}
-    this.start={x:this.gate[0],z:this.gate[1],yaw:0};{const P=this.roads[0].pts,a=P[0],b=P[Math.min(4,P.length-1)];this.start.yaw=Math.atan2(b.x-a.x,b.z-a.z)}
+    this.start={x:this.gate[0],z:this.gate[1],yaw:0};{const P=this.roads[0].pts,a=P[0],b=P[Math.min(4,P.length-1)];this.start.yaw=Math.atan2(b.x-a.x,b.z-a.z)}if(this.brief.burn)this.burn=typeof this.brief.burn==='function'?this.brief.burn(this):{...this.brief.burn};if(this.map==='burn'){const s=this.start,l=Math.hypot(s.x,s.z)||1;this.burn={x:-s.x/l,z:-s.z/l,front:470}}
     this.pbin=new Map();for(const p of this.pads)for(let j=Math.floor((p.z-p.r-14)/32);j<=Math.floor((p.z+p.r+14)/32);j++)for(let i=Math.floor((p.x-p.r-14)/32);i<=Math.floor((p.x+p.r+14)/32);i++){const k=i*4096+j;this.pbin.has(k)||this.pbin.set(k,[]);this.pbin.get(k).push(p)}yield .56}
 
   /* the nearest bit of each road that comes past here, closest last. Fills this.rq with [distance, along, side, height, road] and says how many */
