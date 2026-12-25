@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""Turns the game's files into the website and home screen app.
+
+    python3 tools/ship.py            run it in place after any change, then commit
+
+page.html is the page as it runs inside Claude. This writes index.html (the same page plus what a phone needs to treat it
+as an app) and sw.js (the list of files to keep on the phone), both stamped with a version made from the files themselves.
+"""
+import hashlib, json, pathlib, re, sys
+HERE = pathlib.Path(__file__).resolve().parent.parent
+SITE = 'https://ace-does-things.github.io/pick-a-line/'
+SKIP = {'sw.js', 'index.html', 'page.html', 'worker.js'}          # worker.js and lib/vision-* are head tracking, which only runs inside Claude
+WORDS = 'A wheeling game with real suspension and drivetrain physics. Pick a rig, pick a mountain, find your own line up it.'
+HEAD = f'''<script>window.LINE_APP=1;document.documentElement.classList.add('app')</script>
+<meta name="description" content="{WORDS}">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icons/192.png"><link rel="apple-touch-icon" href="icons/touch.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Pick a line"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#283a4a">
+<meta property="og:title" content="Pick a line"><meta property="og:description" content="{WORDS}"><meta property="og:url" content="{SITE}"><meta property="og:image" content="{SITE}icons/card.jpg"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">'''
+
+def served():
+    out = []
+    for p in sorted(HERE.rglob('*')):
+        r = p.relative_to(HERE).as_posix()
+        if not p.is_file() or r in SKIP or r.split('/')[0] in ('tools', 'dev', '.git') or r.startswith('lib/vision') or r == 'lib/face-model.bin': continue
+        if p.suffix in ('.md',) and r != 'build-format.md': continue
+        if r in ('icons/card.jpg', 'icons/512.png', 'icons/mask.png') or r.startswith('fonts/LICENSE'): continue   # only installing and link previews need these
+        out.append(r)
+    return out
+
+def one(s, a, b):
+    assert s.count(a) == 1, f'expected one {a!r}, found {s.count(a)}'
+    return s.replace(a, b)
+
+def main():
+    page, sw = (HERE/'page.html').read_text(), (HERE/'tools/sw.template.js').read_text()
+    page = one(page, '<!--app-->', HEAD)
+    page = one(page, '<claude-share></claude-share>', '<button id="appb" hidden></button>')
+    page, n = re.subn(r'<meta name="claude:search"[^>]*>\n?', '', page); assert n == 1
+    page = one(page, '<script src="game.js"></script>', '<script src="game.js"></script><script src="app.js"></script>')
+    files, h = served(), hashlib.sha256()
+    for f in files: h.update(f.encode() + (HERE/f).read_bytes())
+    h.update(page.encode() + sw.encode()); v = h.hexdigest()[:10]
+    page = re.sub(r'<script src="([\w./-]+\.js)">', lambda m: f'<script src="{m[1]}?v={v}">', page)
+    scripts = set(re.findall(r'<script src="([\w./-]+\.js)\?v=', page))
+    missing = scripts - set(files); assert not missing, f'the page loads files that are not here: {missing}'
+    unused = [f for f in files if f.endswith('.js') and f not in scripts]; assert not unused, f'not loaded by the page: {unused}'
+    keep = ['index.html'] + [f + ('?v=' + v if f in scripts else '') for f in files]
+    (HERE/'index.html').write_text(page)
+    (HERE/'sw.js').write_text(sw.replace('__V__', v).replace('__FILES__', json.dumps(keep)))
+    print('version', v, '|', len(keep), 'files,', round(sum((HERE/f).stat().st_size for f in files)/1024), 'KB kept on the phone')
+
+if __name__ == '__main__': sys.exit(main())

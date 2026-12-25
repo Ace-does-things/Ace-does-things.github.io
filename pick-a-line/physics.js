@@ -1,0 +1,272 @@
+/* The wheeling simulation. Plain math: no drawing, no browser, so this file is the part that moves to a game engine.
+   Units: metres, kilograms, seconds, newtons, radians.
+   Vehicle frame: +x left, +y up, +z forward. World: +y up.
+   Every force is worked out fresh and stepped 960 times a second. */
+"use strict";
+const GRAV=9.81,HZ=960,H=1/HZ;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
+
+/* ---------- a rigid body ---------- */
+class Body{
+  constructor(m,I){this.m=m;this.I=I;this.x=[0,0,0];this.q=[0,0,0,1];this.v=[0,0,0];this.w=[0,0,0];this.R=[1,0,0,0,1,0,0,0,1];this.f=[0,0,0];this.t=[0,0,0]}
+  frame(){const q=this.q,x=q[0],y=q[1],z=q[2],w=q[3],R=this.R; // columns of R: the body's left, up and forward
+    R[0]=1-2*(y*y+z*z);R[1]=2*(x*y-z*w);R[2]=2*(x*z+y*w);R[3]=2*(x*y+z*w);R[4]=1-2*(x*x+z*z);R[5]=2*(y*z-x*w);R[6]=2*(x*z-y*w);R[7]=2*(y*z+x*w);R[8]=1-2*(x*x+y*y)}
+  at(l,o){const R=this.R,x=this.x;o[0]=x[0]+R[0]*l[0]+R[1]*l[1]+R[2]*l[2];o[1]=x[1]+R[3]*l[0]+R[4]*l[1]+R[5]*l[2];o[2]=x[2]+R[6]*l[0]+R[7]*l[1]+R[8]*l[2];return o}
+  toLocal(p,o){const R=this.R,x=this.x,a=p[0]-x[0],b=p[1]-x[1],c=p[2]-x[2];o[0]=R[0]*a+R[3]*b+R[6]*c;o[1]=R[1]*a+R[4]*b+R[7]*c;o[2]=R[2]*a+R[5]*b+R[8]*c;return o}
+  vel(p,o){const x=this.x,w=this.w,v=this.v,a=p[0]-x[0],b=p[1]-x[1],c=p[2]-x[2];o[0]=v[0]+w[1]*c-w[2]*b;o[1]=v[1]+w[2]*a-w[0]*c;o[2]=v[2]+w[0]*b-w[1]*a;return o}
+  push(fx,fy,fz,p){const f=this.f,t=this.t,x=this.x,a=p[0]-x[0],b=p[1]-x[1],c=p[2]-x[2];f[0]+=fx;f[1]+=fy;f[2]+=fz;t[0]+=b*fz-c*fy;t[1]+=c*fx-a*fz;t[2]+=a*fy-b*fx}
+  spin(x,y,z){const t=this.t;t[0]+=x;t[1]+=y;t[2]+=z}
+  step(h){const{v,w,x,f,t,R,I,q}=this,k=h/this.m;
+    v[0]+=f[0]*k;v[1]+=f[1]*k-GRAV*h;v[2]+=f[2]*k;x[0]+=v[0]*h;x[1]+=v[1]*h;x[2]+=v[2]*h;
+    let a=R[0]*w[0]+R[3]*w[1]+R[6]*w[2],b=R[1]*w[0]+R[4]*w[1]+R[7]*w[2],c=R[2]*w[0]+R[5]*w[1]+R[8]*w[2];
+    const ta=R[0]*t[0]+R[3]*t[1]+R[6]*t[2],tb=R[1]*t[0]+R[4]*t[1]+R[7]*t[2],tc=R[2]*t[0]+R[5]*t[1]+R[8]*t[2];
+    const na=a+h*(ta-(I[2]-I[1])*b*c)/I[0],nb=b+h*(tb-(I[0]-I[2])*c*a)/I[1],nc=c+h*(tc-(I[1]-I[0])*a*b)/I[2];
+    w[0]=R[0]*na+R[1]*nb+R[2]*nc;w[1]=R[3]*na+R[4]*nb+R[5]*nc;w[2]=R[6]*na+R[7]*nb+R[8]*nc;
+    const s=h/2,qx=q[0],qy=q[1],qz=q[2],qw=q[3];
+    q[0]+=s*(w[0]*qw+w[1]*qz-w[2]*qy);q[1]+=s*(w[1]*qw+w[2]*qx-w[0]*qz);q[2]+=s*(w[2]*qw+w[0]*qy-w[1]*qx);q[3]-=s*(w[0]*qx+w[1]*qy+w[2]*qz);
+    const n=1/Math.sqrt(q[0]*q[0]+q[1]*q[1]+q[2]*q[2]+q[3]*q[3]);q[0]*=n;q[1]*=n;q[2]*=n;q[3]*=n;
+    f[0]=f[1]=f[2]=t[0]=t[1]=t[2]=0;this.frame()}
+}
+
+/* A clutch, brake or stuck patch of rubber: a stiff spring until it reaches its limit, then it slips. */
+const slip=(e,rel,k,c,cap)=>{e.u+=rel*H;let f=k*e.u+c*rel;if(f>cap){f=cap;e.u=Math.max(-cap/k,Math.min(e.u,(cap-c*rel)/k))}else if(f<-cap){f=-cap;e.u=Math.min(cap/k,Math.max(e.u,(-cap-c*rel)/k))}return f};
+
+/* ---------- surfaces: grip on a mud tire at 20 psi, rolling drag ---------- */
+const SURF=[
+  {name:'rock',mu:.92,rr:.016},{name:'dirt',mu:.70,rr:.035},{name:'sand',mu:.52,rr:.11},{name:'duff',mu:.60,rr:.045},{name:'mud',mu:.40,rr:.11},
+  {name:'snow',mu:.37,rr:.085},{name:'wood',mu:.55,rr:.02},{name:'gravel',mu:.62,rr:.04},{name:'concrete',mu:.88,rr:.013},{name:'ice',mu:.16,rr:.015}];
+const TREAD={ // how each tread changes that grip, by surface
+  mud:   [1,1,1,1,1,1,1,1,1,1],
+  sticky:[1.18,1.02,.98,1,.95,.95,1.1,1,1.12,1.1],
+  all:   [.97,.95,.95,.94,.78,.95,.97,1,1.02,1],
+  street:[.92,.78,.8,.74,.5,.68,.85,.86,1.08,.9],
+  paddle:[.7,1.02,1.5,1.08,1.35,1.4,.7,.9,.62,.8]};
+
+/* ---------- the rays that feel the ground around each tire ---------- */
+const RAYS=21,RC=[],RS=[];for(let i=0;i<RAYS;i++){const a=(i-10)*10*Math.PI/180;RC.push(Math.cos(a));RS.push(Math.sin(a))}
+const ROWS=[-.4,0,.4],MAXC=RAYS*3;
+const cN=new Float64Array(MAXC),cM=new Float64Array(MAXC),cP=new Float64Array(MAXC*3),cT=new Float64Array(MAXC*3),cB=new Float64Array(MAXC*3);
+const A=[0,0,0],B=[0,0,0],C=[0,0,0],D=[0,0,0],E=[0,0,0];
+
+class Sim{
+  constructor(P,world){
+    this.P=P;this.world=world;this.time=0;this.ch=new Body(P.mass,P.I);this.cars=[];this.wheels=[];this.springs=[];this.links=[];this.wraps=[];this.axles=[];this.units=[];
+    this.skid=P.points.map(p=>({l:p.at,mu:p.mu??.42,k:p.k??1.6e5,u:[0,0,0],part:p.part}));this.steer=0;this.mode=0;this.psi=P.psi;this.events=[];this.scrape=0;this.bang=0;
+    this.level=[0,0,0,0];this.winch={on:false,L:0,T:0,at:[0,0,0]};this.near=[];this.wet=0;this.drown=0;this.dead=false;this.sway=true;
+    P.axles.forEach((a,i)=>this.addAxle(a,i));P.units.forEach(u=>this.units.push(new Drive(u,this)));this.kBrake=clamp(P.brake*12,6e4,1.6e5);this.setPsi(P.psi)}
+
+  /* ---------- building ---------- */
+  addAxle(a,i){
+    const solid=a.susp.type!=='independent',t=a.track,s=a.susp,ax={a,i,solid,w:[],sp:[],twist:0,cu:{u:0},locked:a.diff==='welded'||a.diff==='spool'||a.diff==='auto',front:a.driven,T:0,bodies:[]};
+    const mk=(m,I,x)=>{const b=new Body(m,I);b.home=[x,a.y,a.z];b.axle=a;this.cars.push(b);ax.bodies.push(b);return b};
+    const wheel=(b,x)=>{const w={b,ax,l:[x,0,0],side:x+b.home[0]>0?1:-1,om:0,uL:0,uB:0,N:0,defl:0,n:[0,1,0],slip:0,air:0,surf:0,steer:0,T:0,broke:false,brake:{u:0},flat:false,c:[0,0,0],a:[1,0,0],roll:0,mudT:0,load:0};this.wheels.push(w);ax.w.push(w)};
+    const link=(b,A0,B0,k,z=.12)=>{const w=[b.home[0]+B0[0],b.home[1]+B0[1],b.home[2]+B0[2]];this.links.push({A:A0,b,B:B0,L:Math.hypot(w[0]-A0[0],w[1]-A0[1],w[2]-A0[2]),k,c:2*z*Math.sqrt(k*Math.min(b.m,180)),F:0,ax:i})};
+    const spring=(b,l)=>{const sp={b,l,y:a.y+l[1],k:s.k,F0:s.F0,up:s.up,down:s.down,cb:s.cb,cr:s.cr,fr:s.friction||0,fu:{u:0},s:0,v:0,F:0,ax,side:b.home[0]+l[0]>0?1:-1};this.springs.push(sp);ax.sp.push(sp)};
+    const dir=a.z>0?-1:1,Ln=s.arm;
+    if(solid){
+      const mw=a.wheel.m,Ih=a.mass*t*t/12,Iw=2*mw*(t*t/4)+mw*a.wheel.R*a.wheel.R*.5,b=mk(a.mass+2*mw,[a.mass*.03+3.5+a.wheel.R*4,Ih+Iw,Ih+Iw],0);
+      wheel(b,t/2);wheel(b,-t/2);const x=s.perch;spring(b,[x,0,0]);spring(b,[-x,0,0]);
+      const K=4e6;
+      if(s.type==='leaf'||s.type==='leaf-coupled'){
+        for(const q of[1,-1])link(b,[q*x,a.y+.10,a.z+dir*.62],[q*x,.06,0],1.8e6);
+        link(b,[2.4,a.y+.05,a.z],[0,.05,0],8e5);this.wraps.push({b,k:s.wrap,c:Math.min(s.wrap*.03,Math.max(s.wrap*.012,2400)),ang:0})}
+      else{
+        if(s.type==='radius'){for(const q of[1,-1])for(const h of[.09,-.09])link(b,[q*.30*t,a.y+.03,a.z+dir*Ln],[q*.33*t,h,0],1.2e6)}
+        else for(const q of[1,-1])link(b,[q*.26*t,a.y+.05,a.z+dir*Ln],[q*.34*t,-.06,0],K);
+        if(s.type==='4link')for(const q of[1,-1])link(b,[q*.30*t,a.y+.25,a.z+dir*Ln*.8],[q*.06*t,.21,0],K);
+        if(s.type==='3link')link(b,[.12*t,a.y+.25,a.z+dir*Ln*.8],[.12*t,.21,0],K);
+        if(s.type!=='4link')link(b,[.36*t,a.y+.13,a.z-dir*.13],[-.36*t,.06,-dir*.13],K*.6)}
+    }else for(const q of[1,-1]){
+      const b=mk(a.mass/2+a.wheel.m,[2.2+a.wheel.R,2.2+a.wheel.R*2,2.2+a.wheel.R*2],q*t/2),K=2.4e6,xi=q*t*.17;
+      wheel(b,0);spring(b,[-q*.1,0,0]);
+      for(const z of[.2,-.2]){link(b,[xi,a.y-.10,a.z+z],[-q*.12,-.13,0],K,.2);link(b,[q*t*.2,a.y+.14,a.z+z*.8],[-q*.12,.17,0],K,.2)}
+      link(b,[xi,a.y,a.z-.15],[-q*.12,0,-.15],K,.2);
+      const kt=clamp(this.P.brake*14,6e4,2e5);this.wraps.push({b,k:kt,c:.7*Math.sqrt(kt*(2.2+a.wheel.R)),ang:0})} // the arms' wide base keeps the hub from winding up under brakes
+    ax.pts=(a.points||[]).map(p=>({l:p.at,b:ax.bodies[0],u:[0,0,0],mu:.4,k:1.8e5,part:p.part}));this.axles.push(ax)}
+
+  setPsi(psi){this.psi=psi;const seen=new Map();
+    for(const w of this.wheels){const o=w.ax.a.wheel,p=w.flat?0:psi,F=4500*(o.wid/.318)*(o.R/.47);let v=seen.get(o.R*1e3+p+o.wid);
+      if(!v){const kv=8500*(p+5)*(o.wid/.318)*Math.sqrt(o.R/.47),d=Math.min(F/kv,o.R*.25);let S=0;for(let i=0;i<RAYS;i++){const e=o.R-(o.R-d)/RC[i];if(RC[i]>.3&&e>0)S+=3*e/RC[i]}v={k:F/S,kv};seen.set(o.R*1e3+p+o.wid,v)}
+      w.k=v.k;w.cN=v.k*.0055;w.kL=2.3e5*(o.wid/.318)*(.75+.25*Math.min(1,p/25));w.kB=1.6e5*(o.wid/.318)*(.55+.45*Math.min(1,p/25))}
+    const soft=clamp((22-psi)/18,-.5,1);this.grip=SURF.map((s,i)=>s.mu*TREAD[this.P.tread][i]*(1+(i===0||i===8?.13:i===2||i===5||i===4?.3:.17)*soft));
+    this.drag=SURF.map((s,i)=>s.rr*(i===2||i===5||i===4?1-.45*soft:1+.35*Math.max(0,soft)))}
+
+  /* put the rig down at x,z facing `yaw` and let it settle on its springs */
+  place(x,z,yaw,settle=1.6){const P=this.P,s=Math.sin(yaw),c=Math.cos(yaw),g=this.world;let top=-1e9;
+    const hs=P.axles.map(a=>[1,-1].map(q=>{const wx=q*a.track/2,h=g.ground(x+wx*c+a.z*s,z-wx*s+a.z*c);return h}));
+    const n=P.axles.length,f=hs[0],r=hs[n-1],pitch=n>1?Math.atan2((f[0]+f[1]-r[0]-r[1])/2,P.axles[0].z-P.axles[n-1].z):0,roll=Math.atan2((f[0]+r[0]-f[1]-r[1])/2,P.axles[0].track);
+    const Q=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];
+    const q=Q(Q([0,Math.sin(yaw/2),0,Math.cos(yaw/2)],[Math.sin(-pitch/2),0,0,Math.cos(-pitch/2)]),[0,0,Math.sin(roll/2),Math.cos(roll/2)]);
+    const b=this.ch;b.q=q;b.frame();b.x=[x,0,z];b.v=[0,0,0];b.w=[0,0,0];
+    P.axles.forEach(a=>{for(const w of[1,-1]){b.at([w*a.track/2,a.y,a.z],A);for(const[dx,dz]of[[0,0],[a.wheel.R*.6*s,a.wheel.R*.6*c],[-a.wheel.R*.6*s,-a.wheel.R*.6*c]])top=Math.max(top,g.ground(A[0]+dx,A[2]+dz)+a.wheel.R*(dx||dz?.8:1)-A[1])}});b.x[1]=top+.01;
+    for(const c2 of this.cars){c2.q=[...q];c2.frame();c2.v=[0,0,0];c2.w=[0,0,0];b.at(c2.home,c2.x)}
+    for(const w of this.wheels){w.om=0;w.uL=w.uB=0;w.brake.u=0}for(const a of this.axles){a.twist=0;a.cu.u=0}for(const u of this.units)u.reset();this.winch.on=false;this.winch.T=0;this.steer=0;this.dead=false;this.drown=0;this.level.fill(0);
+    const hold={throttle:0,brake:1,steer:0,park:true};for(let i=0;i<settle*HZ;i++)this.step(hold);this.events.length=0;this.bang=0;return this}
+
+  /* ---------- one step ---------- */
+  step(c){
+    const ch=this.ch,W=this.world,R=ch.R;this.time+=H;
+    // steering box
+    const max=this.P.steerMax,rate=this.P.steerRate*H;this.steer+=clamp(clamp(c.steer,-1,1)*max-this.steer,-rate,rate);
+    // links
+    for(const l of this.links){ch.at(l.A,A);l.b.at(l.B,B);const x=B[0]-A[0],y=B[1]-A[1],z=B[2]-A[2],d=Math.sqrt(x*x+y*y+z*z),i=1/d;ch.vel(A,C);l.b.vel(B,D);
+      const v=((D[0]-C[0])*x+(D[1]-C[1])*y+(D[2]-C[2])*z)*i,F=l.k*(d-l.L)+l.c*v,fx=F*x*i,fy=F*y*i,fz=F*z*i;l.F=F;ch.push(fx,fy,fz,A);l.b.push(-fx,-fy,-fz,B)}
+    // leaf packs and A-arms resist the axle winding up
+    for(const w of this.wraps){const b=w.b,S=b.R,ux=R[1],uy=R[4],uz=R[7],yx=S[1],yy=S[4],yz=S[7],xx=R[0],xy=R[3],xz=R[6];
+      const ang=(uy*yz-uz*yy)*xx+(uz*yx-ux*yz)*xy+(ux*yy-uy*yx)*xz,rt=(b.w[0]-ch.w[0])*xx+(b.w[1]-ch.w[1])*xy+(b.w[2]-ch.w[2])*xz,T=w.k*ang+w.c*rt;w.ang=ang;b.spin(-T*xx,-T*xy,-T*xz);ch.spin(T*xx,T*xy,T*xz)}
+    // springs, shocks, bump stops, limit straps
+    const ux=R[1],uy=R[4],uz=R[7];
+    for(const s of this.springs){s.b.at(s.l,A);s.s=ux*(A[0]-ch.x[0])+uy*(A[1]-ch.x[1])+uz*(A[2]-ch.x[2])-s.y;s.b.vel(A,B);ch.vel(A,C);s.v=ux*(B[0]-C[0])+uy*(B[1]-C[1])+uz*(B[2]-C[2])}
+    for(const a of this.axles){const l=a.sp[0],r=a.sp[1],bar=this.sway?a.a.susp.sway||0:0,mean=(l.s+r.s)/2;
+      for(const s of a.sp){const act=this.P.active?this.level[(a.a.z>0?0:2)+(s.side>0?0:1)]:0;
+        const e=a.pair?(s.s*.35+a.pair.sp[s.side>0?0:1].s*.35+s.s*.3):s.s;
+        let F=Math.max(0,s.F0+act+s.k*e*(e>0?1+.6*e/s.up:1))+(s.v>0?s.cb:s.cr)*s.v+bar*(s.s-mean);
+        if(s.fr)F+=slip(s.fu,s.v,1.2e5,900,s.fr);
+        const b=s.s-(s.up-.035),d=-s.s-s.down;if(b>0)F+=1.6e5*b+4.5e6*b*b+Math.max(-1.5e3,4e3*s.v);if(d>0)F-=2.4e5*d+3e6*d*d-Math.min(0,5e3*s.v);
+        s.F=F;s.b.at(s.l,A);ch.push(F*ux,F*uy,F*uz,A);s.b.push(-F*ux,-F*uy,-F*uz,A)}}
+    // hydraulic levelling: pump fluid toward the low corner
+    if(this.P.active){const roll=R[3],pit=R[5],k=this.P.active*H;for(let i=0;i<4;i++){const f=i<2?1:-1,l=i%2?-1:1,err=clamp(-(roll*l*1.1+pit*f*1.1)*4,-1,1),lim=this.P.activeMax;this.level[i]=clamp(this.level[i]*(1-.05*H)+err*k,-lim,lim)}}
+    // tires
+    const n=this.wheels.length;for(let i=0;i<n;i++)this.tire(this.wheels[i]);
+    // engine, gears, diffs, shafts, brakes
+    {const th=c.throttle;for(let i=0;i<this.units.length;i++){if(c.per)c.throttle=c.per[i];this.units[i].step(c)}c.throttle=th}
+    for(const a of this.axles){if(!a.a.driven)a.T=0;for(const w of a.w){const wa=this.relSpin(w),cap=this.P.brake*(c.park?1.2:c.brake),b=w.brake;
+      let Tb=0;if(cap>1)Tb=slip(b,wa,this.kBrake,this.kBrake*.004,cap);else b.u=0;const T=w.T-Tb+w.Tg;w.om+=T*H/w.ax.a.wheel.I;
+      const S=w.b.R;w.b.spin(Tb*S[0],Tb*S[3],Tb*S[6]);if(!Number.isFinite(w.om))w.om=0;w.om=clamp(w.om,-400,400);w.roll+=w.om*H}}
+    // metal on rock: skid plate, sliders, bumpers, roof, diffs
+    this.scrape*=.98;for(const p of this.skid)this.touch(ch,p);for(const a of this.axles)for(const p of a.pts)this.touch(p.b,p);
+    this.trees();this.water();this.rope(c);{const v=ch.v,q=this.P.air*Math.sqrt(v[0]*v[0]+v[1]*v[1]+v[2]*v[2]);ch.f[0]-=q*v[0];ch.f[1]-=q*v[1];ch.f[2]-=q*v[2]}
+    ch.step(H);for(const b of this.cars)b.step(H)}
+
+  relSpin(w){const f=w.b,a=w.a;return w.om-(f.w[0]*a[0]+f.w[1]*a[1]+f.w[2]*a[2])}
+
+  /* ---------- a tire: 63 springs feeling the ground, one patch of rubber gripping it ---------- */
+  tire(w){
+    const o=w.ax.a.wheel,b=w.b,S=b.R,g=this.world,Rt=o.R,sw=w.ax.a.steer?this.wheelAngle(w):0;w.steer=sw;
+    const cs=Math.cos(sw),sn=Math.sin(sw),a=w.a;a[0]=S[0]*cs-S[2]*sn;a[1]=S[3]*cs-S[5]*sn;a[2]=S[6]*cs-S[8]*sn;const c=b.at(w.l,w.c);
+    let dx=a[0]*a[1],dy=a[1]*a[1]-1,dz=a[2]*a[1],q=Math.sqrt(dx*dx+dy*dy+dz*dz);if(q<.05){dx=S[1];dy=S[4];dz=S[7];q=1}dx/=q;dy/=q;dz/=q;
+    const ex=a[1]*dz-a[2]*dy,ey=a[2]*dx-a[0]*dz,ez=a[0]*dy-a[1]*dx; // the way the tread moves at the bottom when rolling forward
+    const wa=b.w[0]*a[0]+b.w[1]*a[1]+b.w[2]*a[2],rel=w.om-wa,rim=o.rim,soft=(Rt-rim)*.8,Rr=Rt-w.defl*.33; // the belt keeps its length, so a squashed tire still rolls near full radius
+    w.Tg=0;let m=0,N=0,cap=0,vL=0,vB=0,nx=0,ny=0,nz=0,big=0,rr=0,sf=0,sfN=0;
+    if(c[1]-Rt<g.top)for(let r=0;r<3;r++){const off=ROWS[r]*o.wid,bx=c[0]+a[0]*off,by=c[1]+a[1]*off,bz=c[2]+a[2]*off;B[0]=bx;B[1]=by;B[2]=bz;b.vel(B,C);
+      for(let i=0;i<RAYS;i++){const co=RC[i],si=RS[i],rx=dx*co+ex*si,ry=dy*co+ey*si,rz=dz*co+ez*si,hy=g.ground(bx+rx*Rt,bz+rz*Rt),py=by+ry*Rt;if(py>=hy)continue;
+        // walk back along the ray to where it goes into the ground
+        let lo=Rt*.42,hi=Rt,f=py-hy,df=ry-g.gx*rx-g.gz*rz,t=df<-.05?Rt-f/df:(lo+hi)/2,gx=g.gx,gz=g.gz;
+        for(let k=0;k<5;k++){if(!(t>lo&&t<hi))t=(lo+hi)/2;f=by+ry*t-g.ground(bx+rx*t,bz+rz*t);gx=g.gx;gz=g.gz;if(f<0)hi=t;else lo=t;if(f<4e-4&&f>-4e-4)break;df=ry-gx*rx-gz*rz;t=df<-.05?t-f/df:(lo+hi)/2}
+        if(t<lo)t=lo;if(t>hi)t=hi;
+        const il=1/Math.sqrt(1+gx*gx+gz*gz),mx=-gx*il,my=il,mz=-gz*il,cphi=Math.max(.35,-(rx*mx+ry*my+rz*mz)),d=Rt-t,rate=-(C[0]*mx+C[1]*my+C[2]*mz)/cphi;
+        let Fn=w.k*d+w.cN*rate;if(d>soft)Fn+=w.k*9*(d-soft)+w.cN*2*rate;Fn/=cphi;if(Fn<=0)continue;
+        const qx=bx+rx*t,qy=by+ry*t,qz=bz+rz*t;D[0]=qx;D[1]=qy;D[2]=qz;b.vel(D,E);
+        let tx=ex*co-dx*si,ty=ey*co-dy*si,tz=ez*co-dz*si;const tn=tx*mx+ty*my+tz*mz;tx-=tn*mx;ty-=tn*my;tz-=tn*mz;
+        const tl=Math.sqrt(tx*tx+ty*ty+tz*tz);if(tl<.02)continue;tx/=tl;ty/=tl;tz/=tl;const lx=ty*mz-tz*my,ly=tz*mx-tx*mz,lz=tx*my-ty*mx,sid=g.surface(qx,qz);
+        const j=m*3;cN[m]=Fn;cP[j]=qx;cP[j+1]=qy;cP[j+2]=qz;cT[j]=tx;cT[j+1]=ty;cT[j+2]=tz;cB[j]=lx;cB[j+1]=ly;cB[j+2]=lz;m++;
+        N+=Fn;cap+=Fn*this.grip[sid];rr+=Fn*this.drag[sid];vL+=Fn*(E[0]*tx+E[1]*ty+E[2]*tz+rel*Rr);vB+=Fn*(E[0]*lx+E[1]*ly+E[2]*lz);nx+=Fn*mx;ny+=Fn*my;nz+=Fn*mz;if(d>big)big=d;if(Fn>sfN){sfN=Fn;sf=sid}}}
+    w.N=N;w.defl=big;w.load+=(N-w.load)*.02;if(!m||N<1){w.uL*=.9;w.uB*=.9;w.air+=H;w.slip*=.98;return}
+    w.air=0;w.surf=sf;const iN=1/N;vL*=iN;vB*=iN;const nl=1/Math.sqrt(nx*nx+ny*ny+nz*nz);w.n[0]=nx*nl;w.n[1]=ny*nl;w.n[2]=nz*nl;
+    // grip: rubber stretches, then slides. Rolling feeds in fresh rubber, which lets the stretch go.
+    const vr=Math.abs(rel)*Rt,go=1-Math.min(.5,vr*H/.32),sp=Math.sqrt(vL*vL+vB*vB);cap*=.8+.2*Math.exp(-sp*sp*2.5);
+    w.uL=w.uL*go+vL*H;w.uB=w.uB*go+vB*H;let fL=-(w.kL*w.uL+1500*vL),fB=-(w.kB*w.uB+1700*vB);const F=Math.sqrt(fL*fL+fB*fB);
+    if(F>cap){const s=cap/F;fL*=s;fB*=s;const lL=-(fL+1500*vL)/w.kL,lB=-(fB+1700*vB)/w.kB,mL=cap/w.kL,mB=cap/w.kB;w.uL=clamp(lL,-mL,mL);w.uB=clamp(lB,-mB,mB)}
+    w.slip=sp;w.fL=fL;w.fB=fB;w.cap=cap;const FL=fL;fL*=iN;fB*=iN;
+    let fx=0,fy=0,fz=0,tx=0,ty=0,tz=0,sx=0,sy=0,sz=0;
+    for(let i=0;i<m;i++){const j=i*3,n0=cN[i],px=cP[j]-c[0],py=cP[j+1]-c[1],pz=cP[j+2]-c[2],gx=n0*(cT[j]*fL+cB[j]*fB),gy=n0*(cT[j+1]*fL+cB[j+1]*fB),gz=n0*(cT[j+2]*fL+cB[j+2]*fB);
+      fx+=gx;fy+=gy;fz+=gz;sx+=py*gz-pz*gy;sy+=pz*gx-px*gz;sz+=px*gy-py*gx;
+      // the push square to the ground, rebuilt from the two grip directions
+      const mx=cB[j+1]*cT[j+2]-cB[j+2]*cT[j+1],my=cB[j+2]*cT[j]-cB[j]*cT[j+2],mz=cB[j]*cT[j+1]-cB[j+1]*cT[j],hx=n0*mx,hy=n0*my,hz=n0*mz;fx+=hx;fy+=hy;fz+=hz;tx+=py*hz-pz*hy;ty+=pz*hx-px*hz;tz+=px*hy-py*hx}
+    tx+=sx;ty+=sy;tz+=sz;const ta=tx*a[0]+ty*a[1]+tz*a[2];b.f[0]+=fx;b.f[1]+=fy;b.f[2]+=fz;
+    // the hub carries everything but the part that turns the wheel
+    const X=b.x;b.spin(tx-ta*a[0]+(c[1]-X[1])*fz-(c[2]-X[2])*fy,ty-ta*a[1]+(c[2]-X[2])*fx-(c[0]-X[0])*fz,tz-ta*a[2]+(c[0]-X[0])*fy-(c[1]-X[1])*fx);
+    w.Tg=FL*Rr-rr*Rt*Math.tanh(rel/.25);
+    // no beadlocks and hardly any air: a hard side load can roll the tire off the rim
+    if(!this.P.beadlock&&!w.flat&&this.psi<10&&Math.abs(fB)*N>.8*cap&&N>o.rated*1.1&&sp>.25){w.bead=(w.bead||0)+H;if(w.bead>.35){w.flat=true;w.bead=0;this.setPsi(this.psi);this.events.push(['bead',w])}}else w.bead=0}
+
+  wheelAngle(w){const a=w.ax.a,r=this.mode===1&&a.crab!=null?a.crab:this.mode===2?(a.lead?a.steer:0):a.steer,d=this.steer*r;if(Math.abs(d)<1e-4)return 0;
+    // the inside wheel turns tighter, so every tire points around the same centre
+    const L=Math.max(1,Math.abs(a.z-this.P.pivot)),inner=w.side===Math.sign(this.steer)?1:-1;return Math.sign(d)*Math.atan(1/Math.max(.35,1/Math.tan(Math.abs(d))-inner*a.track/2/L))}
+
+  /* ---------- hard parts touching down ---------- */
+  touch(b,p){b.at(p.l,A);const g=this.world;if(A[1]>g.top)return;const h=g.ground(A[0],A[2]),u=p.u;if(A[1]>=h){u[0]=u[1]=u[2]=0;p.hit=0;return}
+    const gx=g.gx,gz=g.gz,il=1/Math.sqrt(1+gx*gx+gz*gz),nx=-gx*il,ny=il,nz=-gz*il,d=(h-A[1])*il;b.vel(A,C);const vn=C[0]*nx+C[1]*ny+C[2]*nz,N=Math.max(0,p.k*d+p.k*2.2*d*d*10-7e3*vn);if(N<=0)return;
+    const tx=C[0]-vn*nx,ty=C[1]-vn*ny,tz=C[2]-vn*nz;u[0]+=tx*H;u[1]+=ty*H;u[2]+=tz*H;const un=u[0]*nx+u[1]*ny+u[2]*nz;u[0]-=un*nx;u[1]-=un*ny;u[2]-=un*nz;
+    let fx=-9e4*u[0]-2500*tx,fy=-9e4*u[1]-2500*ty,fz=-9e4*u[2]-2500*tz;const F=Math.sqrt(fx*fx+fy*fy+fz*fz),cap=p.mu*N;if(F>cap){const s=cap/F;fx*=s;fy*=s;fz*=s;u[0]=-fx/9e4;u[1]=-fy/9e4;u[2]=-fz/9e4;this.scrape=Math.max(this.scrape,Math.min(1,Math.sqrt(tx*tx+ty*ty+tz*tz)*N/9e3))}
+    if(!p.hit&&vn<-.35){this.bang=Math.max(this.bang,-vn*Math.min(1,b.m/900));}p.hit=N;p.time=this.time;b.push(fx+N*nx,fy+N*ny,fz+N*nz,A)}
+
+  trees(){for(const t of this.near){const c=this.ch,P=this.P;
+      // the trunk against the body, as a rectangle seen from above
+      B[0]=t.x;B[2]=t.z;B[1]=c.x[1];c.toLocal(B,A);const ov=Math.min(P.half+t.r-Math.abs(A[0]),A[2]>0?P.nose+t.r-A[2]:P.tail+t.r+A[2]);
+      if(ov>0&&c.R[4]>.4){const side=P.half+t.r-Math.abs(A[0])<(A[2]>0?P.nose+t.r-A[2]:P.tail+t.r+A[2]),lx=side?-Math.sign(A[0]):0,lz=side?0:-Math.sign(A[2]),R=c.R;D[0]=t.x;D[1]=c.x[1];D[2]=t.z;c.vel(D,C);const nx=R[0]*lx+R[2]*lz,nz=R[6]*lx+R[8]*lz,vn=C[0]*nx+C[2]*nz,F=Math.min(9e4,Math.max(0,2.2e5*ov-9e3*vn)),tx=C[0]-vn*nx,tz=C[2]-vn*nz,f=.35*F/(Math.hypot(tx,tz)+.05);c.push(nx*F-tx*f,0,nz*F-tz*f,D);if(vn<-.6)this.bang=Math.max(this.bang,-vn*.8)}
+      for(const w of this.wheels){const p=w.c,dx=p[0]-t.x,dz=p[2]-t.z,a=w.a,l=dx*a[0]+dz*a[2],fxx=-a[2],fzz=a[0],s=dx*fxx+dz*fzz,o=w.ax.a.wheel,ex=o.wid/2+t.r-Math.abs(l),ez=o.R*.92+t.r-Math.abs(s);if(ex<=0||ez<=0)continue;
+        const k=ex<ez?[a[0]*Math.sign(l),a[2]*Math.sign(l),ex]:[fxx*Math.sign(s),fzz*Math.sign(s),ez],vn=w.b.v[0]*k[0]+w.b.v[2]*k[1],F=Math.min(6e4,Math.max(0,1.4e5*k[2]-3e3*vn));w.b.push(k[0]*F,0,k[1]*F,p)}}}
+
+  water(){const y=this.world.water;this.wet=0;if(y==null)return;const c=this.ch,P=this.P;let deep=0;
+    for(const p of P.float){c.at(p,A);const d=y-A[1];if(d>0&&this.world.isWater(A[0],A[2])){const k=Math.min(1,d/.6);deep+=k;c.vel(A,C);const n=P.float.length;c.push(-C[0]*k*P.drag/n,(P.mass*GRAV*.34*k-C[1]*k*P.drag)/n,-C[2]*k*P.drag/n,A)}}
+    this.wet=deep/P.float.length;c.at(P.intake,A);if(!P.sealed&&A[1]<y&&this.world.isWater(A[0],A[2])){this.drown+=H;if(this.drown>.7&&!this.dead){this.dead=true;this.events.push(['drown'])}}else this.drown=0}
+
+  /* ---------- winch ---------- */
+  hook(at){const w=this.winch;this.ch.at(this.P.fairlead,A);w.at=[...at];w.L=Math.hypot(at[0]-A[0],at[1]-A[1],at[2]-A[2])+.05;w.on=true;w.T=0;return w.L}
+  rope(c){const w=this.winch;if(!w.on){w.T=0;return}const P=this.P;this.ch.at(P.fairlead,A);const x=w.at[0]-A[0],y=w.at[1]-A[1],z=w.at[2]-A[2],d=Math.sqrt(x*x+y*y+z*z),i=1/Math.max(.01,d);this.ch.vel(A,C);
+    const v=-(C[0]*x+C[1]*y+C[2]*z)*i,T=Math.max(0,1.1e5*(d-w.L)+4e3*v);w.T=T;w.d=d;const pull=c.reel||0;
+    if(pull>0)w.L=Math.max(.7,w.L-.34*clamp(1.25*(1-T/P.winch),0,1)*pull*H);else if(pull<0)w.L=Math.min(38,w.L+.7*H);if(T>P.winch*1.35)w.L+=(T-P.winch*1.35)/1.1e5;
+    if(T>0)this.ch.push(x*i*T,y*i*T,z*i*T,A)}
+}
+
+/* ---------- engine to ground ----------
+   One of these per engine or motor group. `out` is the shaft that leaves the last transfer case. */
+class Drive{
+  constructor(u,sim){this.u=u;this.sim=sim;this.ax=u.axles.map(i=>sim.axles[i]);this.gear=1;this.range=u.cases.length-1;this.reverse=false;this.neutral=false;this.reset();this.auto=true;this.wait=0}
+  reset(){this.we=this.u.idle||0;this.out=0;this.slipping=!this.u.servo;this.T=0;this.shiftT=0;this.limit=false}
+  get ratio(){const u=this.u;return(this.reverse?-(u.reverse||u.gears[0]):u.gears[this.gear-1])*u.cases[this.range]}
+  torqueAt(w){const u=this.u;if(u.servo){return Math.min(u.Tmax,u.Pmax/Math.max(1,Math.abs(w)))}
+    const a=u.wT,p=u.wP,Tp=u.Pmax/p;if(w<=0)return 0;if(w<a){const q=1-w/a;return u.Tmax*(1-u.low*q*q)}if(w<p){const q=(w-a)/(p-a);return u.Tmax+(Tp-u.Tmax)*q*q}return Math.max(0,Tp*(1-.45*(w-p)/Math.max(1,u.wR-p)))}
+  shift(d){const n=clamp(this.gear+d,1,this.u.gears.length);if(n!==this.gear){this.gear=n;this.shiftT=.22;return true}return false}
+  step(c){
+    const u=this.u,s=this.sim,G=this.ratio;let load=0,Jr=0;
+    // axles: shafts twist, diffs split, lockers couple
+    for(const a of this.ax){const A0=a.a,q=A0.gear,[L,R]=a.w,on=a.on!==false&&(a.front!==false),wl=s.relSpin(L)+(a.solid?0:this.frameSpin(L)),wr=s.relSpin(R)+(a.solid?0:this.frameSpin(R)),K=A0.shaftK;
+      if(!on){a.twist=0;a.T=0;L.T=R.T=0;const Tc=this.couple(a,wl-wr,0);L.T=-Tc;R.T=Tc;continue}
+      const inn=this.out/q;let TL=0,TR=0,T=0;
+      if(!L.broke&&!R.broke){a.twist+=(inn-(wl+wr)/2)*H;T=2*K*a.twist+A0.shaftC*(inn-(wl+wr)/2);const Tc=this.couple(a,wl-wr,T);TL=T/2-Tc;TR=T/2+Tc}
+      else if(L.broke&&R.broke){a.twist=0}
+      else{const w=L.broke?R:L,ww=L.broke?wr:wl,cap=this.lockCap(a,0);a.twist+=(inn-ww)*H;T=K*a.twist+A0.shaftC*(inn-ww);if(Math.abs(T)>cap){T=clamp(T,-cap,cap);a.twist=T/K}if(L.broke)TR=T;else TL=T}
+      L.T=TL;R.T=TR;a.T=T;const Td=T/q;load+=Td;
+      for(const w of a.w){const lim=A0.shaft*(1-.35*Math.min(1,Math.abs(w.steer)/.6)),t=Math.abs(w.T)/lim;w.stress=t;if(t>1&&!w.broke){w.snap=(w.snap||0)+(t-1)*H;if(w.snap>.018){w.broke=true;a.twist=0;s.events.push(['snap',w])}}else w.snap=Math.max(0,(w.snap||0)-H*.02)}
+      // torque reactions: the housing (or the frame) twists against the wheels, the frame against the driveshaft
+      const b=a.solid?a.bodies[0]:s.ch,S=b.R,F=s.ch.R;b.spin(-T*S[0],-T*S[3],-T*S[6]);if(a.solid){b.spin(-Td*F[2],-Td*F[5],-Td*F[8]);s.ch.spin(Td*F[2],Td*F[5],Td*F[8])}}
+    this.load=load;this.shiftT=Math.max(0,this.shiftT-H);
+    if(u.servo)return this.motor(c,G,load);
+    const th=s.dead?0:c.throttle,rpmOut=this.out*G,w=this.we,idle=u.idle;let T;
+    if(s.dead){T=-u.drag*Math.tanh(w/5)*2}
+    else{this.limit=w>u.wR?true:w<u.wR*.965?false:this.limit;T=this.limit?-u.drag:th*this.torqueAt(w);T+=clamp((idle-w)*u.gov,0,u.Tmax*.75);T-=u.drag*(.45+.75*w/u.wR)*(1-th*.6)*Math.tanh(w/8)}
+    // between gears the driver matches revs, so the next gear goes in without a lurch
+    if(this.shiftT>0&&!u.fluid&&!s.dead)T=clamp((Math.max(idle,Math.abs(rpmOut))-w)*u.J*16,-u.Tmax*2.5,u.Tmax*.9);
+    if(T>0)T*=u.eff[this.range]||.8;this.T=T;let cap;
+    if(this.neutral||this.shiftT>0)cap=0;
+    else if(u.fluid){ // torque converter
+      const sr=clamp(rpmOut/Math.max(1,w),-1,1.2),pump=u.fluid*w*w*(sr<1?clamp((1-sr)*3.2,0,1):-clamp((sr-1)*6,0,1)),mul=1+1.1*clamp(1-Math.max(0,sr)/.86,0,1);
+      this.we+=(T-pump)*H/u.J;this.out+=((pump>0?pump*mul:pump)*G-load)*H/(u.Jo+.004*G*G);this.guard();return this.autoShift(c)}
+    else{const stall=idle*.55;cap=w<stall||s.dead?0:c.brake>.25&&rpmOut<idle*1.15&&th<.05?0:rpmOut>idle*.82?u.clutch:u.clutch*clamp((w-idle*.72)/(idle*.55),0,1)*(th>.02||c.brake<.05?1:.3)}
+    const Jt=u.J*G*G+u.Jo;
+    if(!this.slipping&&cap>0){const acc=(T*G-load)/Jt,need=T-u.J*acc*G;if(Math.abs(need)>cap)this.slipping=true;else{this.out+=acc*H;this.we=this.out*G;this.guard();return this.autoShift(c)}}
+    if(cap<=0)this.slipping=true;
+    const d=w-rpmOut,Tc=cap*Math.sign(d);this.we+=(T-Tc)*H/u.J;this.out+=(Tc*G-load)*H/u.Jo;
+    if(cap>0&&(this.we-this.out*G)*d<=0){const Jg=u.Jo/(G*G),m=(u.J*this.we+Jg*this.out*G)/(u.J+Jg);this.we=m;this.out=m/G;this.slipping=false}
+    this.guard();this.autoShift(c)}
+  guard(){if(this.we<0)this.we=0;if(!Number.isFinite(this.out))this.out=0;if(!Number.isFinite(this.we))this.we=this.u.idle}
+  // electric and hydraulic drive: full torque from a stop, and letting off holds the rig still
+  motor(c,G,load){const u=this.u,s=this.sim,wm=this.out*G,av=this.torqueAt(wm),J=u.J*G*G+u.Jo,dead=s.dead;let T;this.we=Math.abs(wm);
+    if(u.servo==='hydro'){const want=c.throttle*u.wR;T=clamp((want-wm)*u.kp,-av,av)}
+    else{T=c.throttle>.02?c.throttle*av*(1-clamp((Math.abs(wm)-u.wR*.96)/(u.wR*.04),0,1)):clamp(-wm*u.kp,-av*.8,av*.8)}
+    if(dead||this.neutral)T=0;if(c.brake>.4&&c.throttle<.05)T*=.3;T*=.92;this.T=T;this.out+=(T*G-load)*H/J;this.guard();this.autoShift(c)}
+  frameSpin(w){const f=w.b,c=this.sim.ch,a=w.a;return(f.w[0]-c.w[0])*a[0]+(f.w[1]-c.w[1])*a[1]+(f.w[2]-c.w[2])*a[2]}
+  lockCap(a,T){const d=a.a.diff;if(a.locked)return d==='auto'?(Math.abs(T)>120||Math.abs(this.sim.steer)<.12?1e5:220):1e5;return d==='lsd'?160+.32*Math.abs(T):25+.02*Math.abs(T)}
+  couple(a,d,T){const cap=this.lockCap(a,T);return slip(a.cu,d,a.a.shaftK/2,a.a.shaftC/2,cap)}
+  autoShift(c){if(!this.auto||this.u.gears.length<2||this.shiftT>0)return;this.wait-=H;if(this.wait>0||this.reverse)return;const u=this.u,g=this.gear,r=this.we/u.wR;
+    if(g<u.gears.length&&r>(c.throttle>.7?.86:.62)&&!this.slipping&&this.ready(c)){this.shift(1);this.wait=.9}else if(g>1&&this.we<Math.max(u.idle*1.35,u.wR*(c.throttle>.6?.42:.26))){this.shift(-1);this.wait=.5}}
+  // is the next gear up a good idea? Judged by ground speed, so wheelspin doesn't fool it
+  ready(c){const u=this.u,s=this.sim,g=this.gear,ch=s.ch,A=this.ax[0].a,v=Math.abs(ch.v[0]*ch.R[2]+ch.v[1]*ch.R[5]+ch.v[2]*ch.R[8]),G=u.gears[g]*u.cases[this.range]*A.gear,nose=ch.R[5];
+    if(v/A.wheel.R*G<Math.max(u.idle*1.5,u.wR*.3))return false;
+    if(nose<-.09&&(c.want!=null?c.want<v*1.05:c.throttle<.35))return false; // heading down with a light foot: stay low and let the engine hold it back
+    let rr=0,n=0;for(const a of this.ax)for(const w of a.w){rr+=s.drag[w.surf];n++}
+    const need=(s.P.total*GRAV*(Math.max(0,nose)+rr/n)+s.P.air*v*v)*A.wheel.R/(G*.85*s.units.length);return need<this.torqueAt(this.we*u.gears[g]/u.gears[g-1])*.85} // heading up: only if that gear could carry it, or it would hunt
+}
+if(typeof module!=='undefined')module.exports={Sim,Drive,Body,SURF,TREAD,clamp,HZ,H};

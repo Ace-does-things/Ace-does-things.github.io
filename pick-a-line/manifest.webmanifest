@@ -1,0 +1,18 @@
+{
+  "id": "/pick-a-line/",
+  "name": "Pick a line",
+  "short_name": "Pick a line",
+  "description": "A wheeling game with real suspension and drivetrain physics.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#364f66",
+  "theme_color": "#283a4a",
+  "categories": ["games"],
+  "icons": [
+    {"src": "icons/192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

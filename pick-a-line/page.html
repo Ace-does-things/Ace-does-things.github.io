@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pick a line</title>
+<meta name="claude:search" content="A 3D wheeling game with real suspension and drivetrain physics. Pick or design an off-road rig in the garage, choose a mountain made from a seed and an hour of the day, and crawl up it with no marked trail. Hand-built miniature look: meadows, pines, red rock and snow in muted natural colors. Rigs are build files that can be edited, imported, or drawn up by Claude from a description, and a logbook keeps what each one has done. A rock crawling or off-road driving simulator.">
+<!--app-->
+<style>
+:root{color-scheme:dark;--slate:#283a4a;--raise:#364f66;--line:#54748d;--ink:#f4ebdd;--soft:#cbc4b8;--cta:#d17c43;--blue:#7da8c2;--red:#e07a68;--green:#a3c0a5;--r:16px}
+@font-face{font-family:Overpass;src:url(fonts/overpass.woff2) format("woff2");font-weight:100 900;font-display:swap}@font-face{font-family:"Permanent Marker";src:url(fonts/permanent-marker.woff2) format("woff2");font-display:swap}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;overscroll-behavior:none}html{background:#283a4a;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:#364f66;color:var(--ink);font:500 16px/1.45 Overpass,"Segoe UI",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p,ul{margin:0;padding:0}h1,h2,h3{line-height:1.08;text-wrap:balance}p{text-wrap:pretty}ul{list-style:none}
+button,select,input,textarea{font:inherit;color:inherit}
+button{touch-action:manipulation;font-weight:700;line-height:1.1;min-height:44px;padding:4px 14px 1px;border:0;border-radius:10px;background:var(--raise);cursor:pointer}
+button:hover{background:#43607a}button:disabled{opacity:.5;cursor:default}
+:is(button,select,input,textarea,[tabindex]):focus-visible{outline:3px solid #fff;outline-offset:2px}
+.cta{background:var(--cta);color:#1f140b;font-weight:900}.cta:hover{background:#e08f57}
+.panel{background:var(--slate);border-radius:var(--r);padding:16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.num{font-variant-numeric:tabular-nums}
+select,input[type=text],textarea{width:100%;min-height:44px;padding:6px 12px 3px;border-radius:10px;border:1px solid var(--line);background:#1e2c39}
+input[type=range]{width:100%;height:30px;margin:0;accent-color:var(--cta)}input[type=color]{width:52px;height:44px;padding:4px;border-radius:10px;border:1px solid var(--line);background:#1e2c39}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none}
+/* under 16px, iPhones zoom the whole page when you tap into a box */
+@media(pointer:coarse){input,select,textarea{font-size:16px!important}}
+/* on the home screen, iPhones report a window that stops short of the glass, more so after the keyboard has been up. 100vh is the real thing */
+@media(display-mode:standalone),(display-mode:fullscreen){.app :is(#view,#garage,#hud,.veil){bottom:auto;height:100vh}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
+</style></head><body>
+<canvas id="view" tabindex="0" aria-label="3D view"></canvas>
+
+<style>
+#garage{position:fixed;inset:0;display:grid;grid-template:auto minmax(0,1fr) auto/264px minmax(0,1fr) 352px;gap:14px;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));pointer-events:none}
+#garage>*{pointer-events:auto}
+#brand{grid-area:1/1;align-self:start;color:#fff;text-shadow:0 1px 2px #17232e99,0 3px 20px #17232e80;pointer-events:none!important;display:flex;align-items:center;justify-content:space-between;gap:12px;align-self:start}claude-share{pointer-events:auto;text-shadow:none;--claude-color:#f4ebdd;--claude-background:#283a4a;--claude-radius:10px;--claude-height:44px;--claude-font-family:Overpass,sans-serif}#appb{pointer-events:auto;text-shadow:none;background:var(--slate);color:var(--ink);font-size:15px;flex:none}#appb:hover{background:var(--raise)}#appb.cta{background:var(--cta);color:#1f140b}#brand h1{font-size:44px;font-weight:900;letter-spacing:-.01em}
+#rigs{grid-area:2/1/4/2;align-self:start;max-height:100%;display:flex;flex-direction:column;gap:6px;padding:8px;overflow:auto}
+#rigs .rig{display:grid;gap:2px;text-align:left;padding:9px 12px 7px;border-radius:8px;background:none;min-height:0}#rigs .rig:hover{background:var(--raise)}#rigs .rig[aria-current=true]{background:var(--raise)}
+#rigs b{font-size:17px;display:flex;justify-content:space-between;gap:8px}#rigs small{font-size:14px;color:var(--soft);font-weight:500}#rigs i{font-style:normal;font-size:14px;color:var(--green);font-weight:700;white-space:nowrap}
+#bench{grid-area:1/3/4/4;display:flex;flex-direction:column;gap:14px;padding:0;overflow:hidden}
+#bhead{display:grid;gap:8px;padding:16px 16px 0}#bhead h2{font-size:25px;font-weight:900}#bhead p{color:var(--soft);font-size:15px}
+.tabs{display:flex;gap:4px;padding:0 12px}.tabs button{flex:1;padding-inline:6px;background:none;color:var(--soft);font-size:15px}.tabs button[aria-selected=true]{background:var(--raise);color:var(--ink)}
+#tabs-body{flex:1;overflow:auto;padding:0 16px 16px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#where{grid-area:3/2;justify-self:center;align-self:end;width:100%;max-width:620px;display:grid;gap:10px}
+#maps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#maps button{display:grid;align-content:start;gap:2px;text-align:left;padding:10px 11px 8px;border-radius:8px;font-size:15px}#maps small{font-weight:500;font-size:13px;line-height:1.25;color:var(--soft)}#maps button[aria-pressed=true]{background:var(--ink);color:#22313e}#maps button[aria-pressed=true] small{color:#5a5347}
+#seedrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;align-items:end}#light{display:flex;align-items:center;gap:7px;padding-inline:11px}@media(max-width:1079px){#light span{display:none}#seedrow #light{padding:0;width:46px;justify-content:center}}#light svg{width:23px;height:23px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-top:-2px}#seedrow label{font-size:14px;font-weight:600;color:var(--soft);display:grid;grid-template-columns:minmax(0,1fr);gap:3px;white-space:nowrap}#go{min-height:52px;padding-inline:26px;font-size:18px}
+#new{background:var(--raise);margin-top:4px}#new:hover{background:#43607a}
+#sheet{display:contents}
+/* narrow windows: the rig on top, everything else in one sheet that scrolls, and the drive bar under it. Nothing overlaps. */
+@media(max-width:1079px){
+ #garage{grid-template:max(34vh,170px) minmax(0,1fr) auto/minmax(0,1fr);gap:0;padding:0}
+ #brand{grid-area:1/1;padding:max(14px,env(safe-area-inset-top)) 16px}#brand h1{font-size:32px}
+ #sheet{grid-area:2/1;display:flex;flex-direction:column;gap:4px;overflow:hidden auto;overscroll-behavior:contain;background:var(--slate);border-radius:var(--r) var(--r) 0 0;padding:10px 0 0;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+ #sheet>.panel{background:none;border-radius:0}
+ #rigs{flex:none;flex-flow:row wrap;align-self:stretch;max-height:none;padding:0 10px 6px;overflow:visible}#rigs .rig{flex:1 1 170px}#rigs #new{flex:1 1 170px;margin:0}
+ #bench{flex:none;overflow:visible}#bhead{padding-top:10px}#tabs-body{overflow:visible}#tabs-body textarea{min-height:190px}#tabs-body #save:not([hidden]){display:flex;bottom:0;margin:0 0 -16px;padding:10px 0}#save input{flex:1 1 90px}#save .row{flex:none;flex-wrap:nowrap}
+ #where{grid-area:3/1;justify-self:stretch;max-width:none;border-radius:0;border-top:1px solid #43607a;padding:10px 12px max(12px,env(safe-area-inset-bottom))}#maps small{display:none}#maps button{text-align:center;padding:4px 6px 1px;align-content:center}
+}
+@media(max-width:560px){#rigs{flex-flow:row;overflow:auto hidden;scroll-snap-type:x proximity;scroll-padding:10px;scrollbar-width:none}#rigs>*{scroll-snap-align:start}#rigs .rig{flex:0 0 190px}#rigs #new{flex:0 0 auto}#maps button{font-size:14px;padding-inline:2px}#go{padding-inline:18px;font-size:17px}}
+/* short and wide, like a phone on its side: the sheet moves beside the rig */
+@media(max-width:1079px) and (min-width:600px) and (max-height:560px){
+ #garage{grid-template:minmax(0,1fr) auto/minmax(0,1fr) min(400px,47vw)}
+ #garage{grid-template-columns:minmax(0,1fr) calc(min(400px,47vw) + env(safe-area-inset-right))}#sheet{grid-area:1/2/3/3;border-radius:var(--r) 0 0 0;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 0}#where{grid-area:2/1;border-radius:0 var(--r) 0 0;border-top:0;padding-left:max(12px,env(safe-area-inset-left))}#brand{padding-left:max(16px,env(safe-area-inset-left))}
+}
+</style>
+<main id="garage" hidden>
+ <header id="brand"><h1>Pick a line</h1><claude-share></claude-share></header>
+ <div id="sheet"><nav id="rigs" class="panel" aria-label="Rigs"></nav>
+ <section id="bench" class="panel">
+  <div id="bhead"><h2 id="rname"></h2><p id="rstory"></p><select id="ver" aria-label="Version"></select></div>
+  <div class="tabs" role="tablist"><button role="tab" data-tab="spec">Spec</button><button role="tab" data-tab="tune">Tune</button><button role="tab" data-tab="log">Log</button><button role="tab" data-tab="file">Build file</button></div>
+  <div id="tabs-body"></div>
+ </section></div>
+ <section id="where" class="panel">
+  <div id="maps" role="group" aria-label="Where to"></div>
+  <div id="seedrow"><label for="seed">Any word makes a mountain<input id="seed" type="text" maxlength="24" autocomplete="off" spellcheck="false"></label><button id="light"></button><button id="shuffle">Shuffle</button><button id="go" class="cta">Drive</button></div>
+ </section>
+</main>
+
+<style>
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 14px;font-size:16px}.kv dt{color:var(--soft);white-space:nowrap}.kv dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}.big div{background:var(--raise);border-radius:10px;padding:10px 12px 7px}.big b{display:block;font-size:28px;line-height:1.05;font-weight:900;font-variant-numeric:tabular-nums}.big span{font-size:14px;color:var(--soft)}
+#tabs-body h3{font-size:17px;font-weight:900;margin:20px 0 8px}
+#angles{width:100%;height:auto;display:block;margin:2px 0 14px}#angles text{font:700 13px Overpass,sans-serif;fill:var(--ink)}
+.notes li{display:grid;grid-template-columns:10px 1fr;gap:10px;font-size:15px;line-height:1.4;padding:5px 0}.notes li::before{content:"";width:10px;height:10px;border-radius:3px;margin-top:5px;background:var(--line)}.notes li.b1::before{background:var(--cta)}.notes li.b2::before{background:var(--red)}
+.f{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;margin-bottom:10px;font-size:15px}.f label{font-weight:600}.f output{font-weight:700;font-variant-numeric:tabular-nums}.f>:is(input[type=range],select){grid-column:1/-1}.f.two{grid-template-columns:1fr 1fr;gap:4px 8px}.f.two select{grid-column:auto}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;font-size:15px}.check input{width:22px;height:22px;accent-color:var(--cta);margin:0}
+#save{position:sticky;bottom:-16px;background:var(--slate);padding:10px 0 16px;margin-bottom:-16px;display:grid;gap:8px}
+.run{padding:10px 0;border-top:1px solid #3b5268}.run:first-child{border:0;padding-top:0}.run b{display:block;font-size:16px}.run p{font-size:15px;color:var(--soft)}
+textarea{font:500 13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;min-height:300px;resize:vertical;padding:10px 12px;white-space:pre;overflow:auto}
+.say{font-size:15px;color:var(--soft);min-height:0}.say:empty{display:none}.bad{color:#f0b0a2}
+</style>
+
+<style>
+.veil{position:fixed;inset:0;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:#17232ec4;z-index:5;overflow:auto}.veil>.panel{width:min(560px,100%);padding:22px;display:grid;gap:14px;border-radius:20px}
+.veil h2{font-size:29px;font-weight:900}.booting #loading{background:#364f66}#idea{min-height:112px;font:inherit;white-space:pre-wrap;line-height:1.45}#paste{min-height:120px}
+.ideas{display:flex;flex-wrap:wrap;gap:6px}.ideas button{font-size:14px;font-weight:600;min-height:36px;padding:3px 11px 0}
+.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px;line-height:1.35}.steps li{counter-increment:s;display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start}.steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--raise);display:grid;place-items:center;font-weight:900;font-size:15px;padding-top:2px}.steps svg{width:20px;height:20px;vertical-align:-4px;margin:0 2px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bar{height:12px;border-radius:6px;background:#1e2c39;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--cta);border-radius:6px;transition:width .15s}
+</style>
+<div id="maker" class="veil" hidden><section class="panel" role="dialog" aria-labelledby="mkh"><h2 id="mkh">What are we building?</h2>
+ <div id="ask" style="display:grid;gap:10px"><label for="idea" class="say">Describe it like you’d tell a buddy. Claude turns it into a build file with real numbers.</label><textarea id="idea" maxlength="1500"></textarea><div class="ideas" id="ideas"></div><div class="row"><button id="dream" class="cta">Build it</button><button id="stopdream" hidden>Stop</button><p id="dreamsay" class="say" role="status" style="flex:1 1 180px"></p></div></div>
+ <details id="pastebox"><summary style="font-weight:700;cursor:pointer;padding:6px 0">Paste a build file instead</summary><div style="display:grid;gap:10px;padding-top:8px"><textarea id="paste" spellcheck="false" aria-label="Build file"></textarea><div class="row"><button id="dopaste">Add to garage</button><button id="howto">Copy the format for another Claude chat</button></div><p id="pastesay" class="say" role="status"></p></div></details>
+ <div class="row" style="justify-content:flex-end"><button id="closemaker">Close</button></div></section></div>
+
+<div id="loading" class="veil" hidden><section class="panel" role="status"><h2 id="loadt">Warming up</h2><div class="bar"><i id="loadb"></i></div><p id="loads" class="say"></p></section></div>
+
+<style>
+#safe{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+:root{--it:max(12px,env(safe-area-inset-top));--ir:max(12px,env(safe-area-inset-right));--ib:max(12px,env(safe-area-inset-bottom));--il:max(12px,env(safe-area-inset-left))}
+#hud{position:fixed;inset:0;pointer-events:none;--k:1;--m:1;--lift:8px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#hud>*{position:absolute}#hud button{pointer-events:auto;touch-action:none}#hud svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block}
+#place{left:var(--il);top:var(--it);padding:10px 14px 8px;border-radius:14px;max-width:min(330px,60vw)}#place h2{font-size:19px;font-weight:900}#place p{font-size:15px;color:var(--soft)}
+#mini{right:var(--ir);top:var(--it);width:148px;height:148px;padding:0;border-radius:14px;overflow:hidden;border:4px solid var(--slate);background:var(--slate);min-height:0}#mini canvas{width:100%;height:100%;display:block}
+#dials{left:var(--il);bottom:var(--ib);display:flex;gap:4px;padding:8px;border-radius:16px;align-items:center}#dials canvas{display:block;border-radius:8px}#tiresc{width:75px;height:75px}#tiltc{width:170px;height:75px}
+#speed{display:grid;justify-items:center;min-width:92px;padding:0 8px}#speed b{font-size:40px;line-height:.95;font-weight:900;padding-top:5px}#speed span{font-size:14px;color:var(--soft)}#speed #gear{font-weight:900;font-size:17px;white-space:nowrap;color:var(--ink)}#rpm{width:92px;height:8px;border-radius:4px;background:#1b2834;overflow:hidden;margin-top:5px}#rpm i{display:block;height:100%;background:var(--green)}
+#tools{right:var(--ir);bottom:var(--ib);left:calc(var(--il) + 388px);display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}#tools button{background:var(--slate);min-height:42px;padding:4px 11px 1px;font-size:15px;display:flex;align-items:center;gap:8px}#tools button:hover{background:var(--raise)}#tools kbd{font:700 13px/1 Overpass,sans-serif;color:var(--soft);padding-top:2px}
+#hud :is(#tools,#lacts,#racts,#quick) :is(button[aria-pressed=true],.cta){background:var(--cta);color:#1f140b}#tools :is([aria-pressed=true],.cta) kbd{color:#5b3517}
+.keysin :is(#helm,#feet,#lacts,#racts,#quick),.touch #tools,#hud [hidden]{display:none!important}
+@media(max-width:860px){.keysin #tools{left:var(--il);bottom:calc(var(--ib) + 98px);justify-content:flex-start}}
+#toast{position:fixed;z-index:6;left:50%;transform:translateX(-50%);top:max(14px,env(safe-area-inset-top));width:max-content;max-width:min(470px,calc(100% - 24px));pointer-events:none;display:grid;gap:6px;justify-items:center;text-align:center}#toast p{background:var(--slate);border-radius:12px;padding:9px 16px 6px;font-weight:700;font-size:17px;animation:up .25s ease-out}#toast .hot{background:#9c463a}#toast .good{background:#4a6a4e}@keyframes up{from{opacity:0;transform:translateY(8px)}}
+
+/* Two thumbs. Hands cover the bottom corners, so everything you read is up top and everything you touch is down low.
+   --k scales the controls, --m the map, and --lift raises the controls to where thumbs rest on bigger devices. */
+.act,.qb{background:#283a4ae6;transition:transform .08s,filter .08s}.act.down,.qb.down{transform:scale(.92);filter:brightness(1.45)}
+.act{height:calc(54px*var(--k));min-width:calc(62px*var(--k));min-height:44px;border-radius:calc(15px*var(--k));padding:3px 7px 0;display:grid;place-content:center;justify-items:center;gap:1px;font-size:13px;line-height:1.1;white-space:nowrap}.act svg{width:calc(24px*var(--k));height:calc(24px*var(--k))}.act.cta{padding-inline:calc(14px*var(--k));font-weight:900}
+.qb{width:46px;height:46px;border-radius:14px;padding:0;display:grid;place-items:center}.qb svg{width:24px;height:24px}
+#lacts,#racts{display:flex;gap:calc(8px*var(--k))}
+#lacts{left:calc(var(--il) + 6px);bottom:calc(var(--ib) + var(--lift) + 156px*var(--k))}
+#racts{right:calc(var(--ir) + 6px);bottom:calc(var(--ib) + var(--lift) + 156px*var(--k));justify-content:flex-end;flex-wrap:wrap-reverse;max-width:max(140px,150px*var(--k))}
+#helm{left:0;bottom:0;width:47%;height:64%;pointer-events:auto;touch-action:none}
+#pad{position:absolute;left:calc(var(--il) + 8px);bottom:calc(var(--ib) + var(--lift) + 32px*var(--k));width:calc(160px*var(--k));height:calc(84px*var(--k));border-radius:99px;background:#283a4aa6;box-shadow:inset 0 0 0 2px #f4ebdd2e;transition:transform .16s ease-out}#pad.on{transition:none;background:#283a4ad0;box-shadow:inset 0 0 0 2px #f4ebdd80}
+#knob{position:absolute;left:50%;top:50%;width:calc(66px*var(--k));height:calc(66px*var(--k));margin:calc(-33px*var(--k));border-radius:50%;background:var(--ink);color:#283a4a;display:grid;place-items:center;transition:transform .12s ease-out}#pad.on #knob{transition:none;background:#fff}#knob svg{width:62%;height:62%;stroke-width:2.6}
+#aim{position:absolute;left:calc(50% - 11px);bottom:4px;width:22px;height:5px;border-radius:3px;background:var(--cta)}
+#feet{right:0;bottom:0;width:calc(var(--ir) + 6px + 198px*var(--k));height:calc(var(--ib) + var(--lift) + 152px*var(--k));pointer-events:auto;touch-action:none}
+.pedal{position:absolute;bottom:calc(var(--ib) + var(--lift));width:calc(88px*var(--k));height:calc(146px*var(--k));border-radius:calc(22px*var(--k));background:#283a4aa6;box-shadow:inset 0 0 0 2px #f4ebdd2e;overflow:hidden;text-align:center;font-weight:700;font-size:15px;line-height:1.1;padding:calc(13px*var(--k)) 4px 0}.pedal.on{background:#283a4ad0;box-shadow:inset 0 0 0 2px #f4ebddb0}
+.pedal i{position:absolute;inset:0;transform-origin:bottom;transform:scaleY(0);background:var(--green);opacity:.8}#brk i{background:var(--red)}.pedal span{position:relative;text-shadow:0 1px 2px #17232e}
+#gas{right:calc(var(--ir) + 6px)}#brk{right:calc(var(--ir) + 6px + 97px*var(--k))}
+.touch #dials{top:var(--it);bottom:auto;padding:5px 8px 5px 6px;gap:0;border-radius:14px}.touch #tiresc{width:50px;height:50px}.touch #tiltc{width:113px;height:50px}
+.touch #speed{grid-template-columns:auto auto;align-items:baseline;justify-content:center;column-gap:4px;min-width:88px;padding:0 4px 0 2px}.touch #speed b{font-size:25px;padding-top:3px}.touch #speed span{font-size:13px}.touch #speed #gear{grid-column:1/-1;font-size:14px}.touch #rpm{grid-column:1/-1;width:82px;height:5px;margin-top:3px}
+.touch #mini{width:calc(88px*var(--m));height:calc(88px*var(--m));border-width:3px}
+.touch #place{background:none;padding:0;border-radius:0;top:calc(var(--it) + 68px);left:calc(var(--il) + 4px);text-shadow:0 1px 2px #12202b,0 0 9px #12202b}.touch #place h2{display:none}.touch #place p{color:#fff;font-weight:700;font-size:16px}
+#quick{display:flex;flex-direction:column;gap:6px;right:var(--ir);top:calc(var(--it) + 88px*var(--m) + 8px)}
+.touch #toast{top:calc(var(--it) + 100px);max-width:min(400px,calc(100% - 140px))}.touch #toast p{font-size:16px;padding:8px 14px 5px}
+@media(orientation:landscape){#lacts{bottom:calc(var(--ib) + var(--lift) + 128px*var(--k))}.touch #quick{flex-direction:row;top:var(--it);right:calc(var(--ir) + 88px*var(--m) + 8px)}#pad{width:calc(196px*var(--k))}#racts{max-width:calc(100vw - var(--il) - var(--ir) - 232px*var(--k))}.touch #toast{top:calc(var(--it) + 72px);max-width:min(400px,calc(100% - 340px))}}
+.swap #helm{left:auto;right:0}.swap #pad{left:auto;right:calc(var(--ir) + 8px)}.swap #feet{right:auto;left:0;width:calc(var(--il) + 6px + 198px*var(--k))}.swap #brk{right:auto;left:calc(var(--il) + 6px)}.swap #gas{right:auto;left:calc(var(--il) + 6px + 97px*var(--k))}.swap #lacts{left:auto;right:calc(var(--ir) + 6px)}.swap #racts{right:auto;left:calc(var(--il) + 6px);justify-content:flex-start}
+
+#tray{right:var(--ir);pointer-events:auto;width:min(350px,calc(100% - var(--il) - var(--ir)));max-height:calc(100% - var(--it) - var(--ib));padding:12px 14px;gap:8px;display:grid;overflow:auto;overscroll-behavior:contain;z-index:7;box-shadow:0 10px 34px #0f1c2780}.touch #tray{top:var(--it)}.keysin #tray{bottom:calc(var(--ib) + 54px)}
+#tray button{touch-action:manipulation}#tray h2{font-size:21px;font-weight:900}.ln{display:grid;grid-template-columns:82px minmax(0,1fr);align-items:center;gap:10px;font-weight:600;font-size:15px}.ln.top{grid-template-columns:1fr auto}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;background:#1e2c39;border-radius:12px;padding:4px;align-items:center}.seg button{background:none;border-radius:8px;min-height:38px;padding:3px 4px 0;font-size:14px;line-height:1.1;color:var(--soft)}.seg button svg{width:22px;height:22px;margin:-2px auto 0}.seg button[aria-pressed=true]{background:#4a6a86;color:var(--ink)}.seg.air button{background:#4a6a86;color:var(--ink);font-size:21px}.seg.air b{text-align:center}
+</style>
+<div id="safe"></div>
+<div id="hud" hidden>
+ <section id="place" class="panel"><h2 id="pname"></h2><p id="pinfo" class="num"></p></section>
+ <button id="mini" aria-label="Open the map"><canvas id="minic" width="296" height="296"></canvas></button>
+ <div id="dials" class="panel"><canvas id="tiresc" width="150" height="150" role="img" aria-label="Load on each tire"></canvas><canvas id="tiltc" width="340" height="150" role="img" aria-label="Pitch and roll"></canvas><div id="speed"><b id="mph" class="num">0</b><span>mph</span><span id="gear" class="num"></span><div id="rpm"><i></i></div></div></div>
+ <div id="tools"></div>
+ <div id="helm" aria-hidden="true"><div id="pad"><b id="aim"></b><i id="knob"><svg viewBox="0 0 24 24"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg></i></div></div>
+ <div id="feet" aria-hidden="true"><div id="brk" class="pedal"><i></i><span id="brkt">Brake</span></div><div id="gas" class="pedal"><i></i><span>Gas</span></div></div>
+ <div id="lacts"></div><div id="racts"></div><div id="quick"></div>
+ <section id="tray" class="panel" aria-label="Setup" hidden></section>
+</div>
+
+<style>
+#pausebox{width:min(960px,100%)!important}#ptop{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 18px}#pgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:20px}#pside{display:grid;gap:14px;align-content:start}#bigmap{width:100%;aspect-ratio:1;border-radius:12px;display:block;background:var(--raise)}
+#keys{margin:0;display:grid;grid-template-columns:auto 1fr auto 1fr;gap:7px 12px;font-size:15px;line-height:1.25}#keys dt{font-weight:700;white-space:nowrap}#keys dd{margin:0;color:var(--soft)}#keys.two{grid-template-columns:auto 1fr}
+@media(max-width:860px){#keys{grid-template-columns:auto 1fr}}@media(max-width:700px){#pgrid{grid-template-columns:minmax(0,1fr)}#bigmap{max-height:44vh;width:auto;justify-self:center}}
+#donev{font-size:58px;font-weight:900;line-height:1;color:var(--cta)}
+#donebox{position:fixed;left:50%;top:84px;transform:translateX(-50%);width:min(430px,calc(100% - 24px));display:grid;gap:10px;justify-items:center;text-align:center;padding:20px;border-radius:20px;z-index:4;animation:up .3s ease-out}#donebox h2{font-size:27px;font-weight:900}
+/* short windows, like a phone on its side */
+@media(max-height:560px){.veil{place-items:start center}.veil>.panel{margin-block:auto}#pausebox{padding:14px 16px;gap:10px}#pausebox h2{font-size:23px}#pgrid{grid-template-columns:auto minmax(0,1fr);gap:16px}#bigmap{height:calc(100vh - 118px);height:calc(100dvh - 118px - env(safe-area-inset-top));width:auto;max-width:46vw;max-height:none;object-fit:contain}#donebox{top:var(--it);padding:12px 18px;gap:6px}#donebox h2{font-size:22px}#donev{font-size:40px}}
+#pv{position:fixed;left:12px;top:96px;width:112px;height:63px;border-radius:12px;overflow:hidden;background:#000;z-index:3}#pv video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+</style>
+<div id="pause" class="veil" hidden><section id="pausebox" class="panel" role="dialog" aria-labelledby="pauseh"><div id="ptop"><h2 id="pauseh"></h2><div class="row"><button id="resume" class="cta">Keep driving</button><button id="restart">Back to the start</button><button id="home">Garage</button></div></div><div id="pgrid"><canvas id="bigmap" width="720" height="720" role="img" aria-label="Map of the mountain with your line"></canvas><div id="pside"><p id="pausesay" class="say"></p><dl id="keys"></dl><div class="row"><button id="soundb"></button><button id="headb" hidden></button><button id="fullb" hidden>Full screen</button></div><p id="headsay" class="say" role="status"></p></div></div></section></div>
+<div id="toast" role="status"></div>
+<section id="donebox" class="panel" hidden><h2 id="donet"></h2><div id="donev" class="num"></div><p id="dones"></p><div class="row" style="justify-content:center"><button id="keep" class="cta">Keep driving</button><button id="home2">Garage</button></div></section>
+<div id="pv" hidden><video id="cam" muted playsinline></video></div>
+<div id="nogl" class="veil" hidden><section class="panel"><h2>No 3D here</h2><p>This browser can’t draw 3D. Turn on hardware acceleration or try another browser.</p></section></div>
+
+<script src="lib/three-lib.js"></script><script src="physics.js"></script><script src="rigs.js"></script><script src="garage.js"></script><script src="terrain.js"></script><script src="art.js"></script><script src="rigview.js"></script><script src="stage.js"></script><script src="trail.js"></script><script src="audio.js"></script><script src="track.js"></script><script src="store.js"></script><script src="shop.js"></script><script src="controls.js"></script><script src="game.js"></script>
+</body></html>
