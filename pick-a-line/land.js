@@ -1,0 +1,277 @@
+/* Big country from a word: two kilometres of drainage, wall to wall. No drawing in here.
+   Rain cuts the hills first, so every draw runs downhill to one creek and the creek runs out the bottom. Then somebody builds roads in it.
+   Everything is worked out once on a coarse grid. The ground under you is that same shape asked again at a finer spacing, a strip at a time, as you drive. */
+"use strict";
+const SPAN=2048,LO=-SPAN/2;
+/* a heap that only deals in numbers: keep the smallest key on top */
+class Heap{constructor(n){this.k=new Float64Array(n);this.v=new Int32Array(n);this.n=0}
+  push(k,v){if(this.n>=this.k.length){const a=new Float64Array(this.n*2),b=new Int32Array(this.n*2);a.set(this.k);b.set(this.v);this.k=a;this.v=b}let i=this.n++;const K=this.k,V=this.v;while(i){const p=i-1>>1;if(K[p]<=k)break;K[i]=K[p];V[i]=V[p];i=p}K[i]=k;V[i]=v}
+  pop(){const K=this.k,V=this.v,t=V[0],n=--this.n;this.key=K[0];if(n){const k=K[n],v=V[n];let i=0;for(;;){let l=2*i+1;if(l>=n)break;if(l+1<n&&K[l+1]<K[l])l++;if(K[l]>=k)break;K[i]=K[l];V[i]=V[l];i=l}K[i]=k;V[i]=v}return t}}
+
+/* what a stretch of country is like. A contract hands one of these over with its own numbers in it */
+const BRIEF={relief:250,steep:.78,wet:.5,bench:.5,peaks:.55,floor:46};
+
+class Carve{
+  /* rain on rock. order: every cell from the outlet up. to: the cell each one drains into. area: how much land drains through it. The outside ring is a wall */
+  constructor(n,q,h,out){this.n=n;this.q=q;this.h=h;this.out=out;const N=n*n;this.order=new Int32Array(N);this.to=new Int32Array(N);this.area=new Float32Array(N);this.fill=new Float32Array(N);this.seen=new Uint8Array(N);this.heap=new Heap(N)}
+  drain(){const{n,q,h,order,to,area,fill,seen,heap}=this,D=[1,-1,n,-n,n+1,n-1,-n+1,-n-1],G=.70710678;seen.fill(0);for(let i=0;i<n;i++)seen[i]=seen[i*n]=seen[i*n+n-1]=seen[i+n*n-n]=3;heap.n=0;for(const o of this.out){seen[o]=1;fill[o]=h[o];to[o]=o;heap.push(h[o],o)}let c=0;
+    while(heap.n){const k=heap.pop(),f=fill[k];order[c++]=k;seen[k]=2;let r=to[k];if(r!==k){let best=0;for(let d=0;d<8;d++){const a=k+D[d];if(seen[a]!==2)continue;const s=d<4?f-fill[a]:(f-fill[a])*G;if(s>best){best=s;r=a}}to[k]=r}
+      for(let d=0;d<8;d++){const a=k+D[d];if(seen[a])continue;seen[a]=1;to[a]=k;const y=h[a]>f+1e-3?h[a]:f+1e-3;fill[a]=y;heap.push(y,a)}}
+    area.fill(q*q);for(let i=c-1;i>0;i--){const k=order[i],r=to[k];if(r!==k)area[r]+=area[k]}return this.count=c}
+  // one stretch of time: the land comes up, the creeks cut down, and nothing stands steeper than it can hold
+  age(dt,up,hard,steep,soft,base=0,again=1){const{n,q,h,order,to,area,fill}=this,c=this.drain();for(let p=0;p<again;p++)for(let i=0;i<c;i++){const k=order[i],r=to[k];if(r===k)continue;const e=Math.abs(k-r),d=e===1||e===n?q:q*1.41421,F=hard[k]*dt*Math.sqrt(area[k]+base)/d;let y=(h[k]+up[k]*dt+F*h[r])/(1+F);const m=h[r]+steep*d;if(y>m)y=m;h[k]=y}
+    this.rim();for(let s=soft;s>0;s-=.2){const g=Math.min(.2,s);fill.set(h);for(let j=1;j<n-1;j++)for(let i=1;i<n-1;i++){const k=i+j*n;h[k]+=g*(fill[k-1]+fill[k+1]+fill[k-n]+fill[k+n]-4*fill[k])}for(const o of this.out)h[o]=0;this.rim()}}
+  rim(){const{n,h}=this;for(let i=0;i<n;i++){h[i*n]=h[i*n+1];h[i*n+n-1]=h[i*n+n-2]}for(let i=0;i<n;i++){h[i]=h[i+n];h[i+n*n-n]=h[i+n*n-2*n]}}
+}
+
+const cubic=(a,b,c,d,t)=>b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)));
+/* a square of numbers laid over the country, asked at any spot */
+class Sheet{constructor(n,q,a){this.n=n;this.q=q;this.a=a||new Float32Array(n*n)}
+  at(x,z){const{n,q,a}=this;let u=(x-LO)/q,v=(z-LO)/q;u=u<0?0:u>n-1.001?n-1.001:u;v=v<0?0:v>n-1.001?n-1.001:v;const i=u|0,j=v|0,k=i+j*n,s=u-i,t=v-j,p=a[k]+(a[k+1]-a[k])*s;return p+(a[k+n]+(a[k+n+1]-a[k+n])*s-p)*t}
+  soft(x,z){const{n,q,a}=this;let u=(x-LO)/q,v=(z-LO)/q;u=u<1?1:u>n-2.001?n-2.001:u;v=v<1?1:v>n-2.001?n-2.001:v;const i=u|0,j=v|0,s=u-i,t=v-j,r=k=>cubic(a[k-1],a[k],a[k+1],a[k+2],s),k=i+j*n;return cubic(r(k-n),r(k),r(k+n),r(k+2*n),t)}
+  slope(x,z,d=this.q){return Math.hypot(this.at(x+d,z)-this.at(x-d,z),this.at(x,z+d)-this.at(x,z-d))/(2*d)}
+  id(x,z){const n=this.n;return clamp(Math.round((x-LO)/this.q),0,n-1)+clamp(Math.round((z-LO)/this.q),0,n-1)*n}x(k){return k%this.n*this.q+LO}z(k){return(k/this.n|0)*this.q+LO}}
+
+/* What a road is like: half its width in metres, how steep whoever built it was willing to go, and how it's been looked after */
+const ROADS={
+  main:{name:'Mainline',w:2.7,grade:.085,side:.9,wear:0,surf:GRAVEL},
+  good:{name:'Logging road',w:2.2,grade:.115,side:.7,wear:.18,surf:GRAVEL},
+  rough:{name:'Two-track',w:1.75,grade:.15,side:.55,wear:.55,surf:DIRT},
+  old:{name:'Closed road',w:1.7,grade:.15,side:.5,wear:.8,surf:DIRT},
+  jeep:{name:'Jeep trail',w:1.45,grade:.27,side:.35,wear:1,surf:DIRT}};
+
+const RANK={jeep:0,old:1,rough:2,good:3,main:4};
+class Country{
+  constructor(map,seed,brief){this.map=MAPS[map]?map:'forest';this.big=true;this.half=SPAN/2;this.size=SPAN;this.seed=String(seed);const r=this.R=rng(hash(this.seed+'|'+this.map));this.name=nameOf(this.map,r);this.brief={...BRIEF,...brief};
+    const p=new Uint8Array(512),a=[...Array(256).keys()];for(let i=255;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}for(let i=0;i<512;i++)p[i]=a[i&255];this.p=p;this.seedN=hash(this.seed+'|stones');this.blocks=new Map();this.gx=this.gz=0;this.top=1e6;this.roads=[];this.creeks=[];this.spots=[];this.pads=[];this.builds=[]}
+
+  /* ---------- the hills ----------
+     Lift the land unevenly, let water cut it down for a few million years on a 16 m grid, stir it a little so nothing lines up with the grid, then do it again at 8 m */
+  *raise(){const B=this.brief,R=this.R,S=SPAN,edge=(x,z)=>smooth(760,1010,Math.max(Math.abs(x),z)),lift=(n,q)=>{const up=new Float32Array(n*n),hard=new Float32Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=i*q+LO,z=j*q+LO,k=i+j*n;up[k]=Math.max(.25,.9+1.5*this.fbm(x*.0021+3,z*.0021,3)+.45*edge(x,z));hard[k]=.022*(1+.8*this.fbm(x*.0045+50,z*.0045,3))*(.75+.5*R())}return[up,hard]};
+    let n=129,q=16,h=new Float32Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=i*q+LO,z=j*q+LO;h[i+j*n]=8+(z-LO)*.014+30*this.fbm(x*.0036,z*.0036,4)+6*this.n(x*.017,z*.017)+5*R()+14*edge(x,z)}
+    const ox=Math.round(n*(.32+.36*R()));let out=[-1,0,1].map(d=>ox+d+n);for(const o of out)h[o]=0;let C=new Carve(n,q,h,out),[up,hard]=lift(n,q);for(let i=0;i<26;i++){C.age(12,up,hard,B.steep,.25,2600);if(i%6===5)yield .02+.06*i/26}
+    {const src=new Sheet(n,q,h),N=257,Q=8,o=new Float32Array(N*N);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=i*Q+LO,z=j*Q+LO,e=1-smooth(880,1000,Math.max(Math.abs(x),Math.abs(z)));o[i+j*N]=src.soft(x+e*34*this.fbm(x*.0085,z*.0085+9,2),z+e*34*this.fbm(x*.0085+60,z*.0085,2))+9*this.fbm(x*.013+7,z*.013,4)}h=o;n=N;q=Q}
+    out=out.map(o=>(o%129)*2+n);for(const o of out)h[o]=0;C=this.cut=new Carve(n,q,h,out);[up,hard]=lift(n,q);for(let i=0;i<8;i++){C.age(5,up,hard,B.steep+.1,.3,1300);if(i%3===2)yield .08+.06*i/8}
+    let mx=0;for(const v of h)if(v>mx)mx=v;const k=B.relief/mx;for(let i=0;i<h.length;i++)h[i]*=k;C.drain();this.land=new Sheet(n,q,h);this.mouth=[(out[1]%n)*q+LO,LO+q]}
+
+  /* creeks: where enough ground drains to one place that it runs all summer. Valleys get flat floors, wide in some spots and pinched in others */
+  *water_(){const C=this.cut,{n,q,h,order,to,area}=C,W0=9e4,stem=new Uint8Array(n*n);for(let i=0;i<C.count;i++){const k=order[i];if(area[k]>W0)stem[k]=1}
+    const d=new Float32Array(n*n).fill(1e9),own=new Int32Array(n*n).fill(-1),H=new Heap(n*n);for(let k=0;k<n*n;k++)if(stem[k]){d[k]=0;own[k]=k;H.push(0,k)}while(H.n){const k=H.pop(),x=k%n,z=k/n|0;if(d[k]>220)continue;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){if(!a&&!b||x+a<0||z+b<0||x+a>=n||z+b>=n)continue;const m=k+a+b*n,e=d[k]+(a&&b?1.41421:1)*q;if(e<d[m]){d[m]=e;own[m]=own[k];H.push(e,m)}}}
+    this.floor=new Float32Array(n*n);const wide=k=>{const x=k%n*q+LO,z=(k/n|0)*q+LO,s=Math.sqrt(area[k]/4e6);return 1.5+12*s+(3+74*s)*this.brief.floor/46*smooth(.0,.36,this.n(x*.0042+13,z*.0042)+.2*this.n(x*.013,z*.013)+.06)};
+    for(let k=0;k<n*n;k++){if(own[k]<0)continue;const o=own[k],w=wide(o),e=d[k],t=e-w,f=e<w?.03*e:.03*w+(t<30?.0108*t*t:.65*(t-15));if(h[o]+f<h[k])h[k]=h[o]+f;this.floor[k]=e<w?1:Math.max(0,1-t/16)}
+    // slopes settle where they meet the flats
+    {const t=new Float32Array(n*n);for(let p=0;p<7;p++){t.set(h);for(let j=1;j<n-1;j++)for(let i=1;i<n-1;i++){const k=i+j*n;if(own[k]<0||stem[k])continue;h[k]+=.2*(t[k-1]+t[k+1]+t[k-n]+t[k+n]-4*t[k])*Math.max(0,1-d[k]/235)}}}yield .16;
+    // trace each creek from its head to where it meets a bigger one
+    const has=new Int32Array(n*n).fill(-1),from=new Uint8Array(n*n);for(let k=0;k<n*n;k++)if(stem[k]&&to[k]!==k&&stem[to[k]])from[to[k]]++;const heads=[];for(let i=C.count-1;i>=0;i--){const k=order[i];if(stem[k]&&!from[k])heads.push(k)}
+    // longest first, so the main creek keeps its name all the way up
+    const run=k=>{let l=0;for(;;){l+=q;const t=to[k];if(t===k)return l;k=t}};heads.sort((a,b)=>run(b)-run(a));for(const s of heads){const p=[];let k=s;for(;;){p.push(k);if(has[k]>=0||to[k]===k)break;has[k]=this.creeks.length;k=to[k]}if(p.length<4)continue;const pts=p.map(k=>[k%n*q+LO,(k/n|0)*q+LO,h[k],area[k]]);
+      for(let t=0;t<5;t++)for(let i=1;i<pts.length-1;i++){const a=pts[i-1],b=pts[i+1],c=pts[i];c[0]=(a[0]+2*c[0]+b[0])/4;c[1]=(a[1]+2*c[1]+b[1])/4}
+      const o=[];for(let i=0;i<pts.length-1;i++){const a=pts[Math.max(0,i-1)],b=pts[i],c=pts[i+1],e=pts[Math.min(pts.length-1,i+2)];for(let t=0;t<2;t++){const u=t/2,x=cubic(a[0],b[0],c[0],e[0],u),z=cubic(a[1],b[1],c[1],e[1],u),g=lerp(b[3],c[3],u),m=1.6+3.4*Math.sqrt(g/4e6);o.push({x:x+m*this.n(x*.045,z*.045+3),z:z+m*this.n(x*.045+30,z*.045),y:lerp(b[2],c[2],u),w:.35+2.9*Math.pow(g/4e6,.55)*(1+.35*this.n(x*.03+5,z*.03)),a:g})}}const e=pts[pts.length-1];o.push({x:e[0],z:e[1],y:e[2],w:o[o.length-1].w,a:e[3]});
+      for(let i=1;i<o.length;i++)o[i].y=Math.min(o[i].y,o[i-1].y-.004);this.creeks.push({pts:o,main:!this.creeks.length,len:p.length*q})}
+    this.stem=stem;this.reach=d;yield .18}
+
+  /* ---------- roads ----------
+     Laid out the way a logging outfit would: pick where they need to get to, then find a grade a loaded truck can hold.
+     The search knows which way it's pointed, so it swings wide and doubles back when a hill is too steep to go straight at. 16 m squares, 16 headings. */
+  net(){const L=this.land,n=129,q=16,N=n*n,h=new Float32Array(N),wet=new Uint8Array(N);for(let k=0;k<N;k++){const x=k%n*q+LO,z=(k/n|0)*q+LO;h[k]=(L.at(x,z)*2+L.at(x+5,z)+L.at(x-5,z)+L.at(x,z+5)+L.at(x,z-5))/6;let a=0;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const m=L.id(x+i*5,z+j*5);if(this.stem[m])a=Math.max(a,this.cut.area[m])}wet[k]=a>6e5?2:a>0?1:0}
+    const D=[[1,0],[2,1],[1,1],[1,2],[0,1],[-1,2],[-1,1],[-2,1],[-1,0],[-2,-1],[-1,-1],[-1,-2],[0,-1],[1,-2],[1,-1],[2,-1]];this.g={n,q,h,wet,D,road:new Int16Array(N).fill(-1),cost:new Float32Array(N*16),from:new Int32Array(N*16),heap:new Heap(N*4),x:k=>k%n*q+LO,z:k=>(k/n|0)*q+LO,id:(x,z)=>clamp(Math.round((x-LO)/q),2,n-3)+clamp(Math.round((z-LO)/q),2,n-3)*n}}
+  /* from one spot (or out of any road that's there already, if join is set) to another. Returns the squares it goes through */
+  *seek(a,b,kind,join){const G=this.g,{n,q,h,wet,D,road,cost,from,heap}=G,K=ROADS[kind],bx=b%n,bz=b/n|0,big=1e9;cost.fill(big);heap.n=0;const near=(x,z)=>Math.hypot(x-bx,z-bz)*q*(join?1.25:kind==='main'?1.3:1.75),put=(k,d,c,f)=>{const s=k*16+d;if(c<cost[s]){cost[s]=c;from[s]=f;heap.push(c+near(k%n,k/n|0),s)}};
+    if(join){for(let k=0;k<n*n;k++)if(road[k]>=0&&ROADS[this.roads[road[k]].kind].grade<=K.grade+.05)for(let d=0;d<16;d++)put(k,d,0,-1)}else for(let d=0;d<16;d++)put(a,d,0,-1);let c=0,end=-1;
+    while(heap.n){const s=heap.pop(),k=s>>4,d=s&15,g=cost[s],x=k%n,z=k/n|0;if(heap.key>g+near(x,z)+1e-3)continue;if(k===b){end=s;break}if(++c%40000===0)yield 0;if(c>(join||kind==='main'?5e5:1.6e5))break;const y=h[k];
+      for(let t=-3;t<=3;t++){const e=d+t+16&15,[dx,dz]=D[e],i=x+dx,j=z+dz;if(i<3||j<2||i>n-4||j>n-4)continue;const m=i+j*n,l=Math.hypot(dx,dz)*q,gr=Math.abs(h[m]-y)/l,r=gr/K.grade;let w=1+.5*r*r+(r>1?26*(r-1):0);
+        // ground falling away to one side means digging, and tight corners on a side slope mean digging a lot
+        const px=-dz/Math.hypot(dx,dz),pz=dx/Math.hypot(dx,dz),mx=x+dx*.5,mz=z+dz*.5,A=(u,v)=>h[clamp(Math.round(u),0,n-1)+clamp(Math.round(v),0,n-1)*n],side=Math.abs(A(mx+px,mz+pz)-A(mx-px,mz-pz))/(2*q);w+=1.1*(side/.5)**2;const turn=Math.abs(t);let f=l*w+(turn>1?turn*turn*(2.6+16*side):0);
+        if(wet[m]&&!wet[k])f+=wet[m]>1?95:26;else if(wet[m]>1&&wet[k]>1)f+=l*1.6;if(road[m]>=0)f*=join?.75:.5;if(i<7||j<4||i>n-8||j>n-8)f+=l*2;put(m,e,g+f,s)}}
+    if(end<0)return null;const p=[];for(let s=end;s>=0;s=from[s])p.push(s>>4);return p.reverse()}
+  // squares into a road: round the corners off, set a grade it can hold, and remember which squares it took
+  lay(cells,kind,more={}){const G=this.g,K=ROADS[kind],L=this.land,id=this.roads.length;let P=cells.map(k=>[G.x(k),G.z(k)]);const a0=more.start,b0=more.end;if(a0)P[0]=[...a0];if(b0)P[P.length-1]=[...b0];
+    const fat=[];for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],m=Math.max(1,Math.round(Math.hypot(a[0]-b[0],a[1]-b[1])/8));for(let t=0;t<m;t++)fat.push([lerp(a[0],b[0],t/m),lerp(a[1],b[1],t/m)])}fat.push(P[P.length-1]);P=fat;
+    for(let t=0;t<7;t++){const o=P.map(p=>[...p]);for(let i=1;i<P.length-1;i++)for(let c=0;c<2;c++)P[i][c]=(o[i-1][c]+2*o[i][c]+o[i+1][c])/4}
+    // nudge it along the hill toward where it wouldn't need any digging
+    const pts=[];let carry=0;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],d=Math.hypot(b[0]-a[0],b[1]-a[1]);while(carry<=d){const t=carry/(d||1);pts.push({x:lerp(a[0],b[0],t),z:lerp(a[1],b[1],t)});carry+=4}carry-=d}const e=P[P.length-1],q=pts[pts.length-1];if(Math.hypot(q.x-e[0],q.z-e[1])>1.5)pts.push({x:e[0],z:e[1]});else{q.x=e[0];q.z=e[1]}
+    const N=pts.length,nat=pts.map(p=>L.soft(p.x,p.z)),y=nat.slice();if(more.y0!=null)y[0]=more.y0;if(more.y1!=null)y[N-1]=more.y1;const fix0=more.y0!=null,fix1=more.y1!=null;
+    for(let t=0;t<14;t++){const o=y.slice();for(let i=1;i<N-1;i++)y[i]=(o[i-1]+2*o[i]+o[i+1])/4}
+    const lim=K.grade*1.25;for(let t=0;t<260;t++){let big=0;for(let u=1;u<N;u++){const i=t&1?N-u:u,d=Math.hypot(pts[i].x-pts[i-1].x,pts[i].z-pts[i-1].z)||.1,m=d*lim,s=y[i]-y[i-1],v=s>m?s-m:s<-m?s+m:0;if(v){big=Math.max(big,Math.abs(v));const A=i-1>0||!fix0,B=i<N-1||!fix1;if(A)y[i-1]+=B?v/2:v;if(B)y[i]-=A?v/2:v}}if(big<.01)break}
+    pts.forEach((p,i)=>p.y=y[i]);let s=0;pts.forEach((p,i)=>{if(i)s+=Math.hypot(p.x-pts[i-1].x,p.z-pts[i-1].z);p.s=s});const r={id,kind,pts,len:s,...more};this.roads.push(r);for(let i=0;i<cells.length;i++){if(road_(G,cells[i])<0)G.road[cells[i]]=id}for(const p of pts){const k=G.id(p.x,p.z);if(G.road[k]<0)G.road[k]=id}return r}
+
+  *plan(){this.net();const G=this.g,L=this.land,R=this.R,{n}=G,main=this.creeks[0].pts,mouth=this.mouth,H=L.a,far=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+    // where you come in: up the valley a little from where the creek leaves, on whichever bank has more room
+    const spot=(x,z,r,f)=>{let best=null;for(let i=0;i<260;i++){const a=R()*6.283,d=Math.sqrt(R())*r,X=x+Math.cos(a)*d,Z=z+Math.sin(a)*d;if(Math.abs(X)>930||Z<-1000||Z>930)continue;const v=f(X,Z);if(!best||v>best.v)best={v,x:X,z:Z}}return best},wetAt=(x,z)=>this.reach[L.id(x,z)];
+    const at=main[Math.floor(main.length*.955)],gate=spot(at.x,at.z,70,(x,z)=>-L.slope(x,z,12)*30-Math.abs(wetAt(x,z)-26)*.08);this.gate=[gate.x,gate.z];yield .19;
+    // the mainline follows the biggest creek as far as there's a valley to follow
+    const up=main[Math.floor(main.length*(.30+.08*R()))],head=spot(up.x,up.z,90,(x,z)=>-L.slope(x,z,14)*30-Math.abs(wetAt(x,z)-40)*.05);let p=yield*this.seek(G.id(...this.gate),G.id(head.x,head.z),'main');if(p)this.lay(p,'main',{name:this.name+' Road',start:this.gate});yield .23;
+    // the lookout: a high knob with a view, not on the rim
+    const tops=[];for(let j=10;j<n-10;j++)for(let i=10;i<n-10;i++){const k=i+j*n,y=G.h[k];let top=true;for(let a=-3;a<=3&&top;a++)for(let b=-3;b<=3;b++)if((a||b)&&G.h[k+a+b*n]>y){top=false;break}if(top)tops.push({k,x:G.x(k),z:G.z(k),y,v:y-.10*Math.hypot(G.x(k),G.z(k)-80)})}tops.sort((a,b)=>b.v-a.v);const top=this.high=tops[0];
+    const no=1400+Math.floor(R()*9)*10+Math.floor(R()*5),tag=(()=>{let i=0;return()=>`${no}${'ABCDEFGHJKLMNP'[i++]||i}`})(),// a new road only gets built where there isn't one. It starts and ends right on the ones it meets
+      snap=(k,t)=>{const r=this.roads[G.road[k]],x=G.x(t),z=G.z(t);let b=null,d=1e9;for(const p of r.pts){const e=Math.hypot(p.x-x,p.z-z);if(e<d){d=e;b=p}}return{x:b.x,z:b.z,y:b.y,r}},
+      go=function*(cells,kind,more){if(!cells)return null;const runs=[];let cur=null,last=-1;for(const k of cells){if(G.road[k]>=0){if(cur){cur.push(k);runs.push(cur);cur=null}last=k}else{cur??=last>=0?[last]:[];cur.push(k)}}if(cur)runs.push(cur);let out=null;for(const c of runs){if(c.length<4)continue;const m={...more},a=c[0],b=c[c.length-1];if(G.road[a]>=0){const q=snap(a,c[1]);m.start=[q.x,q.z];m.y0=q.y;m.off=q.r.id}else if(c!==runs[0]||a!==cells[0])delete m.start;if(G.road[b]>=0){const q=snap(b,c[c.length-2]);m.end=[q.x,q.z];m.y1=q.y;m.into=q.r.id}else if(b!==cells[cells.length-1])delete m.end;const r=this.lay(c,kind,m);if(r)out=r}return out}.bind(this);this.no=no;
+    p=yield*this.seek(0,top.k,'good',true);yield*go(p,'good',{name:'Lookout Road',no:String(no+7),end:[top.x,top.z],to:'lookout'});yield .27;
+    // landings: benches somebody could turn a log truck around on, spread out, each on its own spur
+    const land=[],used=[[top.x,top.z],this.gate],close=(x,z,r)=>{const q=Math.ceil(r/G.q),k=G.id(x,z);for(let a=-q;a<=q;a++)for(let b=-q;b<=q;b++){const m=k+a+b*n;if(G.road[m]>=0&&Math.hypot(a,b)*G.q<r)return true}return false};
+    for(let t=0;t<900&&land.length<9;t++){const x=(R()-.5)*1740,z=-880+R()*1760,s=L.slope(x,z,14),gap=land.length<5?330:240;if(s>.30||this.reach[L.id(x,z)]<34||used.some(u=>far(u,[x,z])<gap)||close(x,z,130))continue;used.push([x,z]);land.push({x,z,y:L.at(x,z)})}
+    // near ones first, so far ones can branch off them
+    const near=l=>{let d=1e9;for(const r of this.roads)for(let i=0;i<r.pts.length;i+=6)d=Math.min(d,Math.hypot(r.pts[i].x-l.x,r.pts[i].z-l.z));return d};let left=land.slice(),c=0;while(left.length){left.sort((a,b)=>near(a)-near(b));const l=left.shift(),kind=c<2?'good':['rough','rough','old','good','rough','old'][Math.floor(R()*6)];p=yield*this.seek(0,G.id(l.x,l.z),kind,true);const r=yield*go(p,kind,{no:tag(),end:[l.x,l.z],to:'landing'});if(r)this.pads.push({x:l.x,z:l.z,y:r.pts[r.pts.length-1].y,r:9+4*R(),kind:'landing',road:r.id});c++;yield .27+.12*c/land.length}
+    // two dead ends close together but a long way around: somebody pushed a trail through
+    const ends=this.roads.filter(r=>r.to==='landing').map(r=>r.pts[r.pts.length-1]);let made=0;for(let i=0;i<ends.length&&made<2;i++)for(let j=i+1;j<ends.length&&made<2;j++){const a=ends[i],b=ends[j],d=far([a.x,a.z],[b.x,b.z]);if(d<200||d>520)continue;const kind=made?'old':'jeep';p=yield*this.seek(G.id(a.x,a.z),G.id(b.x,b.z),kind);if(p&&p.length*G.q<d*2.4){const r=yield*go(p,kind,{no:tag(),start:[a.x,a.z],end:[b.x,b.z],to:'loop'});if(r)made++}}yield .42;
+    // the short way up: straight from the valley to the top
+    {const m=this.roads[0].pts,q=m[Math.floor(m.length*(.35+.3*R()))];p=yield*this.seek(G.id(q.x,q.z),top.k,'jeep');yield*go(p,'jeep',{name:'Shortcut',no:'Unmarked',start:[q.x,q.z],to:'top'})}yield .45;
+    // a transmission line cuts straight across everything, and a rough trail follows it from tower to tower
+    {const a=(R()-.5)*.9,ux=Math.cos(a),uz=Math.sin(a),cz=-120+R()*380,W=[];let s=-1010,last=null;while(s<1010){let best=null;for(let d=last==null?0:210;d<=(last==null?90:330);d+=10){const x=(s+d)*ux,z=cz+(s+d)*uz;if(Math.abs(x)>1016||Math.abs(z)>1016)continue;const y=L.at(x,z),v=y-.0009*(d-270)**2-(this.reach[L.id(x,z)]<26?60:0);if(!best||v>best.v)best={v,d,x,z,y}}if(!best)break;W.push(best);last=s+=best.d;s=last}
+      this.line=W.map(t=>[t.x,t.z,t.y]);this.lineDir=[ux,uz];this.lineAt=(x,z)=>Math.abs((z-cz)*ux-x*uz);for(let i=1;i<W.length;i++){const A=W[i-1],B=W[i];if(Math.max(Math.abs(A.x),Math.abs(B.x),Math.abs(A.z),Math.abs(B.z))>930)continue;p=yield*this.seek(G.id(A.x,A.z),G.id(B.x,B.z),'jeep');if(p&&p.length*G.q<far([A.x,A.z],[B.x,B.z])*2.6)yield*go(p,'jeep',{name:'Power line trail',no:'Line',start:[A.x+uz*9,A.z-ux*9],end:[B.x+uz*9,B.z-ux*9],to:'line'})}}yield .5;
+    this.pads.push({x:this.gate[0],z:this.gate[1],y:this.roads[0].pts[0].y,r:15,kind:'gate'},{x:top.x,z:top.z,y:this.roads.find(r=>r.to==='lookout')?.pts.at(-1).y??L.at(top.x,top.z),r:8.5,kind:'top'});
+    this.spots.push({id:'summit',name:'The lookout',x:top.x,z:top.z,r:9});for(const q of this.pads)if(q.road!=null)this.spots.push({id:'pad'+q.road,name:'Landing '+this.roads[q.road].no,x:q.x,z:q.z,r:9})
+  }
+
+  /* ---------- what happened to it since ----------
+     Where roads meet water, and what weather, trucks and neglect have done to each one */
+  *wear(){const R=this.R,L=this.land,hit=(a,b,c,d)=>{const x=b.x-a.x,z=b.z-a.z,u=d.x-c.x,v=d.z-c.z,k=x*v-z*u;if(Math.abs(k)<1e-6)return null;const t=((c.x-a.x)*v-(c.z-a.z)*u)/k,s=((c.x-a.x)*z-(c.z-a.z)*x)/k;return t>=0&&t<=1&&s>=0&&s<=1?[t,s]:null},n=SPAN/16,bins=()=>Array.from({length:n*n},()=>null),W=this.wbin=bins(),drop=(bin,x,z,m,v)=>{for(let j=Math.floor((z-m-LO)/16);j<=Math.floor((z+m-LO)/16);j++)for(let i=Math.floor((x-m-LO)/16);i<=Math.floor((x+m-LO)/16);i++)if(i>=0&&j>=0&&i<n&&j<n){const a=bin[i+j*n]??=[];if(a[a.length-1]!==v)a.push(v)}};this.decks=[];this.logs=[];this.creeks.forEach((c,q)=>{for(let i=1;i<c.pts.length;i++)drop(W,(c.pts[i].x+c.pts[i-1].x)/2,(c.pts[i].z+c.pts[i-1].z)/2,c.pts[i].w*3+9,q<<16|i)});
+    for(const r of this.roads){const P=r.pts,K=ROADS[r.kind];r.hits=[];const add=(t,s,o={})=>r.hits.push({t,s,...o});
+      // creeks. A road that matters gets a bridge or a pipe. The rest drive through
+      for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],l=W[Math.floor((a.x-LO)/16)+Math.floor((a.z-LO)/16)*n];if(l)for(const v of l){const c=this.creeks[v>>16],A=c.pts[(v&65535)-1],B=c.pts[v&65535],q=hit(a,b,A,B);if(!q)continue;const w=lerp(A.w,B.w,q[1]),y=lerp(A.y,B.y,q[1]),how=w>1.05&&(r.kind==='main'||r.kind==='good'&&w>1.5)?'bridge':r.kind==='main'||r.kind==='good'?'pipe':'ford';if(r.hits.some(h=>h.c&&Math.abs(h.s-(a.s+q[0]*(b.s-a.s)))<14))continue;const la=Math.hypot(b.x-a.x,b.z-a.z)||1,lb=Math.hypot(B.x-A.x,B.z-A.z)||1,sn=Math.max(.42,Math.abs((b.x-a.x)*(B.z-A.z)-(b.z-a.z)*(B.x-A.x))/la/lb),l=(w+1.3)/sn+K.w*Math.sqrt(1-sn*sn)/sn+1;add(how,a.s+q[0]*(b.s-a.s),{c:1,w,y,l,x:lerp(a.x,b.x,q[0]),z:lerp(a.z,b.z,q[0])})}}
+      // small draws, dry most of the year. Keep the pipe clear and nothing happens. Don't, and the road goes down the hill
+      const F=this.cut;let last=-60;for(let i=4;i<P.length-4;i++){const p=P[i];if(p.s-last<34)continue;let a=0;const k=L.id(p.x,p.z);for(const m of[k,k+1,k-1,k+L.n,k-L.n])a=Math.max(a,this.stem[m]?0:F.area[m]);if(a<7e3||this.reach[k]<20)continue;const v=R();last=p.s;if(K.wear<.5)add('pipe',p.s,{w:.3,y:p.y-1.1,x:p.x,z:p.z,dry:1});else if(v<(r.kind==='old'?.62:.30))add('gully',p.s,{a:.45+1.0*R()*(r.kind==='old'?1.15:.8),b:.9+1.3*R(),x:p.x,z:p.z});else if(v<.8)add('mud',p.s,{a:.14+.2*R(),b:2.6+2.4*R(),x:p.x,z:p.z})}
+      const at=s=>{let i=1;while(i<P.length-1&&P[i].s<s)i++;const a=P[i-1],b=P[i],t=(s-a.s)/(b.s-a.s||1);return{x:lerp(a.x,b.x,t),z:lerp(a.z,b.z,t),y:lerp(a.y,b.y,t),i}},clear=(s,g)=>s>g&&s<r.len-g&&!r.hits.some(h=>Math.abs(h.s-s)<g),many=(per,f)=>{for(let q=0,n=Math.floor(r.len/per+R());q<n;q++){const s=14+R()*(r.len-28);if(clear(s,13))f(s,at(s))}};
+      if(r.kind==='rough')many(170,(s,p)=>add('mud',s,{a:.1+.2*R(),b:2.4+3*R(),x:p.x,z:p.z}));
+      if(r.kind==='old'){add('berm',Math.min(11,r.len*.2),{a:.5+.35*R(),b:1.35,x:at(9).x,z:at(9).z});for(let s=34+R()*20;s<r.len-20;s+=38+R()*24)if(clear(s,7))add('bar',s,{a:.24+.14*R(),k:R()<.5?.5:-.5});many(150,(s,p)=>add('log',s,{a:.13+.17*R()*R()+.05*R(),k:(R()-.5)*.9,x:p.x,z:p.z}));many(520,(s,p)=>{if(L.slope(p.x,p.z)>.3)add('slide',s,{b:5+5*R(),x:p.x,z:p.z})})}
+      if(r.kind==='rough')many(620,(s,p)=>{if(L.slope(p.x,p.z)>.34)add('slide',s,{b:4+3*R(),x:p.x,z:p.z})});
+      if(r.kind==='jeep'){many(75,(s,p)=>add('ledge',s,{a:.18+.26*R(),b:4+4*R(),k:(R()-.5)*.7,x:p.x,z:p.z}));many(110,(s,p)=>add('garden',s,{b:5+6*R(),x:p.x,z:p.z}));many(260,(s,p)=>add('log',s,{a:.13+.12*R(),k:(R()-.5)*.8,x:p.x,z:p.z}))}
+      r.hits.sort((a,b)=>a.s-b.s);
+      // the grade gives way to water: over the top of it, or down to it
+      for(const h of r.hits)if(h.t==='bridge'){let i=1;while(i<P.length-1&&P[i].s<h.s)i++;const a=P[Math.max(0,i-2)],b=P[Math.min(P.length-1,i+1)],l=Math.hypot(b.x-a.x,b.z-a.z)||1,ux=(b.x-a.x)/l,uz=(b.z-a.z)/l;P.forEach((p,j)=>{if(j<1&&r.off!=null||j===P.length-1&&r.into!=null)return;const t=p.s-h.s,k=1-smooth(h.l+2,h.l+32,Math.abs(t));if(k>0){p.x=lerp(p.x,h.x+ux*t,k);p.z=lerp(p.z,h.z+uz*t,k)}})}
+      const y=P.map(p=>p.y),fix=new Uint8Array(P.length);fix[0]=r.off!=null?1:0;fix[P.length-1]=r.into!=null?1:0;const flat=[];P.forEach((p,i)=>{for(const q of this.pads)if(Math.hypot(p.x-q.x,p.z-q.z)<q.r+2){y[i]=q.y;fix[i]=1;flat.push([i,q.y])}});for(const h of r.hits){if(!h.c)continue;const over=h.t==='bridge'?1.35+h.w*.12:h.t==='pipe'?.85+h.w*.5:-(.10+.11*h.w),to=h.y+over,m=h.t==='ford'?h.w+.8:h.t==='bridge'?h.l+1:h.w+2.6;for(let i=0;i<P.length;i++)if(fix[i]!==1&&Math.abs(P[i].s-h.s)<=m+2){if(h.t==='ford'||y[i]<to)y[i]=to;if(!fix[i])fix[i]=2}}
+      const lim=K.grade*1.5+.02;for(let t=0;t<200;t++){let big=0;for(let u=1;u<P.length;u++){const i=t&1?P.length-u:u,d=P[i].s-P[i-1].s||.1,m=d*lim,s=y[i]-y[i-1],v=s>m?s-m:s<-m?s+m:0;if(!v)continue;const a=!fix[i-1],b=!fix[i];if(!a&&!b)continue;big=Math.max(big,Math.abs(v));if(a)y[i-1]+=b?v/2:v;if(b)y[i]-=a?v/2:v}if(big<.01)break}
+      // then round the humps off, so a truck at speed stays on the ground. Bridges and pipes only ever push it up
+      {const n=P.length,o=new Float64Array(n);for(let t=0;t<(K.wear<.3?26:12);t++){o.set(y);for(let i=1;i<n-1;i++)y[i]=(o[i-1]+2*o[i]+o[i+1])/4;for(const h of r.hits)if(h.c){const over=h.t==='bridge'?1.35+h.w*.12:h.t==='pipe'?.85+h.w*.5:null,m=h.t==='bridge'?h.l:h.t==='ford'?h.w+1.2:1.5;for(let i=1;i<n-1;i++)if(Math.abs(P[i].s-h.s)<=m)y[i]=over==null?h.y-(.10+.11*h.w):Math.max(y[i],h.y+over)}for(const[i,v]of flat)y[i]=v}
+        // a deck is one straight board, so the road lines up with it before it gets there
+        const hold=new Uint8Array(n);hold[0]=hold[n-1]=1;for(const[i]of flat)hold[i]=1;for(const h of r.hits){if(h.t==='ford')for(let i=0;i<n;i++)if(Math.abs(P[i].s-h.s)<=h.w+1.2){y[i]=h.y-(.10+.11*h.w);hold[i]=1}if(h.t!=='bridge')continue;const L=h.l+2.4,I=[];for(let i=0;i<n;i++)if(Math.abs(P[i].s-h.s)<=L)I.push(i);if(I.length<2)continue;const a=I[0],b=I[I.length-1];h.g=clamp((y[b]-y[a])/(P[b].s-P[a].s||1),-.05,.05);h.top=Math.max((y[a]+y[b])/2-h.g*((P[a].s+P[b].s)/2-h.s),h.y+1.3+h.w*.12);for(const i of I){y[i]=h.top+h.g*(P[i].s-h.s);hold[i]=1}}
+        for(let t=0;t<30;t++){o.set(y);for(let i=1;i<n-1;i++)if(!hold[i])y[i]=(o[i-1]+2*o[i]+o[i+1])/4}}P.forEach((p,i)=>p.y=y[i]);
+      for(const h of r.hits){const p=at(h.s),a=P[Math.max(0,p.i-2)],b=P[Math.min(P.length-1,p.i+1)],l=Math.hypot(b.x-a.x,b.z-a.z)||1;h.x??=p.x;h.z??=p.z;h.ux=(b.x-a.x)/l;h.uz=(b.z-a.z)/l;h.h=p.y;h.r=r.id;
+        if(h.t==='bridge')this.decks.push({x:h.x,z:h.z,ux:h.ux,uz:h.uz,l:h.l+.9,w:K.w+.3,y:h.top??p.y,g:h.g??0});
+        if(h.t==='log'){const c=Math.cos(h.k+1.57),s2=Math.sin(h.k+1.57),ax=h.ux*c-h.uz*s2,az=h.uz*c+h.ux*s2,n=3.4+3*R();this.logs.push({x:h.x-ax*(R()-.5)*2,z:h.z-az*(R()-.5)*2,ax,az,l:n,r:h.a,road:r.id})}}}
+    yield .52;
+    // which roads pass near each 16 m square, so nothing has to look at all of them
+    const B=this.bin=bins();for(const r of this.roads)for(let i=1;i<r.pts.length;i++)drop(B,(r.pts[i].x+r.pts[i-1].x)/2,(r.pts[i].z+r.pts[i-1].z)/2,ROADS[r.kind].w+13,r.id<<16|i);
+    for(const r of this.roads){const m=Math.ceil(r.len/8)+2;r.near=Array.from({length:m},()=>null);for(const h of r.hits){const g=(h.b||1)*2.4+3;for(let i=Math.max(0,Math.floor((h.s-g)/8));i<=Math.min(m-1,Math.floor((h.s+g)/8));i++)(r.near[i]??=[]).push(h)}}
+    yield .54}
+
+  /* ---------- what grows where ----------
+     8 m sheets the fine work looks things up in: how steep, how flat the valley is, what's hollow, how thick the woods are and how tall they stand */
+  *cover(){const L=this.land,{n,q,a:h}=L,mk=()=>new Sheet(n,q),st=this.steep=mk(),fl=this.flat=new Sheet(n,q,this.floor),ho=this.hollow=mk(),wo=this.woods=mk(),age=this.stand=mk(),R=this.R;for(let j=1;j<n-1;j++)for(let i=1;i<n-1;i++){const k=i+j*n;st.a[k]=Math.hypot(h[k+1]-h[k-1],h[k+n]-h[k-n])/(2*q);ho.a[k]=h[k]*2-(h[k-1]+h[k+1]+h[k-n]+h[k+n])/2}for(let i=0;i<n;i++){st.a[i]=st.a[i+n];st.a[i+n*n-n]=st.a[i+n*n-2*n];st.a[i*n]=st.a[i*n+1];st.a[i*n+n-1]=st.a[i*n+n-2]}
+    // every landing had trees around it once. Some units are fresh, some have come back thick and all the same height, some left a few big ones standing
+    this.units=this.pads.filter(p=>p.kind==='landing').map(p=>({x:p.x+(R()-.5)*50,z:p.z+(R()-.5)*50,r:62+58*R(),s:.7+.6*R(),a:R()*3.14,kind:['fresh','young','young','seed','fresh'][Math.floor(R()*5)]}));
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=i+j*n,x=i*q+LO,z=j*q+LO,f=fl.a[k],s=st.a[k],y=h[k]/this.brief.relief;let d=.95,t=1+.35*this.fbm(x*.006+20,z*.006,2)+.18*f;d*=1-.95*smooth(.45,.95,f)*smooth(-.22,.06,this.n(x*.0062+31,z*.0062));d*=1-.5*smooth(.52,.75,s);d*=1-.55*smooth(.74,.97,y+.08*this.n(x*.012,z*.012));d*=1-.85*smooth(.2,.36,this.n(x*.0068+5,z*.0068+3)+.3*this.n(x*.02,z*.02));
+      for(const u of this.units){const dx=x-u.x,dz=z-u.z,c=Math.cos(u.a),e=Math.sin(u.a),r=Math.hypot((dx*c+dz*e)*u.s,(dz*c-dx*e)/u.s)/(u.r*(1+.28*this.n(x*.02+u.x,z*.02)));if(r<1.08){const v=smooth(1.08,.98,r);if(u.kind==='fresh'){d=lerp(d,.03,v);t=lerp(t,.35,v)}else if(u.kind==='seed'){d=lerp(d,.10,v);t=lerp(t,1.35,v)}else{d=lerp(d,1,v);t=lerp(t,.42+.1*this.n(u.x,u.z),v)}}}
+      const w=this.lineAt?this.lineAt(x,z):99;if(w<24)d*=smooth(15,21,w);wo.a[k]=clamp(d,0,1);age.a[k]=clamp(t,.25,1.6)}
+    this.start={x:this.gate[0],z:this.gate[1],yaw:0};{const P=this.roads[0].pts,a=P[0],b=P[Math.min(4,P.length-1)];this.start.yaw=Math.atan2(b.x-a.x,b.z-a.z)}
+    this.pbin=new Map();for(const p of this.pads)for(let j=Math.floor((p.z-p.r-14)/32);j<=Math.floor((p.z+p.r+14)/32);j++)for(let i=Math.floor((p.x-p.r-14)/32);i<=Math.floor((p.x+p.r+14)/32);i++){const k=i*4096+j;this.pbin.has(k)||this.pbin.set(k,[]);this.pbin.get(k).push(p)}yield .56}
+
+  /* the nearest bit of each road that comes past here, closest last. Fills this.rq with [distance, along, side, height, road] and says how many */
+  roadsAt(x,z){const n=SPAN/16,i=(x-LO)/16|0,j=(z-LO)/16|0,l=i<0||j<0||i>=n||j>=n?null:this.bin[i+j*n],Q=this.rq??=[[0,0,0,0,null],[0,0,0,0,null],[0,0,0,0,null]];if(!l)return 0;let c=0;for(let v=0;v<l.length;v++){const e=l[v],r=this.roads[e>>16],P=r.pts,b=P[e&65535],a=P[(e&65535)-1],ux=b.x-a.x,uz=b.z-a.z,L2=ux*ux+uz*uz||1;let t=((x-a.x)*ux+(z-a.z)*uz)/L2;t=t<0?0:t>1?1:t;const dx=x-a.x-ux*t,dz=z-a.z-uz*t,d=dx*dx+dz*dz;let q=null;for(let m=0;m<c;m++)if(Q[m][4]===r){q=Q[m];break}if(!q){if(c===3)continue;q=Q[c++];q[4]=r;q[0]=1e9}if(d<q[0]){q[0]=d;q[1]=a.s+(b.s-a.s)*t;q[2]=dx*uz-dz*ux>0?1:-1;q[3]=a.y+(b.y-a.y)*t}}
+    for(let m=0;m<c;m++)Q[m][0]=Math.sqrt(Q[m][0]);// worst road first, so where two meet, the better one keeps its shape
+    for(let a=0;a<c;a++)for(let b=a+1;b<c;b++){const p=RANK[Q[a][4].kind],q=RANK[Q[b][4].kind];if(q<p||q===p&&Q[b][0]>Q[a][0]){const t=Q[a];Q[a]=Q[b];Q[b]=t}}return c}
+  // the road you're closest to being on
+  roadHere(x,z){const n=this.roadsAt(x,z);let b=null,d=1e9;for(let i=0;i<n;i++){const q=this.rq[i],e=q[0]-ROADS[q[4].kind].w;if(e<d){d=e;b=q}}return b}
+  creekNear(x,z){const n=SPAN/16,i=(x-LO)/16|0,j=(z-LO)/16|0,l=i<0||j<0||i>=n||j>=n?null:this.wbin[i+j*n];if(!l)return false;let best=1e9;for(let v=0;v<l.length;v++){const e=l[v],P=this.creeks[e>>16].pts,b=P[e&65535],a=P[(e&65535)-1],ux=b.x-a.x,uz=b.z-a.z;let t=((x-a.x)*ux+(z-a.z)*uz)/(ux*ux+uz*uz||1);t=t<0?0:t>1?1:t;const dx=x-a.x-ux*t,dz=z-a.z-uz*t,d=Math.sqrt(dx*dx+dz*dz),w=a.w+(b.w-a.w)*t;if(d-w<best){best=d-w;this.cd=d;this.cw=w;this.cy=a.y+(b.y-a.y)*t}}return best<1e9}
+
+  /* ---------- one spot of ground, exactly ----------
+     b: the big shape there. q: metres between the samples being asked for, so nothing finer than that gets put in.
+     Leaves the surface in this.sf and the height of any water in this.wl */
+  shape(x,z,b,q){const st=this.steep.at(x,z),fl=this.flat.at(x,z),am=1-.82*fl;let y=b+am*(1.0*this.n(x*.041,z*.041)+.42*this.n(x*.103+9,z*.103)),s=GRASS;this.wl=-1e9;this.on=0;if(q<3)y+=(.4+.6*am)*.15*this.n(x*.33,z*.33+4);if(q<.6)y+=.045*this.n(x*1.05,z*1.05+2);
+    const wood=this.woods.at(x,z),ro=smooth(.10,.40,this.n(x*.026+60,z*.026)+.95*(st-.44)+.12*this.n(x*.11,z*.11))*(1-fl);
+    if(ro>0&&q<3){const g=1.25+.5*this.n(x*.02,z*.02+30),w=.6*this.n(x*.075,z*.075)+.35*this.n(x*.19,z*.19+8),f=y/g+w,B=Math.floor(f),u=f-B;y+=ro*(.25+.75*smooth(-.22,.2,this.n(x*.13+3,z*.13)))*((B+smooth(.5,.95,u)*.8+u*.2-w)*g-y)*.75}
+    const g=this.n(x*.038,z*.038+20)+.35*this.n(x*.17,z*.17);s=ro>.62?ROCK:ro>.42?GRAVEL:wood>.42?(g>.33?DIRT:DUFF):fl>.5?(g>.42?DIRT:GRASS):g>.28?DIRT:GRASS;this.ro=ro;
+    // creek: a bed with stones in it, wet edges, banks that run up to the grass
+    let creek=false;if(this.creekNear(x,z)){const d=this.cd,w=this.cw,B=2.2+1.7*w;if(d<w+B){const dep=.10+.13*w+.05*this.n(x*.3,z*.3),bed=this.cy-dep*(1-Math.min(1,d/w)**2*.85);if(d<w){y=Math.min(y,bed+(q<.6?.05*this.n(x*1.7,z*1.7):0));creek=true;s=GRAVEL}else{const t=smooth(0,B,d-w),k=y+Math.max(0,this.cy+.10+.06*(d-w)-y)*(1-smooth(B*.45,B,d-w));y=bed+dep*.15+(k-bed-dep*.15)*t;if(d<w+.7)s=this.n(x*.2,z*.2)>0?MUD:DIRT}if(d<w+1.2)this.wl=this.cy}}
+    // level spots: landings, the trailhead, the top
+    const pl=this.pbin.get(Math.floor(x/32)*4096+Math.floor(z/32));if(pl)for(const p of pl){const d=Math.hypot(x-p.x,z-p.z)+1.2*this.n(x*.12+p.r,z*.12),e=d-p.r;if(e>13)continue;const v=p.y+.05*this.n(x*.5,z*.5);if(e<=0){y=v;s=g>(p.kind==='top'?-.1:.12)?GRAVEL:DIRT;this.on=2}else{const a=v+e*.95,c=v-e*.7;if(y>a){y=a;if(e<5)s=DIRT}else if(y<c){y=c;if(e<5)s=DIRT}}}
+    const c=this.roadsAt(x,z);for(let i=0;i<c;i++){const Q=this.rq[i],r=Q[4],K=ROADS[r.kind],d=Q[0],w=K.w;if(d>w+12)continue;
+      // a road that runs out onto a landing just stops being one
+      if(this.on===2){if(d<w+.4)s=K.surf;continue}y=this.bench(r,K,Q[1],d,Q[2],Q[3],y,x,z,q,creek);if(this.rs>=0)s=this.rs}
+    this.sf=s;return y}
+
+  /* a road's cross-section: the surface with whatever is wrong with it, a ditch if it's been looked after, then the cut above and the fill below until they meet the hill */
+  bench(r,K,at,d,side,Y,y,x,z,q,creek){const w=K.w,e=d-w-.15,ws=K.wear;this.rs=-1;let v=Y,s=-1,gone=0;
+    if(e<1.6){const u=side*d,fine=q<.6,long=this.n(at*.03,r.id*7.7+3.1);if(ws<.3)v+=.05*(1-Math.min(1,d/w)**2);
+      if(q<1.5){const k=(Math.abs(u)-.84)/.27,dp=.012+ws*(.045+.17*clamp(long+.32,0,1));v-=dp*Math.exp(-k*k);if(ws>.4)v+=.035*Math.exp(-u*u*3.5);if(fine)v+=(.012+.045*ws)*this.n(x*.85,z*.85)+(.008+.022*ws)*this.n(x*2.3,z*2.3)}
+      s=K.surf;if(ws>.4){const mid=Math.abs(Math.abs(u)-.84);s=mid>.36&&(ws>.7||long<.15)&&this.n(x*.6,z*.6)>-.2?GRASS:DIRT}else if(d>w*.9)s=DIRT;
+      const l=r.near[at/8|0];if(l)for(let i=0;i<l.length;i++){const h=l[i],t=at-h.s;switch(h.t){
+        case'mud':{const g=Math.exp(-((t/h.b)**2)-((d/(w*1.05))**4));v-=h.a*g*(.7+.5*Math.exp(-(((Math.abs(u)-.84)/.4)**2)));if(g>.35)s=MUD;break}
+        case'bar':{const o=t+u*h.k;if(Math.abs(o)<3){v+=h.a*Math.exp(-((o/.62)**2))-h.a*.7*Math.exp(-(((o-1.25)/.6)**2));if(Math.abs(o)<1)s=DIRT}break}
+        case'berm':if(Math.abs(t)<4){v+=h.a*Math.exp(-((t/h.b)**2))*(1+.25*this.n(x*.8,z*.8))-.35*Math.exp(-(((t+2.2)/.8)**2));if(Math.abs(t)<2.4)s=DIRT}break;
+        case'gully':{const o=(t+.35*u+.5*this.n(u*.7,h.s))/h.b;if(Math.abs(o)<2.4){const G=Math.exp(-(o*o)*(Math.abs(o)>.55?1.5:.55));v-=h.a*G*(1+.3*side*Math.min(1,d/w))+.12*G*this.n(x*1.3,z*1.3);if(G>.3)s=G>.75?GRAVEL:DIRT}break}
+        case'slide':gone=Math.max(gone,smooth(h.b*1.5,h.b*.7,Math.abs(t)+1.2*this.n(x*.35,z*.35)));break;
+        case'ledge':{const o=t+u*h.k+.35*this.n(u*.9,h.s);if(o>-h.b&&o<h.b){const f=o/h.b;v+=h.a*((o>0?smooth(0,.28,o):0)-.5-f*.5);if(Math.abs(o)<1.3)s=ROCK}break}
+        case'garden':{const g=smooth(h.b,h.b*.6,Math.abs(t));if(g>0){v+=g*(.16*Math.max(0,this.n(x*1.15,z*1.15))+.10*this.n(x*.6,z*.6));if(g>.5&&this.n(x*.7,z*.7)>-.15)s=ROCK}break}
+        case'ford':if(Math.abs(t)<h.w+1.2)s=GRAVEL;break}}}
+    let o;if(e<=0){o=v;this.on=Math.max(this.on,1)}else{const f=e<1.6?v:Y,cut=ws<.3?.95:1.15;let up=f+e*cut,dn=f-e*.66;if(ws<.3&&!this.on){const g=e<2.4?.3*Math.sin(Math.PI*Math.min(1,e/2.1))**2:0;up=y>Y?f-g+Math.max(0,e-1.5)*cut:up}o=y>up?up:y<dn?dn:y;if(o!==y&&s<0||e<1.35&&ws<.3)s=DIRT;if(e>=1.6&&o===y)s=-1;if(e>0&&e<1.6&&o===y&&ws>=.3)s=-1}
+    // a culvert carries the creek under the road. A bridge leaves the creek alone and carries the road over
+    const near=r.near[at/8|0];if(near)for(const h of near)if(h.t==='bridge'){const t=Math.abs(at-h.s)-h.l;if(t<1.6){const k=smooth(-.2,1.6,t);o=lerp(Math.min(o,y),o,k);if(k<.5){s=-1;this.on=0}}}
+    if(gone>0){const m=y+.35+.25*this.n(x*.5,z*.5);o=lerp(o,m,gone);if(gone>.4)s=this.n(x*.45,z*.45)>-.05?ROCK:GRAVEL}
+    if(creek&&s!==-1&&e<=0&&(r.kind==='main'||r.kind==='good'))this.wl=-1e9;this.rs=s;return o}
+  woodAt(x,z){return this.woods.at(x,z)*.62-.2}
+  /* trees, a 32 m block at a time. They're worked out when something first looks, and they're the same ones every time */
+  block(i,j){const K=i*4096+j;let b=this.blocks.get(K);if(b)return b;b=[];this.blocks.set(K,b);if(Math.abs(i*32+16)>1016||Math.abs(j*32+16)>1016)return b;const R=rng(Math.imul(i+5000,83492791)^Math.imul(j+5000,27644437)^this.seedN);
+    for(let v=0;v<8;v++)for(let u=0;u<8;u++){const x=i*32+(u+R())*4,z=j*32+(v+R())*4,a=R(),big=R(),tone=R(),turn=R()*6.28,d=this.woods.at(x,z);if(a>d*.82)continue;let no=false;const Q=this.roadHere(x,z);if(Q&&Q[0]<ROADS[Q[4].kind].w+1.1+.8*big)no=true;if(no||this.creekNear(x,z)&&this.cd<this.cw+.9)continue;const l=this.pbin.get(Math.floor(x/32)*4096+Math.floor(z/32));if(l&&l.some(p=>Math.hypot(p.x-x,p.z-z)<p.r+1.8))continue;
+      const y=this.height(x,z),age=this.stand.at(x,z);if(this.ro>.55&&tone<.8)continue;const damp=this.flat.at(x,z),high=y/this.brief.relief,h=(5.8+7*big*big+2*tone)*age;
+      // cedar and fir in the bottoms, pine where it's dry, thin spires up top, and a few dead ones everywhere
+      let t=tone;if(age<.6)t=tone*.8;else if(damp>.4)t=tone*.62;else if(high>.72)t=.3+tone*.7;b.push({x,z,y,r:.07+.024*h,h,kind:'pine',tone:t,turn})}
+    return b}
+  treesNear(x,z,r){const o=[];for(let i=Math.floor((x-r)/32);i<=Math.floor((x+r)/32);i++)for(let j=Math.floor((z-r)/32);j<=Math.floor((z+r)/32);j++)for(const t of this.block(i,j))if(Math.hypot(t.x-x,t.z-z)<r)o.push(t);if(this.posts)for(const t of this.posts)if(Math.hypot(t.x-x,t.z-z)<r)o.push(t);return o}
+  // the exact height anywhere, the slow way
+  height(x,z,q=.25){return this.shape(x,z,this.land.soft(x,z),q)}
+
+  /* ---------- the ground you're on ----------
+     near: 25 cm cells out to 80 m. mid: 1 m out to 240 m. far: 4 m, the whole place, made once. fine: the 12.5 cm copy the tires feel, right around you */
+  *open(x=this.start.x,z=this.start.z){this.near=new Win(this,.25,10,320);this.mid=new Win(this,1,9,240);this.far=new Win(this,4,9,256);this.fine=new Feel(this);let k=0;for(const[w,a,b]of[[this.far,0,0],[this.mid,x,z],[this.near,x,z]]){for(const p of w.move(a,b))yield .57+.1*k+.1*p;k++}this.feel(x,z);this.water=-1e9;for(const q of this.spots)q.y=this.height(q.x,q.z);let mx=0;for(const v of this.land.a)if(v>mx)mx=v;this.max=mx+4;this.route=this.roads[0].pts.filter((p,i)=>i%2===0).map(p=>[p.x,p.z]);yield .88}
+  /* call every frame with where you are and how long it may take. Work left over waits for the next one */
+  follow(x,z,ms=2){if(!this.job){const m=this.near.due(x,z)?this.near:this.mid.due(x,z)?this.mid:null;if(m){this.job=m.move(x,z);this.jobOf=m}}const t=performance.now();this.feel(x,z);if(!this.job)return false;while(performance.now()-t<ms){if(this.job.next().done){const m=this.jobOf;this.job=null;this.feel(x,z);return m}}return false}
+  // the tires' own copy only gets made from ground that's really there
+  feel(x,z){const N=this.near;if(N.has(x-29,z-29)&&N.has(x+29,z+29))for(const _ of this.fine.move(x,z)){}else if(!N.has(x,z)){const f=this.fine;f.i0=f.i1=f.j0=f.j1=0}}
+  ground(x,z){const F=this.fine,u=x*8,v=z*8,i=Math.floor(u),j=Math.floor(v);if(i>=F.i0&&j>=F.j0&&i<F.i1-1&&j<F.j1-1){const a=u-i,b=v-j,f=F.f,r0=(j&511)<<9,r1=(j+1&511)<<9,c0=i&511,c1=i+1&511,h0=f[c0|r0],h2=f[c0|r1],p=f[c1|r0]-h0,q=f[c1|r1]-h2,l=h0+p*a,m=h2+q*a;this.gx=(p+(q-p)*b)*8;this.gz=(m-l)*8;return l+(m-l)*b}
+    const W=this.near.has(x,z)?this.near:this.mid.has(x,z)?this.mid:this.far;return W.at(x,z,this)}
+  surface(x,z){for(const d of this.decks){const a=x-d.x,b=z-d.z;if(a*a+b*b<400&&Math.abs(a*d.ux+b*d.uz)<d.l&&Math.abs(a*d.uz-b*d.ux)<d.w)return WOODS}const W=this.near.has(x,z)?this.near:this.mid.has(x,z)?this.mid:this.far;return W.s[W.id(x,z)]}
+  // somebody's road or landing, where brush doesn't get a chance
+  bare(x,z){const W=this.near;return W.has(x,z)&&W.on[W.id(x,z)]>0}
+  level(x,z){const W=this.near.has(x,z)?this.near:this.mid.has(x,z)?this.mid:this.far;return W.w[W.id(x,z)]}
+  isWater(x,z){return this.ground(x,z)<this.level(x,z)}
+
+  /* loose rock, the same ones every time. Most of it is where you'd expect: under ledges, in creeks, in slides, along the roughest trails */
+  stones(x0,z0,x1,z1,small){const q=5,out=[];for(let j=Math.floor((z0-3)/q);j<=Math.floor((z1+3)/q);j++)for(let i=Math.floor((x0-3)/q);i<=Math.floor((x1+3)/q);i++){const R=rng(Math.imul(i+9000,73856093)^Math.imul(j+9000,19349663)^this.seedN);for(let k=0;k<3;k++){const x=(i+R())*q,z=(j+R())*q,u=R(),v=R(),r=.2+1.45*u*u*u*u+.25*u;if(x<x0-r*1.4||z<z0-r*1.4||x>x1+r*1.4||z>z1+r*1.4||!small&&r<.7)continue;const b=this.land.soft(x,z),y=this.shape(x,z,b,.5),ro=this.ro;let p=.012+.42*ro,big=1;const c=this.creekNear(x,z);if(c&&this.cd<this.cw+1.5){p=.30;big=.5}const Q=this.roadHere(x,z);if(Q){const K=ROADS[Q[4].kind],e=Q[0]-K.w;if(e<.5+r){let ok=0;const l=Q[4].near[Q[1]/8|0];if(l)for(const h of l){const t=Math.abs(Q[1]-h.s);if(h.t==='garden'&&t<h.b)ok=.62;if(h.t==='slide'&&t<h.b)ok=.7;if(h.t==='gully'&&t<h.b*1.5)ok=.25}if(!ok)continue;p=ok;big=Q[4].kind==='jeep'?.55:.62}else if(e<4)p*=.4}if(this.on>1||v>p)continue;const rr=r*big;out.push({x,z,y,r:rr,h:rr*(.55+R()*.5),R})}}return out}
+}
+/* A square of ground cells that rides along with you. The arrays wrap around, so moving means filling in the strip you're coming up on and nothing else */
+class Win{constructor(C,q,bits,r){this.C=C;this.q=q;const n=this.n=1<<bits;this.bits=bits;this.m=n-1;this.r=r;this.h=new Float32Array(n*n);this.w=new Float32Array(n*n).fill(-1e9);this.s=new Uint8Array(n*n);this.col=new Uint8Array(n*n*4);this.nrm=new Uint8Array(n*n*4);this.on=new Uint8Array(n*n);this.i0=this.i1=this.j0=this.j1=0;this.step=q<1?32:16;this.fresh=[]}
+  id(x,z){return(Math.round(x/this.q)&this.m)|((Math.round(z/this.q)&this.m)<<this.bits)}
+  has(x,z){const a=x/this.q,b=z/this.q;return a>=this.i0&&b>=this.j0&&a<this.i1-1&&b<this.j1-1}
+  at(x,z,o){const u=clamp(x/this.q,this.i0,this.i1-1.001),v=clamp(z/this.q,this.j0,this.j1-1.001),i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,h=this.h,m=this.m,B=this.bits,r0=(j&m)<<B,r1=(j+1&m)<<B,h0=h[(i&m)|r0],h2=h[(i&m)|r1],p=h[(i+1&m)|r0]-h0,q=h[(i+1&m)|r1]-h2,l=h0+p*a,k=h2+q*a;o.gx=(p+(q-p)*b)/this.q;o.gz=(k-l)/this.q;return l+(k-l)*b}
+  box(x,z){const s=this.step,L=SPAN/2/this.q,c=v=>clamp(Math.round(v/this.q/s)*s,-L+this.r,L-this.r),i=c(x),j=c(z);return[i-this.r,j-this.r,i+this.r,j+this.r]}
+  due(x,z){const b=this.box(x,z);return b[0]!==this.i0||b[1]!==this.j0}
+  *move(x,z){const[a,b,c,d]=this.box(x,z),I0=this.i0,J0=this.j0,I1=this.i1,J1=this.j1,L=[];if(a>=I1||c<=I0||b>=J1||d<=J0||I1===I0)L.push([a,b,c,d]);else{if(a<I0)L.push([a,b,I0,d]);if(c>I1)L.push([I1,b,c,d]);const x0=Math.max(a,I0),x1=Math.min(c,I1);if(b<J0)L.push([x0,b,x1,J0]);if(d>J1)L.push([x0,J1,x1,d])}
+    // what's about to be written over stops counting first
+    this.i0=Math.max(a,I0);this.j0=Math.max(b,J0);this.i1=Math.min(c,I1);this.j1=Math.min(d,J1);if(this.i1<=this.i0||this.j1<=this.j0)this.i0=this.i1=this.j0=this.j1=0;let n=0,tot=0;for(const r of L)tot+=(r[2]-r[0])*(r[3]-r[1]);for(const r of L){for(const p of this.fill(...r)){yield(n+p*(r[2]-r[0])*(r[3]-r[1]))/tot}n+=(r[2]-r[0])*(r[3]-r[1]);this.fresh.push(r)}this.i0=a;this.j0=b;this.i1=c;this.j1=d}
+  *fill(i0,j0,i1,j1){ // a long strip goes in pieces, so a frame never waits on the whole thing
+    const P=64;for(let j=j0;j<j1;j+=P)for(let i=i0;i<i1;i+=P){this.patch(i,j,Math.min(i1,i+P),Math.min(j1,j+P));yield 0;this.after?.(i,j,Math.min(i1,i+P),Math.min(j1,j+P));yield((j-j0)+(i-i0)/(i1-i0)*P)/(j1-j0)}}
+  patch(i0,j0,i1,j1){const C=this.C,q=this.q,G=q<.5?7:4,w=i1-i0+2*G,h=j1-j0+2*G,T=Win.tmp??={h:new Float32Array(78*78),s:new Uint8Array(78*78),w:new Float32Array(78*78),t:new Uint8Array(78*78),r:new Uint8Array(78*78)},{land}=C,H=T.h,S=T.s,W=T.w,X=i0-G,Z=j0-G;
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=i+j*w,x=(X+i)*q,z=(Z+j)*q;H[k]=C.shape(x,z,land.soft(x,z),q);S[k]=C.sf;W[k]=C.wl;T.t[k]=128;T.r[k]=C.on}
+    if(q<=1)for(const t of C.stones(X*q,Z*q,(X+w)*q,(Z+h)*q,q<.5)){const R=t.R,r=t.r,K=5+Math.floor(R()*3),a0=R()*6.28,str=.72+R()*.5,side=[],tops=[];for(let k=0;k<K;k++){const a=a0+(k+(R()-.5)*.5)/K*6.283,st=1.5+R()*2.4;side.push([Math.cos(a),Math.sin(a)*str,r*(.74+R()*.3),st])}for(let k=0;k<3;k++)tops.push([(R()-.5)*.6,(R()-.5)*.6,t.h*(.82+R()*.22)]);const base=t.y-r*.1,tone=60+Math.floor(R()*150),e=r*1.35;
+      for(let j=Math.max(0,Math.floor((t.z-e)/q)-Z);j<=Math.min(h-1,Math.ceil((t.z+e)/q)-Z);j++)for(let i=Math.max(0,Math.floor((t.x-e)/q)-X);i<=Math.min(w-1,Math.ceil((t.x+e)/q)-X);i++){const dx=(X+i)*q-t.x,dz=(Z+j)*q-t.z;let v=1e9;for(const p of tops)v=Math.min(v,p[2]+p[0]*dx+p[1]*dz);for(const p of side)v=Math.min(v,(p[2]-dx*p[0]-dz*p[1])*p[3]);const k=i+j*w;if(v>0&&base+v>H[k]){H[k]=base+v;S[k]=ROCK;T.t[k]=tone}}}
+    const n=this.bits,m=this.m;for(let j=G;j<h-G;j++)for(let i=G;i<w-G;i++){const k=i+j*w,o=(X+i&m)|((Z+j&m)<<n);this.h[o]=H[k];this.s[o]=S[k];this.w[o]=W[k];this.on[o]=T.r[k]}
+    C.tint?.(this,T,X,Z,w,h,G)}
+}
+/* where each corner of a 25 cm cell really sits. Nudged off the grid, so the land is loose triangles and not a sheet of graph paper */
+const nudge=(i,j)=>{let h=Math.imul(i,374761393)+Math.imul(j,668265263)|0;h=Math.imul(h^h>>>13,1274126177);h^=h>>>16;nudge.x=((h&1023)/1023-.5)*.62;nudge.z=((h>>>10&1023)/1023-.5)*.62};
+/* The copy physics uses: the same triangles you see, sampled every 12.5 cm, plus the things you can drive on that aren't ground: bridge decks and logs */
+class Feel{constructor(C){this.C=C;this.f=new Float32Array(512*512);this.i0=this.i1=this.j0=this.j1=0}
+  *move(x,z){const s=16,R=208,c=v=>Math.round(v*4/s)*s,ci=c(x),cj=c(z),a=ci*2-R,b=cj*2-R,e=ci*2+R,d=cj*2+R;if(a===this.i0&&b===this.j0&&this.i1)return;const I0=this.i0,J0=this.j0,I1=this.i1,J1=this.j1,go=(u,v,p,q)=>this.fill(u,v,p,q);if(a>=I1||e<=I0||b>=J1||d<=J0||I1===I0)go(a,b,e,d);else{if(a<I0)go(a,b,I0,d);if(e>I1)go(I1,b,e,d);const x0=Math.max(a,I0),x1=Math.min(e,I1);if(b<J0)go(x0,b,x1,J0);if(d>J1)go(x0,J1,x1,d)}this.i0=a;this.j0=b;this.i1=e;this.j1=d;yield 1}
+  fill(i0,j0,i1,j1){const f=this.f,W=this.C.near,h=W.h,m=W.m,n=W.bits,put=(x,z,v)=>{f[(x&511)|((z&511)<<9)]=v},tri=(ax,az,ah,bx,bz,bh,cx,cz,ch)=>{const d=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);if(Math.abs(d)<1e-9)return;const x0=Math.max(i0,Math.ceil(Math.min(ax,bx,cx)-1e-4)),x1=Math.min(i1-1,Math.floor(Math.max(ax,bx,cx)+1e-4)),z0=Math.max(j0,Math.ceil(Math.min(az,bz,cz)-1e-4)),z1=Math.min(j1-1,Math.floor(Math.max(az,bz,cz)+1e-4)),e=-1e-3;for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){const u=((bz-cz)*(x-cx)+(cx-bx)*(z-cz))/d,v=((cz-az)*(x-cx)+(ax-cx)*(z-cz))/d,w=1-u-v;if(u>=e&&v>=e&&w>=e)put(x,z,u*ah+v*bh+w*ch)}};
+    const g=(i,j)=>h[(i&m)|((j&m)<<n)],P=[0,0,0,0,0,0,0,0,0,0,0,0];for(let j=(j0>>1)-1;j<=(j1>>1);j++)for(let i=(i0>>1)-1;i<=(i1>>1);i++){for(let c=0;c<4;c++){const a=i+(c===1||c===2),b=j+(c>1);nudge(a,b);P[c*3]=2*(a+nudge.x);P[c*3+1]=2*(b+nudge.z);P[c*3+2]=g(a,b)}const[ax,az,ah,bx,bz,bh,cx,cz,ch,dx,dz,dh]=P;if(i+j&1){tri(ax,az,ah,bx,bz,bh,cx,cz,ch);tri(ax,az,ah,cx,cz,ch,dx,dz,dh)}else{tri(ax,az,ah,bx,bz,bh,dx,dz,dh);tri(bx,bz,bh,cx,cz,ch,dx,dz,dh)}}
+    const X0=i0/8,Z0=j0/8,X1=i1/8,Z1=j1/8,over=(x,z,r,fn)=>{if(x+r<X0||x-r>X1||z+r<Z0||z-r>Z1)return;for(let j=Math.max(j0,Math.floor((z-r)*8));j<Math.min(j1,Math.ceil((z+r)*8));j++)for(let i=Math.max(i0,Math.floor((x-r)*8));i<Math.min(i1,Math.ceil((x+r)*8));i++){const k=(i&511)|((j&511)<<9),v=fn(i/8-x,j/8-z);if(v>f[k])f[k]=v}};
+    for(const d of this.C.decks)over(d.x,d.z,Math.hypot(d.l,d.w)+.1,(a,b)=>{const t=a*d.ux+b*d.uz;return Math.abs(t)<d.l&&Math.abs(a*d.uz-b*d.ux)<d.w?d.y+d.g*t:-1e9});
+    for(const l of this.C.logs){l.y??=[-1,0,1].map(t=>this.C.height(l.x+l.ax*t*l.l,l.z+l.az*t*l.l));over(l.x,l.z,l.l+l.r,(a,b)=>{const t=a*l.ax+b*l.az,u=a*l.az-b*l.ax;if(Math.abs(t)>l.l||Math.abs(u)>=l.r)return -1e9;return this.C.lie(l,t)+Math.sqrt(l.r*l.r-u*u)})}}
+}
+// a log rests on whatever is highest under it, tipped the way the hill tips
+Country.prototype.lie=(l,t)=>{const g=(l.y[2]-l.y[0])/(2*l.l),m=(l.y[0]+l.y[2])/2,up=Math.max(0,l.y[1]-m);return m+up+g*t+l.r*.72};
+const road_=(G,k)=>G.road[k];
+for(const k of['n','fbm','ridge'])Country.prototype[k]=World.prototype[k];
+Country.prototype.make=function*(){yield*this.raise();yield*this.water_();yield*this.plan();yield*this.wear();yield*this.cover();yield*this.open()};
+if(typeof module!=='undefined')module.exports={Country};

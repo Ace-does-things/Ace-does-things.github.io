@@ -62,12 +62,15 @@ Claude can't hear. Everything is checked by measurement (`dev/listen.mjs` record
 
 ## Step 3. Bigger maps
 
-- [ ] Land made around you as you drive, so a map can be a kilometre or more across
-- [ ] Forest roads: graded, rutted, washed out, overgrown, with junctions, culverts, clearings
-- [ ] A paper map that starts blank and fills in where you've been
-- [ ] The 256 m mountains stay as they are, for hill climbs and old logbook entries
+- [x] Forest roads: two kilometers of drainage from any word. Rain cuts the hills first (a real erosion model), so every draw runs down to one creek and the edges of the map are the ridges around it
+- [x] Roads laid out the way a logging outfit would, by a search that knows how steep a truck can climb and which way it's pointed. A mainline up the creek, a road to the lookout, spurs to landings, closed roads, a jeep trail straight up, a power line trail from tower to tower. 11 to 13 km in all
+- [x] What's wrong with each one: ruts, mud, waterbars, berms and gates, washouts, slides, trees down, ledges, fords. Good roads get bridges and culverts
+- [x] Things to see: a fire lookout, a transmission line, log decks, clear-cuts, meadows, road numbers on posts
+- [x] A paper map that starts blank, fills in where you've been, and keeps what you found. The lookout fills in everything you can see from it
+- [x] The 256 m mountains are exactly the same as before
+- [x] Live (Dec 25, 2026)
 
-How: heights come from one function that can be asked at any spot and any detail. A coarse grid (2 m) holds the big shapes and the roads for the whole map. A sliding window of fine cells (12.5 cm for tires, 25 cm to look at) follows the rig and wraps around in memory. Far land is drawn from bigger patches. Work is spread over frames or done in a worker.
+How it works: `land.js` makes the country (no drawing), `country.js` draws it, `paper.js` is the map. `Country.shape()` is the one function that knows the height of any spot. Three windows of ground (25 cm, 1 m, 4 m) ride along with the rig and wrap around in memory, so only the strip you're coming up on gets worked out, a couple of milliseconds a frame. The tires feel a 12.5 cm copy of the same triangles you see. Everything comes from a `BRIEF` (how tall, how steep, how wet), which is what a contract will hand it.
 
 ## Step 4. Customizing that makes sense
 

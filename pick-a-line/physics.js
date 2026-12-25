@@ -235,9 +235,9 @@ class Sim{
       for(const w of this.wheels){const p=w.c,dx=p[0]-t.x,dz=p[2]-t.z,a=w.a,l=dx*a[0]+dz*a[2],fxx=-a[2],fzz=a[0],s=dx*fxx+dz*fzz,o=w.ax.a.wheel,ex=o.wid/2+t.r-Math.abs(l),ez=o.R*.92+t.r-Math.abs(s);if(ex<=0||ez<=0)continue;
         const k=ex<ez?[a[0]*Math.sign(l),a[2]*Math.sign(l),ex]:[fxx*Math.sign(s),fzz*Math.sign(s),ez],vn=w.b.v[0]*k[0]+w.b.v[2]*k[1],F=Math.min(6e4,Math.max(0,1.4e5*k[2]-3e3*vn));w.b.push(k[0]*F,0,k[1]*F,p)}}}
 
-  water(){const y=this.world.water;this.wet=0;if(y==null)return;const c=this.ch,P=this.P;let deep=0;
-    for(const p of P.float){c.at(p,A);const d=y-A[1];if(d>0&&this.world.isWater(A[0],A[2])){const k=Math.min(1,d/.6);deep+=k;c.vel(A,C);const n=P.float.length;c.push(-C[0]*k*P.drag/n,(P.mass*GRAV*.34*k-C[1]*k*P.drag)/n,-C[2]*k*P.drag/n,A)}}
-    this.wet=deep/P.float.length;c.at(P.intake,A);if(!P.sealed&&A[1]<y&&this.world.isWater(A[0],A[2])){this.drown+=H;if(this.drown>.7&&!this.dead){this.dead=true;this.events.push(['drown'])}}else this.drown=0}
+  water(){const W=this.world;this.wet=0;if(W.water==null)return;const c=this.ch,P=this.P;let deep=0;
+    for(const p of P.float){c.at(p,A);const d=(W.level?W.level(A[0],A[2]):W.water)-A[1];if(d>0&&this.world.isWater(A[0],A[2])){const k=Math.min(1,d/.6);deep+=k;c.vel(A,C);const n=P.float.length;c.push(-C[0]*k*P.drag/n,(P.mass*GRAV*.34*k-C[1]*k*P.drag)/n,-C[2]*k*P.drag/n,A)}}
+    this.wet=deep/P.float.length;c.at(P.intake,A);if(!P.sealed&&A[1]<(W.level?W.level(A[0],A[2]):W.water)&&W.isWater(A[0],A[2])){this.drown+=H;if(this.drown>.7&&!this.dead){this.dead=true;this.events.push(['drown'])}}else this.drown=0}
 
   /* ---------- winch ---------- */
   hook(at){const w=this.winch;this.ch.at(this.P.fairlead,A);w.at=[...at];w.L=Math.hypot(at[0]-A[0],at[1]-A[1],at[2]-A[2])+.05;w.on=true;w.T=0;return w.L}
