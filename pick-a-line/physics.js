@@ -37,6 +37,8 @@ const SURF=[
   {name:'snow',mu:.37,rr:.085},{name:'wood',mu:.55,rr:.02},{name:'gravel',mu:.62,rr:.04},{name:'concrete',mu:.88,rr:.013},{name:'ice',mu:.16,rr:.015}];
 // what rain, and a few inches of new snow over the top, do to that grip and drag
 const WET=[.80,.66,1.06,.80,.80,.86,.62,.92,.82,.75,.72],WHITE=[.60,.74,.95,.78,1,1,.55,.80,.58,.90,.74],WETRR=[1,1.55,.85,1.2,1.25,1.15,1,1.1,1,1,1.25];
+// steel chains: they dig in anything soft or frozen, and skate on rock and boards
+const CHAIN=[.80,1.10,1,1.18,1.60,1.75,.88,1.04,.80,3.2,1.1];
 const TREAD={ // how each tread changes that grip, by surface
   mud:   [1,1,1,1,1,1,1,1,1,1],
   sticky:[1.18,1.02,.98,1,.95,.95,1.1,1,1.12,1.1],
@@ -57,7 +59,7 @@ class Sim{
   constructor(P,world){
     this.P=P;this.world=world;this.time=0;this.ch=new Body(P.mass,P.I);this.cars=[];this.wheels=[];this.springs=[];this.links=[];this.wraps=[];this.pins=[];this.ties=P.ties?.length?P.ties:null;this.axles=[];this.units=[];
     this.skid=P.points.map(p=>({l:p.at,mu:p.mu??.42,k:p.k??1.6e5,u:[0,0,0],part:p.part,deep:0,soft:SOFT[p.part]}));this.steer=0;this.mode=0;this.psi=P.psi;this.events=[];this.scrape=0;this.bang=0;
-    this.level=[0,0,0,0];this.winch={on:false,L:0,T:0,at:[0,0,0]};this.near=[];this.wet=0;this.drown=0;this.dead=false;this.sway=true;this.damp=0;this.white=0;this.burn=0;this.had=P.fuel?.kind==='reactor'||!P.fuel?.joules?Infinity:P.fuel.joules;this.temp=88;this.amb=16;this.cool=1;this.hot=1;this.brk=1;this._b=0;this._n=0;this.cart=null;this.ball={on:false,ease:0,off:[0,0,0],ang:0};this.bumps=new Map();
+    this.level=[0,0,0,0];this.winch={on:false,L:0,T:0,at:[0,0,0],dbl:false};this.chains=false;this.near=[];this.wet=0;this.drown=0;this.dead=false;this.sway=true;this.damp=0;this.white=0;this.burn=0;this.had=P.fuel?.kind==='reactor'||!P.fuel?.joules?Infinity:P.fuel.joules;this.temp=88;this.amb=16;this.cool=1;this.hot=1;this.brk=1;this._b=0;this._n=0;this.cart=null;this.ball={on:false,ease:0,off:[0,0,0],ang:0};this.bumps=new Map();
     P.axles.forEach((a,i)=>this.addAxle(a,i));P.units.forEach(u=>this.units.push(new Drive(u,this)));this.kBrake=clamp(P.brake*12,6e4,1.6e5);this.setPsi(P.psi);
     // linked axles share their load in pairs, the way an equalizer or a hydraulic cross-link does
     if(P.linked)for(let i=0;i+1<this.axles.length;i+=2){this.axles[i].pair=this.axles[i+1];this.axles[i+1].pair=this.axles[i]}}
@@ -103,7 +105,7 @@ class Sim{
     for(const w of this.wheels){const o=w.ax.a.wheel,p=w.flat?0:psi,F=4500*(o.wid/.318)*(o.R/.47);let v=seen.get(o.R*1e3+p+o.wid);
       if(!v){const kv=8500*(p+5)*(o.wid/.318)*Math.sqrt(o.R/.47),d=Math.min(F/kv,o.R*.25);let S=0;for(let i=0;i<RAYS;i++){const e=o.R-(o.R-d)/RC[i];if(RC[i]>.3&&e>0)S+=3*e/RC[i]}v={k:F/S,kv};seen.set(o.R*1e3+p+o.wid,v)}
       w.k=v.k;w.cN=v.k*.0055;w.kL=2.3e5*(o.wid/.318)*(.75+.25*Math.min(1,p/25));w.kB=1.6e5*(o.wid/.318)*(.55+.45*Math.min(1,p/25))}
-    const soft=clamp((22-psi)/18,-.5,1);const wk=i=>(1+(WET[i]-1)*this.damp)*(1+(WHITE[i]-1)*this.white);this.grip=SURF.map((s,i)=>wk(i)*s.mu*TREAD[this.P.tread][i]*(1+(i===0||i===8?.13:i===2||i===5||i===4?.3:.17)*soft));
+    const soft=clamp((22-psi)/18,-.5,1);const wk=i=>(1+(WET[i]-1)*this.damp)*(1+(WHITE[i]-1)*this.white);this.grip=SURF.map((s,i)=>wk(i)*(this.chains?CHAIN[i]:1)*s.mu*TREAD[this.P.tread][i]*(1+(i===0||i===8?.13:i===2||i===5||i===4?.3:.17)*soft));
     this.drag=SURF.map((s,i)=>(1+(WETRR[i]-1)*this.damp)*(s.rr+(i===5?0:.022*this.white))*(i===2||i===5||i===4?1-.45*soft:1+.35*Math.max(0,soft)))}
 
   // the weather's grip on things: 0 dry to 1 soaked, 0 bare to 1 white
@@ -271,10 +273,10 @@ class Sim{
     this.wet=deep/P.float.length;c.at(P.intake,A);if(!P.sealed&&A[1]<(W.level?W.level(A[0],A[2]):W.water)&&W.isWater(A[0],A[2])){this.drown+=H;if(this.drown>.7&&!this.dead){this.dead=true;this.events.push(['drown'])}}else this.drown=0}
 
   /* ---------- winch ---------- */
-  hook(at){const w=this.winch;this.ch.at(this.P.fairlead,A);w.at=[...at];w.L=Math.hypot(at[0]-A[0],at[1]-A[1],at[2]-A[2])+.05;w.on=true;w.T=0;return w.L}
+  hook(at){const w=this.winch;this.ch.at(this.P.fairlead,A);w.at=[...at];w.L=Math.hypot(at[0]-A[0],at[1]-A[1],at[2]-A[2])+.05;w.on=true;w.T=0;w.dbl=false;return w.L}
   rope(c){const w=this.winch;if(!w.on){w.T=0;return}const P=this.P;this.ch.at(P.fairlead,A);const x=w.at[0]-A[0],y=w.at[1]-A[1],z=w.at[2]-A[2],d=Math.sqrt(x*x+y*y+z*z),i=1/Math.max(.01,d);this.ch.vel(A,C);
-    const v=-(C[0]*x+C[1]*y+C[2]*z)*i,T=Math.max(0,1.1e5*(d-w.L)+4e3*v);w.T=T;w.d=d;const pull=c.reel||0;
-    if(pull>0)w.L=Math.max(.7,w.L-.34*clamp(1.25*(1-T/P.winch),0,1)*pull*H);else if(pull<0)w.L=Math.min(38,w.L+.7*H);if(T>P.winch*1.35)w.L+=(T-P.winch*1.35)/1.1e5;
+    const top=P.winch*(w.dbl?1.92:1),v=-(C[0]*x+C[1]*y+C[2]*z)*i,T=Math.max(0,1.1e5*(d-w.L)+4e3*v);w.T=T;w.d=d;const pull=c.reel||0;
+    if(pull>0)w.L=Math.max(.7,w.L-(w.dbl?.17:.34)*clamp(1.25*(1-T/top),0,1)*pull*H);else if(pull<0)w.L=Math.min(38,w.L+.7*H);if(T>top*1.35)w.L+=(T-top*1.35)/1.1e5;
     if(T>0)this.ch.push(x*i*T,y*i*T,z*i*T,A)}
 }
 

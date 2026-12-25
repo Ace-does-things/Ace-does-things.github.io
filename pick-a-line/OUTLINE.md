@@ -133,13 +133,21 @@ Vehicles to build from, common to weird. Each one is a reason for a part to exis
 
 ## Step 6. The career
 
-- [ ] Hired: a small survey outfit in north Idaho hands you a budget, a map with nothing on it, and a job
-- [ ] Money: buy a platform, parts, fuel, repairs. Get paid for finished work, more for doing it clean
-- [ ] Jobs with goals a vehicle has to be designed for: carry this, fit through that, get there on one tank, weigh less than the bridge can take
-- [ ] Unlocks: every kind of part starts at cheap and simple and works up
-- [ ] At each unlock you design your own version, in plain words or imported, inside a budget and what the tech allows. It goes in your catalog under your name
-- [ ] Other outfits start calling: timber, mines, search and rescue, a ski hill, a film crew, a polar program
-- [ ] The free garage stays. The career is a separate save
+Its own mode on the opening screen, with its own save. The whole plot and every company is in `STORY.md`.
+
+- [x] Hired: Long Draw Field Company, Harlow, Idaho. A company truck, forty blank sheets from 1986, and a first job
+- [x] Chapter one, "Thaw": six jobs you can play start to finish. Every one of them changes on you partway through: a hillside goes, a pipe blows out, a bridge knows what you weigh, trees come down at night, somebody's hurt, the creek takes the bridges
+- [x] Money: buy one of five tired rigs, pay for parts by what you change, sell back what you take off, pay for fuel and what you broke
+- [x] Packing: room and weight both run out. 28 things to bring, and every one does what it says out there
+- [x] Getting out: walk ahead and look, saw, dig, jack, patch, weld, air down, ask June for another way, wait for daylight
+- [x] Breakdowns that are real to the simulation: no fan belt means no air through the radiator, so it gets hot because it's hot. Hit something hard enough and what breaks is whatever was behind it
+- [x] Sheets fill in and stay filled in, washouts and all
+- [x] Five companies, each wanting something different from a rig
+- [x] Parts come onto the shelf as you finish jobs
+- [x] The free garage stays. The career is a separate save
+- [ ] Odd jobs that never run out, from anybody you've worked for
+- [ ] At each unlock you design your own version, in plain words or drawn, inside a budget. It goes in your catalog under your name
+- [ ] Chapters two through eight
 
 First sketch of the ladder, each rung for every kind of part:
 

@@ -41,21 +41,21 @@ const JOBS=[
 
 {id:'posted',ch:1,firm:'timber',title:'Posted',sheet:18,hour:'morning.overcast',at:7*60+30,pay:0,
   line:'Three drums of diesel, one bad bridge.',art:'bridge',
-  about:'There’s a grader up the creek road with an empty tank and a season of road to fix. It needs three drums, 390 pounds each. The thaw got under the first bridge, so it’s posted: 4,500 pounds, truck and all. Go light and make trips, ford the creek, or read the sign and go anyway.',
-  known:['Bridge posted at 4,500 lb','Drums are at the first landing','$180 a drum, delivered'],unknown:'The county put the sign up from the truck window.',limit:4500,
+  about:'There’s a grader up the creek road with an empty tank and a season of road to fix. It needs three drums, 390 pounds each. The thaw got under the first bridge, so it’s posted: 4,000 pounds, truck and all. Go light and make trips, ford the creek, or read the sign and go anyway.',
+  known:['Bridge posted at 4,000 lb','Drums are at the first landing','$180 a drum, delivered'],unknown:'The county put the sign up from the truck window.',limit:4000,
   from:W=>{const l=W.landings()[0],r=W.roads[l.road];return faceUp(W,r,r.len-7,-1)},
   *run(J){const W=J.W,m=W.roads[0],yard=W.landings()[0],B=m.hits.filter(h=>h.t==='bridge'&&h.s>(W.roads[yard.road].off===0?W.on_(m,0)&&W.nearest(W.roads[yard.road].pts[0].x,W.roads[yard.road].pts[0].z,r=>r===m).i*4:0))[0],deck=W.deckOf(B),site=onRoad(W,m,Math.min(m.len-60,B.s+300)),G=besideRoad(W,m,site.s,4.4);
-    J.T.grader?.(G.x,G.z,G.yaw);W.posts.push({x:G.x,z:G.z,r:1.5,h:3,y:0});J.sign(B,'WEIGHT LIMIT 4,500 LB');let left=3,there=0,now=0,fell=false;const DR=390;
+    J.T.grader?.(G.x,G.z,G.yaw);W.posts.push({x:G.x,z:G.z,r:1.5,h:3,y:0});J.sign(B,'WEIGHT LIMIT 4,000 LB');let left=3,there=0,now=0,fell=false;const DR=390;
     const carry=n=>{now=n;J.cargo=n?[{name:'Diesel drum',lb:DR,n,look:'drum',high:17}]:[];J.repack()};
-    J.say('tess','This is Tess Halvorsen. Drums are on the landing next to you. Roy’s up the road about half a mile with a grader that won’t start.');J.say('tess','I pay by the drum. I don’t care how you get them there.');
+    J.say('tess','This is Tess Halvorsen. Drums are on the landing next to you. Roy’s just up the road with a grader that won’t start.');J.say('tess','I pay by the drum. I don’t care how you get them there.');
     J.goal('Take three drums to the grader',site);
     // loading and unloading, wherever it makes sense
     J.tasks.push({name:'Load a drum',sub:'390 lb each',mins:4,icon:'drumi',main:1,near:()=>J.far(yard)<17&&left>0&&now<3,go(){left--;carry(now+1);App.toastG(`${plural(now,'drum')} on. ${n0(J.weight)} lb with everything.`)}},{name:'Take a drum off',mins:3,icon:'drumi',near:()=>J.far(yard)<17&&now>0,go(){left++;carry(now-1);App.toastG(`${now?plural(now,'drum')+' on':'Empty'}. ${n0(J.weight)} lb.`)}},
       {name:'Pump the diesel into the grader',mins:8,icon:'drumi',main:1,near:()=>J.far(site)<15&&now>0,go(){there+=now;J.pay(`${plural(now,'drum')} of diesel, delivered`,now*180);carry(0);J.say('roy',there===1?'That’s one. She’ll turn over on one. She won’t get far.':there===2?'Two. One more and I can work till Friday.':'That’s the lot. Hear that? That’s a happy engine.')}});
     // the bridge knows what you weigh
     const deckAt=()=>{const x=J.x[0]-deck.x,z=J.x[2]-deck.z;return Math.abs(x*deck.ux+z*deck.uz)<deck.l*.9&&Math.abs(x*deck.uz-z*deck.ux)<deck.w+.4};let groan=0;
-    J.when(()=>J.far(B)<42&&!fell,()=>J.say('june',`Bridge ahead. It’s posted 4,500. You’re at ${n0(J.weight)}.`));
-    const watch=()=>{if(fell||!deckAt())return false;const over=J.weight/4500;if(over<=1.005)return false;const v=Math.hypot(J.sim.ch.v[0],J.sim.ch.v[2]);groan+=(over-1)*(1+v*.35)*.022;if(groan>.02&&!(J.creaked>J.run.time)){J.creaked=J.run.time+1.3;Sound.play('creak2',{vol:clamp(.3+groan*2,0,.9),rate:.7});App.quake=.25}if(groan<1)return false;fell=true;Sound.play('snap',{vol:1,rate:.6});Sound.play('thud1',{vol:1,wait:.25});App.quake=1;J.T.dropDeck(deck);B.known=1;return true};
+    J.when(()=>J.far(B)<42&&!fell,()=>J.say('june',`Bridge ahead. It’s posted 4,000. You’re at ${n0(J.weight)}.`));
+    const watch=()=>{if(fell||!deckAt())return false;const over=J.weight/4000;if(over<=1.005)return false;const v=Math.hypot(J.sim.ch.v[0],J.sim.ch.v[2]);groan+=(over-1)*(1+v*.35)*.022;if(groan>.02&&!(J.creaked>J.run.time)){J.creaked=J.run.time+1.3;Sound.play('creak2',{vol:clamp(.3+groan*2,0,.9),rate:.7});App.quake=.25}if(groan<1)return false;fell=true;Sound.play('snap',{vol:1,rate:.6});Sound.play('thud1',{vol:1,wait:.25});App.quake=1;J.T.dropDeck(deck);B.known=1;return true};
     J.when(watch,()=>{J.say('june','What was that noise?');J.say('you','That was the bridge.');J.say('tess','I’m going to pretend I didn’t hear that, and you’re going to pretend you know how it happened.');J.pay('One bridge',-260);J.hurtBridge=1});
     yield()=>there>=3||there>0&&J.quit;J.say('tess',fell?'Fuel’s there, and I owe the county a bridge. Come on home.':'All three and I’ve still got a bridge. Come on home.');J.goal('Back to the landing',yard);J.tasks.length=0;
     // on the way out, something under the hood lets go
@@ -76,7 +76,7 @@ const JOBS=[
     let next=70;J.when(()=>{const q=W.roadHere(J.x[0],J.x[2]);if(!q||J.run.time-J.t0<next||J.falls>3)return false;const r=q[4],f=J.sim.ch.R,p=W.on_(r,q[1]),way=Math.sign(f[2]*p.ux+f[8]*p.uz)||1,s=q[1]+way*38;if(s<30||s>r.len-30||r.kind==='main')return false;J.falls=(J.falls||0)+1;next=J.run.time-J.t0+120;J.treeDown(r,s,{fat:.21+.08*J.rng(),k:(J.rng()-.5)*.6});return J.falls>=3},()=>{});
     J.when(()=>J.far(spot)<560&&J.run.time-J.t0>40,()=>{J.trouble('alternator');J.say('dell','Voltage light? That’s the alternator. You’re on the battery now, so what you’ve got is what you’ve got. Lights first, then everything else.');J.say('dell','If you brought a spare, now’s good. If you didn’t, drive while you can see.')});
     yield()=>J.far(spot)<17&&J.still;J.say('hob','Right here. Two of you on that end.');yield*J.task('Unload the steel',7,{at:spot,r:18,icon:'crate',text:'Unload the steel'});J.cargo=[];J.repack();const mins=Math.round(5*60-J.now);J.pay('Steel on the hill',0);if(mins>0)J.pay(`${mins} minutes to spare`,Math.min(200,mins*3));J.late.done=true;
-    yield 3;J.say('hob','Watch the town.');yield 4;J.T.townOn?.();yield 3;J.say('hob','There she is.');yield J.quiet;J.done()}},
+    yield 2;J.say('hob','Watch the town.');yield 1.2;const town=J.T.townOn?.(spot);if(town)J.gaze(town.x,town.z,9);yield 4.4;J.say('hob','There she is.');yield 2;yield J.quiet;J.done()}},
 
 {id:'overdue',ch:1,firm:'rescue',title:'Overdue',sheet:14,hour:'evening.fog',at:16*60+20,pay:240,
   line:'Two people, one car, a road that closed in 1991.',art:'fog',
@@ -107,7 +107,7 @@ const JOBS=[
     J.say('june','Hold on.');yield 3;J.say('june','There’s a pencil line. It’s on the back of the ’86 sheet. No name on it. It goes up from your landing, over the top, and comes down right above the first bridge. There’s a bearing, and it says “mind the trees.”');J.say('dell','That’s Walt. That’s Walt’s writing.');yield J.quiet;
     J.showLine(line);J.goal('Follow Walt’s line over the ridge',pass.top);J.say('june','It’s forty years old. I don’t know what’s there. Look for where the trees are thin.');J.sleep={name:'Wait for daylight',mins:40,go:()=>J.spawn(J.weather('dawn.overcast',10))};
     let dawn=0;yield()=>{if(!dawn&&J.far(pass.top)<130){dawn=1;J.spawn(J.weather('dawn.clear',16))}return J.far(pass.top)<13&&J.still};J.sleep=null;
-    J.say('roy','Would you look at that.');yield 3;J.say('dell','There’s something in the rock.');yield*J.task('Look at the marker',2,{at:pass.top,r:15,icon:'marker',text:'See what’s in the rock'});J.say('you','It’s a survey cap. Brass. “W.H. 1986.” There’s an arrow on it.');J.say('june','Pointing where?');yield J.quiet;J.say('you','North.');yield 2.5;J.say('june','There’s nothing north of you. That’s the edge of the paper.');yield J.quiet;
+    J.gaze(pass.top.x+300,pass.top.z-60,7);yield 1.4;J.say('roy','Would you look at that.');yield 3.4;J.say('dell','There’s something in the rock.');yield*J.task('Look at the marker',2,{at:pass.top,r:15,icon:'marker',text:'See what’s in the rock'});J.say('you','It’s a survey cap. Brass. “W.H. 1986.” There’s an arrow on it.');J.say('june','Pointing where?');yield J.quiet;J.say('you','North.');yield 2.5;J.say('june','There’s nothing north of you. That’s the edge of the paper.');yield J.quiet;
     J.goal('Bring them home',home);
     on(pass.top.s+260,()=>{J.say('roy','My wife packed two sandwiches. I want it on the record that I’m offering one.');J.say('dell','What kind?');J.say('roy','I’m not offering it now.')});
     on(pass.len*.52,()=>{J.say('june','How’d he get a truck through here in ’86?');J.say('dell','He walked it first. Took him three weeks. Came back with a beard and wouldn’t say where he’d been.')});

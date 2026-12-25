@@ -21,7 +21,7 @@ window.playJob=async(id,o={})=>{const nap=ms=>new Promise(r=>setTimeout(r,ms));i
     while(J.said.length>did.length){const l=J.said[did.length];did.push(l);H.note(`   ${l.who}: ${l.text}`)}
     // hands: anything the script is waiting on, then anything that's broken
     const v=Math.hypot(App.sim.ch.v[0],App.sim.ch.v[2]);
-    if(v<.3){const l=J.options(),b=o.pick?.(l,J)||l.find(q=>q.main&&!q.off)||l.find(q=>!q.off&&J.bad.some(b=>b.name===q.sub&&!q.keep)&&!(q.sub&&did.includes(q.name+q.sub)));if(b){H.note('   does: '+b.name+(b.sub?' ('+b.sub+')':''));await J.do_(b);H.rest(.2);calm=0;continue}}
+    if(v<.3){const l=J.options(),b=o.pick?.(l,J)||l.find(q=>q.main&&!q.off)||l.find(q=>!q.off&&J.bad.some(b=>b.name===q.sub&&!q.keep)&&!(q.sub&&did.includes(q.name+q.sub)));if(b){window.onTask?.(b,J,H);H.note('   does: '+b.name+(b.sub?' ('+b.sub+')':''));await J.do_(b);H.rest(.2);calm=0;continue}}
     if(o.each)await o.each(J,H,turn);
     if(J.over)break;
     // nobody said where, only what: go look along the road the job's about

@@ -2,7 +2,7 @@
 
 The campaign, start to finish: the story, the people, the companies, every chapter and job, what goes wrong, what you can do about it, and how the pieces fit together in the code. `OUTLINE.md` says what's built. This says what it's all for.
 
-What is built gets a check mark next to it. Everything else is written down so it can be built in order without having to be invented again.
+What's built has a ✓. Everything else is written down so it can be built in order without having to be invented again.
 
 ---
 
@@ -56,11 +56,11 @@ Each one wants something different from a vehicle. That's the point of them. Sta
 
 | Company | What they need | What it does to your build | Pays |
 |---|---|---|---|
-| **Long Draw** | Roads found, sheets filled in | Goes anywhere, breaks nothing, carries its own tools | Fair |
-| **Cedar County Road & Bridge** | Culverts, washouts, weight limits | Light enough for posted bridges, or ready to ford | Slow |
-| **Halvorsen Timber** | Fuel, chain, parts and people to landings | Hauls. Springs, brakes, low gears, a bed | Good |
-| **Inland Electric** | Crews and steel up the power line trail | Climbs straight up, at night, in weather | Very good |
-| **Kaniksu Search & Rescue** | Somebody found and brought home easy | Quick, soft riding, room for a litter | A thank you and a favor owed |
+| **Long Draw** ✓ | Roads found, sheets filled in | Goes anywhere, breaks nothing, carries its own tools | Fair |
+| **Cedar County Road & Bridge** ✓ | Culverts, washouts, weight limits | Light enough for posted bridges, or ready to ford | Slow |
+| **Halvorsen Timber** ✓ | Fuel, chain, parts and people to landings | Hauls. Springs, brakes, low gears, a bed | Good |
+| **Inland Electric** ✓ | Crews and steel up the power line trail | Climbs straight up, at night, in weather | Very good |
+| **Kaniksu Search & Rescue** ✓ | Somebody found and brought home easy | Quick, soft riding, room for a litter | A thank you and a favor owed |
 | **Fire District 6** | Water, pumps and a way out | Tank on board, runs hot, sees through smoke | Good, plus hazard |
 | **Whitetail Basin** | A ski hill opened before the storm quits | Snow. Wide tires, then tracks | Good |
 | **Sundown Pictures** | A camera where a camera shouldn't be | Smooth. Quiet. Looks right on film | Silly money |
@@ -74,7 +74,7 @@ Each one wants something different from a vehicle. That's the point of them. Sta
 ## How a job works
 
 1. **The board.** Who's asking, what they want, where it is on the map, how far, how high, what the forecast says, what it pays, and what nobody knows yet.
-2. **The shop.** Pick a rig, change it, pay for what you change. Every job has a condition you can see coming: a bridge posted at 4,500 pounds, a tunnel 74 inches tall, no fuel for the whole way, a load that can't be bounced.
+2. **The shop.** Pick a rig, change it, pay for what you change. Every job has a condition you can see coming: a bridge posted at 4,000 pounds, a tunnel 74 inches tall, no fuel for the whole way, a load that can't be bounced.
 3. **The load.** Your rig has only so much room and can carry only so much weight. Tools, spares, water, a saw, a strap. What you leave behind is the decision.
 4. **The drive.** Something happens that wasn't on the sheet. There's always more than one way through it, and which ones are open to you depends on what you built and what you brought.
 5. **The bill.** Pay, plus what you mapped on the way, minus fuel, parts and what you broke. A clean job gets you a better one.
@@ -87,14 +87,14 @@ Each one wants something different from a vehicle. That's the point of them. Sta
 
 Every one of these is the real thing happening to the real simulation, not a message on a screen. The rig gets hot because its fan belt is gone and there's no air through the radiator. The bridge drops because you weigh too much.
 
-**The road** marks the ones built
+**The road**
 
-- A slide takes out the way you came. Find another way home
-- A tree comes down across the road. Saw it, winch it, straddle it, go around
-- A culvert plugs and the creek takes the road. Fill it, ramp it, winch it, or find a ford
-- The creek comes up while you're on the wrong side of it
-- A bridge is posted, and you're over. Unload, make two trips, strip weight, or ford
-- A bridge drops
+- A slide takes out the way you came. Find another way home ✓
+- A tree comes down across the road. Saw it, winch it, straddle it, go around ✓
+- A culvert plugs and the creek takes the road. Fill it, ramp it, winch it, or find a ford ✓
+- The creek comes up while you're on the wrong side of it ✓
+- A bridge is posted, and you're over. Unload, make two trips, strip weight, or ford ✓
+- A bridge drops ✓
 - A gate is locked, and the key's in a truck forty miles away
 - The road's there but the edge isn't: soft shoulder, one side lets go
 - Rocks still coming down. Go now, or wait for it to quit
@@ -102,9 +102,9 @@ Every one of these is the real thing happening to the real simulation, not a mes
 
 **The weather**
 
-- Rain on clay. Everything you could climb this morning, you can't now
+- Rain on clay. Everything you could climb this morning, you can't now ✓
 - Fog, or smoke, or both, with a drop on one side
-- Dark before you're done
+- Dark before you're done ✓
 - Snow over ruts, so you can't see what you're driving into
 - Wind, and dead trees
 - A flash flood, twenty minutes out, and you're in the wash
@@ -113,14 +113,14 @@ Every one of these is the real thing happening to the real simulation, not a mes
 
 **The rig**
 
-- A stick through the radiator
-- Fan belt gone. No fan, no charging
-- Alternator quits, and the lights go orange and then go out
-- A tire cut on the sidewall
-- A bent tie rod
+- A stick through the radiator ✓
+- Fan belt gone. No fan, no charging ✓
+- Alternator quits, and the lights go orange and then go out ✓
+- A tire cut on the sidewall ✓
+- A bent tie rod ✓
 - Front driveshaft gone. Rear wheels only
 - A brake line. The gears are your brakes now
-- A fuel line rubbed through
+- A fuel line rubbed through ✓
 - Starter's dead. Better park facing downhill
 - Battery cold-soaked at forty below. Don't shut it off
 
@@ -128,7 +128,7 @@ Every one of these is the real thing happening to the real simulation, not a mes
 
 - It shifts, and now you're heavy on one side
 - It's leaking
-- It's a person with a hurt back, and every rock counts
+- It's a person with a hurt back, and every rock counts ✓
 - It's alive
 - It has to stay cold, or warm, or level, or quiet
 
@@ -147,16 +147,16 @@ Abilities are things you carry or have learned, not magic. Most come from gear, 
 
 | Ability | Comes from | What it does |
 |---|---|---|
-| **Get out and look** | Your own two feet | Walk ahead and see the ground up close. Costs minutes. Puts what you find on the map |
-| **Fix it** | Hand tools, spares, trail welder | Each kind of broken needs its own fix. No spare means limping |
-| **Cut it** | Chainsaw, or a bow saw and patience | Clears a tree off the road |
-| **Dig and stack** | Shovel | Knocks down a berm, ramps the edge of a washout |
-| **Boards** | Traction boards | Something to climb out on |
-| **Hook on** | Winch, strap, snatch block, ground anchor | Twice the pull, a longer reach, or a place to hook where there isn't one |
-| **Air** | Compressor or bottle | Down for grip, back up for the road, without driving home soft |
-| **Drop the load** | Anybody | Leave it, come back for it |
-| **Call it in** | The radio | June reads you what's on the old sheet. It might be wrong |
-| **Wait it out** | Bedroll, stove | Let the creek go down, the fog lift, the sun come up |
+| **Get out and look** ✓ | Your own two feet | Walk ahead and see the ground up close. Costs minutes. Puts what you find on the map |
+| **Fix it** ✓ | Hand tools, spares, trail welder | Each kind of broken needs its own fix. No spare means limping |
+| **Cut it** ✓ | Chainsaw, or a bow saw and patience | Clears a tree off the road |
+| **Dig and stack** ✓ | Shovel | Knocks down a berm, ramps the edge of a washout |
+| **Boards** ✓ | Traction boards | Something to climb out on |
+| **Hook on** ✓ | Winch, strap, snatch block, ground anchor | Twice the pull, a longer reach, or a place to hook where there isn't one |
+| **Air** ✓ | Compressor or bottle | Down for grip, back up for the road, without driving home soft |
+| **Drop the load** ✓ | Anybody | Leave it, come back for it |
+| **Call it in** ✓ | The radio | June reads you what's on the old sheet. It might be wrong |
+| **Wait it out** ✓ | Bedroll, stove | Let the creek go down, the fog lift, the sun come up |
 | **Scout from the air** | Drone, chapter three | The next half mile, if the wind lets you |
 | **Lay a bridge** | Ladders, chapter three | Six feet of nothing becomes a road |
 | **Read ice** | An auger, chapter seven | How thick, and what that will hold |
@@ -173,29 +173,29 @@ Abilities are things you carry or have learned, not magic. Most come from gear, 
 
 Two feet of snow, then eleven days of rain. Every road map in three counties is wrong. Long Draw's last driver quit in January, by phone, from the road he was stuck on.
 
-**1. First day** · Long Draw · *Thunder Fork* · clear
-Take the company truck up to the lookout, set a survey marker, come home. Easy road, nice morning. While you're setting the marker, the hillside lets go and takes the road you came up on. Down is a trail called the Shortcut, or a power line, or whatever you can find.
+**1. First day** ✓ · Long Draw · *Lookout Gulch, sheet 5* · clear
+Take the company truck up to the lookout, set a survey marker, come home. Easy road, nice morning. On the way back down, the hillside lets go and takes the road you came up on. There's an old road off the top that's been bermed shut, and past that somebody's written "Shortcut?" with a question mark.
 *Teaches:* driving, the map, reading ground. *Condition:* a tired truck on 31s with open diffs.
 
-**2. Something of your own** · Long Draw
-Marlene writes a check: $3,400, and the lot behind the shop has five rigs with keys in them. Buy one, and leave yourself enough to make it better. Nothing here is the right answer. They're good at different things and you'll see that for the rest of the game.
+**2. Something of your own** ✓ · Long Draw
+Marlene hands you $3,400, and the lot behind the shop has five rigs with keys in them. Buy one, and leave yourself enough to make it better. Nothing here is the right answer. They're good at different things and you'll see that for the rest of the game.
 
-**3. Plugged** · Cedar County · *Thunder Fork* · rain coming
-Gil has three culverts he can't get to. Clear them before the rain does. It starts early. One of them blows out with you on the far side of it.
-*Condition:* mud, and getting worse by the minute. *Ways through:* fill it with a shovel, winch across, or the old road around, which nobody's opened since 1994.
+**3. Plugged** ✓ · Cedar County · *Cedar Creek, sheet 14* · rain coming
+Gil has three culverts he can't get to. Clear them before the rain does. It starts early. A fourth one that wasn't on anybody's list blows out with you on the far side of it.
+*Condition:* mud, and getting worse by the minute. *Ways through:* fill it with a shovel, winch across, or a wet trail that comes back down below it.
 
-**4. Posted** · Halvorsen Timber · *Blackwell Creek* · overcast
-There's a grader up at the far landing with an empty tank and a season's worth of road to fix. It takes three drums. The thaw got under the bridge, so it's posted at 4,500 pounds, truck and all. Go light and make trips, go heavy and ford the creek, or look at the sign and go heavy anyway.
-On the way home there's a noise from the fan, and then there isn't.
+**4. Posted** ✓ · Halvorsen Timber · *Cutthroat Creek, sheet 18* · overcast
+There's a grader up the creek road with an empty tank and a season's worth of road to fix. It takes three drums, 390 pounds each. The thaw got under the bridge, so it's posted at 4,000 pounds, truck and all. Go light and make trips, ford the creek, or read the sign and go anyway. The bridge knows what you weigh.
+On the way home there's a squeal from the fan belt, and then there isn't.
 
-**5. The lights are out** · Inland Electric · *Blackwell Creek* · night, wind
-Tower nine lost an arm. The hospital's on its generator till five. Hob's crew is already up there on foot and needs 260 pounds of insulators and steel, up a trail nobody built for trucks. The wind keeps putting trees on it. Halfway up, your alternator quits, and headlights are the only thing you've got.
+**5. The lights are out** ✓ · Inland Electric · *Cutthroat Creek, sheet 18* · night, wind
+The tower by the lookout lost an arm. The hospital's on its generator till five. Hob's crew walked in and needs 260 pounds of steel. The long way around is good gravel with trees coming down on it, more by the minute. The trail's a mile and straight up. Part way there your alternator quits, and you're driving on what's left in the battery.
 
-**6. Overdue** · Search & Rescue · *Kettle Creek* · fog, going to freeze
-A couple in their seventies went for a drive on Tuesday. Nell has a tire track and a road that closed in 1991. Find them. He's hurt his back, so how you drive home matters more than how fast.
+**6. Overdue** ✓ · Search & Rescue · *Cedar Creek, sheet 14* · fog, going to freeze
+Ed and Ruth Sorley went for a drive on Tuesday. Nell has a tire track and a road that closed in 1991. Find them. He's hurt his back, so how you drive home matters more than how fast.
 
-**7. High water** · Everybody · *Thunder Fork* · night into morning
-Dell and Tess's operator are up past the second bridge when a log jam lets go upstream. The bridge you crossed isn't there when you turn around. There's no road out on that side and there never has been. June has nothing on the map but a pencil line Walt drew in 1986 and a bearing. Pick a line.
+**7. High water** ✓ · Everybody · *Lookout Gulch, sheet 5* · dark into morning
+Dell and Tess's operator are up past the second bridge when a log jam lets go upstream. The bridge you crossed isn't there when you turn around, and every road on that side ends on that side. June has nothing but a pencil line on the back of the '86 sheet. It goes up from the landing, over the top, and comes down right above the first bridge, which is still standing, under eight inches of water.
 At the top, at sunrise, there's a brass marker set in the rock. *W.H. 1986.* It has an arrow on it. It points north, off the edge of every sheet Long Draw owns.
 
 *Opens:* 33 inch tires, lockers, lift springs, a winch. Odd jobs from anybody you've worked for.
@@ -313,7 +313,7 @@ Two things open parts: **chapters** (what exists in your world) and **standing**
 
 | Country | Sheets | What's different about it |
 |---|---|---|
-| **Panhandle forest** | Thunder Fork, Blackwell Creek, Kettle Creek, then any word | Roads to find, creeks, mud, trees |
+| **Panhandle forest** ✓ | Lookout Gulch, Cedar Creek, Cutthroat Creek, then any word | Roads to find, creeks, mud, trees |
 | **The same, burned** | Chapter 2 | Smoke, ash, dead trees, nothing holding the hills up |
 | **High granite** | Chapter 3 | No roads. Ledges, slabs, summits |
 | **Red rock** | Chapter 4 | Slickrock, sand, flash floods |
@@ -331,11 +331,13 @@ Sheets are kept. What you learned about a drainage in the rain is still true, an
 
 Notes for whoever works on this next.
 
-- `story.js` holds the people, companies, sheets and jobs as plain data. A job is: who, where, when, what it's about, what's known, what it pays, `steps` (go here, do this), `load`, `limits`, and `events`.
-- `job.js` runs one while you drive: checks steps, fires events, talks on the radio, adds up the bill.
-- `trouble.js` is the deck of things that go wrong. Each one says when it can happen, what it does to the world or the rig, which gear answers it, and how you get past it with nothing.
-- `gear.js` is everything you can pack: size, weight, price, and what it lets you do.
+- `story.js` is the people, companies, sheets, trucks for sale, what unlocks when, and every conversation, as plain data.
+- `jobs.js` is the jobs. Each one has what you're told (`about`, `known`, `unknown`) and a script, `*run(J)`, that says where to go and waits, says what happens and waits.
+- `job.js` runs one while you drive: the radio, goals, the clock, what you can do when you get out, the bill.
+- `trouble.js` is the deck of things that go wrong with a rig. Each one does the real thing to the simulation, and lists every way to answer it, what gear that takes and how long.
+- `happen.js` is what can happen to a place after it's made: slides, trees, floods, bridges. It also answers questions about the road map, like "is there another way home."
+- `gear.js` is everything you can pack: size, weight, price, and what it lets you do. If it's for sale, it does what it says.
 - `career.js` is the save, the money, the shop and the screens between drives. It never touches the free garage.
-- Places in a job are asked for, not typed in: "the far landing," "the second bridge," "the first culvert past the lookout road." So the same job works on any sheet, and the contract writer can make new ones.
+- Places in a job are asked for, not typed in: "the far landing," "the second bridge," "the third pipe." So a script mostly works on any sheet, and the contract writer can make new ones.
 - Before a job blocks a road it checks the road map for another way home. If there isn't one a rig like yours could take, it picks different trouble.
-- `dev/career.mjs` drives every job start to finish with a careful auto-driver, once clean and once for each way through.
+- `dev/career.mjs` drives every job start to finish with a careful robot (`dev/hand.js`) that only knows what the game tells a player.

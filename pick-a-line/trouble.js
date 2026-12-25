@@ -10,8 +10,10 @@ const TROUBLE={
     ways:[{name:'Bolt on the spare',need:['tools','alternator'],mins:18,go(J){J.flat=false;J.charge=1;return true}},{name:'Set up the work light',need:['lamp'],mins:2,go(J){J.torch=1;return false},once:1}]},
   tire:{name:'Cut a sidewall',icon:'tire',hit(J){const w=J.pick(J.sim.wheels.filter(w=>!w.flat));if(!w)return;w.flat=true;w.cut=true;w.told=true;J.wheel=w},say:'A plug won’t hold in a sidewall.',
     ways:[{name:'Put the spare on',need:['tools','spare'],mins:J=>J.has('jack')?14:28,go(J){J.wheel.flat=J.wheel.cut=false;J.sim.setPsi(J.sim.psi);J.wheel=null;return true}}]},
+  puncture:{name:'Picked up a nail',icon:'tire',hit(J){const w=J.pick(J.sim.wheels.filter(w=>!w.flat));if(!w)return;w.flat=w.hole=w.told=true;J.sim.setPsi(J.sim.psi);J.holed=w},say:'A hole in the tread. That one you can fix.',
+    ways:[{name:'Plug it and fill it back up',need:['plugs','air'],mins:9,go(J){J.holed.flat=J.holed.hole=false;J.sim.setPsi(J.sim.psi);return true}},{name:'Plug it and use the hand pump',need:['plugs'],mins:26,if:J=>!J.has('air'),go(J){J.holed.flat=J.holed.hole=false;J.sim.setPsi(J.sim.psi);return true}},{name:'Put the spare on',need:['tools','spare'],mins:J=>J.has('jack')?14:28,go(J){J.holed.flat=J.holed.hole=false;J.sim.setPsi(J.sim.psi);return true}}]},
   driveshaft:{name:'Front driveshaft came apart',icon:'shaft',hit(J){for(const a of J.sim.axles)if(a.a.z>0&&a.a.driven)a.on=false},say:'You’ve got rear wheels and that’s it.',
-    ways:[{name:'Put new joints in it',need:['tools','joints'],mins:26,go(J){for(const a of J.sim.axles)a.on=true;return true}}]},
+    ways:[{name:'Put new joints in it',need:['tools','joints'],mins:26,go(J){for(const a of J.sim.axles)a.on=true;return true}},{name:'Weld it back together',need:['welder'],mins:34,go(J){for(const a of J.sim.axles)a.on=true;return true}}]},
   brakes:{name:'Lost a brake line',icon:'drop',hit(J){J.sim.brk=.14},say:'The pedal’s on the floor. Your gears are your brakes now. Stay in low.',
     ways:[{name:'Patch the line and bleed it',need:['tools','lines'],mins:20,go(J){J.sim.brk=1;return true}},{name:'Pinch that corner off',need:['tools'],mins:8,once:1,if:J=>J.sim.brk<.5,go(J){J.sim.brk=.62}}]},
   leak:{name:'Fuel line rubbed through',icon:'drop',hit(J){J.drips=.00042},say:'You can smell it.',
@@ -19,7 +21,8 @@ const TROUBLE={
 // breaks the physics does on its own, answered the same way
 const BROKE=J=>{const o=[],S=J.sim;for(const w of S.wheels){const n=`${w.ax.a.z>0?'front':'rear'} ${w.side>0?'left':'right'}`;
     if(w.broke)o.push({key:'shaft'+n,name:`Swap the ${n} shaft`,icon:'shaft',need:['tools','shaft'],mins:30,go(){w.broke=false;w.snap=0}});
-    if(w.flat&&!w.cut)o.push({key:'bead'+n,name:`Seat the ${n} tire back on the rim`,icon:'tire',need:['tools',J.has('air')?'air':'strap'],mins:J.has('air')?10:22,go(){w.flat=false;w.kp=0;S.setPsi(S.psi)}});
+    if(w.broke)o.push({key:'weld'+n,name:`Weld the ${n} shaft and hope`,sub:'It won’t take what a new one would',icon:'shaft',need:['welder'],mins:45,go(){w.broke=false;w.snap=.012}});
+    if(w.flat&&!w.cut&&!w.hole)o.push({key:'bead'+n,name:`Seat the ${n} tire back on the rim`,icon:'tire',need:['tools',J.has('air')?'air':'strap'],mins:J.has('air')?10:22,go(){w.flat=false;w.kp=0;S.setPsi(S.psi)}});
     if(w.bent)o.push({key:'rod'+n,name:`Straighten the ${n} tie rod`,icon:'shaft',need:[J.has('welder')?'welder':'tools'],mins:J.has('welder')?22:15,go(){w.bent*=J.has('welder')?0:.35;if(Math.abs(w.bent)<.015)w.bent=0;w.told=false}})}
   if(S.dead&&!S.dry)o.push({key:'drown',name:'Pull the plugs and clear the water out',icon:'drop',need:['tools'],mins:35,go(){S.dead=false;S.drown=0;S.units.forEach(u=>u.reset())}});
   if(S.dry)o.push({key:'dry',name:'Pour in the spare fuel',icon:'drop',need:['fuel'],mins:4,go(){S.had=S.burn+5*FUEL[S.P.fuel.kind].mj*1e6;S.dry=S.dead=false;S.units.forEach(u=>u.reset())}});return o};
