@@ -12,14 +12,18 @@ const lin=h=>{const c=new T.Color(h);return[c.r,c.g,c.b]},hexy=h=>[1,3,5].map(i=
    6 grime colour, how dirty it is              7 time, wind, sun on the rig, gap under it     8 to 19 tires on the ground, and how wide
    20 how wet, how white with new snow, rain falling, snow falling                             21 shadow quality
    22 to 24 light off the whole sky, for dull surfaces: even, more from above, more from the sun
-   25 to 27 a trailer: where and is there one, its left and half width, its nose and half length */
-const AIR=new Float32Array(112),air=(i,...v)=>AIR.set(v,i*4);air(0,0,1,0,.002);air(6,.2,.15,.1,.25);air(7,0,1,1,.5);
-const SHADE={size:2048,depth:null,map:null,only:new Set()}; // only: shapes that exist just to throw a shadow
+   25 to 27 a trailer: where and is there one, its left and half width, its nose and half length
+   28 where the rig is on the land's shadow picture, and how much bigger that is than what shows   29, 30 how to get from that picture to the rig's own small one */
+const AIR=new Float32Array(124),air=(i,...v)=>AIR.set(v,i*4);air(0,0,1,0,.002);air(6,.2,.15,.1,.25);air(7,0,1,1,.5);
+/* Two shadow pictures. One is of the land and everything standing on it. It takes in more ground than shadows show on, so it's still good after you've driven
+   a few metres, and it only gets drawn again when it isn't. The other's small and holds whatever moves, and it's the one that's drawn every frame.
+   show: dots across the part that shows. size: dots across all of it. only: shapes that exist just to throw a shadow. stale: 0 fine, 1 soon, 2 now */
+const SHADE={show:2048,size:2688,small:512,depth:null,map:null,rig:null,rigMap:null,only:new Set(),stale:2,at:0,loose:[],count:0,drawn:0,redrawn:0,tris:0,calls:0};
 {
-  const D=SHADE.depth=new T.DepthTexture(SHADE.size,SHADE.size,T.UnsignedIntType);D.compareFunction=T.LessEqualCompare;D.minFilter=D.magFilter=T.LinearFilter;
-  // materials copy their settings when they're made. These two have to stay shared
-  const copy=T.UniformsUtils.clone;T.UniformsUtils.clone=u=>{const d=u.sunDepth?.value;if(d)u.sunDepth.value=null;const o=copy(u);if(d)u.sunDepth.value=o.sunDepth.value=d;return o};
-  for(const k of['basic','lambert','standard','physical'])Object.assign(T.ShaderLib[k].uniforms,{air:{value:AIR},sunDepth:{value:D}});
+  const picture=n=>{const D=new T.DepthTexture(n,n,T.UnsignedIntType);D.compareFunction=T.LessEqualCompare;D.minFilter=D.magFilter=T.LinearFilter;return D},D=SHADE.depth=picture(SHADE.size),R=SHADE.rig=picture(SHADE.small);
+  // materials copy their settings when they're made. These have to stay shared
+  const copy=T.UniformsUtils.clone;T.UniformsUtils.clone=u=>{const d=u.sunDepth?.value;if(d)u.sunDepth.value=u.rigDepth.value=null;const o=copy(u);if(d){u.sunDepth.value=o.sunDepth.value=D;u.rigDepth.value=o.rigDepth.value=R}return o};
+  for(const k of['basic','lambert','standard','physical'])Object.assign(T.ShaderLib[k].uniforms,{air:{value:AIR},sunDepth:{value:D},rigDepth:{value:R}});
   const C=T.ShaderChunk,swap=(k,a,b)=>{if(!C[k].includes(a))throw Error('shader piece moved: '+k);C[k]=C[k].replace(a,()=>b)};
   // flat-shaded shapes carry no normals; without this the shadow lookup would divide by one that isn't there
   swap('shadowmap_vertex','vec3 shadowWorldNormal = inverseTransformDirection( transformedNormal, viewMatrix );','vec3 shadowWorldNormal = dot(transformedNormal,transformedNormal)>1e-6?inverseTransformDirection(transformedNormal,viewMatrix):vec3(0.,1.,0.);');
@@ -37,18 +41,37 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.70,.76,.82),gW);roughnessFactor=mix(
 #endif
 `;
   // haze: thick down low, thin up high, warmer toward the sun
-  C.fog_pars_vertex='uniform vec4 air[28];\n#ifdef USE_FOG\nvarying vec3 vRay;\n#endif\n';C.fog_vertex='#ifdef USE_FOG\nvRay=mvPosition.xyz*mat3(viewMatrix);\n#endif\n';
+  C.fog_pars_vertex='uniform vec4 air[31];\n#ifdef USE_FOG\nvarying vec3 vRay;\n#endif\n';C.fog_vertex='#ifdef USE_FOG\nvRay=mvPosition.xyz*mat3(viewMatrix);\n#endif\n';
   C.haze=`vec3 hazeTint(vec3 r){float s=max(dot(r,air[0].xyz),0.);s*=s;return mix(air[1].rgb,air[2].rgb,.2*s+.8*s*s*s);}
 float hazeAmount(vec3 v,float l){float k=air[1].w,q=k*v.y,e=abs(q)<.004?1.-.5*q:(1.-exp(-q))/q;return 1.-exp(-air[0].w*l*exp(-k*max(cameraPosition.y-air[2].w,-9.))*e);}\n`;
-  C.fog_pars_fragment='uniform vec4 air[28];\n#ifdef USE_FOG\nvarying vec3 vRay;\n#endif\n'+C.haze;C.fog_fragment='#ifdef USE_FOG\n{float l=length(vRay);gl_FragColor.rgb=mix(gl_FragColor.rgb,hazeTint(vRay/l),hazeAmount(vRay,l));}\n#endif\n';
+  C.fog_pars_fragment='uniform vec4 air[31];\n#ifdef USE_FOG\nvarying vec3 vRay;\n#define HERE (vRay+cameraPosition)\n#endif\n'+C.haze;C.fog_fragment='#ifdef USE_FOG\n{float l=length(vRay);gl_FragColor.rgb=mix(gl_FragColor.rgb,hazeTint(vRay/l),hazeAmount(vRay,l));}\n#endif\n';
 
   // shadows with a soft edge that fade out before the map does
-  {const s=C.shadowmap_pars_fragment,a=s.indexOf('float getShadow('),b=s.indexOf('vec2 cubeToUV(');C.shadowmap_pars_fragment=s.slice(0,a)+`uniform highp sampler2DShadow sunDepth;
-float getShadow(sampler2D m,vec2 size,float bias,float radius,vec4 at){vec3 p=at.xyz/at.w;p.z+=bias;vec2 e=abs(p.xy-.5);float edge=max(e.x,e.y);if(edge>=.5||p.z>1.)return 1.;float c=texture(sunDepth,p),s=c;
-if(air[21].x>1.5){vec2 r=radius/size;s=texture(sunDepth,p+vec3(r.x,r.y,0.))+texture(sunDepth,p+vec3(-r.x,r.y,0.))+texture(sunDepth,p+vec3(r.x,-r.y,0.))+texture(sunDepth,p-vec3(r.x,r.y,0.));
-if(c+s>.002&&c+s<4.998)s=(s+4.*c+2.*(texture(sunDepth,p+vec3(r.x,0.,0.))+texture(sunDepth,p-vec3(r.x,0.,0.))+texture(sunDepth,p+vec3(0.,r.y,0.))+texture(sunDepth,p-vec3(0.,r.y,0.))))/16.;else s=c;}
+  {const s=C.shadowmap_pars_fragment,a=s.indexOf('float getShadow('),b=s.indexOf('vec2 cubeToUV(');C.shadowmap_pars_fragment=s.slice(0,a)+`uniform highp sampler2DShadow sunDepth,rigDepth;
+// how far out from the rig this is: 0 under it, .5 where shadows stop
+float shadeRim(vec2 p){vec2 e=abs(p-air[28].xy)*air[28].z;return max(e.x,e.y);}
+float softShade(highp sampler2DShadow m,vec3 p,float r){float c=texture(m,p),s=c;
+if(air[21].x>1.5){s=texture(m,p+vec3(r,r,0.))+texture(m,p+vec3(-r,r,0.))+texture(m,p+vec3(r,-r,0.))+texture(m,p-vec3(r,r,0.));
+if(c+s>.002&&c+s<4.998)s=(s+4.*c+2.*(texture(m,p+vec3(r,0.,0.))+texture(m,p-vec3(r,0.,0.))+texture(m,p+vec3(0.,r,0.))+texture(m,p-vec3(0.,r,0.))))/16.;else s=c;}return s;}
+float getShadow(sampler2D m,vec2 size,float bias,float radius,vec4 at){vec3 p=at.xyz/at.w;p.z+=bias;float edge=shadeRim(p.xy);if(edge>=.5||p.z>1.)return 1.;float s=softShade(sunDepth,p,radius/size.x);
+if(air[30].w>.5&&s>.002){vec3 q=p*air[29].xyz+air[30].xyz;if(all(lessThan(abs(q-.5),vec3(.5))))s*=softShade(rigDepth,q,air[29].w);}
 return mix(s,1.,smoothstep(.41,.495,edge));}
 `+s.slice(b)}
+  /* Everything a corner says about where it is follows from one thing: how far it is from the camera, and which way. So that's all that gets handed over, and
+     each dot works out the rest. A frame is a few hundred thousand corners, and all they hand over goes out to memory and back */
+  swap('shadowmap_pars_vertex','varying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];','#ifndef USE_FOG\nvarying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];\n#endif');
+  C.shadowmap_vertex='#ifndef USE_FOG\n'+C.shadowmap_vertex+'\n#endif\n';
+  swap('shadowmap_pars_fragment','varying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];','#ifdef USE_FOG\nvec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];\n#else\nvarying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];\n#endif');
+  for(const k of['standard','physical']){const L=T.ShaderLib[k],put=(w,a,b)=>{if(!L[w].includes(a))throw Error('shader piece moved: '+a);L[w]=L[w].replace(a,()=>b)};
+    put('vertexShader','varying vec3 vViewPosition;','#ifndef USE_FOG\nvarying vec3 vViewPosition;\n#endif');put('vertexShader','vViewPosition = - mvPosition.xyz;','#ifndef USE_FOG\nvViewPosition=-mvPosition.xyz;\n#endif');
+    put('fragmentShader','varying vec3 vViewPosition;','#ifdef USE_FOG\nvec3 vViewPosition;\n#else\nvarying vec3 vViewPosition;\n#endif');
+    put('fragmentShader','void main() {',`void main() {
+#ifdef USE_FOG
+vViewPosition=-(mat3(viewMatrix)*vRay);
+#if defined(USE_SHADOWMAP)&&NUM_DIR_LIGHT_SHADOWS>0
+vDirectionalShadowCoord[0]=directionalShadowMatrix[0]*vec4(HERE+vec3(0.,directionalLightShadows[0].shadowNormalBias,0.),1.);
+#endif
+#endif`)}
   // SUNLIT: how much sun reaches this spot, for shade that comes from hills and trees too far off for the shadow map
   swap('lights_fragment_begin','getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );\n#ifdef SUNLIT\ndirectLight.color*=SUNLIT;\n#endif');
   // nothing to look up on a side the sun can't reach
@@ -78,6 +101,15 @@ const shadeHex=(h,k)=>{const c=new T.Color(h),l={};c.getHSL(l);c.setHSL(l.h,clam
 
 /* ---------- shapes ---------- */
 const soup=g=>{g=g.index?g.toNonIndexed():g;for(const k of Object.keys(g.attributes))if(k!=='position'&&k!=='uv')g.deleteAttribute(k);g.morphAttributes={};return g},raw=g=>{g=soup(g);g.deleteAttribute('uv');return g};
+/* Corners that match in every way become one corner that several triangles share. The picture comes out exactly the same and the chip has a third as many to work out.
+   Triangles stay in the order they were in, so anything that draws the first so many of them still can */
+const weld=g=>{const n=g.attributes.position.count;if(g.index||n<9)return g;const W=Object.values(g.attributes).map(a=>{const q=a.array,f=q instanceof Float32Array;if(f)for(let i=0;i<q.length;i++)q[i]+=0;return{s:a.itemSize,u:f?new Uint32Array(q.buffer,q.byteOffset,q.length):q}}),mask=(1<<33-Math.clz32(n))-1,slot=new Int32Array(mask+1).fill(-1),first=new Uint32Array(n),ix=new Uint32Array(n);let m=0;
+  for(let i=0;i<n;i++){let h=-2128831035;for(const w of W)for(let k=0,o=i*w.s;k<w.s;k++)h=Math.imul(h^w.u[o+k],16777619);h=Math.imul(h^h>>>15,-2048144789);h^=h>>>13;for(let at=h&mask;;at=at+1&mask){const j=slot[at];if(j<0){slot[at]=m;first[m]=i;ix[i]=m++;break}const b=first[j];let same=true;for(const w of W){for(let k=0,o=i*w.s,e=b*w.s;k<w.s;k++)if(w.u[o+k]!==w.u[e+k]){same=false;break}if(!same)break}if(same){ix[i]=j;break}}}
+  for(const[k,a]of Object.entries(g.attributes)){const s=a.itemSize,q=a.array,o=new q.constructor(m*s);for(let i=0;i<m;i++)for(let c=0;c<s;c++)o[i*s+c]=q[first[i]*s+c];g.setAttribute(k,new T.BufferAttribute(o,s,a.normalized))}g.setIndex(new T.BufferAttribute(m>65535?ix:Uint16Array.from(ix),1));return g};
+// and back to loose triangles, for anything that needs to cut or bend them
+const loosen=g=>{const ix=g.index?.array,n=ix?.length;if(!ix)return g;for(const[k,a]of Object.entries(g.attributes)){const s=a.itemSize,q=a.array,o=new q.constructor(n*s);for(let i=0;i<n;i++)for(let c=0;c<s;c++)o[i*s+c]=q[ix[i]*s+c];g.setAttribute(k,new T.BufferAttribute(o,s,a.normalized))}g.setIndex(null);return g};
+// the same shape under another name. Crowds that share a shape each get their own, or the driver has to be told all over again how to read it, every crowd, every frame
+const twin=g=>{const t=new T.BufferGeometry();for(const k in g.attributes)t.setAttribute(k,g.attributes[k]);t.setIndex(g.index);t.boundingSphere=g.boundingSphere;return t};
 const tri3=p=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));return g};
 // a box with its edges cut off, so every edge catches light
 const chunk=(w,h,d,b=.02)=>{b=Math.min(b,w*.45,h*.45,d*.45);const X=w/2,Y=h/2,Z=d/2,x=X-b,y=Y-b,z=Z-b,p=[],q=(a,b,c,d)=>p.push(...a,...b,...c,...a,...c,...d),S=[1,-1];
@@ -123,7 +155,7 @@ class Kit{
   fuse(o,F,shadow=true){const all=[],u8=v=>Math.round(clamp(v,0,1)*255);for(const[m,gs]of this.b){const k=m.userData.grit?.value;if(!k||m.transparent)continue;this.b.delete(m);const e=m.emissive,on=m.userData.lit,mt=[m.roughness,m.metalness,k.z,k.w].map(u8),mx=[m.defines.TOP!=null?1:0,m.emissiveIntensity*2,(on||m.emissiveIntensity)/2,m.envMapIntensity/2].map(u8),gw=[Math.sqrt(e.r),Math.sqrt(e.g),Math.sqrt(e.b),0].map(u8);
       for(const g of gs){const n=g.attributes.position.count,c=g.attributes.color.array;for(let i=0;i<n*3;i+=3){c[i]*=m.color.r;c[i+1]*=m.color.g;c[i+2]*=m.color.b}for(const[name,v]of[['mt',mt],['mx',mx],['gw',gw]]){const a=new Uint8Array(n*4);for(let i=0;i<n;i++)a.set(v,i*4);g.setAttribute(name,new T.BufferAttribute(a,4,true))}all.push(g)}}
     // frame and drivetrain go first, so the shell can be shown without them and the other way around
-    if(all.length){all.sort((a,b)=>(b.deep?1:0)-(a.deep?1:0));const k=new T.Mesh(T.mergeGeometries(all),F);k.userData.deep=all.reduce((n,g)=>n+(g.deep?g.attributes.position.count:0),0);k.castShadow=shadow;k.receiveShadow=true;o.add(k);o.userData.fused=k}return this.into(o,shadow)}
+    if(all.length){all.sort((a,b)=>(b.deep?1:0)-(a.deep?1:0));const k=new T.Mesh(weld(T.mergeGeometries(all)),F);k.userData.deep=all.reduce((n,g)=>n+(g.deep?g.attributes.position.count:0),0);k.castShadow=shadow;k.receiveShadow=true;o.add(k);o.userData.fused=k}return this.into(o,shadow)}
   // for scenery that never moves: one shape with its colours baked in, already standing where it goes
   bake(at){const l=[];for(const[m,gs]of this.b)for(const g of gs){const c=g.attributes.color.array;for(let i=0;i<c.length;i+=3){c[i]*=m.color.r;c[i+1]*=m.color.g;c[i+2]*=m.color.b}l.push(g)}return T.mergeGeometries(l).applyMatrix4(at)}
   into(o,shadow=true){for(const[m,gs]of this.b){const k=new T.Mesh(T.mergeGeometries(gs),m);k.castShadow=shadow&&!m.transparent;k.receiveShadow=true;o.add(k)}return o}}
@@ -152,7 +184,7 @@ const BRUSH={idaho:{tuft:[X(_m,_u,.28),X(HUE.sage,HUE.straw,.55)],dry:[X(_k,_e,.
 /* shade a rig throws on the ground just by sitting there: soft under the belly, dark where each tire meets the dirt */
 T.ShaderChunk.rigshade=`float underBox(vec3 d,vec4 l,vec4 f){vec2 q=abs(vec2(dot(d,l.xyz),dot(d,f.xyz)))-vec2(l.w,f.w);return smoothstep(.75,-.55,length(max(q,0.))+min(max(q.x,q.y),0.));}
 float rigShade(vec3 w){if(air[3].w<.5)return 1.;vec3 d=w-air[3].xyz,e2=w-air[25].xyz;bool a=dot(d,d)<70.,b=air[25].w>.5&&dot(e2,e2)<90.;if(!a&&!b)return 1.;float s=1.;if(a)s-=air[7].w*underBox(d,air[4],air[5]);if(b)s*=1.-.42*underBox(e2,air[26],air[27]);for(int i=8;i<20;i++){vec4 t=air[i];if(t.w<=0.)continue;vec3 e=w-t.xyz;s*=1.-.6*exp(-2.4*dot(e,e)/(t.w*t.w));}return s;}\n`;
-const groundMat=()=>{const m=matte('#ffffff',{vertexColors:true,roughness:.97,envMapIntensity:.3});m.customProgramCacheKey=()=>'plainground';m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <fog_pars_vertex>','#include <fog_pars_vertex>\nvarying vec3 wq;').replace('#include <project_vertex>','#include <project_vertex>\nwq=(modelMatrix*vec4(transformed,1.)).xyz;');s.fragmentShader=s.fragmentShader.replace('#include <fog_pars_fragment>','#include <fog_pars_fragment>\nvarying vec3 wq;\n'+T.ShaderChunk.rigshade).replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=rigShade(wq);')};return m};
+const groundMat=()=>{const m=matte('#ffffff',{vertexColors:true,roughness:.97,envMapIntensity:.3});m.customProgramCacheKey=()=>'plainground';m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <fog_pars_fragment>','#include <fog_pars_fragment>\n'+T.ShaderChunk.rigshade).replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=rigShade(HERE);')};return m};
 
 /* ---------- nature ----------
    Conifers are whorls of separate boughs, each a small folded leaf that catches light on one side. Same tips near and far, so nothing jumps when detail drops. */
@@ -181,19 +213,19 @@ const firGeo=(kind,detail=2,snow=false)=>{const K=FIRS[kind],p=[],c=[],tri=paint
   return T.mergeGeometries([g,barkOn(T.mergeGeometries(wood),K.bark,kind)])};
 // a standing dead one: silver trunk, broken top, a few limbs left
 const snagGeo=(detail=2)=>{if(detail<0)return barkOn(put(cyl(.02,.95,3,.006),0,.45,0),X(_s,_g,.4),4);const n=detail>1?9:detail?6:0,w=[pipe([[0,-.05,0],[0,.02,0],[.004,.3,.004],[-.004,.62,0],[.006,.86,.002]],[.036,.024,.019,.013,.008],detail>1?7:4)];for(let i=0;i<n;i++){const a=i*2.4,y=.26+.55*i/n,l=.05+.07*h2(i,3);w.push(pipe([[0,y,0],[Math.cos(a)*l*.6,y+.004,Math.sin(a)*l*.6],[Math.cos(a+.3)*l,y+.02-.03*h2(i,4),Math.sin(a+.3)*l]],[.006,.004,.0015],4))}return barkOn(T.mergeGeometries(w),X(_s,_g,.4),4)};
-const TREES={idaho:[.36,.6,.84,.95],yard:[.36,.6,.84,.95],snow:[.3,.42,.42,.93]},treeKind=(map,t)=>{const l=TREES[map];for(let i=0;i<4;i++)if(t<l[i])return i;return 4},treeGeo=(k,detail,snow)=>k===4?snagGeo(detail):firGeo(k,detail,snow);
+const TREES={idaho:[.36,.6,.84,.95],yard:[.36,.6,.84,.95],snow:[.3,.42,.42,.93]},treeKind=(map,t)=>{const l=TREES[map];for(let i=0;i<4;i++)if(t<l[i])return i;return 4},treeGeo=(k,detail,snow)=>weld(k===4?snagGeo(detail):firGeo(k,detail,snow));
 // desert juniper: a twisted trunk under a few dense, lumpy clouds of scale leaves
-const juniperGeo=(detail=2)=>{const gs=[],a0=lin(X(_f,'#26301f',.35)),a1=lin(X(_m,HUE.sage,.35));for(let i=0;i<7;i++){const a=i*2.1,g=blob(.17+.1*h2(i,1),detail>1?1:0),P=g.attributes.position;for(let k=0;k<P.count;k++){const w=.76+.5*h2(Math.round(P.getX(k)*90),Math.round(P.getY(k)*90)+i,Math.round(P.getZ(k)*90));P.setXYZ(k,P.getX(k)*w,P.getY(k)*w*.82,P.getZ(k)*w)}const r=i?.2+.05*h2(i,3):.03;put(g,Math.cos(a)*r,.45+.38*h2(i,2)*(i?.8:1.3),Math.sin(a)*r,0,i*2,0);gs.push(withColor(g,(x,y,z,n)=>scalec(mixc(a0,a1,smooth(.3,.92,y)),.8+.4*h2(n,i))))}
-  gs.push(barkOn(T.mergeGeometries([pipe([[0,-.06,0],[.04,.16,.02],[-.03,.34,.03],[.02,.55,0]],[.055,.045,.034,.02],6),pipe([[.03,.14,.02],[.14,.32,.06],[.18,.46,.05]],[.03,.022,.012],5)]),X(_e,_p,.35),2));return T.mergeGeometries(gs)};
+const juniperGeo=(detail=2)=>{const gs=[],a0=lin(X(_f,'#26301f',.35)),a1=lin(X(_m,HUE.sage,.35));for(let i=0;i<7;i++){const a=i*2.1,g=detail<-1?raw(new T.OctahedronGeometry(1.17*(.17+.1*h2(i,1)))):blob(.17+.1*h2(i,1),detail>1?1:0),P=g.attributes.position;for(let k=0;k<P.count;k++){const w=.76+.5*h2(Math.round(P.getX(k)*90),Math.round(P.getY(k)*90)+i,Math.round(P.getZ(k)*90));P.setXYZ(k,P.getX(k)*w,P.getY(k)*w*.82,P.getZ(k)*w)}const r=i?.2+.05*h2(i,3):.03;put(g,Math.cos(a)*r,.45+.38*h2(i,2)*(i?.8:1.3),Math.sin(a)*r,0,i*2,0);gs.push(withColor(g,(x,y,z,n)=>scalec(mixc(a0,a1,smooth(.3,.92,y)),.8+.4*h2(n,i))))}
+  gs.push(barkOn(detail<-1?put(cyl(.055,.6,3,.03),0,.24,0):T.mergeGeometries([pipe([[0,-.06,0],[.04,.16,.02],[-.03,.34,.03],[.02,.55,0]],[.055,.045,.034,.02],6),pipe([[.03,.14,.02],[.14,.32,.06],[.18,.46,.05]],[.03,.022,.012],5)]),X(_e,_p,.35),2));return weld(T.mergeGeometries(gs))};
 
 /* undergrowth. Colours come in as [base, tip] */
 const tuftGeo=(n=14,tall=1,col=['#4a4a2c','#8a8455'],lean=1)=>{const p=[],c=[],tri=paintTri(p,c),b0=lin(col[0]),b1=lin(col[1]);for(let i=0;i<n;i++){const a=h2(i,5)*TAU,r=.27*Math.sqrt(h2(i,6)),x=Math.cos(a)*r,z=Math.sin(a)*r,H=tall*(.1+.2*h2(i,7)*(1.2-r*2)),w=.017+.012*h2(i,8),f=h2(i,12)*TAU,l=(.03+.1*h2(i,9))*lean,b=f+PI/2+.9*(h2(i,10)-.5),ux=Math.cos(b)*w,uz=Math.sin(b)*w,k=.82+.36*h2(i,11),A=scalec(b0,k),B=scalec(b1,k);tri([x-ux,-.02,z-uz],[x+ux,-.02,z+uz],[x+Math.cos(f)*l,H,z+Math.sin(f)*l],A,A,B)}
   const g=tri3(p);g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setAttribute('normal',new T.Float32BufferAttribute(p.map((_,i)=>i%3===1?1:0),3));return g};
-const fernGeo=(n=8)=>{const p=[],c=[],tri=paintTri(p,c),a0=lin(X(_f,'#1f2c1c',.25)),a1=lin(X(_m,HUE.sage,.15));for(let i=0;i<n;i++){const a=(i+.5*h2(i,1))/n*TAU,l=.3+.16*h2(i,2),w=.075+.03*h2(i,3),ca=Math.cos(a),sa=Math.sin(a),at=(r,s,y)=>[ca*r-sa*s,y,sa*r+ca*s],h=.2+.1*h2(i,4),B=at(.015,0,.01),M=at(l*.5,0,h),L=at(l*.46,w,h-.035),R=at(l*.46,-w,h-.035),E=at(l,0,h*.42),k=.8+.4*h2(i,5),d=scalec(a0,k),m=scalec(mixc(a0,a1,.6),k),e=scalec(a1,k);tri(B,L,M,d,m,m);tri(L,E,M,m,e,m);tri(E,R,M,e,m,m);tri(R,B,M,m,d,m)}const g=tri3(p);g.setAttribute('color',new T.Float32BufferAttribute(c,3));return g};
+const fernGeo=(n=8)=>{const p=[],c=[],tri=paintTri(p,c),a0=lin(X(_f,'#1f2c1c',.25)),a1=lin(X(_m,HUE.sage,.15));for(let i=0;i<n;i++){const a=(i+.5*h2(i,1))/n*TAU,l=.3+.16*h2(i,2),w=.075+.03*h2(i,3),ca=Math.cos(a),sa=Math.sin(a),at=(r,s,y)=>[ca*r-sa*s,y,sa*r+ca*s],h=.2+.1*h2(i,4),B=at(.015,0,.01),M=at(l*.5,0,h),L=at(l*.46,w,h-.035),R=at(l*.46,-w,h-.035),E=at(l,0,h*.42),k=.8+.4*h2(i,5),d=scalec(a0,k),m=scalec(mixc(a0,a1,.6),k),e=scalec(a1,k);tri(B,L,M,d,m,m);tri(L,E,M,m,e,m);tri(E,R,M,e,m,m);tri(R,B,M,m,d,m)}const g=tri3(p);g.setAttribute('color',new T.Float32BufferAttribute(c,3));return weld(g)};
 // brush: a dark heart with loose leaves standing off it, so the outline is all small points
-const bushGeo=(cols=['#2b3322','#66704a'],s=1,n=140)=>{const a0=lin(cols[0]),a1=lin(cols[1]),p=[],c=[],tri=paintTri(p,c),core=blob(.17,1);{const P=core.attributes.position;for(let k=0;k<P.count;k++){const w=.8+.4*h2(Math.round(P.getX(k)*60),Math.round(P.getY(k)*60)+s,Math.round(P.getZ(k)*60));P.setXYZ(k,P.getX(k)*w*1.15,P.getY(k)*w*.85+.13,P.getZ(k)*w*1.15)}}withColor(core,(x,y,z,i)=>scalec(mixc(a0,a1,.6*smooth(.02,.28,y)),.8+.3*h2(i,s)));
-  for(let i=0;i<n;i++){const y=1-(i+.5)/n*1.02,r=Math.sqrt(Math.max(0,1-y*y)),a=i*2.39996+s,lob=.78+.42*vn(Math.cos(a)*1.6+s*3,Math.sin(a)*1.6+y*2),R=.215*lob*(.85+.3*h2(i,s)),x=Math.cos(a)*r*R*1.2,z=Math.sin(a)*r*R*1.2,h=.1+Math.max(-.02,y)*R*1.05,l=.05+.035*h2(i,s+1),w=.021+.012*h2(i,s+2),b=a+.9*(h2(i,s+3)-.5),up=.35+.9*Math.max(0,y)+.4*(h2(i,s+4)-.5),ca=Math.cos(b),sa=Math.sin(b),q=1/Math.hypot(1,up),t=(h2(i,s+5)-.5)*1.4,k=(.86+.45*h2(i,s+6))*(.78+.4*smooth(-.1,.9,y)),d=scalec(mixc(a0,a1,.45),k),e=scalec(a1,k*1.12);tri([x-sa*w,h-w*t,z+ca*w],[x+sa*w,h+w*t,z-ca*w],[x+ca*l*q,h+up*l*q,z+sa*l*q],d,d,e)}
-  const g=tri3(p);g.setAttribute('color',new T.Float32BufferAttribute(c,3));return T.mergeGeometries([core,g])};
+const bushGeo=(cols=['#2b3322','#66704a'],s=1,n=140,fine=1,big=1)=>{const a0=lin(cols[0]),a1=lin(cols[1]),p=[],c=[],tri=paintTri(p,c),core=blob(fine?.17:.186,fine);{const P=core.attributes.position;for(let k=0;k<P.count;k++){const w=.8+.4*h2(Math.round(P.getX(k)*60),Math.round(P.getY(k)*60)+s,Math.round(P.getZ(k)*60));P.setXYZ(k,P.getX(k)*w*1.15,P.getY(k)*w*.85+.13,P.getZ(k)*w*1.15)}}withColor(core,(x,y,z,i)=>scalec(mixc(a0,a1,.6*smooth(.02,.28,y)),.8+.3*h2(i,s)));
+  for(let i=0;i<n;i++){const y=1-(i+.5)/n*1.02,r=Math.sqrt(Math.max(0,1-y*y)),a=i*2.39996+s,lob=.78+.42*vn(Math.cos(a)*1.6+s*3,Math.sin(a)*1.6+y*2),R=.215*lob*(.85+.3*h2(i,s)),x=Math.cos(a)*r*R*1.2,z=Math.sin(a)*r*R*1.2,h=.1+Math.max(-.02,y)*R*1.05,l=(.05+.035*h2(i,s+1))*big,w=(.021+.012*h2(i,s+2))*big,b=a+.9*(h2(i,s+3)-.5),up=.35+.9*Math.max(0,y)+.4*(h2(i,s+4)-.5),ca=Math.cos(b),sa=Math.sin(b),q=1/Math.hypot(1,up),t=(h2(i,s+5)-.5)*1.4,k=(.86+.45*h2(i,s+6))*(.78+.4*smooth(-.1,.9,y)),d=scalec(mixc(a0,a1,.45),k),e=scalec(a1,k*1.12);tri([x-sa*w,h-w*t,z+ca*w],[x+sa*w,h+w*t,z-ca*w],[x+ca*l*q,h+up*l*q,z+sa*l*q],d,d,e)}
+  const g=tri3(p);g.setAttribute('color',new T.Float32BufferAttribute(c,3));return weld(T.mergeGeometries([core,g]))};
 // Rock: a rough ball sliced by flat planes, so it breaks along faces like real granite
 const boulderGeo=(seed=1,cols=['#6d7271','#8d918d'],moss=null,flat=.8,cuts=2)=>{const g=raw(new T.IcosahedronGeometry(.62,cuts)),P=g.attributes.position,cut=[[.12*(h2(seed,1)-.5),1,.3*(h2(seed,2)-.5),.3+.12*h2(seed,3)]];for(let i=0;i<8;i++){const a=(i+.9*h2(seed,i,1))/8*TAU*1.618,y=-.12+.72*h2(seed,i,2),r=Math.sqrt(1-y*y);cut.push([Math.cos(a)*r,y,Math.sin(a)*r,.27+.17*h2(seed,i,3)])}
   for(let i=0;i<P.count;i++){let x=P.getX(i),y=P.getY(i),z=P.getZ(i);for(let q2=0;q2<2;q2++)for(const q of cut){const d=x*q[0]+y*q[1]+z*q[2]-q[3];if(d>0){x-=q[0]*d;y-=q[1]*d;z-=q[2]*d}}P.setXYZ(i,x,Math.max(-.16,y*flat),z)}
@@ -250,6 +282,8 @@ let SUN=V3(.5,.64,.6).normalize();
 const breathe=(L,turn=0)=>{const e=L.el*DEG,a=(L.az+turn)*DEG;SUN=V3(Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e));air(0,SUN.x,SUN.y,SUN.z,L.dens);air(1,...hexy(L.haze),L.fall);air(2,...hexy(L.glow),L.sits||0);air(20,L.wet,L.white,L.rain,L.flakes);
   const up=mixc(lin(L.mid),lin(L.top),.4),lo=lin(L.under),hz=lin(L.haze),half=d=>{const s=[0,0,0];for(let i=0;i<24;i++){const y=(i+.5)/24,c=mixc(hz,d>0?up:lo,Math.min(1,y*(d>0?1.6:4)));for(let k=0;k<3;k++)s[k]+=c[k]*.8*2*y/24}return s},u=half(1),d=half(-1),s=scalec(lin(L.sun),.068*L.key);air(22,...u.map((v,i)=>(v+d[i])/2),0);air(23,...u.map((v,i)=>(v-d[i])/2),0);air(24,...s,0)};
 
+// land that goes all the way around you, cut like a pie so the slices behind you don't get drawn
+const slices=(p,c,m,n=8)=>{const l=Array.from({length:n},()=>[[],[]]);for(let i=0;i<p.length;i+=9){const o=l[Math.floor((Math.atan2(p[i+2]+p[i+5]+p[i+8],p[i]+p[i+3]+p[i+6])/TAU+.5)*n)%n];for(let k=0;k<9;k++){o[0].push(p[i+k]);o[1].push(c[i+k])}}return l.filter(o=>o[0].length).map(o=>{const g=tri3(o[0]);g.setAttribute('color',new T.Float32BufferAttribute(o[1],3));return new T.Mesh(g,m)})};
 /* a line of hills that knows where the sun is. Nearer ones carry trees */
 const hills=o=>{const{dist,depth,tall,seg,rows,freq,seed,low,pow,L,crest=0,bare=0,small=1}=o,H={...L.hills,...(bare?{woodTo:.34}:{snow:null,woodTo:L.hills.mesa?L.hills.woodTo:2})},p=[],c=[],key=L.key/3.2,sun=scalec(lin(L.sun),key),sky=scalec(lin(L.over),L.fill/3.2),gnd=scalec(lin(L.under),L.fill/3.4),rock=lin(H.rock),wood=lin(H.wood),snow=H.snow&&lin(H.snow),band=H.band&&lin(H.band);
   const top=a=>{let x=Math.cos(a)*freq+seed*7.1,y=Math.sin(a)*freq-seed*3.3;if(H.mesa){const v=vn(x,y,seed)*.62+vn(x*2.3,y*2.3,seed+1)*.38;return tall*(low+(1-low)*(.24*smooth(.3,.4,v)+.42*smooth(.47,.505,v)+.34*smooth(.6,.63,v)))}let s=0,w=1,t=0;for(let i=0;i<4;i++){const q=1-Math.abs(2*vn(x,y,i+seed)-1);s+=w*q*q;t+=w;w*=.48;x=x*2.1+3;y=y*2.1+5}return tall*(low+(1-low)*Math.pow(s/t,pow))};
@@ -259,10 +293,10 @@ const hills=o=>{const{dist,depth,tall,seg,rows,freq,seed,low,pow,L,crest=0,bare=
   for(let i=0;i<seg;i++)for(let k=0;k<rows-1;k++){const A=at(i,k),B=at(i+1,k),C=at(i+1,k+1),D=at(i,k+1);for(const t of h2(i,k,seed+7)>.5?[[A,B,C],[A,C,D]]:[[A,B,D],[B,C,D]]){const n=V3(t[1][0]-t[0][0],t[1][1]-t[0][1],t[1][2]-t[0][2]).cross(V3(t[2][0]-t[0][0],t[2][1]-t[0][1],t[2][2]-t[0][2])).normalize();if(n.y<0)n.negate();const y=((t[0][1]+t[1][1]+t[2][1])/3+24)/tall,j=h2(i,k,seed+8)-.5;
       let b=mixc(rock,wood,1-smooth(H.woodTo-.12,H.woodTo+.1,y+j*.24+(.55-n.y)*.5));if(band&&y>.2)b=mixc(b,band,.55*smooth(.35,.65,.5+.5*Math.sin(y*46+j)));if(snow)b=mixc(b,snow,smooth(H.snowAt-.04,H.snowAt+.1,y+j*.3-(.62-n.y)*.55));const v=light(scalec(b,.88+.26*h2(k,i,seed+3)),n);for(const w of t){p.push(...w);c.push(...v)}}}
   for(let q=0;q<crest;q++){const row=q%3,a=(q+h2(q,seed,1))/crest*TAU*1.0001,t=row?1-.17*row-.1*h2(q,seed,2):1,h=top(a);if(!H.mesa&&h/tall<.2)continue;const r=dist-depth*Math.pow(1-t,1.15)*(.45+.55*h/tall)-3,y=h*prof(t)-24-2.5,s=(9+9*h2(q,seed,3))*(dist/620)*small,w=s*(.15+.05*h2(q,seed,4)),ca=Math.cos(a),sa=Math.sin(a),lean=(h2(q,seed,5)-.5)*w*.5,v=light(scalec(wood,.55+.35*h2(q,seed,6)),V3(-ca,.5,-sa).normalize()),v2=light(scalec(wood,.8+.4*h2(q,seed,7)),V3(-ca*.6+sa*.8,.5,-sa*.6-ca*.8).normalize()),P=(l,u)=>[ca*r-sa*l,y+u,sa*r+ca*l];p.push(...P(-w,0),...P(lean,s),...P(w*.1,0),...P(w*.1,0),...P(lean,s),...P(w,0));c.push(...v,...v,...v,...v2,...v2,...v2)}
-  const g=tri3(p);g.setAttribute('color',new T.Float32BufferAttribute(c,3));const m=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));m.material.toneMapped=true;m.frustumCulled=false;return m};
+  return slices(p,c,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}))};
 function makeSky(L){
   const g=new T.Group(),hc=h=>({value:new T.Vector3(...hexy(h))}),dome=new T.Mesh(new T.SphereGeometry(1900,32,20),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{air:{value:AIR},top:hc(L.top),mid:hc(L.mid),cl:hc(L.cl),cd:hc(L.cd),sc:hc(L.sun),cover:{value:L.cover},ks:{value:L.key/4},disc:{value:L.disc||0}},vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`uniform vec4 air[28];uniform vec3 top,mid,cl,cd,sc;uniform float cover,ks,disc;varying vec3 d;
+    fragmentShader:`uniform vec4 air[31];uniform vec3 top,mid,cl,cd,sc;uniform float cover,ks,disc;varying vec3 d;
 ${T.ShaderChunk.haze}
 float h(vec2 p){p=fract(p*vec2(.1031,.1137));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -272,20 +306,56 @@ k+=sc*ks*(.10*pow(s,5.)+.16*pow(s,28.));
 if(r.y>.015){vec2 p=r.xz/(r.y+.11)*vec2(.62,1.25)+vec2(air[7].x*.0035,3.);float a=f(p),c=smoothstep(cover,cover+.15,a),lit=clamp(.5+(a-f(p+air[0].xz*vec2(.16,.3)))*3.4,0.,1.);k=mix(k,mix(cd,cl,lit*.8+.2*s),c*.88*smoothstep(.015,.17,r.y));}
 if(disc>0.)k=mix(k+vec3(1.,.62,.34)*(.13*pow(s,220.)+.09*pow(s,22.)),vec3(1.,.965,.88),smoothstep(disc,disc+.00010,s));else k+=sc*ks*(smoothstep(.99955,.99985,s)*.55+.22*pow(s,420.));
 k=mix(k,hazeTint(r),hazeAmount(r*1e5,1e5));k+=(h(gl_FragCoord.xy*.37)-.5)/255.;gl_FragColor=vec4(k,1.);}`}));dome.renderOrder=9;dome.frustumCulled=false;g.add(dome);
-  const M=L.hills.mesa,far=hills({L,dist:1500,depth:460,tall:M?215:400,seg:230,rows:10,freq:2.6,seed:2,low:.12,pow:1.35,bare:1}),mid=hills({L,dist:1010,depth:300,tall:M?135:190,seg:190,rows:8,freq:3.1,seed:5,low:.2,pow:1.15,crest:M||L.disc?0:420}),near=hills({L,dist:700,depth:150,tall:M?62:82,seg:170,rows:6,freq:3.7,seed:8,low:.24,pow:1,crest:M?0:L.disc?1500:560,small:L.disc?.5:1});far.renderOrder=8;mid.renderOrder=7;near.renderOrder=6;g.add(far,mid,near);return g}
+  const M=L.hills.mesa,far=hills({L,dist:1500,depth:460,tall:M?215:400,seg:230,rows:10,freq:2.6,seed:2,low:.12,pow:1.35,bare:1}),mid=hills({L,dist:1010,depth:300,tall:M?135:190,seg:190,rows:8,freq:3.1,seed:5,low:.2,pow:1.15,crest:M||L.disc?0:420}),near=hills({L,dist:700,depth:150,tall:M?62:82,seg:170,rows:6,freq:3.7,seed:8,low:.24,pow:1,crest:M?0:L.disc?1500:560,small:L.disc?.5:1});g.rings=[far,mid,near];g.rings.forEach((l,i)=>{for(const m of l){m.renderOrder=8-i;g.add(m)}});return g}
 
-/* light rig that follows whatever you're looking at. It moves in whole shadow pixels, so edges hold still while you drive */
-function makeLight(scene,L){const dir=SUN.clone(),sun=new T.DirectionalLight(L.sun,L.key),hemi=new T.HemisphereLight(L.over,L.under,L.fill),S=SHADE.size;sun.castShadow=true;sun.shadow.mapSize.set(S,S);sun.shadow.bias=-.00035;sun.shadow.normalBias=.05;sun.shadow.radius=1.9;
-  sun.shadow.map=SHADE.map??=new T.WebGLRenderTarget(S,S,{depthTexture:SHADE.depth,minFilter:T.NearestFilter,magFilter:T.NearestFilter});scene.add(sun,sun.target,hemi);
-  const z=dir,x=V3(0,1,0).cross(z).normalize(),y=z.clone().cross(x),at=V3();let q=16;const span=v=>{q=v;const c=sun.shadow.camera;c.left=c.bottom=-v;c.right=c.top=v;c.near=1;c.far=150;c.updateProjectionMatrix()};span(16);
-  return{sun,hemi,span,x,y,z,follow(p){const t=2*q/S*4;at.set(p.x,p.y,p.z);const a=Math.round(at.dot(x)/t)*t,b=Math.round(at.dot(y)/t)*t,c=at.dot(z);sun.target.position.set(0,0,0).addScaledVector(x,a).addScaledVector(y,b).addScaledVector(z,c);sun.position.copy(sun.target.position).addScaledVector(dir,80)}}}
+/* light rig that follows whatever you're looking at. It moves in whole shadow dots, so edges hold still while you drive */
+function makeLight(scene,L){const dir=SUN.clone(),sun=new T.DirectionalLight(L.sun,L.key),hemi=new T.HemisphereLight(L.over,L.under,L.fill),S=SHADE.size,K=S/SHADE.show;sun.castShadow=true;sun.shadow.mapSize.set(S,S);sun.shadow.bias=-.00035;sun.shadow.normalBias=.05;sun.shadow.radius=1.9;
+  sun.shadow.map=SHADE.map;sun.back=80;scene.add(sun,sun.target,hemi);
+  const z=dir,x=V3(0,1,0).cross(z).normalize(),y=z.clone().cross(x),at=V3(),
+  // aim a sun at a spot, given how far across, how far up and how far toward it that is
+  put=(l,a,b,c)=>{l.target.position.set(0,0,0).addScaledVector(x,a).addScaledVector(y,b).addScaledVector(z,c);l.position.copy(l.target.position).addScaledVector(dir,l.back);l.target.updateMatrixWorld();l.updateMatrixWorld()};
+  // a b c: where the rig is. A B C: where the land's picture was last drawn, over the spot X Z. t: metres to a dot. live: what's moving
+  const O={sun,hemi,x,y,z,put,q:0,t:1,a:0,b:0,c:0,A:1e9,B:0,C:0,X:0,Z:0,live:[],cast:null,
+    // v: how far out from the middle shadows show, in metres
+    span(v){if(v===O.q)return;O.q=v;O.t=2*v/SHADE.show;const c=sun.shadow.camera;c.left=c.bottom=-v*K;c.right=c.top=v*K;c.near=1;c.far=150;c.updateProjectionMatrix();SHADE.stale=2},
+    follow(p){const t=O.t*4;at.set(p.x,p.y,p.z);O.a=Math.round(at.dot(x)/t)*t;O.b=Math.round(at.dot(y)/t)*t;O.c=at.dot(z);if(O.A>1e8)put(sun,O.a,O.b,O.c);else if(Math.hypot(p.x-O.X,p.z-O.Z)>4.4)SHADE.stale=2;O.px=p.x;O.pz=p.z}};
+  O.span(15);sun.userData.light=O;SHADE.stale=2;return O}
+
+/* To throw a shadow, a rig doesn't need its bolts. Corners within a couple of centimetres of each other become one, and whatever that flattens is gone */
+const thinned=new WeakMap(),thin=(g,cell=.02)=>{const P=g.attributes.position,p=P.array,n=P.count,was=thinned.get(g);if(was&&was.n===n&&was.v===P.version)return was.g;
+  const ix=g.index?.array,m=ix?ix.length:n,key=new Map(),seen=new Set(),out=[],tri=[],of=new Int32Array(n).fill(-1),id=i=>{if(ix)i=ix[i];if(of[i]>=0)return of[i];const k=((Math.round(p[i*3]/cell)+2048)*4096+Math.round(p[i*3+1]/cell)+2048)*4096+Math.round(p[i*3+2]/cell)+2048;let v=key.get(k);if(v===undefined){key.set(k,v=out.length/3);out.push(p[i*3],p[i*3+1],p[i*3+2])}return of[i]=v};
+  for(let i=0;i<m;i+=3){const a=id(i),b=id(i+1),c=id(i+2);if(a===b||b===c||a===c)continue;const lo=Math.min(a,b,c),hi=Math.max(a,b,c),k=(lo*65536+a+b+c-lo-hi)*65536+hi;if(seen.has(k))continue;seen.add(k);tri.push(a,b,c)}
+  was?.g.dispose();const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(out,3));q.setIndex(new(out.length/3>65535?T.Uint32BufferAttribute:T.Uint16BufferAttribute)(tri,1));q.boundingSphere=g.boundingSphere??(g.computeBoundingSphere(),g.boundingSphere);if(!was)g.addEventListener('dispose',()=>thinned.get(g)?.g.dispose());thinned.set(g,{g:q,v:P.version,n});return q};
+
+/* Draws the two pictures. draw is three's own shadow pass, handed one light and one set of things at a time */
+const sunPass=(gl,draw)=>{const sm=gl.shadowMap,rig=new T.DirectionalLight(),cam2=rig.shadow.camera,every={test:()=>true},stand={visible:true,layers:every,children:[]},on=[],was=[],kids=[];rig.castShadow=true;rig.back=20;cam2.near=1;cam2.far=100;let last=new Float32Array(640),n=0;
+  const casts=(o,l)=>{if(!o.visible)return l;if(o.castShadow&&o.geometry&&o.count!==0)l.push(o);for(const c of o.children)casts(c,l);return l},dot=(v,x,y,z)=>v.x*x+v.y*y+v.z*z;
+  const pass=(lights,scene,cam)=>{const S=SHADE,O=lights[0]?.userData.light;if(!O)return;const K=S.size/S.show,now=performance.now(),{x:X,y:Y,z:Z,live}=O,slack=O.q*(K-1)-.3;
+    // whatever throws a shadow and isn't one of the movers gets watched. If it comes, goes or shifts, the land's picture is out of date
+    if(!(S.count++&7)||S.scene!==scene||S.stale>1){const l=[],find=o=>{if(!o.visible||live.includes(o))return;if(o.castShadow&&o.geometry)l.push(o);for(const c of o.children)find(c)};find(scene);const old=new Map(S.loose.map(q=>[q.o,q]));if(l.length!==S.loose.length||l.some(o=>!old.has(o)))S.stale=Math.max(S.stale,1);S.loose=l.map(o=>old.get(o)||{o,r:o.isInstancedMesh?3:Math.min(4,(o.geometry.boundingSphere??(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere)).radius),e:Float32Array.from(o.matrixWorld.elements)})}
+    if(S.stale<2)for(const q of S.loose){const e=q.o.matrixWorld.elements,k=q.e;let d=0;for(let i=0;i<11;i++){const v=Math.abs(e[i]-k[i]);if(v>d)d=v}d=d*q.r+Math.abs(e[12]-k[12])+Math.abs(e[13]-k[13])+Math.abs(e[14]-k[14]);if(d<.004||Math.abs(dot(X,e[12],e[13],e[14])-O.a)>O.q+4||Math.abs(dot(Y,e[12],e[13],e[14])-O.b)>O.q+4)continue;S.stale=Math.max(S.stale,d>.12?2:1)}
+    if(S.scene!==scene||S.lamp!==O||Math.abs(O.a-O.A)>slack||Math.abs(O.b-O.B)>slack||Math.abs(O.c-O.C)>9)S.stale=2;
+    if(S.stale>1||S.stale&&now-S.at>120){S.scene=scene;S.lamp=O;S.stale=0;S.at=now;S.drawn++;O.A=O.a;O.B=O.b;O.C=O.c;O.X=O.px;O.Z=O.pz;O.put(O.sun,O.a,O.b,O.c);O.sun.shadow.map=S.map;for(const q of S.loose)q.e.set(q.o.matrixWorld.elements);
+      const back=O.cast?.(slack),hid=live.filter(o=>o.visible);for(const o of hid)o.visible=false;for(const o of S.only)o.visible=true;draw.call(sm,[O.sun],scene,cam);for(const o of S.only)o.visible=false;for(const o of hid)o.visible=true;back?.()}
+    AIR[112]=.5+(O.a-O.A)/(2*O.q*K);AIR[113]=.5+(O.b-O.B)/(2*O.q*K);AIR[114]=K;
+    // now the movers. How much room do they take up, seen from the sun?
+    on.length=0;for(const o of live)casts(o,on);let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9,d0=1e9,d1=-1e9,m=0,far=S.moving!==on.length||S.owner!==O;S.moving=on.length;S.owner=O;if(last.length<on.length*18){last=new Float32Array(on.length*18);far=true}
+    for(const o of on){const e=o.matrixWorld.elements,g=o.geometry;for(let i=0;i<16;i++,m++)if(Math.abs(last[m]-e[i])>3e-4){last[m]=e[i];far=true}const v=o.isInstancedMesh?o.instanceMatrix.version:g.attributes.position.version;if(last[m]!==o.id){last[m]=o.id;far=true}m++;if(last[m]!==v){last[m]=v;far=true}m++;
+      if(o.isInstancedMesh)continue;const s=g.boundingSphere??(g.computeBoundingSphere(),g.boundingSphere),c=s.center,r=s.radius*Math.hypot(e[0],e[1],e[2]),x=e[0]*c.x+e[4]*c.y+e[8]*c.z+e[12],y=e[1]*c.x+e[5]*c.y+e[9]*c.z+e[13],z=e[2]*c.x+e[6]*c.y+e[10]*c.z+e[14],a=dot(X,x,y,z),b=dot(Y,x,y,z),d=dot(Z,x,y,z);if(a-r<a0)a0=a-r;if(a+r>a1)a1=a+r;if(b-r<b0)b0=b-r;if(b+r>b1)b1=b+r;if(d<d0)d0=d;if(d>d1)d1=d}
+    if(a1<a0||a0>O.a+O.q||a1<O.a-O.q||b0>O.b+O.q||b1<O.b-O.q){AIR[123]=0;S.owner=null;return}
+    if(far){const t=O.t,room=Math.max(a1-a0,b1-b0)/t+10;if(room>S.small||room<S.small*.55){S.small=clamp(Math.ceil(room*1.12/64)*64,192,2048);S.rigMap.setSize(S.small,S.small)}const q=S.small*t/2,a=S.a=Math.round((a0+a1)/2/t)*t,b=S.b=Math.round((b0+b1)/2/t)*t;S.d=(d0+d1)/2;cam2.left=cam2.bottom=-q;cam2.right=cam2.top=q;cam2.updateProjectionMatrix();rig.shadow.mapSize.set(S.small,S.small);rig.shadow.map=S.rigMap;O.put(rig,a,b,S.d);S.redrawn++;
+      on.forEach((o,i)=>{was[i]=o.geometry;kids[i]=o.children;o.children=[];if(!o.isInstancedMesh)o.geometry=thin(o.geometry)});stand.children=on;draw.call(sm,[rig],stand,cam);on.forEach((o,i)=>{o.geometry=was[i];o.children=kids[i]});stand.children=[]}
+    // from a spot in the big picture to the same spot in the small one. They look the same way, so it's only a stretch and a shift
+    const W=2*O.q*K,w=S.small*O.t;AIR[116]=AIR[117]=W/w;AIR[118]=149/99;AIR[119]=1.9/S.small;AIR[120]=.5-.5*W/w+(O.A-S.a)/w;AIR[121]=.5-.5*W/w+(O.B-S.b)/w;AIR[122]=(rig.back-O.sun.back+S.d-O.C)/99;AIR[123]=1};
+  // three starts its count over after this, so the shadows' share gets kept here
+  return(...a)=>{const i=gl.info.render,t=i.triangles,c=i.calls;pass(...a);SHADE.tris=i.triangles-t;SHADE.calls=i.calls-c}};
 function skyEnv(gl,L){const s=new T.Scene(),g=new T.SphereGeometry(20,20,14),p=g.attributes.position,c=[],up=new T.Color(L.mid).lerp(new T.Color(L.top),.4),lo=new T.Color(L.under),hz=new T.Color(L.haze);for(let i=0;i<p.count;i++){const y=p.getY(i)/20,k=y>0?hz.clone().lerp(up,Math.min(1,y*1.6)):hz.clone().lerp(lo,Math.min(1,-y*4)).multiplyScalar(.8);c.push(k.r,k.g,k.b)}g.setAttribute('color',new T.Float32BufferAttribute(c,3));s.add(new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide,toneMapped:false,fog:false})));const w=lin(L.sun),b=new T.Mesh(new T.SphereGeometry(3,10,8),new T.MeshBasicMaterial({color:new T.Color(...scalec(w,1.7*L.key)),toneMapped:false,fog:false}));b.position.copy(SUN).multiplyScalar(15);s.add(b);const pm=new T.PMREMGenerator(gl),r=pm.fromScene(s,.04);pm.dispose();g.dispose();return r}
-function setupRenderer(gl){gl.outputColorSpace=T.SRGBColorSpace;gl.toneMapping=T.CustomToneMapping;gl.toneMappingExposure=1;gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFShadowMap;if(!gl.shadowMap.mine){const r=gl.shadowMap.render;gl.shadowMap.mine=true;gl.shadowMap.render=(...a)=>{for(const o of SHADE.only)o.visible=true;r.apply(gl.shadowMap,a);for(const o of SHADE.only)o.visible=false}}try{const e=gl.getContext().getExtension('WEBGL_provoking_vertex');e&&e.provokingVertexWEBGL(e.FIRST_VERTEX_CONVENTION_WEBGL)}catch{}}
+function setupRenderer(gl){gl.outputColorSpace=T.SRGBColorSpace;gl.toneMapping=T.CustomToneMapping;gl.toneMappingExposure=1;gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFShadowMap;SHADE.stale=2;SHADE.owner=null;if(!gl.shadowMap.mine){gl.shadowMap.mine=true;const film=(n,d)=>new T.WebGLRenderTarget(n,n,{format:T.RedFormat,depthTexture:d,minFilter:T.NearestFilter,magFilter:T.NearestFilter});SHADE.map=film(SHADE.size,SHADE.depth);SHADE.rigMap=film(SHADE.small,SHADE.rig);gl.shadowMap.render=sunPass(gl,gl.shadowMap.render)}for(const m of[SHADE.map,SHADE.rigMap]){gl.setRenderTarget(m);gl.clear()}gl.setRenderTarget(null);try{const e=gl.getContext().getExtension('WEBGL_provoking_vertex');e&&e.provokingVertexWEBGL(e.FIRST_VERTEX_CONVENTION_WEBGL)}catch{}}
 
 /* Rain and snow: one box of drops that wraps around the camera. The graphics chip moves all of it, so it costs one draw */
 const makeFall=L=>{if(!L.rain&&!L.flakes&&!L.ash)return null;const ash=!L.rain&&!L.flakes,snow=!!L.flakes||ash,n=ash?340:snow?1500:1000,seed=new Float32Array(n*12),k=new Float32Array(n*8),ix=[];for(let i=0;i<n;i++){const a=[h2(i,1,7),h2(i,2,7),h2(i,3,7)];for(let v=0;v<4;v++){seed.set(a,(i*4+v)*3);k[(i*4+v)*2]=v&1?1:-1;k[(i*4+v)*2+1]=v&2?1:-1}ix.push(i*4,i*4+1,i*4+2,i*4+2,i*4+1,i*4+3)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*12),3));g.setAttribute('seed',new T.BufferAttribute(seed,3));g.setAttribute('k',new T.BufferAttribute(k,2));g.setIndex(ix);const c=lin(ash?blend(L.haze,'#f4ece2',.5):blend(L.haze,'#ffffff',snow?.62:.45));
-  const m=new T.ShaderMaterial({transparent:true,depthWrite:false,fog:false,uniforms:{air:{value:AIR},col:{value:new T.Vector3(...c)}},vertexShader:`attribute vec3 seed;attribute vec2 k;uniform vec4 air[28];varying float vA;varying vec2 vK;void main(){float t=air[7].x;vK=k;
+  const m=new T.ShaderMaterial({transparent:true,depthWrite:false,fog:false,uniforms:{air:{value:AIR},col:{value:new T.Vector3(...c)}},vertexShader:`attribute vec3 seed;attribute vec2 k;uniform vec4 air[31];varying float vA;varying vec2 vK;void main(){float t=air[7].x;vK=k;
 ${snow?`vec3 box=vec3(20.,11.,20.),vel=vec3(${ash?'1.5,-.42,.6':'.8,-1.35,.35'});vec3 p=mod(seed*box+vel*t+.35*vec3(sin(t*.9+seed.x*40.),0.,cos(t*.7+seed.y*37.))-cameraPosition+box*.5,box)-box*.5;
 vec3 w=p+cameraPosition+(vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])*k.x+vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1])*k.y)*(${ash?'.006+.012':'.011+.016'}*seed.z);`
 :`vec3 box=vec3(22.,13.,22.),vel=vec3(1.3,-9.4,.6);vec3 p=mod(seed*box+vel*t-cameraPosition+box*.5,box)-box*.5,d=normalize(vel),side=normalize(cross(p,d));vec3 w=p+cameraPosition+side*k.x*(.0035+.0012*length(p)*.5)+d*k.y*(.14+.13*seed.z);`}
