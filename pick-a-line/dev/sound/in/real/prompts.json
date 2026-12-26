@@ -1,0 +1,440 @@
+{
+ "bang1": {
+  "prompt": "Steel bumper knocking hard into rock, blunt metallic bang, short, dry",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "ol9WUYgnSFDAdtmgXvTS"
+ },
+ "bang2": {
+  "prompt": "Heavy steel chassis slamming down on stone, low metallic boom, short, dry",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "JprhkIAKSJ9aJY0e1lj9"
+ },
+ "bang3": {
+  "prompt": "Rock slamming into a thick steel skid plate, ringing clang, short, dry",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "CSEce5GydlEAsLFNksv1"
+ },
+ "thud1": {
+  "prompt": "Big rubber tire landing on hard ground, low thud, short, dry",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "3Hrgd93ul6R97Fp2yqh4"
+ },
+ "thud2": {
+  "prompt": "Truck suspension bottoming out on its rubber bump stops, heavy muffled thunk, short",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "rwbNmQ8TJjEu3GrpNT2g"
+ },
+ "crumple1": {
+  "prompt": "Truck fender crushed against a boulder, thick sheet metal buckling with a crunch and a short scrape, close-mic, dry",
+  "secs": 1.48,
+  "model": "eleven_text_to_sound_v3",
+  "id": "7WGTap679eJqr4lQQNVW"
+ },
+ "crumple2": {
+  "prompt": "Thick car sheet metal bending and buckling, crunchy metallic crumple, dry",
+  "secs": 1.48,
+  "model": "eleven_text_to_sound_v3",
+  "id": "3f79E22RV7TjM91fKGmF"
+ },
+ "tree": {
+  "prompt": "Truck bumper bumping a tree trunk, dull woody knock, short, dry",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "zNrx5IPt7840gN23Az13"
+ },
+ "snap": {
+  "prompt": "Thick steel rod breaking in two, sudden loud crack and a dull knock, dry",
+  "secs": 1.48,
+  "model": "eleven_text_to_sound_v3",
+  "id": "gHamYVLhEblGFPY4AkiX"
+ },
+ "pop": {
+  "prompt": "Truck tire popping off its rim, loud airy pop and a rush of escaping air",
+  "secs": 1.48,
+  "model": "eleven_text_to_sound_v3",
+  "id": "0FAfjgbPlWwocYOvHwS9"
+ },
+ "glass": {
+  "prompt": "Truck windshield cracking from one hit, sharp glass crack, no shatter, dry",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "nCkeo14I2tO167HQY2kO"
+ },
+ "clunk1": {
+  "prompt": "Heavy gear falling into mesh, one solid iron clunk, dry",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "OlBnzkyw26ctkXX4s22z"
+ },
+ "clunk2": {
+  "prompt": "Trailer hitch knocking once on its ball, short hard metal clunk, dry",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "B0V2pwhNTSdt8YKYqWYA"
+ },
+ "creak1": {
+  "prompt": "Rusty leaf springs flexing, one slow squeaky creak, close-mic",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "XLbxr7xjIoBacdnbBoJ9"
+ },
+ "creak2": {
+  "prompt": "Truck frame twisting, low strained steel groan, short, close-mic",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "9wkFc2mVLwrTH3CawYfQ"
+ },
+ "creak3": {
+  "prompt": "Dry rubber suspension bushing squeaking once, short chirpy creak, close-mic",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "ZdgnvZeJF75xZkcxNZJW"
+ },
+ "splash": {
+  "prompt": "Truck tires plunging into a creek, one big splash of water, close-mic",
+  "secs": 1.48,
+  "model": "eleven_text_to_sound_v3",
+  "id": "4aJDy2Ypb372SgW4gJl8"
+ },
+ "hook": {
+  "prompt": "Steel winch hook clipped onto a shackle, heavy metallic clack and jingle, close-mic",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "NH1I7b1gDaWgyEP1DwQS"
+ },
+ "rope": {
+  "prompt": "Wire rope straining and ticking under load, short creak, close-mic",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "ZLtSBVWWZwzqhTfdawRA"
+ },
+ "hiss": {
+  "prompt": "Pressurized air released from a tire, bright hiss that stops suddenly, close-mic",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "q3RxsdTQIU6AtJnQAesL"
+ },
+ "locker": {
+  "prompt": "Small air solenoid click and a metal dog clutch snapping into place, short",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "ympqUG07szI25ExU9nIv"
+ },
+ "lever": {
+  "prompt": "Old truck gear lever pushed into place, firm mechanical clunk-click, close-mic",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "aorqf80wMaV55FQvsi0H"
+ },
+ "ratchet": {
+  "prompt": "Socket ratchet turning a rusty bolt, quick metallic clicks, close-mic, dry",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "gl7yb21ldHzpzXuWKoBp"
+ },
+ "slide": {
+  "prompt": "Hillside collapsing, heavy low rumble, boulders tumbling, dirt pouring, slowly settling",
+  "secs": 8.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "ZgpsIi0yS0NNMIIJoYpI"
+ },
+ "treefall": {
+  "prompt": "Tall pine tree falling, wood cracking and tearing at the stump, a rising rush of branches, then a heavy ground shaking crash",
+  "secs": 5.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "lb53k1IaA1UxU1ufL4nh"
+ },
+ "timbers": {
+  "prompt": "Heavy log bridge giving way, splintering beams, big crash and falling planks",
+  "secs": 5.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "UYnZ7OnbAX3wfdbMdv8L"
+ },
+ "groan": {
+  "prompt": "Old wooden bridge timbers groaning under a heavy load, low strained creaking, no crash, close-mic",
+  "secs": 3.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "WCGIK8GsVQBUuHJygIiF"
+ },
+ "horn": {
+  "prompt": "Car horn honking twice far away across a foggy valley, faint, distant echo, outdoors",
+  "secs": 3.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "wAMRmw2dJ2AlUMYKEyOy"
+ },
+ "chainsaw": {
+  "prompt": "Two-stroke chainsaw cutting through a thick log, revving hard then bogging down in the cut, close-mic, outdoors, dry",
+  "secs": 4.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "aKcJbsvQwtgHBtVRThub"
+ },
+ "bowsaw": {
+  "prompt": "Hand bow saw cutting a wet log, steady rasping back and forth strokes, close-mic, outdoors, dry",
+  "secs": 3.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "9pr9KJUDJZ3X7113Da2N"
+ },
+ "dig1": {
+  "prompt": "Shovel biting into gravelly dirt and throwing it aside, one scoop, close-mic",
+  "secs": 1.48,
+  "model": "eleven_text_to_sound_v3",
+  "id": "Gl0J4rqMV1pFuYgObeXW"
+ },
+ "dig2": {
+  "prompt": "Shovel scraping packed dirt and small rocks, one scoop, close-mic",
+  "secs": 1.48,
+  "model": "eleven_text_to_sound_v3",
+  "id": "Jscrcbl9qKWHogAePRBO"
+ },
+ "dig3": {
+  "prompt": "Shovel stabbed into damp soil, then the dirt tossed, one scoop, close-mic",
+  "secs": 1.48,
+  "model": "eleven_text_to_sound_v3",
+  "id": "WVwlFN05QrxBlSD6JVgx"
+ },
+ "open": {
+  "prompt": "Two-way radio keyed up, short burst of static with a click, close-mic",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "RNJrtDIiH9E2NCGersjk"
+ },
+ "close": {
+  "prompt": "Two-way radio keyed off, short static tail and a click, close-mic",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "RO6kDPKTMhH53tLPVExO"
+ },
+ "rockroll": {
+  "prompt": "Large boulder rolling off a dirt road and down a rocky hillside, heavy knocks getting farther away",
+  "secs": 3.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "ATxcozSCrflz9INM8FSa"
+ },
+ "crate": {
+  "prompt": "Wooden crate dropped on a metal truck bed, solid knock with a bit of rattle",
+  "secs": 1.48,
+  "model": "eleven_text_to_sound_v3",
+  "id": "48vqSJjTB85WtRr1GvRT"
+ },
+ "chain": {
+  "prompt": "Steel tow chain dropped in a pile on a truck bed, heavy links rattling, close-mic",
+  "secs": 1.48,
+  "model": "eleven_text_to_sound_v3",
+  "id": "DcSwnUsYL80EAgcYrbSd"
+ },
+ "squeal": {
+  "prompt": "Slipping fan belt squealing under a truck hood, harsh high rubbery screech that dies away at the end",
+  "secs": 3.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "3GQ4WW3OVteqQMA4MCm1"
+ },
+ "torch": {
+  "prompt": "Dry pine tree catching fire all at once, big rushing whoosh and fierce crackling, outdoors",
+  "secs": 3.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "UaTxMf88381nLbf7oZ21"
+ },
+ "hose": {
+  "prompt": "Fire hose spraying a strong steady stream of water onto brush, outdoors",
+  "secs": 5.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "Dj7zZUwkCdkCepV6UiOp"
+ },
+ "meow": {
+  "prompt": "Grumpy old cat meowing once, short and annoyed, close-mic",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "uPVqQVO1ZiO6c5q7RD0T"
+ },
+ "stamp": {
+  "prompt": "Rubber stamp pressed hard onto paper on a wooden desk, single thump, close-mic",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "PVRhK6xzQlBrpZO5kOZu"
+ },
+ "page": {
+  "prompt": "Large paper map being turned over, crisp paper rustle, short, close-mic",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "6qfhZ3o55kOiEbLy5i0l"
+ },
+ "door": {
+  "prompt": "Old pickup truck door slammed shut, heavy steel thunk with a loose rattle, close-mic, outdoors, dry",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "cCm8fge80EpQILka75EY"
+ },
+ "thunder1": {
+  "prompt": "Close crack of thunder followed by a long low rumble fading out, mountains",
+  "secs": 8.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "CbdTOBQSrRWHj8FAibtz"
+ },
+ "thunder2": {
+  "prompt": "Heavy thunderclap overhead, then rolling thunder moving away",
+  "secs": 8.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "ZbEZjXBzOZvH9zs7gr8B"
+ },
+ "thunder3": {
+  "prompt": "Thunder rolling slowly across mountains, deep and long, distant, echoing",
+  "secs": 8.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "xGLXJo9CBNkLRwTRMN5Z"
+ },
+ "rock": {
+  "prompt": "Gritty rubber scuffing continuously over rough stone, constant even texture, close-mic",
+  "secs": 10.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "wEAeqE1XU2PAysgsj1be"
+ },
+ "dirt": {
+  "prompt": "Continuous soft crunching of dry soil, constant level, close-mic",
+  "secs": 10.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "uFb4GMRSY2rYBeGV4ouY"
+ },
+ "gravel": {
+  "prompt": "Many small stones grinding and crunching without pause, constant level, close-mic",
+  "secs": 10.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "IySEbz099bZceEPwMsgn"
+ },
+ "sand": {
+  "prompt": "Continuous sweep through soft sand, smooth constant shushing, close-mic",
+  "secs": 10.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "EiZvGCHaQD4WctqgxMrE"
+ },
+ "mud": {
+  "prompt": "Thick wet mud squelching continuously, constant sticky slurping, close-mic",
+  "secs": 10.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "CDhKYHRMXK2VyQ1YLMZh"
+ },
+ "snow": {
+  "prompt": "Fresh snow compressed without pause, soft dense crunch, constant, close-mic",
+  "secs": 10.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "VwgvBltJZdsiUSSj9j0X"
+ },
+ "grass": {
+  "prompt": "Dry leaves and twigs crushed continuously, constant soft crackle, close-mic",
+  "secs": 10.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "n4ifVnhYudCzWQOVg2Z6"
+ },
+ "water": {
+  "prompt": "Wheels wading through a shallow creek, constant gentle splashing, no engine",
+  "secs": 5.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "8E4OQKtvnAuB49RDp9ZO"
+ },
+ "spin_rock": {
+  "prompt": "Rubber squealing and scrubbing on stone, constant low growl, close-mic",
+  "secs": 10.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "aqDKdnkdRvlXKjXk9XXZ"
+ },
+ "spin_dirt": {
+  "prompt": "Gravel and dirt sprayed constantly against sheet metal, dense steady rattle, close-mic",
+  "secs": 10.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "Mc2ms2uuBgHJdGMbXYxu"
+ },
+ "scrape": {
+  "prompt": "Heavy steel grinding on stone, constant gritty metal scraping, close-mic",
+  "secs": 5.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "eG0q2ZxPcEeB32oN8Jm4"
+ },
+ "winch": {
+  "prompt": "Truck winch motor straining at a constant speed, gear whine and low electric hum, steady, close-mic",
+  "secs": 5.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "CNx2ES6TetmdDWeU9GiU"
+ },
+ "compressor": {
+  "prompt": "Small 12 volt air compressor running, fast steady mechanical chugging, close-mic",
+  "secs": 5.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "QhxguhkoEyedmHN8Tj8T"
+ },
+ "river": {
+  "prompt": "Fast deep river in flood, powerful constant water roar, no birds",
+  "secs": 12.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "xy6d8G9q52AGldFkkLyt"
+ },
+ "blaze": {
+  "prompt": "Large forest fire burning, deep steady roar with crackling and popping timber",
+  "secs": 12.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "nsMLpzSqSCwfdoDFXF64"
+ },
+ "creek": {
+  "prompt": "Narrow forest stream trickling over rocks, constant soft water sound, close-mic",
+  "secs": 12.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "Ax6CnQl77q8FDeN56XIE"
+ },
+ "wind": {
+  "prompt": "Steady high altitude wind across open rock, soft low rushing with slow gusts",
+  "secs": 12.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "resqgzeOjx1jMhQkBmXb"
+ },
+ "cab": {
+  "prompt": "Wind noise inside an old truck at speed, low constant buffeting, faint rattles, no engine",
+  "secs": 12.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "KYUId5qbeWVUUGHYswVZ"
+ },
+ "rain": {
+  "prompt": "Moderate rain on forest floor and ferns, even and constant, no thunder, no voices",
+  "secs": 12.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "TXkSkTKLSoMApeiCvU6s"
+ },
+ "roof": {
+  "prompt": "Rain drumming on the metal roof of a truck, heard from inside the cab, steady",
+  "secs": 12.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "gYQTB8BwK6EKAheuR0em"
+ },
+ "fire": {
+  "prompt": "Small campfire crackling at night, gentle pops, close-mic, quiet",
+  "secs": 12.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "IFBvQnI6uwWMWAm9Y4Vk"
+ },
+ "forest": {
+  "prompt": "Quiet conifer forest morning, light wind, chickadees and a distant raven, natural field recording",
+  "secs": 20.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "ztxCfhdtl0RLywIW9XFy"
+ },
+ "desert": {
+  "prompt": "Desert canyon afternoon, faint warm breeze, one far off raven, natural field recording",
+  "secs": 20.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "FfgTOOLRBrWfTGGFqAZM"
+ },
+ "high": {
+  "prompt": "High alpine ridge in winter, soft steady icy wind, natural field recording",
+  "secs": 20.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "BbsoKVNZKdOBAztZnWtX"
+ },
+ "evening": {
+  "prompt": "Mountain meadow at dusk, steady crickets, faint breeze, one distant owl, natural field recording",
+  "secs": 20.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "AFbsgCref5CRPNq5d27u"
+ }
+}

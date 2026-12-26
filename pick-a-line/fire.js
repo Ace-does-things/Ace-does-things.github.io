@@ -27,12 +27,14 @@ gl_FragColor=vec4(gl_FragColor.rgb*a,o);}`});this.cards=add(new T.Mesh(g,this.m)
   edge(b,s){const w=this.w,f=b.front-(b.curve||0)*s*s;let u=f;const at=u=>[(u+(b.u||0))*b.x-(s+(b.s||0))*b.z,(u+(b.u||0))*b.z+(s+(b.s||0))*b.x];for(let i=0;i<4;i++){const[x,z]=at(u);u+=.7*(f+46*w.n(x*.011+7,z*.011)+15*w.n(x*.047,z*.047+3)-u)}return[...at(u),u]}
   walk(){const w=this.w;this.line=[];for(const b of w.burn||[]){const c=b.curve||0,m=c?Math.min(1430,Math.sqrt(Math.max(1,b.front-(b.tail??-1430))/c)+30):1430;let on=null;for(let s=-m;s<=m;s+=6/Math.sqrt(1+(2*c*s)**2)){const[x,z,u]=this.edge(b,s);if(Math.max(Math.abs(x),Math.abs(z))>1018||b.tail!=null&&u<b.tail+4){if(on)this.line.push(null);on=null;continue}const q=w.roadHere(x,z),wood=clamp(w.woods.at(x,z),0,1),k=this.line.length;let h=(.8+5.6*Math.pow(wood,1.3)*(.55+.6*h2(s|0,3,5)))*(b.big??1);if(b.out||q&&q[0]<ROADS[q[4].kind].w+.9||w.creekNear(x,z)&&w.cd<w.cw+1.5||(w.burn.length>1||c)&&w.burnt(x+b.x*11,z+b.z*11)>.8)h=0;on={x,z,h,b,id:(s*1.7|0)+4000,at:w.burnt(x+b.x*11,z+b.z*11)>.8};this.line.push(on)}if(on)this.line.push(null)}}
   /* light something. h: how tall it burns, secs: how long. The drip torch uses this */
-  light(x,z,h=1.4,secs=60){const l={x,z,h,t:0,secs,y:this.w.height(x,z)};this.lit.push(l);if(this.lit.length>260)this.lit.shift();return l}
+  light(x,z,h=1.4,secs=60){stir();const l={x,z,h,t:0,secs,y:this.w.height(x,z)};this.lit.push(l);if(this.lit.length>260)this.lit.shift();return l}
   // 0 cool, 1 you're in it
-  heat(x,z){let m=0;const at=(a,b,h)=>{const d=Math.hypot(a-x,b-z);if(d<4+h*3.4)m=Math.max(m,fade_(4+h*3.4,1.2+h*.35,d)*Math.min(1,.35+h*.22))};for(const l of this.line)if(l&&l.h)at(l.x,l.z,l.h);for(const l of this.lit)if(l.t<l.secs)at(l.x,l.z,l.h*Math.min(1,l.t/3));return m}
+  heat(x,z){if(this.behind){this.behind=false;this.walk()}let m=0;const at=(a,b,h)=>{const d=Math.hypot(a-x,b-z);if(d<4+h*3.4)m=Math.max(m,fade_(4+h*3.4,1.2+h*.35,d)*Math.min(1,.35+h*.22))};for(const l of this.line)if(l&&l.h)at(l.x,l.z,l.h);for(const l of this.lit)if(l.t<l.secs)at(l.x,l.z,l.h*Math.min(1,l.t/3));return m}
   far(x,z){let d=1e9;for(const l of this.line)if(l&&l.h)d=Math.min(d,Math.hypot(l.x-x,l.z-z));return d}
   // jump ahead: minutes went by while you were busy
   skip(mins){for(const b of this.w.burn||[])if(b.v)b.front=Math.min(b.max??1e9,b.front+b.v*mins*b.slow_);this.last=-1e9}
+  // the same time going by, all at once, with nobody looking. What it burned is worked out when somebody asks
+  jump(t){const dt=t-this.t;if(!(dt>0))return;this.t=t;for(const b of this.w.burn||[])if(b.v){const m=b.max??1e9;if(b.front<m)b.front+=b.v*dt;if(b.front>=m){b.front=Math.min(b.front,m+b.v*.05);b.v=0}}for(const l of this.lit)l.t+=dt;this.behind=true}
   // a column of smoke you can see from the next ridge
   plume(x,z,h=1){const p={x,z,h,y:this.w.height(x,z),out:0};this.plumes.push(p);return p}
   // little fires burn down while you're busy too

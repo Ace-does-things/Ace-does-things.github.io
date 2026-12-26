@@ -24,5 +24,6 @@ const BROKE=J=>{const o=[],S=J.sim;for(const w of S.wheels){const n=`${w.ax.a.z>
     if(w.broke)o.push({key:'weld'+n,name:`Weld the ${n} shaft and hope`,sub:'It won’t take what a new one would',icon:'shaft',need:['welder'],mins:45,go(){w.broke=false;w.snap=.012}});
     if(w.flat&&!w.cut&&!w.hole)o.push({key:'bead'+n,name:`Seat the ${n} tire back on the rim`,icon:'tire',need:['tools',J.has('air')?'air':'strap'],mins:J.has('air')?10:22,go(){w.flat=false;w.kp=0;S.setPsi(S.psi)}});
     if(w.bent)o.push({key:'rod'+n,name:`Straighten the ${n} tie rod`,icon:'shaft',need:[J.has('welder')?'welder':'tools'],mins:J.has('welder')?22:15,go(){w.bent*=J.has('welder')?0:.35;if(Math.abs(w.bent)<.015)w.bent=0;w.told=false}})}
+  if(App.light?.()===0&&!J.torch)o.push({key:'strap',name:'Strap the work light to the bumper',sub:'Nothing else up front works anymore',icon:'bolt',need:['lamp'],mins:3,go(){J.torch=1}});
   if(S.dead&&!S.dry)o.push({key:'drown',name:'Pull the plugs and clear the water out',icon:'drop',need:['tools'],mins:35,go(){S.dead=false;S.drown=0;S.units.forEach(u=>u.reset())}});
   if(S.dry)o.push({key:'dry',name:'Pour in the spare fuel',icon:'drop',need:['fuel'],mins:4,go(){S.had=S.burn+5*FUEL[S.P.fuel.kind].mj*1e6;S.dry=S.dead=false;S.units.forEach(u=>u.reset())}});return o};

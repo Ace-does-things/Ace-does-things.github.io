@@ -1,7 +1,9 @@
-"""The sound library. Every sound in the game that isn't music, made from scratch: python3 dev/sound/sounds.py  -> sound/*.mp4 and sound/library.json
+"""The sound library, everything that isn't music: python3 dev/sound/sounds.py  -> sound/*.mp4 and sound/library.json
+Engines and buttons are made from scratch here. Nearly everything else has a better one in in/real/ (see real.py), and the one from scratch only says how loud it should be.
 Loops are drawn so the end runs into the beginning. Each file holds many sounds in a row (a sprite), so the game opens a handful of files instead of a hundred."""
 import sys,os,json
 from band import *
+from real import have,real
 OUT=os.path.join(HERE,'..','..','sound');os.makedirs(OUT,exist_ok=True)
 t_=lambda s:np.arange(int(s*SR))/SR
 def env(n,a,dec,hold=0):
@@ -455,8 +457,9 @@ if __name__=='__main__':
                 it=[(f'{r}{"l" if l else "i"}',engine(kind,r,.95 if l else .25),True) for r in st for l in(0,1)];i,s=sprite('eng-'+kind,it,True,'112k');idx['eng-'+kind]=dict(steps=list(st),at=i);print(f'eng-{kind:8s} {s:5.1f} s {os.path.getsize(f"{OUT}/eng-{kind}.mp4")/1024:5.0f} KB')
             continue
         q=LIB[name];it=[]
-        for j,(k,f) in enumerate(q.get('loops',{}).items()):seed(300+j*17+len(name));it.append((k,f(),True))
-        for j,(k,f) in enumerate(q.get('hits',{}).items()):seed(900+j*13+len(name));it.append((k,f(),False))
+        # the one made from scratch says how loud it should be, even when there's a better one
+        for j,(k,f) in enumerate(q.get('loops',{}).items()):seed(300+j*17+len(name));x=f();it.append((k,real(k,x) if have(k) else x,True))
+        for j,(k,f) in enumerate(q.get('hits',{}).items()):seed(900+j*13+len(name));x=f();it.append((k,real(k,x) if have(k) else x,False))
         i,s=sprite(name,it,q.get('mono',False),q['rate']);idx[name]=dict(at=i);print(f'{name:12s} {s:5.1f} s {os.path.getsize(f"{OUT}/{name}.mp4")/1024:5.0f} KB')
         for k,x,l in it:
             x=np.atleast_2d(x);sm=float(np.abs(x[:,0]-x[:,-1]).max());st=float(np.percentile(np.abs(np.diff(x)),99.5));bad=(l and sm>st*2.5) or not np.isfinite(x).all() or np.abs(x).max()>1;print(f'    {k:10s} {x.shape[1]/SR:5.2f} s  rms {20*np.log10(np.sqrt((x**2).mean())+1e-9):6.1f}  peak {20*np.log10(np.abs(x).max()+1e-9):6.1f}{"  seam ok" if l and not bad else ""}{"  <-- LOOK" if bad else ""}')

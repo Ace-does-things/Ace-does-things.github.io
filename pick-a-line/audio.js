@@ -28,7 +28,7 @@ const Sound={ac:null,lib:null,bufs:new Map(),loops:new Map(),vol:{music:.7,sound
   async stock(...l){if(!this.ac)return;await this.library();for(const n of l)if(n)this.open(n).catch(()=>{})},
 
   /* ---------- one-shots and loops ---------- */
-  play(name,{vol=1,rate=1,pan=0,wait=0,len=0,bus='fx'}={}){const ac=this.ac;if(!ac||ac.state!=='running')return null;const w=this.where?.[name];if(!w){this.library();return null}const f=this.ready(w.f);if(!f){this.open(w.f).catch(()=>{});return null}
+  play(name,{vol=1,rate=1,pan=0,wait=0,len=0,bus='fx'}={}){const ac=this.ac;if(App.re||!ac||ac.state!=='running')return null;const w=this.where?.[name];if(!w){this.library();return null}const f=this.ready(w.f);if(!f){this.open(w.f).catch(()=>{});return null}
     const s=ac.createBufferSource(),g=ac.createGain();s.buffer=f.b;s.playbackRate.value=rate;g.gain.value=vol;s.connect(g);let o=g;if(pan&&ac.createStereoPanner){o=ac.createStereoPanner();o.pan.value=clamp(pan,-1,1);g.connect(o)}o.connect(this[bus]);s.start(ac.currentTime+wait,f.zero+w.at,len||w.len);if(len){const t=ac.currentTime+wait+len/rate;g.gain.setTargetAtTime(0,t-.12,.04)}return s},
   // a loop runs only while it can be heard. Nudge it every frame with how loud and how fast
   bed(name,vol,rate=1,k=.07,bus='world'){let l=this.loops.get(name);const ac=this.ac,t=ac.currentTime;

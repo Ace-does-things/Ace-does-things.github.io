@@ -1,8 +1,8 @@
 /* The garage, and the picture the whole look is judged by: one rig on a dirt two-track, a few boulders, a stand of trees, hills behind, one low sun.
    It takes on wherever you're headed and whatever time it is there. */
 "use strict";
-// put old dents back on a freshly drawn rig
-const mend=(v,h)=>{for(const e of h?.d||[])v.dent({at:e.slice(0,3),n:e.slice(3,6),d:e[6],tall:!!e[7]});if(h?.g)v.crack(h.g)};
+// put old dents back on a freshly drawn rig. Older ones didn't write down which lamps broke, so that comes from where the dents are
+const mend=(v,h)=>{for(const e of h?.d||[])v.dent({at:e.slice(0,3),n:e.slice(3,6),d:e[6],tall:!!e[7]});if(h?.g)v.crack(h.g);if(h)v.smash(h.l||[...new Set(h.d.flatMap(e=>v.struck({at:e.slice(0,3),d:e[6],tall:!!e[7]})))])};
 class Stage{
   constructor(){this.group=new T.Group();this.scene=new T.Scene();this.old=[];this.flat={top:1e6,gx:0,gz:0,water:null,jack:0,mid:0,far:-9,ground(x,z){return this.jack&&z>this.far&&(x>0)===(z>this.mid)?this.jack:0},surface(){return 1},isWater(){return false}}}
   /* swap the set. Cheap enough to do when you tap a different place */

@@ -1,5 +1,7 @@
 /* Chapter one: Thaw. Each job says what you know going in, and its script says what you find out.
-   J is the job while it's running: J.W the land, J.T the picture of it, J.sim the rig. A yield waits: for a time, for a place, or for you to do something. */
+   J is the job while it's running: J.W the land, J.T the picture of it, J.sim the rig. A yield waits: for a time, for a place, or for you to do something.
+   A question (what a yield or a when asks) can keep count of how long something's gone on. What happens because of it goes in whatever comes next, never in the question:
+   when you come back to a job (keep.js), each question gets asked once and then taken as answered. */
 "use strict";
 const roadTo=(W,to)=>W.roads.find(r=>r.to===to),onRoad=(W,r,s)=>{const p=W.on_(r,s);return{x:p.x,z:p.z,r,s}},besideRoad=(W,r,s,d)=>{const p=W.on_(r,s);return{x:p.x+p.uz*d,z:p.z-p.ux*d,yaw:Math.atan2(p.ux,p.uz)}};
 const faceUp=(W,r,s,dir=1)=>{const p=W.on_(r,s);return[p.x,p.z,Math.atan2(p.ux*dir,p.uz*dir)]};
@@ -55,8 +57,8 @@ const JOBS=[
     // the bridge knows what you weigh
     const deckAt=()=>{const x=J.x[0]-deck.x,z=J.x[2]-deck.z;return Math.abs(x*deck.ux+z*deck.uz)<deck.l*.9&&Math.abs(x*deck.uz-z*deck.ux)<deck.w+.4};let groan=0;
     J.when(()=>J.far(B)<42&&!fell,()=>J.say('june',`Bridge ahead. It’s posted 4,000. You’re at ${n0(J.weight)}.`));
-    const watch=()=>{if(fell||!deckAt())return false;const over=J.weight/4000;if(over<=1.005)return false;const v=Math.hypot(J.sim.ch.v[0],J.sim.ch.v[2]);groan+=(over-1)*(1+v*.35)*.022;if(groan>.02&&!(J.creaked>J.run.time)){J.creaked=J.run.time+1.3;Sound.play('groan',{vol:clamp(.35+groan*2,0,1),rate:.85+.3*Math.random()});App.quake=.25}if(groan<1)return false;fell=true;Sound.play('timbers',{vol:1});App.quake=1;J.T.dropDeck(deck);B.known=1;return true};
-    J.when(watch,()=>{J.say('june','What was that noise?');J.say('you','That was the bridge.');J.say('tess','I’m going to pretend I didn’t hear that, and you’re going to pretend you know how it happened.');J.pay('One bridge',-260);J.hurtBridge=1});
+    const watch=()=>{if(fell||!deckAt())return false;const over=J.weight/4000;if(over<=1.005)return false;const v=Math.hypot(J.sim.ch.v[0],J.sim.ch.v[2]);groan+=(over-1)*(1+v*.35)*.022;if(groan>.02&&!(J.creaked>J.run.time)){J.creaked=J.run.time+1.3;Sound.play('groan',{vol:clamp(.35+groan*2,0,1),rate:.85+.3*Math.random()});App.quake=.25}return groan>=1};
+    J.when(watch,()=>{fell=true;Sound.play('timbers',{vol:1});App.quake=1;J.T.dropDeck(deck);B.known=1;J.say('june','What was that noise?');J.say('you','That was the bridge.');J.say('tess','I’m going to pretend I didn’t hear that, and you’re going to pretend you know how it happened.');J.pay('One bridge',-260);J.hurtBridge=1});
     yield()=>there>=3||there>0&&J.quit;J.say('tess',fell?'Fuel’s there, and I owe the county a bridge. Come on home.':'All three and I’ve still got a bridge. Come on home.');J.goal('Back to the landing',yard);J.tasks.length=0;
     // on the way out, something under the hood lets go
     let hit=false;yield()=>{const s=J.along(m);if(!hit&&s!=null&&s<site.s-90){hit=true;J.trouble('belt');J.say('dell','That squeal and then no squeal? That was your fan belt. Watch the needle. If it climbs, stop and let it sit.')}return J.far(yard)<16&&J.still};
