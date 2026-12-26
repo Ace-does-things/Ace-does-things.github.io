@@ -29,54 +29,8 @@ def hit(x,peakdb=-3):x=np.asarray(x,np.float32);return x*(db(peakdb)/np.abs(x).m
 def tidy(x,out=.03,inn=.0008):
     x=np.atleast_2d(x).astype(np.float32).copy();a=int(inn*SR);b=int(out*SR);x[:,:a]*=np.linspace(0,1,a);x[:,-b:]*=np.linspace(1,0,b)**1.5;return x
 
-# ====================================================================== engines
-"""An engine is a row of firecrackers in a pipe. Each cylinder fires when the crank says so, no two quite alike; the bang goes down a header,
-a collector and a muffler, and the block, valves and intake add their own noise. Rendered at a few speeds, light and loaded, a whole number of turns each, so every one loops."""
-def pipe(x,f0,g,damp,taps=1):
-    """An open pipe: the sound comes back upside down, duller each time."""
-    N=int(SR/f0/2);y=np.asarray(x,np.float64).copy();L=np.zeros(N);w=0;lp_=0.0;out=np.empty(len(y))
-    for i in range(len(y)):
-        r=L[w];lp_+=(r-lp_)*damp;v=y[i]-g*lp_;L[w]=v;w+=1
-        if w>=N:w=0
-        out[i]=v+lp_*.6
-    return out
-SRC=r'''
-#include <math.h>
-#include <stdlib.h>
-void pipe_(const double*x,double*o,int n,int N,double g,double damp){double*L=calloc(N,sizeof(double)),lp=0;int w=0;for(int i=0;i<n;i++){double r=L[w];lp+=(r-lp)*damp;double v=x[i]-g*lp;L[w]=v;if(++w>=N)w=0;o[i]=v+lp*.6;}free(L);}
-'''
-open('/tmp/pipe.c','w').write(SRC);subprocess.run(['gcc','-O3','-shared','-fPIC','-o','/tmp/pipe.so','/tmp/pipe.c','-lm'],check=True);PL=C.CDLL('/tmp/pipe.so');PL.pipe_.argtypes=[D,D,i_,i_,d,d];PL.pipe_.restype=None
-def pipe(x,f0,g,damp):x=np.ascontiguousarray(x,np.float64);o=np.empty_like(x);PL.pipe_(x.ctypes.data_as(D),o.ctypes.data_as(D),len(x),max(2,int(SR/f0/2)),g,damp);return o
-# cyl, firing order offsets in crank degrees out of 720, how rough each cylinder is, header/collector/muffler pitch, how bright, diesel knock, valve clatter, intake
-KINDS=dict(
-  v8=dict(n=8,off=[0,90,180,270,360,450,540,630],amp=[1,.68,.92,.60,1.03,.70,.86,.64],bank=[0,1,1,0,0,1,0,1],pipes=(62,118,205),br=1500,knock=0,tick=.10,intake=.30,idle=750,red=5500),
-  six=dict(n=6,off=[0,120,240,360,480,600],amp=[1,.94,.98,.93,1.02,.95],bank=[0]*6,pipes=(74,150,262),br=1700,knock=0,tick=.12,intake=.26,idle=750,red=5400),
-  four=dict(n=4,off=[0,180,360,540],amp=[1,.93,1.02,.95],bank=[0]*4,pipes=(86,172,300),br=1900,knock=0,tick=.15,intake=.24,idle=800,red=5400),
-  five_d=dict(n=5,off=[0,144,288,432,576],amp=[1,.92,1.05,.95,.98],bank=[0]*5,pipes=(70,140,236),br=1300,knock=.75,tick=.22,intake=.14,idle=750,red=4800),
-  four_d=dict(n=4,off=[0,180,360,540],amp=[1,.9,1.06,.94],bank=[0]*4,pipes=(66,128,222),br=1200,knock=.95,tick=.26,intake=.12,idle=800,red=3000),
-  three_d=dict(n=3,off=[0,240,480],amp=[1,.93,1.05],bank=[0]*3,pipes=(80,164,280),br=1350,knock=.85,tick=.26,intake=.12,idle=850,red=3600),
-  six_d=dict(n=6,off=[0,120,240,360,480,600],amp=[1,.93,1.04,.95,1.02,.94],bank=[0]*6,pipes=(52,104,186),br=1050,knock=1.05,tick=.24,intake=.12,idle=800,red=2900))
-def engine(kind,rpm,load,secs=1.25,sd=0):
-    K=KINDS[kind];seed(1000+sd+int(rpm)+int(load*10));cyc=120/rpm;m=max(2,int(round(secs/cyc)));L=int(round(m*cyc*SR));warm=int(np.ceil(.55/(L/SR)));turns=warm+1;n=L*turns;x=np.zeros((2,n+SR//2));kn=np.zeros(n+SR//2);tk=np.zeros(n+SR//2)
-    # one loop's worth of small differences from bang to bang, the same every time round so the loop closes
-    jit=rng.normal(0,.010 if load<.5 else .006,(m,K['n']));lev=1+rng.normal(0,.10 if load<.5 else .06,(m,K['n']));wid=.00125*(1500/rpm)**.30*(1.35 if load<.5 else 1)
-    pn=int(wid*9*SR);pt=np.arange(pn)/SR;shape=(pt/wid)*np.exp(1-pt/wid)-.36*np.exp(-((pt-wid*3.6)/(wid*1.7))**2)
-    for tr in range(turns):
-        for c in range(m):
-            for q in range(K['n']):
-                at=(tr*L)+((c+(K['off'][q]/720)+jit[c,q]*.05)/m)*L;i=int(at)+600;a=K['amp'][q]*lev[c,q]*(.42+.75*load)
-                b=K['bank'][q];x[b,i:i+pn]+=shape*a
-                kn[i]+=a*(.8+.4*rng.random()*0+.2*((c*7+q*3)%5)/5);tk[i+int(.22*cyc*SR/K['n'])]+=.5;tk[i+int(.61*cyc*SR/K['n'])]+=.42
-    f1,f2,f3=K['pipes'];y=0
-    for b in range(2 if any(K['bank']) else 1):
-        z=x[b];z=pipe(z,f1*(1.0+.03*b),.56,.42);z=z*.6+.5*pipe(z,f2*(1-.025*b),.50,.5)+.32*pipe(x[b],f3,.45,.6);y=y+z
-    y=lp(y.astype(np.float32),K['br']*(.55+.45*load)*(.75+.5*rpm/K['red']));y=lp(y,K['br']*2.4);sat=1.2+1.6*load;y=y/np.abs(y).max();y=tape(y,sat)
-    nn=len(y);per=np.resize(lp(wash(np.full(L,760.),np.full(L,1.),.6),1900),nn);e=np.abs(lp(np.abs(y).astype(np.float32),180));y=y+per*e*(.09+.15*load)*(750/rpm)**.4         # gas rushing out with every bang
-    if K['knock']:
-        k=np.convolve(kn,np.exp(-np.arange(int(.03*SR))/SR/.0035)*np.cumsum(np.ones(int(.03*SR)))**0)[:nn].astype(np.float32);nz=np.resize(wash(np.full(L,2100.),np.full(L,1.),.8),nn)*k;ring=modes(.12,[620,1080,1710,2480,3350],[1,.8,.6,.5,.3],[.028,.022,.016,.012,.01],burst=.0002,soft=9000,noise=0);r=np.convolve(kn,ring)[:nn].astype(np.float32);y=y+K['knock']*(.10*nz/np.abs(nz).max()+.17*r/np.abs(r).max())*(1.25-.35*load)*(900/max(900,rpm))**.45
-    ring=modes(.05,[2900,4300,6100],[1,.7,.4],[.010,.008,.006],burst=.0001,soft=14000,noise=0);r=np.convolve(tk,ring)[:nn].astype(np.float32);y=y+K['tick']*.12*(750/rpm)**.6*r/np.abs(r).max()
-    fr=rpm/120*K['n'];t=np.arange(nn)/SR;inn=np.resize(lp(wash(np.full(L,300.+rpm*.04),np.full(L,1.),1.3),1500),nn)*(1+.8*np.sin(2*np.pi*np.round(fr*L/SR)/(L/SR)*t));y=y+K['intake']*.16*load*inn/np.abs(inn).max()
-    z=y[warm*L:(warm+1)*L];z=hp(np.concatenate([z,z,z]).astype(np.float32),40);z=shelf(z,95,-5,False);z=peak(z,330,3.5,.8);return norm(z[L:2*L],-17 if load>.5 else -20)[None]
+# ====================================================================== things that spin
+# The engines themselves come from a simulation now. See dev/engines
 def turbo():
     def f(s):
         n=int(s*SR);t=np.arange(n)/SR;x=np.sin(2*np.pi*2600*t+1.5*slow(n,3))+.35*np.sin(2*np.pi*5200*t+3*slow(n,2))+wash(np.full(n,2600.),np.full(n,.5),14)+wash(np.full(n,6000.),np.full(n,.10),.8);return x
@@ -439,7 +393,6 @@ LIB={ # each entry is one file. Files hold what gets used together, so a phone n
  'rain':dict(rate='112k',loops=dict(rain=rain,roof=rain_roof),hits=dict(thunder1=lambda:thunder(1),thunder2=lambda:thunder(2),thunder3=lambda:thunder(3))),
  'camp':dict(rate='112k',loops=dict(fire=fire)),
  'forest':dict(rate='112k',loops=dict(forest=forest)),'desert':dict(rate='112k',loops=dict(desert=desert)),'high':dict(rate='112k',loops=dict(high=pass_)),'evening':dict(rate='112k',loops=dict(evening=evening))}
-STEPS=dict(v8=(750,1500,2600,4200),six=(750,1500,2600,4200),four=(800,1600,2800,4300),five_d=(750,1400,2300,3600),four_d=(800,1300,1900,2700),three_d=(850,1500,2300,3300),six_d=(800,1200,1800,2600))
 def sprite(name,items,mono,rate):
     """items: (key, audio, loops?). Loops get a bit of run-up and run-out, so the player can cut inside the padding whatever the file format does to the ends."""
     PAD=.12;GAP=.06;at=.16;k0=np.zeros((1 if mono else 2,int(round(at*SR))),np.float32);c=np.hanning(13);k0[:,int(.03*SR)-6:int(.03*SR)+7]=c*.8;parts=[k0];index={}
@@ -450,12 +403,8 @@ def sprite(name,items,mono,rate):
         parts+=[y,np.zeros((y.shape[0],int(GAP*SR)),np.float32)];at+=y.shape[1]/SR+int(GAP*SR)/SR
     z=np.concatenate(parts,1);save(f'{OUT}/{name}.mp4',z,rate);np.save(f'/tmp/lib_{name}.npy',z);return index,z.shape[1]/SR
 if __name__=='__main__':
-    want=sys.argv[1:] or list(LIB)+['engines'];path=OUT+'/library.json';idx=json.load(open(path)) if os.path.exists(path) else {}
+    want=sys.argv[1:] or list(LIB);path=OUT+'/library.json';idx=json.load(open(path)) if os.path.exists(path) else {}
     for name in want:
-        if name=='engines':
-            for kind,st in STEPS.items():
-                it=[(f'{r}{"l" if l else "i"}',engine(kind,r,.95 if l else .25),True) for r in st for l in(0,1)];i,s=sprite('eng-'+kind,it,True,'112k');idx['eng-'+kind]=dict(steps=list(st),at=i);print(f'eng-{kind:8s} {s:5.1f} s {os.path.getsize(f"{OUT}/eng-{kind}.mp4")/1024:5.0f} KB')
-            continue
         q=LIB[name];it=[]
         # the one made from scratch says how loud it should be, even when there's a better one
         for j,(k,f) in enumerate(q.get('loops',{}).items()):seed(300+j*17+len(name));x=f();it.append((k,real(k,x) if have(k) else x,True))

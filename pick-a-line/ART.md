@@ -54,7 +54,7 @@ In code this is `HUE` in `art.js`, with the same names in the comments. Ground, 
 
 - Trucks and land stay muted. Sky and light go bold. The place is the beautiful part.
 - The opening (`overlook.js`) is dusk over a lake: slate at the top of the sky, mauve through the middle, peach at the sun. Ridges stack back into lavender haze. The only strong colors are the fire, the lamps, the flag and the button you're meant to press.
-- The curtain between places is three flat ridgelines in the sky colors of wherever you're headed. Pines for the north, mesas for red rock.
+- Between places you watch a film: the same dusk and the same lake as the opening, with even fewer pieces in it. An electric XJ made of about forty flat faces drives the shore past a campfire while a drone keeps up. Nobody's in it.
 - Buttons on the opening are thick tokens in ivory or trail orange with a darker edge underneath. They sink when pressed.
 
 It should not look like *Over the Hill*: no bright cyan skies, no oversized black lettering, no exaggerated cartoon proportions, no bright orange or yellow grass, no flat poster scenes, no overly simple vehicles.
@@ -71,5 +71,5 @@ It should not look like *Over the Hill*: no bright cyan skies, no oversized blac
 | The mountain, water, signs, flags | `trail.js` |
 | The garage, which doubles as the test scene for the look | `stage.js` |
 | The opening scene | `overlook.js`, and `MOODS.dusk` in it |
-| The curtain | `#loading` in `page.html`, colored by `drape()` in `game.js` |
+| The loading film | `FILM` in `reel.js`, shown in `#loading` in `page.html` |
 | Interface colors | `:root` at the top of `page.html` |

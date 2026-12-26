@@ -353,13 +353,18 @@ class Sim{
    One of these per engine or motor group. `out` is the shaft that leaves the last transfer case. */
 class Drive{
   constructor(u,sim){this.u=u;this.sim=sim;this.ax=u.axles.map(i=>sim.axles[i]);this.gear=1;this.range=u.cases.length-1;this.reverse=false;this.neutral=false;this.reset();this.auto=true;this.wait=0}
-  reset(){this.we=this.u.idle||0;this.out=0;this.slipping=!this.u.servo;this.T=0;this.shiftT=0;this.limit=false}
+  reset(){this.we=this.u.idle||0;this.out=0;this.G=0;this.slipping=!this.u.servo;this.T=0;this.shiftT=0;this.limit=false}
   get ratio(){const u=this.u;return(this.reverse?-(u.reverse||u.gears[0]):u.gears[this.gear-1])*u.cases[this.range]}
   torqueAt(w){const u=this.u;if(u.servo){return Math.min(u.Tmax,u.Pmax/Math.max(1,Math.abs(w)))}
     const a=u.wT,p=u.wP,Tp=u.Pmax/p;if(w<=0)return 0;if(w<a){const q=1-w/a;return u.Tmax*(1-u.low*q*q)}if(w<p){const q=(w-a)/(p-a);return u.Tmax+(Tp-u.Tmax)*q*q}return Math.max(0,Tp*(1-.45*(w-p)/Math.max(1,u.wR-p)))}
-  shift(d){const n=clamp(this.gear+d,1,this.u.gears.length);if(n!==this.gear){this.gear=n;this.shiftT=.22;return true}return false}
+  // how fast the motor would turn if this gear took hold of the wheels right now, and the lowest gear that keeps it under redline. 0: none do, so wait for the wheels to slow down
+  would(g,range=this.range){return Math.abs(this.out)*this.u.gears[g-1]*this.u.cases[range]}
+  fit(range=this.range){for(let g=1;g<=this.u.gears.length;g++)if(this.would(g,range)<this.u.wR*.92)return g;return 0}
+  shift(d){const n=clamp(this.gear+d,1,this.u.gears.length);if(n===this.gear||d<0&&this.would(n)>this.u.wR)return false;this.gear=n;this.shiftT=.22;return true}
   step(c){
     const u=this.u,s=this.sim,G=this.ratio;let load=0,Jr=0;
+    // a new ratio lets go of the wheels, whoever changed it. The motor only meets them again through the clutch, never all at once
+    if(G!==this.G){const w0=this.out*this.G;this.G=G;if(!u.servo)this.slipping=true;else if(Math.abs(this.out*G)>u.wR*1.1){const Jg=u.Jo/(G*G);this.out=(u.J*w0+Jg*this.out*G)/(u.J+Jg)/G}}
     // axles: shafts twist, diffs split, lockers couple
     for(const a of this.ax){const A0=a.a,q=A0.gear,[L,R]=a.w,on=a.on!==false&&(a.front!==false),wl=s.relSpin(L)+(a.solid?0:this.frameSpin(L)),wr=s.relSpin(R)+(a.solid?0:this.frameSpin(R)),K=A0.shaftK;
       if(!on){a.twist=0;a.T=0;L.T=R.T=0;const Tc=this.couple(a,wl-wr,0);L.T=-Tc;R.T=Tc;continue}
@@ -403,7 +408,7 @@ class Drive{
   lockCap(a,T){const d=a.a.diff;if(a.locked)return d==='auto'?(Math.abs(T)>120||Math.abs(this.sim.steer)<.12?1e5:220):1e5;return d==='lsd'?160+.32*Math.abs(T):25+.02*Math.abs(T)}
   couple(a,d,T){const cap=this.lockCap(a,T);return slip(a.cu,d,a.a.shaftK/2,a.a.shaftC/2,cap)}
   autoShift(c){if(!this.auto||this.u.gears.length<2||this.shiftT>0)return;this.wait-=H;if(this.wait>0||this.reverse)return;const u=this.u,g=this.gear,r=this.we/u.wR;
-    if(g<u.gears.length&&r>(c.throttle>.7?.86:.62)&&!this.slipping&&this.ready(c)){this.shift(1);this.wait=.9}else if(g>1&&this.we<Math.max(u.idle*1.35,u.wR*(c.throttle>.6?.42:.26))){this.shift(-1);this.wait=.5}}
+    if(g<u.gears.length&&r>(c.throttle>.7?.86:.62)&&(u.fluid||!this.slipping)&&this.ready(c)){this.shift(1);this.wait=.9}else if(g>1&&this.we<Math.max(u.idle*1.35,u.wR*(c.throttle>.6?.42:.26))){this.shift(-1);this.wait=.5}}
   // is the next gear up a good idea? Judged by ground speed, so wheelspin doesn't fool it
   ready(c){const u=this.u,s=this.sim,g=this.gear,ch=s.ch,A=this.ax[0].a,v=Math.abs(ch.v[0]*ch.R[2]+ch.v[1]*ch.R[5]+ch.v[2]*ch.R[8]),G=u.gears[g]*u.cases[this.range]*A.gear,nose=ch.R[5];
     if(v/(A.wheel.belt?.drive||A.wheel.R)*G<Math.max(u.idle*1.5,u.wR*.3))return false;

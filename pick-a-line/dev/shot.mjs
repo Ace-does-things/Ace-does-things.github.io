@@ -7,7 +7,7 @@ const b=await chromium.launch({channel:'chrome',args:['--use-gl=angle','--use-an
 const ctx=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:+(E.SCALE||1),...(E.TOUCH?{hasTouch:true,isMobile:true}:{})}),p=await ctx.newPage();
 p.on('console',m=>/error|warn/.test(m.type())&&!/GL Driver|GPU stall|AudioContext|ERR_|Failed to load resource/.test(m.text())&&console.log(m.type(),m.text().slice(0,900)));p.on('pageerror',e=>console.log('ERR',e.message,(e.stack||'').split('\n').slice(1,4).join(' | ')));
 await p.route(/googleapis|gstatic/,r=>r.abort());
-await p.addInitScript(fs.readFileSync(E.MOCK||new URL('./mock.js',import.meta.url),'utf8'));if(E.SEEDJS)await p.addInitScript(E.SEEDJS);
+await p.addInitScript(fs.readFileSync(E.MOCK||new URL('./mock.js',import.meta.url),'utf8'));await p.addInitScript(fs.readFileSync(new URL('./mine.js',import.meta.url),'utf8'));if(E.SEEDJS)await p.addInitScript(E.SEEDJS);
 const t0=Date.now();await p.goto(`http://localhost:${port}/${E.PAGE||'page.html'}${E.Q??'#garage'}`);await p.waitForFunction('typeof App!=="undefined"&&App.ready',{timeout:120000});await p.evaluate('App.frozen=true;1');if(E.V)console.log('ready',Date.now()-t0);
 await p.addScriptTag({content:fs.readFileSync(new URL('./helpers.js',import.meta.url),'utf8')});if(E.HUD==='0')await p.addStyleTag({content:'body>*:not(#view){visibility:hidden!important}body>*:not(#view) *{visibility:hidden!important}'});
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'shot-')),files=[];let i=0;
