@@ -225,6 +225,11 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 - [x] A loading screen worth looking at: a very low poly electric XJ driving along a lake at dusk past a campfire, seen from a drone alongside. It's all in `reel.js`, drawn on its own thread, and it goes for as long as the loading does
 - [x] Engine sounds out of a real engine simulation (NEXSTEAD-GAMES/engine-sim-unity, built on Ange Yaghi's engine-sim, MIT). Thirty engines, each with its own bore, stroke, firing order, cam and pipes, tuned until it makes what the real one makes, then recorded. How: `dev/engines/README.md`. What plays them: `mill.js`
 - [ ] The same simulation running on the phone, so an engine you build gets a real dyno curve and its own sound. It already compiles and runs in a browser at about real time
+- [x] Everybody starts with one stock Cherokee. There are eleven trucks to build from, ten of them opened by campaign jobs, and the parts on the campaign's shelf are the ones you can use in the garage. His own rigs only come out with the dev password. It's all in `open.js`. Dev screen, Campaign, shows the garage the way a player sees it
+- [x] Reset all progress, at the bottom of Settings. One copy of the old game stays on the phone and can be put back
+- [x] Low range with the tires spinning threw the motor to 100,000 rpm. A new ratio only ever meets the wheels through the clutch now, and low range picks a gear the motor can take or waits for the tires to slow down
+- [x] Automatics never left first gear. They do now
+- [ ] Over-revving, right after the engine builder. A money shift really hurts the motor, and what goes depends on what's in it
 - [ ] Radio stations in the rigs
 - [ ] Pick a rig before each later job: the last one, another you own, or a new build
 - [ ] Real interiors, a different one for every rig
@@ -252,6 +257,7 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - `node dev/app.mjs` the phone app start to finish. `node dev/inclaude.mjs` the copy inside Claude
 - `node dev/cost.mjs` what a frame costs, piece by piece. Compare before and after, never as real speed
 - `node dev/lab.mjs` the dev screen, the repair button and every page of the manual. `node dev/roads.mjs` every bridge and fallen tree on every sheet. `node dev/under.mjs` over, off and under the bridges. `node dev/keep.mjs` closing the game partway through a job
+- `node dev/start.mjs` somebody new: one rig, what's locked, what opens it, the reset button, and a phone that already had his rigs on it. The other tests load `dev/mine.js`, which puts the dev password in
 - `node dev/listen.mjs OUT.wav SECONDS "setup" "every frame"` records what the game plays and prints how loud each part is
 - `node dev/shot.mjs OUT.png 874x402 "go('monster','idaho','cedar')"` pictures
 - `python3 tools/ship.py` builds `index.html` and `sw.js` from `page.html`. Never edit those two by hand
