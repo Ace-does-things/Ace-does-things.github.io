@@ -13,8 +13,8 @@
 @font-face{font-family:Saira;src:url(fonts/saira.woff2) format("woff2");font-weight:400 800;font-stretch:62% 100%;font-display:swap}
 @font-face{font-family:"Permanent Marker";src:url(fonts/permanent-marker.woff2) format("woff2");font-display:swap}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-html,body{height:100%;overscroll-behavior:none}html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 var(--body);overflow:hidden;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overscroll-behavior:none}html{background:var(--strip,var(--bg));-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--strip,var(--bg));color:var(--ink);font:500 16px/1.45 var(--body);overflow:hidden;-webkit-tap-highlight-color:transparent}
 h1,h2,h3,p,ul{margin:0;padding:0}h1,h2,h3{font-family:var(--head);font-stretch:75%;font-weight:650;line-height:1.08;text-wrap:balance;letter-spacing:.005em}p{text-wrap:pretty}ul{list-style:none}
 button,select,input,textarea{font:inherit;color:inherit}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none}
@@ -239,7 +239,7 @@ textarea{font:500 13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;min-heig
 #says textarea{font:inherit;white-space:pre-wrap;line-height:1.4;min-height:92px}
 
 /* ---------- the campaign: camp, briefings, people, the bill ---------- */
-.card.locked{opacity:.42}.card .cost{color:var(--amber);font-family:var(--head);font-stretch:80%;font-size:16px}.wide{width:100%;min-height:50px;font-size:17.5px}.dim{color:#c4b9a2;font-size:15.5px;line-height:1.4}.center{text-align:center}
+.card.locked{opacity:1;background:none;border-style:dashed}.card.locked :is(b,span){color:var(--soft)}.card.locked .mini{opacity:.45}.seg button:disabled{opacity:.38}.bh .x+.x{margin-left:-4px}.bh .back{background:none;border-color:var(--edge)}.card .cost{color:var(--amber);font-family:var(--head);font-stretch:80%;font-size:16px}.wide{width:100%;min-height:50px;font-size:17.5px}.dim{color:#c4b9a2;font-size:15.5px;line-height:1.4}.center{text-align:center}
 #camp{position:fixed;inset:0;display:grid;grid-template:max(34vh,180px) minmax(0,1fr)/minmax(0,1fr);pointer-events:none;z-index:1}#camp>*{pointer-events:auto}.building #camp{visibility:hidden}.camp #garage{visibility:hidden}
 #chead{grid-area:1/1;align-self:start;display:flex;align-items:center;gap:10px;padding:max(12px,env(safe-area-inset-top)) max(12px,var(--sr)) 0 max(12px,var(--sl));pointer-events:none}#chead button{pointer-events:auto;background:var(--bg);flex:none}#chead>div{flex:1;color:#fff;text-shadow:0 1px 2px #14181a99,0 2px 14px #14181ab3;line-height:1.15}#chead div b{display:block;font:700 20px/1.1 var(--head);font-stretch:77%}#chead span{font-size:14px;font-weight:600}#cset{width:46px;padding:0;display:grid;place-items:center}#cset svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2}
 #cash{font-size:22px;font-weight:650;color:var(--green);background:var(--well);border:1px solid var(--line);border-radius:var(--r);padding:0 12px;height:44px;display:grid;place-items:center;flex:none}

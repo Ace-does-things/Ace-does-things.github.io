@@ -38,6 +38,19 @@ if(SW){SW.addEventListener('controllerchange',()=>{if(going)location.reload()});
   if(document.readyState==='complete')start();else addEventListener('load',start)}
 if(alone())navigator.storage?.persist?.().catch(()=>{});
 
+/* ---------- the strip along the bottom ----------
+   Open a home screen app with the phone already sideways and iOS 27 leaves room for the status bar it would have had upright. The page comes out short by that much, and
+   nothing can be drawn where it stops (WebKit bug 336512). Turning the phone upright and back is what gets it back. So: try everything a page is able to try, and if the phone
+   won't have it, say how, and make the strip the color of the ground so it isn't a gray bar */
+const root=document.documentElement,edge=document.querySelector('meta[name="theme-color"]'),snooze=ms=>new Promise(r=>setTimeout(r,ms));
+const missing=()=>{if(!alone()||!ios)return 0;const a=Math.min(screen.width,screen.height),b=Math.max(screen.width,screen.height),d=(innerWidth>innerHeight?a:b)-innerHeight;return d>24&&d<120?d:0};
+let healing=false,told=false,due=0;const heal=async()=>{if(healing||!missing())return;healing=true;const V=document.querySelector('meta[name=viewport]'),was=V.content,flat=innerWidth>innerHeight;
+  for(const go of[()=>{root.style.display='none';root.offsetHeight;root.style.display=''},()=>{V.content=was.replace('cover','auto');root.offsetHeight},()=>{V.content=was;root.offsetHeight},flat&&screen.orientation?.lock&&(async()=>{await screen.orientation.lock('portrait');await snooze(450);screen.orientation.unlock()})]){if(!go)continue;try{await go()}catch{}await snooze(240);if(!missing())break}V.content=was;healing=false;due=0;
+  if(missing()&&flat&&!told){told=true;while(!App.ready)await snooze(300);await snooze(1800);if(missing())App.tip('Turn your phone upright and back, and the picture fills the screen.')}},
+  // what color the very bottom of the picture is
+  match=()=>{const m=missing();if(!m){if(root.style.getPropertyValue('--strip')){root.style.removeProperty('--strip');if(edge)edge.content='#252b2d'}due=performance.now()+3000;return}due=performance.now()+(App.mode==='drive'?2500:900);try{const g=App.gl.getContext(),w=g.drawingBufferWidth,p=new Uint8Array(4),c=[0,0,0],n=9;for(let i=0;i<n;i++){g.readPixels(Math.floor(w*(i+.5)/n),1,1,1,g.RGBA,g.UNSIGNED_BYTE,p);for(let k=0;k<3;k++)c[k]+=p[k]/n}const h='#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');root.style.setProperty('--strip',h);if(edge)edge.content=h}catch{}};
+if(ios&&alone()){const draw=App.draw;App.draw=dt=>{draw(dt);if(performance.now()>due)match()};setTimeout(heal,300);document.addEventListener('visibilitychange',()=>{if(!document.hidden){told=true;setTimeout(heal,500)}});addEventListener('resize',()=>due=0)}
+
 /* ---------- the screen stays on while you drive ---------- */
 let lock=null;const awake=async on=>{try{if(on&&!lock){lock=await navigator.wakeLock?.request('screen');lock?.addEventListener('release',()=>lock=null)}else if(!on&&lock){const l=lock;lock=null;await l.release()}}catch{lock=null}};
 App.onmode=m=>awake(m==='drive');document.addEventListener('visibilitychange',()=>{if(!document.hidden)awake(App.mode==='drive')});

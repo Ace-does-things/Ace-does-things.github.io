@@ -25,7 +25,7 @@ if(still)AIR[29]=0;
 
 /* ---------- messages ---------- */
 const toast=(t,cls='',secs=4.2)=>{if(App.re)return;const b=$('toast'),p=el('p',{class:cls,textContent:t});while(b.children.length>($('donebox').hidden&&!Hands.touch?2:0))b.firstChild.remove();b.append(p);setTimeout(()=>p.remove(),secs*1e3)};
-App.toastG=t=>toast(t,'good',5);App.warn=t=>toast(t,'hot',7);
+App.tip=t=>toast(t,'',8);App.toastG=t=>toast(t,'good',5);App.warn=t=>toast(t,'hot',7);
 /* the curtain: it comes down, the set changes behind it, it goes up. It wears the sky of the place you're headed */
 const nap=ms=>new Promise(r=>setTimeout(r,ms));
 const load=(t,s,k=0)=>{if(document.body.classList.contains('first')&&t)$('boot').lastChild.textContent=t;const q=$('loading');clearTimeout(load.t);document.body.classList.toggle('loading',t!=null);if(t==null){q.classList.add('gone');load.t=setTimeout(()=>{q.hidden=true;Reel.hide()},450);return}if(q.hidden){q.hidden=false;q.offsetWidth}q.classList.remove('gone');if(!document.body.classList.contains('first'))Reel.show();$('loadt').textContent=t;$('loads').textContent=s||'';[...$('loadb').children].forEach((e,i)=>e.classList.toggle('on',i<k*12))};

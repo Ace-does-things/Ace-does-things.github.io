@@ -40,12 +40,15 @@ const Vault={open(){return this.db??=new Promise((ok,no)=>{const r=indexedDB.ope
 
 const Open={
   /* ---------- what you've got so far ---------- */
-  save(){const S=Career.on?Career.S:Store.local('career');return S&&S.v===1?S:Career.fresh()},
+  save(){if(Career.on)return Career.S;const S=Store.local('career');return S&&S.v===1?Career.grow(S):Career.fresh()},
   has(p){return!p.after||Store.dev()||!!this.save().done[p.after]},
   // what a finished job opens
   by(job){return PLATFORMS.filter(p=>p.after===job)},
   // anything a truck you've opened up came with is yours to use on another one. Not its tires, those have their own ladder
-  bin(){const l=PLATFORMS.filter(p=>this.has(p)),k=l.map(p=>p.id).join();if(this.bin_?.k!==k)this.bin_={k,l:[...new Set(l.flatMap(p=>Price.keys(normalize(buildOf(p))).map(q=>q.k).filter(q=>!/^(tire|track)/.test(q))))]};return this.bin_.l},
+  bin(){const l=PLATFORMS.filter(p=>this.has(p)),k=l.map(p=>p.id).join();if(this.bin_?.k!==k)this.bin_={k,l:[...new Set(l.flatMap(p=>this.off(p)))]};return this.bin_.l},
+  off(p){return(this.off_??=new Map()).get(p.id)||(this.off_.set(p.id,Price.own(normalize(buildOf(p))).filter(q=>!/^(tire|track)/.test(q))),this.off_.get(p.id))},
+  // the job that opens the last of these, so there's something you can go do about it
+  when(no){const J=JOBS.filter(j=>!j.odd&&(j.ch||1)<9),at=q=>J.findIndex(j=>(SHELF[j.id]||[]).some(k=>k===q.k||k==='tier:1'&&q.tier<=1||k==='tier:2'&&q.tier<=2||k==='part:spring'&&/^spring:(coil|torsion)$/.test(q.k)||k==='low:any'&&q.k.startsWith('low:0'))||!Career.on&&PLATFORMS.some(p=>p.after===j.id&&this.off(p).includes(q.k))),i=Math.max(...no.map(at));return i<0||no.some(q=>at(q)<0)||this.save().done[J[i].id]?'Not yet':`After “${J[i].title}”`},
   // parts on b you can't get yet, leaving out whatever the rig came with or has on it now
   locked(b,a,stock){if(Career.on)return Career.locked(b,a);if(Store.dev())return[];const S=this.save();return Career.locked(b,a,{...S,shelf:[...S.shelf,...this.bin()]},stock||normalize(Shop.rig().versions[0].build))},
   // a build from outside has to be made of things you've opened up. Nothing says why it isn't, the reason does
