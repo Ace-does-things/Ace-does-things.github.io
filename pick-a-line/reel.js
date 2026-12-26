@@ -29,9 +29,9 @@ const FILM=cv=>{
 
   /* ---------- the truck ----------
      Inches, from the front axle: x forward, y up from the bottom of the doors, z out to the side you see. An electric Cherokee on forties */
-  const WB=106,TR=34.5,RT=20,TW=6.75,sill=27.5,side=34.5,top=29.2;
+  const WB=106,TR=34.5,RT=20,TW=6.75,sill=26.3,side=34.5,top=29.2;
   const M=[1,0,0,0,1,0,0,0,1],O=[0,0,0];  // body: which way it's turned, and where the front axle would be with no springs
-  const V=(x,y,z)=>{x=(x+WB/2)*IN;y=(y-sill+40)*IN;z=-z*IN;return X(Q[0]=O[0]+M[0]*x+M[1]*y+M[2]*z,Q[1]=O[1]+M[3]*x+M[4]*y+M[5]*z,Q[2]=O[2]+M[6]*x+M[7]*y+M[8]*z)},Q=[0,0,0];
+  const V=(x,y,z)=>{x=(x+WB/2)*IN;y=(y+sill)*IN;z=-z*IN;return X(Q[0]=O[0]+M[0]*x+M[1]*y+M[2]*z,Q[1]=O[1]+M[3]*x+M[4]*y+M[5]*z,Q[2]=O[2]+M[6]*x+M[7]*y+M[8]*z)},Q=[0,0,0];
   // can you see a face that points this way, from here?
   const seen=(p,n)=>{V(...p);const[a,b,c]=n;return(C[0]-Q[0])*(M[0]*a+M[1]*b-M[2]*c)+(C[1]-Q[1])*(M[3]*a+M[4]*b-M[5]*c)+(C[2]-Q[2])*(M[6]*a+M[7]*b-M[8]*c)>0};
   const out=(y)=>y<=24.5?side:mix(side,top,(y-24.5)/21.3);
@@ -117,7 +117,7 @@ const FILM=cv=>{
 
   const shot=dt=>{// slow, and never the same twice: three swings that don't line up
     const a=.07+.47*sin(t*.171+.35)+.09*sin(t*.093),e=(tall?.135:.112)+.045*sin(t*.127+1.2)+.012*sin(t*.31),d=(tall?12.6:10.6)+1.2*sin(t*.109+2.4);wide+=((B.y)-wide)*(B.cam?min(1,dt*3):1);B.cam=1;
-    const tx=B.x-WB*.5*IN-.05,ty=wide+.55,tz=0;C[0]=tx+sin(a)*cos(e)*d;C[1]=ty+sin(e)*d;C[2]=tz-cos(a)*cos(e)*d;C[1]=max(C[1],land(C[0],C[2])+1.1);
+    const tx=B.x-WB*.5*IN-.05,ty=wide+.74,tz=0;C[0]=tx+sin(a)*cos(e)*d;C[1]=ty+sin(e)*d;C[2]=tz-cos(a)*cos(e)*d;C[1]=max(C[1],land(C[0],C[2])+1.1);
     let f=[tx-C[0],ty-C[1],tz-C[2]],n=hypot(...f);f=f.map(v=>v/n);F[0]=f[0];F[1]=f[1];F[2]=f[2];const h=hypot(f[0],f[2]);R[0]=f[2]/h;R[1]=0;R[2]=-f[0]/h;U[0]=F[1]*R[2]*-1*-1;U[0]=-(F[1]*R[2]-F[2]*R[1])*-1;U[0]=-(f[1]*f[0])/h;U[1]=h;U[2]=-(f[1]*f[2])/h;
     // a little lean, the way a drone does when it's working
     const ro=.022*sin(t*.23)+.012*sin(t*.61),cr=cos(ro),sr=sin(ro);for(let i=0;i<3;i++){const r=R[i],u=U[i];R[i]=r*cr+u*sr;U[i]=u*cr-r*sr}
