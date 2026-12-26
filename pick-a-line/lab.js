@@ -25,7 +25,7 @@ const Lab={on:false,tab:'drive',warp:1,past:[],t0_:0,tough:false,fuel:false,ghos
 
   /* ---------- the drive you're in ---------- */
   live(){return App.sim&&(App.mode==='drive'||App.mode==='pause')},
-  jump(x,z,yaw){const w=App.world,t=App.trail,S=App.sim,R=S.ch.R;yaw??=Math.atan2(R[2],R[8]);const lim=w.half-6;x=clamp(x,-lim,lim);z=clamp(z,-lim,lim);if(w.big){for(let i=0;i<120;i++)t.slid(w.follow(x,z,60));t.box?.()}S.near=[];S.place(x,z,yaw,1);Object.assign(App.C,{tx:null,head:yaw});App.C.arm.on=false;t.at=null;App.D.safe=[];Hands.held=true},
+  jump(x,z,yaw){const w=App.world,t=App.trail,S=App.sim,R=S.ch.R;yaw??=Math.atan2(R[2],R[8]);const lim=w.half-6;x=clamp(x,-lim,lim);z=clamp(z,-lim,lim);if(w.big){for(let i=0;i<120;i++)t.slid(w.follow(x,z,60));t.box?.()}S.near=[];S.place(x,z,yaw,1);Object.assign(App.C,{tx:null,head:yaw});App.C.arm.on=false;t.at=null;App.D.safe=[];App.D.paved=[];App.D.flip=null;Hands.held=true},
   // onto the nearest road to a place, pointed down it, not on top of whatever's there
   near(x,z,back=9){const W=App.world;if(!W.big||!W.nearest)return this.jump(x+back*.6,z-back*.6);const n=W.nearest(x,z),p=W.on_(n.r,Math.max(4,n.r.pts[n.i].s-(n.d<14?back:0)));if(n.d<40)this.jump(p.x,p.z,Math.atan2(p.ux,p.uz));else this.jump(x+4,z-4)},
   heal(){const S=App.sim;for(const w of S.wheels){w.broke=w.flat=w.told=w.cut=false;w.snap=w.bent=w.kp=w.give=w.bead=0}for(const a of S.axles)a.on=undefined;S.dead=S.boil=S.dry=false;S.drown=0;S.temp=Math.min(S.temp,88);S.cool=1;S.brk=1;S.units.forEach(u=>u.reset());const J=App.job;if(J){J.bad=[];J.flat=false;J.leaks=J.drips=0;J.charge=1}Hands.sync()},

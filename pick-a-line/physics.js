@@ -60,6 +60,8 @@ const ROWS=[-.4,0,.4],MAXC=RAYS*3;
 const cN=new Float64Array(MAXC),cM=new Float64Array(MAXC),cP=new Float64Array(MAXC*3),cT=new Float64Array(MAXC*3),cB=new Float64Array(MAXC*3);
 const A=[0,0,0],B=[0,0,0],C=[0,0,0],D=[0,0,0],E=[0,0,0];
 
+// how far a spot's gone into the side or the bottom of a bridge, and which way out is. d is the deck
+const SLAB=.62,slab=(d,x,y,z,eye)=>{const a=x-d.x,b=z-d.z,t=a*d.ux+b*d.uz,s=a*d.uz-b*d.ux,top=d.y+d.g*t;if(Math.abs(t)>d.l||eye>top||y<top-SLAB)return 0;const e=d.w+.15-Math.abs(s),up=y-top+SLAB;if(e<=0)return 0;if(up<e){d.nx=d.nz=0;d.ny=-1;return up}const m=s<0?-1:1;d.nx=m*d.uz;d.ny=0;d.nz=-m*d.ux;return Math.min(e,.3)};
 class Sim{
   constructor(P,world){
     this.P=P;this.world=world;this.time=0;this.ch=new Body(P.mass,P.I);this.cars=[];this.wheels=[];this.springs=[];this.links=[];this.wraps=[];this.pins=[];this.ties=P.ties?.length?P.ties:null;this.axles=[];this.units=[];
@@ -132,13 +134,13 @@ class Sim{
   latch(){this.rest=0;this.cart.skid=this.cart.skid.filter(p=>!p.jack);const b=this.ball;this.ch.at(this.P.hitch,A);this.cart.ch.at(this.cart.P.coupler,B);const x=B[0]-A[0],y=B[1]-A[1],z=B[2]-A[2],R=this.ch.R;b.off=[R[0]*x+R[3]*y+R[6]*z,R[1]*x+R[4]*y+R[7]*z,R[2]*x+R[5]*y+R[8]*z];b.ease=1;b.on=true}
 
   /* put the rig down at x,z facing `yaw` and let it settle on its springs. A trailer goes straight out behind */
-  place(x,z,yaw,settle=1.6){const P=this.P,s=Math.sin(yaw),c=Math.cos(yaw),g=this.world;let top=-1e9;
+  place(x,z,yaw,settle=1.6,eye=1e9){const P=this.P,s=Math.sin(yaw),c=Math.cos(yaw),g=this.world;let top=-1e9;g.eye=eye;
     const hs=P.axles.map(a=>[1,-1].map(q=>{const wx=q*a.track/2,h=g.ground(x+wx*c+a.z*s,z-wx*s+a.z*c);return h}));
     const n=P.axles.length,f=hs[0],r=hs[n-1],pitch=n>1?Math.atan2((f[0]+f[1]-r[0]-r[1])/2,P.axles[0].z-P.axles[n-1].z):0,roll=Math.atan2((f[0]+r[0]-f[1]-r[1])/2,P.axles[0].track);
     const Q=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];
     const q=Q(Q([0,Math.sin(yaw/2),0,Math.cos(yaw/2)],[Math.sin(-pitch/2),0,0,Math.cos(-pitch/2)]),[0,0,Math.sin(roll/2),Math.cos(roll/2)]);
     const b=this.ch;b.q=q;b.frame();b.x=[x,0,z];b.v=[0,0,0];b.w=[0,0,0];
-    P.axles.forEach(a=>{for(const w of[1,-1]){b.at([w*a.track/2,a.y,a.z],A);for(const[dx,dz]of[[0,0],[a.wheel.R*.6*s,a.wheel.R*.6*c],[-a.wheel.R*.6*s,-a.wheel.R*.6*c]])top=Math.max(top,g.ground(A[0]+dx,A[2]+dz)+a.wheel.R*(dx||dz?.8:1)-A[1])}});b.x[1]=top+.01;
+    P.axles.forEach(a=>{for(const w of[1,-1]){b.at([w*a.track/2,a.y,a.z],A);for(const[dx,dz]of[[0,0],[a.wheel.R*.6*s,a.wheel.R*.6*c],[-a.wheel.R*.6*s,-a.wheel.R*.6*c]])top=Math.max(top,g.ground(A[0]+dx,A[2]+dz)+a.wheel.R*(dx||dz?.8:1)-A[1])}});b.x[1]=top+.01;g.eye=1e9;
     for(const c2 of this.cars){c2.q=[...q];c2.frame();c2.v=[0,0,0];c2.w=[0,0,0];b.at(c2.home,c2.x)}
     for(const w of this.wheels){w.om=0;w.uL=w.uB=0;w.brake.u=0;if(w.tip!=null){w.tip=undefined;w.tv=0}}for(const a of this.axles){a.twist=0;a.cu.u=0}for(const u of this.units)u.reset();this.winch.on=false;this.winch.T=0;this.steer=0;this.dead=false;this.drown=0;this.level.fill(0);
     this.scrape=0;if(this.cart&&this.ball.on&&settle){const t=this.cart,h=this.P.hitch,l=h[2]-t.P.coupler[2];t.place(x+s*l,z+c*l,yaw,0);this.latch()}
@@ -154,7 +156,7 @@ class Sim{
     this.temp+=(1.12*(this.P.heat||1)*x-.0136*(this.P.cooling||1)*(this.P.fans?Math.max(air,.52):air)*open*(.06+.94*this.cool)*(this.temp-this.amb))*dt;if(this.temp<this.amb)this.temp=this.amb;const t=this.temp;this.hot=1-.7*clamp((t-120)/16,0,1);if(t>121&&!this.boil){this.boil=true;this.events.push(['boil'])}else if(t<104)this.boil=false;
     if(this.burn>=this.had&&!this.dry){this.dry=true;this.dead=true;this.events.push(['dry'])}}
   step(c){
-    const ch=this.ch,W=this.world,R=ch.R;this.time+=H;if(++this._n>=16)this.warm(16*H);if(this.cart&&this.ball.on)this.tow();
+    const ch=this.ch,W=this.world,R=ch.R;this.time+=H;this.span_();W.eye=this.span?ch.x[1]:1e9;if(++this._n>=16)this.warm(16*H);if(this.cart&&this.ball.on)this.tow();
     // steering box
     const max=this.P.steerMax,rate=this.P.steerRate*H;this.steer+=clamp(clamp(c.steer,-1,1)*max-this.steer,-rate,rate);
     // links
@@ -188,9 +190,9 @@ class Sim{
       let Tb=0;if(cap>1)Tb=slip(b,wa,this.kBrake,this.kBrake*.004,cap);else b.u=0;const T=w.T-Tb+w.Tg;w.om+=T*H/w.ax.a.wheel.I;
       const S=w.b.R;w.b.spin(Tb*S[0],Tb*S[3],Tb*S[6]);if(!Number.isFinite(w.om))w.om=0;w.om=clamp(w.om,-400,400);w.roll+=w.om*H}}
     // metal on rock: skid plate, sliders, bumpers, roof, diffs
-    this.scrape*=.98;for(const p of this.skid)this.touch(ch,p);for(const a of this.axles)for(const p of a.pts)this.touch(p.b,p);
-    this.trees();this.water();this.rope(c);if(this.P.slop)this.slosh();{const v=ch.v,q=this.P.air*Math.sqrt(v[0]*v[0]+v[1]*v[1]+v[2]*v[2]);ch.f[0]-=q*v[0];ch.f[1]-=q*v[1];ch.f[2]-=q*v[2]}
-    ch.step(H);for(const b of this.cars)b.step(H);
+    this.scrape*=.98;if(this.span)this.bridge();for(const p of this.skid)this.touch(ch,p);for(const a of this.axles)for(const p of a.pts)this.touch(p.b,p);
+    W.eye=this.span?ch.x[1]:1e9;this.trees();this.water();this.rope(c);if(this.P.slop)this.slosh();{const v=ch.v,q=this.P.air*Math.sqrt(v[0]*v[0]+v[1]*v[1]+v[2]*v[2]);ch.f[0]-=q*v[0];ch.f[1]-=q*v[1];ch.f[2]-=q*v[2]}
+    ch.step(H);for(const b of this.cars)b.step(H);W.eye=1e9;
     // the trailer has its own brakes. They come on with yours, and stay on when it's standing by itself
     if(this.cart&&!(this.rest>1)){const k=this.cc??={throttle:0,brake:0,steer:0,park:false,reel:0};k.brake=this.ball.on?Math.max(c.brake*.8,c.park?.9:0):1;this.cart.step(k);
       // left on its own long enough to stop rocking, it doesn't need working out anymore
@@ -229,7 +231,7 @@ class Sim{
     let dx=a[0]*a[1],dy=a[1]*a[1]-1,dz=a[2]*a[1],q=Math.sqrt(dx*dx+dy*dy+dz*dz);if(q<.05){dx=S[1];dy=S[4];dz=S[7];q=1}dx/=q;dy/=q;dz/=q;
     const ex=a[1]*dz-a[2]*dy,ey=a[2]*dx-a[0]*dz,ez=a[0]*dy-a[1]*dx; // the way the tread moves at the bottom when rolling forward
     const wa=b.w[0]*a[0]+b.w[1]*a[1]+b.w[2]*a[2],rel=w.om-wa,sk=w.sink||0,rim=o.rim,soft=(Rt-rim)*.8,Rr=Rt-w.defl*.33; // the belt keeps its length, so a squashed tire still rolls near full radius
-    w.Tg=0;let m=0,N=0,cap=0,vL=0,vB=0,nx=0,ny=0,nz=0,big=0,rr=0,sf=0,sfN=0;
+    w.Tg=0;let m=0,N=0,cap=0,vL=0,vB=0,nx=0,ny=0,nz=0,big=0,rr=0,sf=0,sfN=0;g.eye=this.span?this.from(c[1],c[0],c[2]):1e9;
     if(c[1]-Rt<g.top)for(let r=0;r<3;r++){const off=ROWS[r]*o.wid,bx=c[0]+a[0]*off,by=c[1]+a[1]*off,bz=c[2]+a[2]*off;B[0]=bx;B[1]=by;B[2]=bz;b.vel(B,C);
       for(let i=0;i<RAYS;i++){const co=RC[i],si=RS[i],rx=dx*co+ex*si,ry=dy*co+ey*si,rz=dz*co+ez*si,hy=g.ground(bx+rx*Rt,bz+rz*Rt)-sk,py=by+ry*Rt;if(py>=hy)continue;
         // walk back along the ray to where it goes into the ground
@@ -269,7 +271,7 @@ class Sim{
     let dx=a[0]*a[1],dy=a[1]*a[1]-1,dz=a[2]*a[1],q=Math.sqrt(dx*dx+dy*dy+dz*dz);if(q<.05){dx=S[1];dy=S[4];dz=S[7];q=1}dx/=q;dy/=q;dz/=q;const ex=a[1]*dz-a[2]*dy,ey=a[2]*dx-a[0]*dz,ez=a[0]*dy-a[1]*dx,wa=b.w[0]*a[0]+b.w[1]*a[1]+b.w[2]*a[2];
     // which way is down for the hub, and how far the belt has rocked away from it
     const hang=-(S[1]*ex+S[4]*ey+S[7]*ez),flat=-(S[1]*dx+S[4]*dy+S[7]*dz),home=Math.atan2(hang,flat);w.home=home;w.tip??=home;w.tv??=0;const ct=Math.cos(w.tip),st=Math.sin(w.tip),Ex=ex*ct-dx*st,Ey=ey*ct-dy*st,Ez=ez*ct-dz*st,Fx=dx*ct+ex*st,Fy=dy*ct+ey*st,Fz=dz*ct+ez*st,tw=w.tv-wa,run=(w.om-w.tv)*K.drive;
-    w.Tg=0;let m=0,N=0,cap=0,vL=0,vB=0,nx=0,ny=0,nz=0,big=0,rr=0,sf=0,sfN=0;const G=K.dig,P=K.pts,k=K.k,cd=K.c,sk=w.sink||0;
+    w.Tg=0;let m=0,N=0,cap=0,vL=0,vB=0,nx=0,ny=0,nz=0,big=0,rr=0,sf=0,sfN=0;g.eye=this.span?this.from(c[1],c[0],c[2]):1e9;const G=K.dig,P=K.pts,k=K.k,cd=K.c,sk=w.sink||0;
     if(c[1]-K.far<g.top)for(let r=0;r<3;r++){const off=ROWS[r]*K.wid,bx=c[0]+a[0]*off,by=c[1]+a[1]*off,bz=c[2]+a[2]*off;
       for(let i=0;i<P.length;i++){const p=P[i],nu=p[2],nv=p[3],rx=Ex*nu+Fx*nv,ry=Ey*nu+Fy*nv,rz=Ez*nu+Fz*nv,ox=bx+Ex*p[0]+Fx*p[1]-rx*G,oy=by+Ey*p[0]+Fy*p[1]-ry*G,oz=bz+Ez*p[0]+Fz*p[1]-rz*G,hy=g.ground(ox+rx*G,oz+rz*G)-sk,py=oy+ry*G;if(py>=hy)continue;
         let lo=0,hi=G,f=py-hy,df=ry-g.gx*rx-g.gz*rz,t=df<-.05?G-f/df:G/2,gx=g.gx,gz=g.gz;
@@ -299,8 +301,10 @@ class Sim{
     const L=Math.max(1,Math.abs(a.z-this.P.pivot)),inner=w.side===Math.sign(this.steer)?1:-1;return Math.sign(d)*Math.atan(1/Math.max(.35,1/Math.tan(Math.abs(d))-inner*a.track/2/L))}
 
   /* ---------- hard parts touching down ---------- */
-  touch(b,p){b.at(p.l,A);const g=this.world;if(A[1]>g.top)return;const h=g.ground(A[0],A[2])-(this.under?this.under*.55:0),u=p.u;if(A[1]>=h){u[0]=u[1]=u[2]=0;p.hit=0;return}
-    const gx=g.gx,gz=g.gz,il=1/Math.sqrt(1+gx*gx+gz*gz),nx=-gx*il,ny=il,nz=-gz*il,d=(h-A[1])*il;b.vel(A,C);const vn=C[0]*nx+C[1]*ny+C[2]*nz,N=Math.max(0,p.k*d+p.k*2.2*d*d*10-7e3*vn);if(N<=0)return;
+  touch(b,p){b.at(p.l,A);const g=this.world;if(A[1]>g.top)return;g.eye=this.span?this.from(Math.max(A[1]+.12,Math.min(b.x[1],A[1]+.5)),A[0],A[2]):1e9;const h=g.ground(A[0],A[2])-(this.under?this.under*.55:0),u=p.u;if(A[1]>=h){if(g.eye<1e8){const q=this.span,s=slab(q,A[0],A[1],A[2],g.eye);if(s>0){this.rub(b,p,s,q.nx,q.ny,q.nz);return}}u[0]=u[1]=u[2]=0;p.hit=0;return}
+    const gx=g.gx,gz=g.gz,il=1/Math.sqrt(1+gx*gx+gz*gz);this.rub(b,p,(h-A[1])*il,-gx*il,il,-gz*il)}
+  // a hard point at A, d deep into something that pushes back along n
+  rub(b,p,d,nx,ny,nz){const u=p.u;b.vel(A,C);const vn=C[0]*nx+C[1]*ny+C[2]*nz,N=Math.max(0,p.k*d+p.k*2.2*d*d*10-7e3*vn);if(N<=0)return;
     const tx=C[0]-vn*nx,ty=C[1]-vn*ny,tz=C[2]-vn*nz;u[0]+=tx*H;u[1]+=ty*H;u[2]+=tz*H;const un=u[0]*nx+u[1]*ny+u[2]*nz;u[0]-=un*nx;u[1]-=un*ny;u[2]-=un*nz;
     let fx=-9e4*u[0]-2500*tx,fy=-9e4*u[1]-2500*ty,fz=-9e4*u[2]-2500*tz;const F=Math.sqrt(fx*fx+fy*fy+fz*fz),cap=p.mu*N;if(F>cap){const s=cap/F;fx*=s;fy*=s;fz*=s;u[0]=-fx/9e4;u[1]=-fy/9e4;u[2]=-fz/9e4;this.scrape=Math.max(this.scrape,Math.min(1,Math.sqrt(tx*tx+ty*ty+tz*tz)*N/9e3))}
     if(!p.hit&&vn<-.35){this.bang=Math.max(this.bang,-vn*Math.min(1,b.m/900));}if(p.soft&&N>p.soft[0]){const e=Math.min(p.soft[2],(N-p.soft[0])/p.soft[1]);if(e>p.deep+.016){p.deep=e;const R=b.R;this.events.push(['dent',{at:p.l,n:[R[0]*nx+R[3]*ny+R[6]*nz,R[1]*nx+R[4]*ny+R[7]*nz,R[2]*nx+R[5]*ny+R[8]*nz],d:e,part:p.part}])}}p.hit=N;p.time=this.time;b.push(fx+N*nx,fy+N*ny,fz+N*nz,A)}
@@ -314,6 +318,15 @@ class Sim{
     const W=T.m*up;ch.spin(W*(S.z*R[0]-S.x*R[2]),W*(S.z*R[3]-S.x*R[5]),W*(S.z*R[6]-S.x*R[8]))
     // and the shove as it gets there
     const px=clamp(-T.m*.55*ax,-9e3,9e3),pz=clamp(-T.m*.55*az,-9e3,9e3);if(px||pz){const A=ch.at([0,T.y,T.z],this.A_??=[0,0,0])||this.A_;ch.push(px*R[0]+pz*R[2],px*R[3]+pz*R[5],px*R[6]+pz*R[8],this.A_)}}
+  /* a bridge from the side and from below. It's two feet of logs and planks with air under it: you can drive under one that's tall enough, and you can't climb one.
+     On top, the curb log leans on a tire that wanders into it. It'll hold you at a crawl and it won't at speed */
+  span_(){const L=this.world.fine?.lids;this.span=null;if(!L?.length)return;const c=this.ch.x;for(const d of L){const a=c[0]-d.x,b=c[2]-d.z,r=d.l+6;if(a*a+b*b<r*r){this.span=d;return}}}
+  // how high up something's asking about the ground from, if there's a deck over it. If there isn't, it doesn't matter
+  from(y,x,z){const d=this.span;return y<d.y+d.g*((x-d.x)*d.ux+(z-d.z)*d.uz)?y:1e9}
+  bridge(){const d=this.span;for(const w of this.wheels){const p=w.c,o=w.ax.a.wheel,q=w.a,R=o.belt?o.belt.far*.8:o.R,x=p[0]-d.x,z=p[2]-d.z,t=x*d.ux+z*d.uz,s=x*d.uz-z*d.ux,top=d.y+d.g*t,m=s<0?-1:1,ax=Math.abs(q[0]*d.uz-q[2]*d.ux),end=d.l-Math.abs(t);
+      if(p[1]>=top){if(end<=0||p[1]>top+R+.12)continue;const k=ax*o.wid/2+Math.sqrt(Math.max(0,1-ax*ax))*R*.62,e=Math.abs(s)+k-(d.w-.1);if(e<=0||Math.abs(s)>d.w)continue;const v=(w.b.v[0]*d.uz-w.b.v[2]*d.ux)*m,F=Math.min(1.5e4,Math.max(0,9e4*Math.min(e,.25)+2.5e3*v))*clamp(end/.9,0,1);w.b.push(-m*d.uz*F,0,m*d.ux*F,p);continue}
+      const up=p[1]+R-(top-SLAB);if(up<=0)continue;const dy=Math.max(0,top-SLAB-p[1]),h=Math.sqrt(Math.max(0,R*R-dy*dy)),k=ax*o.wid/2+Math.sqrt(Math.max(0,1-ax*ax))*h,e=d.w+.15+k-Math.abs(s);if(e<=0||end+h*.5<=0)continue;
+      if(up<e){const F=Math.min(6e4,Math.max(0,1.4e5*up+3e3*w.b.v[1]));w.b.push(0,-F,0,p)}else{const v=(w.b.v[0]*d.uz-w.b.v[2]*d.ux)*m,F=Math.min(6e4,Math.max(0,1.4e5*Math.min(e,.4)-3e3*v))*clamp((top-p[1])/.25,0,1);w.b.push(m*d.uz*F,0,-m*d.ux*F,p)}}}
   trees(){for(const t of this.near){const c=this.ch,P=this.P;
       // the trunk against the body, as a rectangle seen from above
       B[0]=t.x;B[2]=t.z;B[1]=c.x[1];c.toLocal(B,A);const ov=Math.min(P.half+t.r-Math.abs(A[0]),A[2]>0?P.nose+t.r-A[2]:P.tail+t.r+A[2]);

@@ -210,6 +210,25 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 - [x] A manual: forty-some pages, with a moving drawing for every part of a truck that's easier to see than to read about, and what's true about the rig you're in
 - [x] A dev screen behind a password: jump to any job, money, parts, break things, change the sky, fly the camera, put the truck anywhere, copy a bug report
 - [x] Dents and cracked glass can be fixed from the pause menu, for now
+- [x] Close the game in the middle of a job and it's waiting where you left it: same spot, same minute, everything you'd done still done
+- [x] New sound for everything but the engines, made with ElevenLabs and mixed here. `dev/sound/real.py` has every take and what it became. Engines wait for a better idea
+
+## From the play testers
+
+- [x] Headlights break when you hit something with them. A broken one is dark, and lamps off the parts shelf go too
+- [x] Say what to do. Every goal has a line under it that says how, a tag over the spot in the world with how far it is, one big button when there's one thing to do, and the briefing lists the steps
+- [x] The thing you're sent to get is really there: drums, crates and steel standing on the ground, one less every time you load one
+- [x] The opening screen shows your rig fixed up, whatever you did to it
+- [x] A truck down in the creek next to a bridge doesn't get thrown in the air anymore. The bridge has sides and an underneath now, and a curb log that'll hold a tire at a crawl. `node dev/under.mjs` drives at them from every side
+- [x] Roll it twice in the same hole and you get pulled back up to the road
+- [ ] Real voices for everybody in the campaign
+- [ ] A loading screen worth looking at: white outlines of the electric XJ going over ground, seen from the side
+- [ ] Pick a rig before each later job: the last one, another you own, or a new build
+- [ ] Real interiors, a different one for every rig
+- [ ] Get out and fell a tree with your own cuts
+- [ ] Firewood, brush, rock fire rings, campfires
+- [ ] Land that keeps going, for free roam
+- [ ] Faster at every quality level, down to an iPhone SE 2, and a level above High
 
 ## Step 9. The vehicle creator
 
@@ -229,7 +248,7 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - `node dev/fuzz.mjs 60 1` sixty random rigs from seed 1. Slow, so run it when the physics or the build files change
 - `node dev/app.mjs` the phone app start to finish. `node dev/inclaude.mjs` the copy inside Claude
 - `node dev/cost.mjs` what a frame costs, piece by piece. Compare before and after, never as real speed
-- `node dev/lab.mjs` the dev screen, the repair button and every page of the manual. `node dev/roads.mjs` every bridge and fallen tree on every sheet
+- `node dev/lab.mjs` the dev screen, the repair button and every page of the manual. `node dev/roads.mjs` every bridge and fallen tree on every sheet. `node dev/under.mjs` over, off and under the bridges. `node dev/keep.mjs` closing the game partway through a job
 - `node dev/listen.mjs OUT.wav SECONDS "setup" "every frame"` records what the game plays and prints how loud each part is
 - `node dev/shot.mjs OUT.png 874x402 "go('monster','idaho','cedar')"` pictures
 - `python3 tools/ship.py` builds `index.html` and `sw.js` from `page.html`. Never edit those two by hand

@@ -24,9 +24,9 @@ const Keep={
   plain(o,no=[]){const p={};for(const k of Object.keys(o)){const v=o[k];if(no.includes(k))continue;if(v===null||typeof v==='boolean'||typeof v==='string'||typeof v==='number'&&Number.isFinite(v))p[k]=v}return p},
   write(J){if(!J?.on||J.over||J.re||J.busy||!J.start||App.job!==J||J.sim!==App.sim)return false;const S=J.sim,c=S.ch,R=c.R,W=J.W,T=J.T,D=App.D,q=v=>Math.round(v*100)/100,F=T.fire,j=J.def,at=w=>S.wheels.indexOf(w);T.paper?.save();
     const h={v:1,at:Date.now(),id:J.id,title:J.title,goal:J.now_||'',n:J.n,dev:Career.S.dev?1:0,odd:j.odd&&!j.survey?j.odd:0,survey:j.survey?j.sheet:0,unit:j.truck||0,rig:Career.S.rig,pack0:J.pack0,start:J.start,log:J.log,goals:J.goals.map(g=>g.text).join('|'),
-      job:this.plain(J,['on','re','over','busy','fx','ids','id','title','sheet','place','truck','n','still_','nextKeep','hintT']),pack:J.pack,cargo:J.cargo,bill:J.bill,said:J.said.slice(-12).map(l=>({who:l.who,text:l.text})),lines:[...(J.line?[J.line]:[]),...J.lines].map(l=>({who:l.who,text:l.text,secs:l.secs})),
+      job:this.plain(J,['on','re','over','busy','fx','ids','id','title','sheet','place','truck','n','still_','nextKeep','hintT','hint_']),pack:J.pack,cargo:J.cargo,bill:J.bill,said:J.said.slice(-12).map(l=>({who:l.who,text:l.text})),lines:[...(J.line?[J.line]:[]),...J.lines].map(l=>({who:l.who,text:l.text,secs:l.secs})),
       bad:J.bad.map(b=>[b.k,...b.T.ways.map(w=>w.done?1:0)]),late:J.late?J.late.done?2:1:0,wheel:J.wheel?at(J.wheel):-1,holed:J.holed?at(J.holed):-1,to:App.goal?[App.goal.x,App.goal.z]:null,
-      run:{...J.run,line:this.pack(J.run.line)},d:{dist:D.dist,marked:D.marked,safe:D.safe.slice(-6).map(s=>s.map(q))},
+      run:{...J.run,line:this.pack(J.run.line)},d:{dist:D.dist,marked:D.marked,safe:D.safe.slice(-6).map(s=>s.map(q)),paved:D.paved.slice(-8).map(s=>s.map(q)),flip:D.flip},
       truck:{x:q(c.x[0]),z:q(c.x[2]),a:+Math.atan2(R[2],R[8]).toFixed(4),q:R[4]<.55?c.q.map(v=>+v.toFixed(5)):0,psi:S.psi,s:this.plain(Object.fromEntries(['chains','soaked','temp','amb','cool','hot','boil','brk','had','burn','_b','dead','dry','drown','sway','mode','two'].map(k=>[k,S[k]]))),w:S.wheels.map(w=>this.plain({broke:w.broke,flat:w.flat,cut:w.cut,hole:w.hole,bent:w.bent,snap:w.snap,told:w.told,kp:w.kp})),ax:S.axles.map(a=>this.plain({locked:a.locked,on:a.on,front:a.front})),u:S.units.map(u=>({range:u.range})),dirt:[...AIR.slice(24,28)].map(q)},
       land:{rise:W.rise||0,air:[AIR[3],AIR[80],AIR[81]],haze:App.haze?App.haze.t:null,mood:T.L.mood,burn:W.burn?W.burn.map(b=>this.plain(b)):null,fire:F?{t:F.t}:null,planks:W.planks?.length?{c:W.planks.c,ux:W.planks[0].ux,uz:W.planks[0].uz,at:W.planks.map(p=>[q(p.x),q(p.z)])}:null}};
     // no room: the line you drove is the biggest thing in here that nobody would miss
@@ -45,7 +45,8 @@ Object.assign(Job.prototype,{
   async again(H,say){const real=Career.S,W=App.world,T=App.trail,S=App.sim,P=S.P,m0=T.L.mood,from=this.def.from?.(W)||[W.start.x,W.start.z,W.start.yaw];App.re=this.re=true;Career.ghost=true;
     try{Career.S=Keep.as(real,H.start);this.sim=S;this.W=W;this.pose(from[0],from[1],from[2]);this.ready();let t=performance.now();
       for(let i=0;i<H.log.length;i++){this.moment(H.log[i]);if(performance.now()-t>28){await say(i/H.log.length);t=performance.now()}}
-      if((this.now_||'')!==H.goal)throw Error(`came back to “${this.now_}” and not “${H.goal}”`);
+      // new wording since then is fine. A different number of steps means the job itself got rewritten, and there's no going back into that
+      if((this.now_||'')!==H.goal&&this.goals.length!==(H.goals?H.goals.split('|').length:0))throw Error(`came back to “${this.now_}” and not “${H.goal}”`);
       this.lay(H,P,m0)}
     finally{Career.S=real;Career.ghost=false;App.re=this.re=false}
     this.back=null;return this},
