@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <!-- the simulator, built to run in a browser. dotnet workload install wasm-tools, then:
+       dotnet publish -c Release -p:Sim=/path/to/engine-sim-unity -o /tmp/millweb   and   python3 ../bring.py /tmp/millweb -->
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><Nullable>disable</Nullable><AllowUnsafeBlocks>true</AllowUnsafeBlocks><LangVersion>latest</LangVersion><ImplicitUsings>disable</ImplicitUsings><EnableDefaultCompileItems>false</EnableDefaultCompileItems><AssemblyName>mill</AssemblyName>
+    <RunAOTCompilation>true</RunAOTCompilation><WasmStripILAfterAOT>true</WasmStripILAfterAOT><PublishTrimmed>true</PublishTrimmed><TrimMode>full</TrimMode><InvariantGlobalization>true</InvariantGlobalization><InvariantTimezone>true</InvariantTimezone><UseSystemResourceKeys>true</UseSystemResourceKeys><DebuggerSupport>false</DebuggerSupport><EventSourceSupport>false</EventSourceSupport><StackTraceSupport>false</StackTraceSupport><CompressionEnabled>false</CompressionEnabled><WasmNativeStrip>true</WasmNativeStrip><WasmEmitSymbolMap>false</WasmEmitSymbolMap><WasmFingerprintAssets>false</WasmFingerprintAssets>
+    <EmccCompileOptimizationFlag>-O3</EmccCompileOptimizationFlag><EmccLinkOptimizationFlag>-O2</EmccLinkOptimizationFlag><SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings><NoWarn>$(NoWarn);CS0649;CS0169;CS0414;CA1416;IL2026;IL2104</NoWarn>
+    <Package>$(Sim)/Packages/com.nexstead.enginebench/</Package></PropertyGroup>
+  <ItemGroup><Compile Include="Mill.cs;../Spec.cs"/><Compile Include="$(Package)Runtime/**/*.cs" Exclude="$(Package)Runtime/Unity/**;$(Package)Runtime/AssemblyInfo.cs" LinkBase="sim"/>
+    <_AOT_InternalForceInterpretAssemblies Include="System.Linq.dll;System.Runtime.InteropServices.JavaScript.dll"/></ItemGroup>
+</Project>
