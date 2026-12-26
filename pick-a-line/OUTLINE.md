@@ -52,6 +52,7 @@ Asked for Dec 24: "put together a sound library, and create some high quality an
 
 - [x] Main theme, "Low Range". Written and rendered here (`dev/sound/theme.py`), then Corin ran it through Suno for a more natural feel. His take is the one in the game: `dev/sound/in/theme-suno.m4a`, made ready by `dev/sound/bring.py`
 - [x] The garage loop is the first 24 bars of his take, so the two sound like one band
+- [x] Driving music, from Corin's Suno takes (`dev/sound/songs.py` readies them, `score.js` says when each one plays): Third Gear on fast gravel in clear daylight, A Day Off on red rock or granite with no job, Unfinished Tape at the survey cap in High water
 - [x] Little pieces cut from the same tune: a flag, the summit, something new, getting paid (the last two wait for the career)
 - [x] Sound library, all from scratch (`dev/sound/sounds.py`): seven engines at four speeds each, coasting and pulling. Tires on eight kinds of ground, two ways to spin. Metal, shafts, beads, glass, springs, winch, air, starters, weather, places, a campfire, buttons that play notes
 - [x] Opening screen: the last rig you drove, parked over a lake at dusk with a fire going
@@ -253,4 +254,5 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - `node dev/lab.mjs` the dev screen, the repair button and every page of the manual. `node dev/roads.mjs` every bridge and fallen tree on every sheet. `node dev/under.mjs` over, off and under the bridges. `node dev/keep.mjs` closing the game partway through a job
 - `node dev/listen.mjs OUT.wav SECONDS "setup" "every frame"` records what the game plays and prints how loud each part is
 - `node dev/shot.mjs OUT.png 874x402 "go('monster','idaho','cedar')"` pictures
+- `node dev/score.mjs` which song plays when
 - `python3 tools/ship.py` builds `index.html` and `sw.js` from `page.html`. Never edit those two by hand
