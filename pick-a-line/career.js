@@ -4,6 +4,8 @@
    Everything is priced by what changed between two builds, so it doesn't matter if you tapped it, drew it or said it. Take something off and the shop gives you a third back */
 const SUSPCOST={leaf:160,'leaf-coupled':340,'3link':1150,'4link':1350,radius:620,independent:1500},PIECE={link:p=>p.pair?170:95,leaf:p=>(p.pack==='double'?260:160)+(p.shackle==='both'?60:0),spring:p=>({coil:160,coilover:620,air:480,hydro:900,torsion:300}[p.kind]||300)+(p.lever>1?140:0),'track bar':()=>95,watts:()=>190,'radius arm':()=>320,'traction bar':p=>p.pair?220:130,'pitch lock':()=>240,'sway bar':p=>110+(p.valve?160:0),'bump stop':()=>180,'swing arm':()=>700,'a-arms':()=>1400,beam:()=>500};
 const PIECETIER={link:1,leaf:0,spring:1,'track bar':1,watts:2,'radius arm':1,'traction bar':0,'pitch lock':2,'sway bar':1,'bump stop':2,'swing arm':2,'a-arms':2,beam:1},SUSPTIER={leaf:0,'leaf-coupled':1,radius:0,'3link':1,'4link':1,independent:2};
+// springs, by what kind they are
+const SPRUNG={coil:['spring:coil',1,'Coil springs'],torsion:['spring:torsion',1,'Torsion bars'],coilover:['part:spring',1,'Coilovers'],air:['spring:air',2,'Air bags'],hydro:['spring:hydro',3,'Hydraulic struts']};
 const Price={
   tires(t){const l=RUBBER,i=clamp(l.findIndex(r=>r[0]>=t.size),0,l.length-1),b=l[i<0?l.length-1:i],a=l[Math.max(0,i-1)],k=b[0]===a[0]?1:clamp((t.size-a[0])/(b[0]-a[0]),0,1);return Math.round(lerp(a[2],b[2],k)*(t.size<29?.8:1)*(.6+.4*t.width/Math.max(8,b[1]))+(TREADMORE[t.tread]?.cost||0)+(t.beadlock?420:0))},
   susp(a){const s=a.suspension;return s.parts?.length?s.parts.reduce((n,p)=>n+(PIECE[p.part]?.(p)||120),0):SUSPCOST[s.type]||400},
@@ -28,13 +30,17 @@ const Price={
   /* every part on a rig, as a name on the shelf */
   keys(o){const l=[],add=(k,tier,name)=>l.push({k,tier,name}),T=o.tires,r=RUBBER.find(r=>r[0]>=T.size-.6)||RUBBER.at(-1);if(T.size>31.6)add('tire:'+r[0],r[3]||1,`${r[0]} inch tires`);if(T.beadlock)add('beadlock',1,'Beadlocks');if(T.track)add('track',3,'Tracks');add('tread:'+T.tread,TREADMORE[T.tread].tier,TREADS[T.tread]);const E=ENGINES.find(e=>e[1].name===o.engine.name);if(o.engine.design)for(const q of Forge.needs(o.engine.design))add(q.k,q.tier,q.name);else add('engine:'+o.engine.name,E?Math.max(1,E[2].tier):3,o.engine.name);for(const k of o.engine.mods||[])add('mod:'+k,Math.max(1,MODS[k].tier),MODS[k].name);if(o.cooling)add('cool:'+o.cooling,1,COOLING[o.cooling].name);if(o.brakes)add('brake:'+o.brakes,1,BRAKES[o.brakes].name);add('box:'+o.transmission.name,Math.max(1,BOXMORE[o.transmission.name]?.tier||0),o.transmission.name);
     o.transferCases.forEach((c,i)=>add('low:'+i+':'+c.low,i?1:c.low>3?1:1,i?'A second transfer case':`${c.low} low range`));add('steer:'+o.steering,Math.max(1,WHEELER[o.steering].tier),WHEELER[o.steering].name);if(o.cutting)add('cut:'+o.cutting,o.cutting==='both'?2:1,'Cutting brakes');if(o.active)add('active',3,'Self-leveling');for(const q of o.ties||[])add('tie:'+q.link,2,'Tied corners');if(o.axles.length>2)add('axles',2,'More axles');
-    for(const a of o.axles){const K=axleKind(a.name);add('axle:'+K,Math.max(1,AXLEMORE[K]?.tier??1),a.name.replace(/ (front|rear)$/,''));add('diff:'+a.diff,Math.max(1,DIFFMORE[a.diff].tier),DIFFS[a.diff]);add('gear:'+a.gear,1,a.gear.toFixed(2)+' gears');const s=a.suspension;if(s.parts?.length)for(const p of s.parts)add('part:'+p.part,p.part==='spring'?{coil:1,coilover:1,air:2,hydro:3,torsion:1}[p.kind]||1:PIECETIER[p.part]??1,KINDS[p.part]?.name||p.part);else add('susp:'+s.type,SUSPTIER[s.type]||1,SUSP[s.type].label);if(s.wrap&&s.wrap!=='stock')add('part:'+(s.wrap==='traction bar'?'traction bar':'wrap'),1,'Traction bar')}
-    for(const e of EXTRAS)if(o.body.parts.includes(e.part))add('extra:'+e.id,Math.max(1,e.tier),e.name);return l}
+    for(const a of o.axles){const K=axleKind(a.name);add('axle:'+K,Math.max(1,AXLEMORE[K]?.tier??1),a.name.replace(/ (front|rear)$/,''));add('diff:'+a.diff,Math.max(1,DIFFMORE[a.diff].tier),DIFFS[a.diff]);add('gear:'+a.gear,1,a.gear.toFixed(2)+' gears');const s=a.suspension;if(s.parts?.length)for(const p of s.parts){if(p.part==='spring'){add(...SPRUNG[p.kind]||SPRUNG.coilover);if(p.lever>1)add('part:spring',1,'Cantilevers')}else add('part:'+p.part,Math.max(1,PIECETIER[p.part]??1),p.part==='link'?'Links':KINDS[p.part]?.name||p.part);if(p.part==='leaf'&&p.tied)add('susp:leaf-coupled',1,'Coupled leafs')}else add('susp:'+s.type,SUSPTIER[s.type]||1,SUSP[s.type].label);if(s.wrap&&s.wrap!=='stock')add('part:'+(s.wrap==='traction bar'?'traction bar':'wrap'),1,'Traction bar')}
+    for(const e of EXTRAS)if(o.body.parts.includes(e.part))add('extra:'+e.id,Math.max(1,e.tier),e.name);return l},
+  // the same thing for a rig you've got, which also counts what its factory suspension is made of. If it came with links and coils, you know how to use links and coils
+  own(o){const L=armOf(o.axles.at(-1).position,o.axles.length),q={...o,axles:o.axles.map(a=>a.suspension.parts?.length?a:{...a,suspension:{type:'custom',parts:partsOf(a.suspension,a.track,L)}})};return[...[...this.keys(o),...this.keys(q)].map(k=>k.k),...this.guts(o)]}
 };
 
 const Career={on:false,S:null,tab:'jobs',
   /* ---------- the save ---------- */
-  read(){this.S=Store.local('career');if(this.S&&this.S.v!==1)this.S=null;return this.S},
+  read(){this.S=Store.local('career');if(this.S&&this.S.v!==1)this.S=null;if(this.S)this.grow(this.S);return this.S},
+  // a job you've done opens whatever it opens now, even if there wasn't as much to it back then
+  grow(S){for(const id of['start',...Object.keys(S.done)])for(const k of SHELF[id]||[])if(!S.shelf.includes(k))S.shelf.push(k);for(const t of[1,2])if(S.shelf.includes('tier:'+t))S.tier=Math.max(S.tier,t);return S},
   write(){if(this.ghost)return;this.S.t=Date.now();Store.local('career',this.S)},
   fresh(){return{v:1,cash:0,day:58,ch:1,step:'hired',done:{},n:0,rigs:[],rig:null,gear:['tools','shovel','strap'],pack:{},shelf:[...SHELF.start],tier:0,stand:{},sheets:{},runs:[],log:[],mi:0}},
   get rec(){return this.S.rigs.find(r=>r.id===this.S.rig)},
@@ -135,7 +141,7 @@ const Career={on:false,S:null,tab:'jobs',
   /* ---------- the build screen, with prices ---------- */
   stock(o){const r=this.rec;return r?normalize(r.versions[0].build):o},
   // parts on b that you couldn't get, leaving out anything the rig came with or already has
-  locked(b,a,S=this.S,stock=this.stock(b)){const has=o=>[...Price.keys(o).map(k=>k.k),...Price.guts(o)],ok=new Set([...S.shelf,...has(stock),...(a?has(a):[])]);return Price.keys(b).filter(q=>!ok.has(q.k)&&!(q.k.startsWith('low:')&&ok.has('low:any')&&!q.k.startsWith('low:1'))&&!(S.tier>=q.tier&&S.tier>0))},
+  locked(b,a,S=this.S,stock=this.stock(b)){const ok=new Set([...S.shelf,...Price.own(stock),...(a?Price.own(a):[])]),seen=new Set();return Price.keys(b).filter(q=>!seen.has(q.k)&&seen.add(q.k)&&!ok.has(q.k)&&!(ok.has('part:spring')&&/^spring:(coil|torsion)$/.test(q.k))&&!(q.k.startsWith('low:')&&ok.has('low:any')&&!q.k.startsWith('low:1'))&&!(S.tier>=q.tier&&S.tier>0))},
   // how the save button reads, and whether it'll let you
   till(){const a=Bench.saved(),b=normalize(Shop.build()),q=Price.quote(a,b),no=this.locked(b,a);return{...q,no,short:Math.max(0,q.usd-this.S.cash),ok:!no.length&&q.usd<=this.S.cash}},
   async pay(){const t=this.till();if(!t.ok)return false;this.S.cash-=t.usd;this.write();Sound.play('ratchet',{vol:.5,wait:.1});return true}
