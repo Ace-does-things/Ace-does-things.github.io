@@ -53,7 +53,7 @@ Asked for Dec 24: "put together a sound library, and create some high quality an
 - [x] Main theme, "Low Range". Written and rendered here (`dev/sound/theme.py`), then Corin ran it through Suno for a more natural feel. His take is the one in the game: `dev/sound/in/theme-suno.m4a`, made ready by `dev/sound/bring.py`
 - [x] The garage loop is the first 24 bars of his take, so the two sound like one band
 - [x] Little pieces cut from the same tune: a flag, the summit, something new, getting paid (the last two wait for the career)
-- [x] Sound library, all from scratch (`dev/sound/sounds.py`): seven engines at four speeds each, coasting and pulling. Tires on eight kinds of ground, two ways to spin. Metal, shafts, beads, glass, springs, winch, air, starters, weather, places, a campfire, buttons that play notes
+- [x] Sound library, all from scratch (`dev/sound/sounds.py`). Tires on eight kinds of ground, two ways to spin. Metal, shafts, beads, glass, springs, winch, air, starters, weather, places, a campfire, buttons that play notes
 - [x] Opening screen: the last rig you drove, parked over a lake at dusk with a fire going
 - [x] A curtain between places in the colors of wherever you're headed. No more pop-up with a progress bar
 - [x] Settings in one place: music, sounds, on silent (iPhone), graphics
@@ -223,7 +223,8 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 - [x] Roll it twice in the same hole and you get pulled back up to the road
 - [ ] Real voices for everybody in the campaign
 - [x] A loading screen worth looking at: a very low poly electric XJ driving along a lake at dusk past a campfire, seen from a drone alongside. It's all in `reel.js`, drawn on its own thread, and it goes for as long as the loading does
-- [ ] Engine sounds out of a real engine simulation (NEXSTEAD-GAMES/engine-sim-unity, built on Ange Yaghi's engine-sim, MIT), so a rig sounds like its own engine and a built one sounds like what you built
+- [x] Engine sounds out of a real engine simulation (NEXSTEAD-GAMES/engine-sim-unity, built on Ange Yaghi's engine-sim, MIT). Thirty engines, each with its own bore, stroke, firing order, cam and pipes, tuned until it makes what the real one makes, then recorded. How: `dev/engines/README.md`. What plays them: `mill.js`
+- [ ] The same simulation running on the phone, so an engine you build gets a real dyno curve and its own sound. It already compiles and runs in a browser at about real time
 - [ ] Radio stations in the rigs
 - [ ] Pick a rig before each later job: the last one, another you own, or a new build
 - [ ] Real interiors, a different one for every rig

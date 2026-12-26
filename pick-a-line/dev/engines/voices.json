@@ -1,0 +1,268 @@
+{
+"ford302": {
+"top": 12,
+"dry": 0.12,
+"intake": 0.3,
+"tick": 0.08,
+"roll": 7000,
+"ir": "warm",
+"low": 1,
+"hiss": 0.7
+},
+"jeep40": {
+"top": 15,
+"dry": 0.12,
+"intake": 0.3,
+"tick": 0.05,
+"roll": 7000,
+"ir": "stock",
+"low": -3
+},
+"ford300": {
+"top": 15,
+"dry": 0.12,
+"intake": 0.3,
+"tick": 0.08,
+"roll": 7000,
+"ir": "stock",
+"low": -3
+},
+"toy22r": {
+"top": 15,
+"dry": 0.12,
+"intake": 0.3,
+"tick": 0.05,
+"roll": 7000,
+"ir": "stock",
+"hiss": 0.4
+},
+"suz13": {
+"top": 12,
+"dry": 0.12,
+"intake": 0.3,
+"tick": 0.05,
+"roll": 7000,
+"ir": "warm"
+},
+"sub25": {
+"top": 12,
+"dry": 0.12,
+"intake": 0.3,
+"tick": 0.025,
+"roll": 7000,
+"ir": "warm",
+"hiss": 0.4
+},
+"honk24": {
+"top": 9,
+"dry": 0.25,
+"intake": 0.3,
+"tick": 0.05,
+"roll": 7000,
+"ir": "race",
+"low": -3
+},
+"toy34": {
+"top": 15,
+"dry": 0.12,
+"intake": 0.3,
+"tick": 0.05,
+"roll": 7000,
+"ir": "stock",
+"low": -3
+},
+"gm3800": {
+"top": 15,
+"dry": 0.12,
+"intake": 0.3,
+"tick": 0.05,
+"roll": 7000,
+"ir": "stock"
+},
+"ford351": {
+"top": 15,
+"dry": 0.12,
+"intake": 0.3,
+"tick": 0.025,
+"roll": 7000,
+"ir": "stock",
+"low": 1
+},
+"chev454": {
+"top": 15,
+"dry": 0.12,
+"intake": 0.3,
+"tick": 0.05,
+"roll": 7000,
+"ir": "warm"
+},
+"ls3": {
+"top": 12,
+"dry": 0.12,
+"intake": 0.3,
+"tick": 0.08,
+"roll": 7000,
+"ir": "warm"
+},
+"coyote": {
+"top": 15,
+"dry": 0.25,
+"intake": 0.3,
+"tick": 0.05,
+"roll": 7000,
+"ir": "warm"
+},
+"chev350": {
+"top": 12,
+"dry": 0.12,
+"intake": 0.3,
+"tick": 0.05,
+"roll": 7000,
+"ir": "warm"
+},
+"gm53": {
+"top": 12,
+"dry": 0.12,
+"intake": 0.3,
+"tick": 0.05,
+"roll": 7000,
+"ir": "warm"
+},
+"strk46": {
+"top": 15,
+"dry": 0.12,
+"intake": 0.3,
+"tick": 0.025,
+"roll": 7000,
+"ir": "stock"
+},
+"uz1tt": {
+"top": 12,
+"dry": 0.12,
+"intake": 0.3,
+"tick": 0.05,
+"roll": 7000,
+"ir": "stock"
+},
+"vort81": {
+"top": 15,
+"dry": 0.12,
+"intake": 0.3,
+"tick": 0.08,
+"roll": 7000,
+"ir": "stock"
+},
+"godevil": {
+"top": 15,
+"dry": 0.12,
+"intake": 0.3,
+"tick": 0.08,
+"roll": 7000,
+"ir": "warm"
+},
+"om617": {
+"top": 15,
+"dry": 0,
+"knock": 0.15,
+"inj": 0.14,
+"noise": 0.03,
+"roll": 7000,
+"ir": "warm",
+"low": -3
+},
+"kei3": {
+"top": 12,
+"dry": 0.12,
+"knock": 0.5,
+"inj": 0.14,
+"noise": 0.03,
+"roll": 7000,
+"ir": "stock",
+"low": -3
+},
+"v2403": {
+"top": 9,
+"dry": 0.12,
+"knock": 0.15,
+"inj": 0.14,
+"noise": 0.03,
+"roll": 7000,
+"ir": "stock",
+"low": -3
+},
+"tdi19": {
+"top": 12,
+"dry": 0.12,
+"knock": 0.3,
+"inj": 0.14,
+"noise": 0.03,
+"roll": 7000,
+"ir": "stock"
+},
+"c4bt": {
+"top": 15,
+"dry": 0.12,
+"knock": 0.3,
+"inj": 0.14,
+"noise": 0.03,
+"roll": 7000,
+"ir": "street",
+"low": -3
+},
+"c6bt": {
+"top": 12,
+"dry": 0.12,
+"knock": 0.15,
+"inj": 0.14,
+"noise": 0.03,
+"roll": 7000,
+"ir": "warm",
+"hiss": 0.7
+},
+"d62": {
+"top": 15,
+"dry": 0.12,
+"knock": 0.15,
+"inj": 0.14,
+"noise": 0.03,
+"roll": 7000,
+"ir": "stock"
+},
+"i4bd": {
+"top": 12,
+"dry": 0,
+"knock": 0.15,
+"inj": 0.14,
+"noise": 0.03,
+"roll": 7000,
+"ir": "stock"
+},
+"r28": {
+"top": 15,
+"dry": 0.12,
+"knock": 0.15,
+"inj": 0.14,
+"noise": 0.03,
+"roll": 7000,
+"ir": "stock"
+},
+"ps73": {
+"top": 15,
+"dry": 0.12,
+"knock": 0.3,
+"inj": 0.14,
+"noise": 0.03,
+"roll": 7000,
+"ir": "street"
+},
+"lb7": {
+"top": 15,
+"dry": 0,
+"knock": 0.15,
+"inj": 0.14,
+"noise": 0.03,
+"roll": 7000,
+"ir": "warm",
+"low": -3
+}
+}

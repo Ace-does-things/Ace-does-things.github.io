@@ -46,7 +46,8 @@ def main():
     page = one(page, 'href="ui.css"', f'href="ui.css?v={v}"')
     scripts = set(re.findall(r'<script src="([\w./-]+\.js)\?v=', page)) | {'ui.css'}
     missing = scripts - set(files); assert not missing, f'the page loads files that are not here: {missing}'
-    unused = [f for f in files if f.endswith('.js') and f not in scripts]; assert not unused, f'not loaded by the page: {unused}'
+    # mill.js runs on the sound thread, which fetches it itself
+    unused = [f for f in files if f.endswith('.js') and f not in scripts and f != 'mill.js']; assert not unused, f'not loaded by the page: {unused}'
     keep = ['index.html'] + [f + ('?v=' + v if f in scripts else '') for f in files if f not in big]
     (HERE/'index.html').write_text(page)
     (HERE/'sw.js').write_text(sw.replace('__V__', v).replace('__FILES__', json.dumps(keep)).replace('__BIG__', json.dumps(big)))
