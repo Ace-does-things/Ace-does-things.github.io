@@ -77,10 +77,10 @@ const Sound={ac:null,lib:null,bufs:new Map(),loops:new Map(),vol:{music:.7,sound
     // no sound thread here: the same recordings, crossed over by hand. They all start on the same beat and speed up together, so they stay in step this way too
     let i=0;while(i<n-2&&x>S[i+1])i++;const k=n<2?0:clamp(Math.log(x/S[i])/Math.log(S[i+1]/S[i]),0,1),h=load<.36?load/.36:1+(load-.36)/.64,j=h>=1?1:0,m=Math.min(1,h-j);
     for(const s of v.s){const w=n<2?1:(s.i===i?1-k:s.i===i+1?k:0)*(s.l===j?1-m:s.l===j+1?m:0)*(s.k||1);if(w!==s.w){s.w=w;s.g.gain.setTargetAtTime(w,t,.03)}s.s.playbackRate.setTargetAtTime(clamp(x/s.r,.05,8),t,.028)}},
-  engine(o){this.stopEngine();if(!this.ac)return;const E=this.E=o.engine,s=(E.source+' '+E.name).toLowerCase(),servo=E.kind==='electric'||E.kind==='hydraulic',e=this.eng={servo,turbo:E.turbo,boost:0,load:0,born:this.ac.currentTime,flare:servo?0:1};
-    if(!servo)e.v=this.voice(E,E.cylinders||8);else{e.whine=E.kind==='hydraulic'?'pump':'motor';if(/fusion|reactor|fission/.test(s))e.hum='reactor';else if(/diesel|cummins|4bt|gas|generator|turbine|kubota/.test(s))e.v=this.voice(E,E.cylinders||4)}
+  engine(o){this.stopEngine();if(!this.ac)return;const E=this.E=o.engine,s=(E.source+' '+E.name).toLowerCase(),servo=E.kind==='electric'||E.kind==='hydraulic',e=this.eng={servo,load:0,born:this.ac.currentTime,flare:servo?0:1};
+    if(!servo){e.v=this.voice(E,E.cylinders||8);const a=Wind.of(E);if(a)e.wind=new Breath(this,a)}else{e.whine=E.kind==='hydraulic'?'pump':'motor';if(/fusion|reactor|fission/.test(s))e.hum='reactor';else if(/diesel|cummins|4bt|gas|generator|turbine|kubota/.test(s))e.v=this.voice(E,E.cylinders||4)}
     this.stock('machine','ground','hits','ui','air');if(!servo){this.world.gain.cancelScheduledValues(0);const D=E.kind==='diesel';e.born+=D?.95:.62;this.play(D?'crank_d':'crank',{vol:.55,bus:'world'})}},
-  stopEngine(){const e=this.eng;if(!e)return;this.eng=null;if(e.v)this.drop(e.v);for(const k of['motor','pump','reactor','turbo','gears','belt'])if(this.loops.has(k))this.bed(k,0,1,.12)},
+  stopEngine(){const e=this.eng;if(!e)return;this.eng=null;if(e.v)this.drop(e.v);e.wind?.stop();for(const k of['motor','pump','reactor','gears','belt'])if(this.loops.has(k))this.bed(k,0,1,.12)},
 
   /* ---------- the drive ---------- */
   rest(on){if(this.ac)this.world.gain.setTargetAtTime(on?0:1,this.ac.currentTime,.08)}, // pause: the rig goes quiet, the place doesn't
@@ -88,7 +88,7 @@ const Sound={ac:null,lib:null,bufs:new Map(),loops:new Map(),vol:{music:.7,sound
     if(Z.cab!==cab){Z.cab=cab;this.cab.frequency.setTargetAtTime(cab?2600:18000,t,.08)}
     if(e){const v2=sim.dead?0:c.throttle||0;e.load+=(v2-e.load)*(1-Math.exp(-dt*9));const r=clamp(u.we/u.u.wR,0,1.1),out=Math.abs(u.out||0),low=u.u.cases?.[u.range]||1;
       if(e.v&&!e.servo){const age=t-e.born,fl=age<0?0:e.flare*Math.exp(-age/.32)*1.1,rpm=Math.min(u.we,u.u.wR*1.25)*30/PI*(1+fl)*(1+.006*Math.sin(t*3.1)*Math.sin(t*1.3)),vol=age<0||sim.dead?0:cab?1.0:.92;this.run(e.v,rpm,e.load+fl*.4,vol);
-        if(e.turbo){const was=e.boost;e.boost+=(e.load*clamp(r*1.7,0,1)-e.boost)*(1-Math.exp(-dt*(e.load>was?2.2:5)));set('turbo',sim.dead?0:.16*e.boost*e.boost,.5+1.25*e.boost,.12);if(was-e.boost>.02&&was>.45&&e.load<.12&&!(t<e.puff)){e.puff=t+1.5;this.play('hiss',{vol:.16*was,rate:1.25,bus:'world'})}}}
+        e.wind?.step(dt,{rpm,red:u.u.wR*30/PI,load:e.load,psi:u.u.lag?u.psi:u.u.curve?u.full*e.load:null,shut:u.shiftT>0&&!u.u.fluid,off:!!sim.dead||age<0})}
       else if(e.servo){const w=clamp(u.we/u.u.wR,0,1),q=clamp(Math.abs(u.T)/u.u.Tmax,0,1);if(e.whine==='motor')set('motor',(.05+.30*q)*Math.min(1,w*16),.10+2.7*w);else set('pump',.10+.26*q,.82+.22*q+.12*w);if(e.hum)set('reactor',.30+.22*q,1+.05*q);if(e.v){e.rpm=(e.rpm||1100)+((1050+1500*Math.pow(clamp(Math.abs(u.T*u.we)*sim.units.length/(u.u.Pmax*sim.units.length+1),0,1),.6))-(e.rpm||1100))*(1-Math.exp(-dt*1.4));this.run(e.v,e.rpm,.12+.7*q,t<e.born?0:.55)}}
       // straight-cut gears sing in low range
       const teeth=out*low/TAU*29;set('gears',teeth<30?0:Math.min(.13,(low>1.5?.10:.022)*(.35+.8*e.load)*Math.min(1,teeth/240)),clamp(teeth/260,.12,3.4))}

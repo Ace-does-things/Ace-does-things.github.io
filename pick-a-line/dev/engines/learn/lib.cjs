@@ -1,0 +1,8 @@
+// what the scripts in here share: the game's own recipe file and guesser, and a way to run a stack of engines through the simulator on every core
+const fs=require('fs'),path=require('path'),os=require('os'),{spawn}=require('child_process');global.clamp=(v,a,b)=>Math.min(b,Math.max(a,v));global.lerp=(a,b,k)=>a+(b-a)*k;global.n0=v=>Math.round(v).toLocaleString('en-US');global.n1=v=>String(Math.round(v*10)/10);
+const GAME=path.resolve(__dirname,'../../..'),WORK=process.env.WORK||'/tmp/learn',SAMPLER=process.env.SAMPLER||WORK+'/sampler/sampler.dll';fs.mkdirSync(WORK,{recursive:true});global.Guess=require(GAME+'/guess.js').Guess;const F=require(GAME+'/forge.js');global.Forge=F.Forge;
+// a turbo settles in the same place however heavy its wheel is, so for this it gets a light one
+const quick=s=>{if(s.turbo?.inertia)s.turbo={...s.turbo,inertia:s.turbo.inertia*.12};return s},ladder=(a,b,n)=>Array.from({length:n},(_,i)=>Math.round(a*Math.pow(b/a,i/(n-1))));
+// [{i,rpm,spec}] in, {i:[[rpm,lb-ft,peak psi,psi of boost]]} out
+const run=async(list,tag='run')=>{const f=`${WORK}/${tag}.jsonl`,n=os.cpus().length;fs.writeFileSync(f,list.map(q=>JSON.stringify(q)).join('\n')+'\n');const outs=Array.from({length:n},(_,k)=>`${WORK}/${tag}.o${k}`);await Promise.all(outs.map((o,k)=>new Promise(r=>{fs.rmSync(o,{force:true});spawn('dotnet',[SAMPLER,f,o,k,n],{stdio:'ignore'}).on('exit',r)})));const got={};for(const o of outs)for(const l of fs.readFileSync(o,'utf8').split('\n')){if(!l)continue;const q=JSON.parse(l);if(q.r)got[q.i]=q.r;else console.log('no answer:',l)}return got};
+module.exports={fs,GAME,WORK,F,quick,ladder,run};

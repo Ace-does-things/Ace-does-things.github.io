@@ -1,0 +1,11 @@
+// a few thousand engines nobody asked for, picked at random from everything the engine room can make. node gen.cjs 4000 [seed]   writes WORK/data.jsonl
+const{fs,WORK,F,quick}=require('./lib.cjs'),{Forge}=F;Guess.PULLEY=false;// the pulley gets picked at random here, not worked out
+let s=+process.argv[3]||20261226;const R=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},U=(a,b)=>a+(b-a)*R(),P=l=>l[R()*l.length|0],K=o=>P(Object.keys(o));
+const N=+process.argv[2]||4000,out=[];for(let i=0;i<N;i++){const D=R()<.25,L=P(F.LAYOUTS),big=L.cyl>8,d={layout:L.layout,cyl:L.cyl,plane:P(['cross','cross','flat']),fuel:D?'diesel':P(['87','91','91','110','110','e85','lpg']),head:D?K(F.POTS):K(F.HEADS),bore:U(big?68:66,D?118:big?108:116),guts:K(F.GUTS),block:K(F.BLOCKS),feed:K(F.FEEDS),air:D?P(['none','turbo','turbo','twin','roots']):P(['none','none','turbo','twin','roots','screw','centri']),size:R(),cooler:P([0,1,2]),intake:K(F.INTAKES),header:K(F.HEADERS),dual:R()<.5,muffler:K(F.PIPES),pump:U(.45,1.2),advance:R()<.4?0:U(-10,10),jets:P([0,1,2])};
+  d.stroke=d.bore*U(.74,D?1.28:1.24);d.psi=D?U(4,40):U(3,26);const h=D?F.POTS[d.head]:F.HEADS[d.head];d.cr=D?U(15,22.5):h===F.HEADS.flat?U(5.8,7.4):U(7.5,13);d.cam=D?U(172,205):R()<.8?U(175,235):U(200,260);d.red=U(h.rev*.62,h.rev+700);d.idle=750;const L1=Math.PI/4*d.bore*d.bore*d.stroke*d.cyl/1e6;if(L1<.35||L1>11){i--;continue}d.pipe=clamp(Math.sqrt(L1)*(d.dual?1:1.2)*U(.6,1.6),1.25,5);
+  // small carbs on engines without boost are the hard part, so there are extra of those
+  if(!D&&R()<.2){d.feed=P(['one','two','one','two','four','tbi']);if(R()<.6)d.air='none'}
+  // and the casting, how well it burns, and what pulley's on the blower all wander on their own, or the network only learns them together
+  const t=Forge.tidy(d),sp=Forge.spec(t),kf=R()<.3?U(.66,1.6):U(.86,1.18);sp.fuel.eff*=U(.82,1.22);sp.cfm*=kf;sp.cfmEx*=kf;sp.intake.runner*=kf;sp.exhaust.primary*=kf;if(sp.turbo?.drive)sp.turbo.drive*=U(.55,1.25);
+  const n=6,a=U(850,1150),b=t.red*U(.94,1.0),rpm=Array.from({length:n},(_,k)=>Math.round(a*Math.pow(b/a,clamp((k+U(-.25,.25))/(n-1),0,1))));out.push(JSON.stringify({i,rpm,spec:quick(sp)}))}
+fs.writeFileSync(WORK+'/data.jsonl',out.join('\n')+'\n');console.log(out.length,'engines');
