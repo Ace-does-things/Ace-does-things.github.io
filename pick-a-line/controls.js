@@ -61,7 +61,7 @@ const Hands={
     const down=clamp((-sim.ch.R[5]-.07)*9,0,1)*(u.reverse?0:1),over=this.want&&this.opt.steady&&this.ask<.9?Math.abs(v)-this.want*1.12-.1:0;this.drag+=clamp(clamp(over*.8,0,.6)*down-this.drag,-3*dt,1.4*dt);
     this.ask+=clamp(gas-this.ask,-9*dt,3.6*dt);this.brk+=clamp(brk-this.brk,-9*dt,6*dt);this.fade=Math.max(0,this.fade-dt);
     c.park=(hold||this.held)&&!roll;c.brake=roll?0:Math.max(this.brk,c.park?1:0,this.fade/.3,this.drag);c.steer=st*(this.touch&&this.opt.steer==='wheel'?clamp(1.24-speed*.03,.5,1):clamp(1.12-speed*.05,.24,1));c.reel=reel;c.cut=sim.P.cutting&&(this.cut||k('KeyL')||(this.thepad()?.buttons[10]?.value||0)>.5)?1:0;this.aim(dt);c.want=this.opt.steady?this.want:null;c.throttle=this.foot();return true},
-  face(back){for(const u of this.sim.units){u.reverse=back;u.gear=1}this.sync()},
+  face(back){for(const u of this.sim.units){u.reverse=back;u.gear=back?1:u.fit()||u.u.gears.length}this.sync()},
 
   // The gas asks for a speed and the foot finds the throttle that holds it. Less pumping on the rocks, and a spinning tire doesn't run away.
   aim(dt){const u=this.sim.units[0],U=u.u,a=u.ax[0].a,p=this.ask;if(p<.02){this.want=this.push=0;return}

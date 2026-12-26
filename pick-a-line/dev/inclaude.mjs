@@ -6,6 +6,7 @@ const seed={rigs:['kei','gapyear','xj-electric'].map(id=>{const g=JSON.parse(JSO
 const sv=spawn('python3',['-m','http.server',String(port),'-d',dir],{stdio:'ignore'});await new Promise(r=>setTimeout(r,600));
 const b=await chromium.launch({channel:'chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});let bad=0;const ok=(t,c,x='')=>{if(!c)bad++;console.log(c?'  ok  ':' FAIL ',t,x)},errs=[];
 const c=await b.newContext({viewport:{width:1180,height:700},permissions:['clipboard-write','clipboard-read']}),p=await c.newPage();p.on('console',m=>/error|warn/.test(m.type())&&!/GL Driver|GPU stall|AudioContext|Failed to load resource/.test(m.text())&&errs.push(m.text().slice(0,300)));p.on('pageerror',e=>errs.push('ERR '+e.message));p.on('response',r=>r.status()>399&&!/favicon/.test(r.url())&&errs.push(r.status()+' '+r.url()));
+await p.addInitScript(fs.readFileSync(new URL('./mine.js',import.meta.url),'utf8'));
 await p.addInitScript(seed=>{const D={rigs:new Map(seed.rigs.map(d=>[d.id,d])),runs:new Map(seed.runs.map(d=>[d.id,d]))},L={rigs:[],runs:[]};window.DB=D;const snap=k=>({docs:[...D[k]].map(([id,d])=>({id,data:()=>d}))}),fire=k=>L[k].forEach(f=>f(snap(k)));
   const col=k=>({onSnapshot(f){L[k].push(f);setTimeout(()=>f(snap(k)),60);return()=>{}},orderBy(){return this},limit(){return this}});
   const db={collection:col,doc(p){const[k,id]=p.split('/');return{set:async d=>{D[k].set(id,structuredClone(d));setTimeout(()=>fire(k),5)},delete:async()=>{D[k].delete(id);setTimeout(()=>fire(k),5)}}}};
