@@ -25,7 +25,7 @@ if(still)AIR[29]=0;
 
 /* ---------- messages ---------- */
 const toast=(t,cls='',secs=4.2)=>{if(App.re)return;const b=$('toast'),p=el('p',{class:cls,textContent:t});while(b.children.length>($('donebox').hidden&&!Hands.touch?2:0))b.firstChild.remove();b.append(p);setTimeout(()=>p.remove(),secs*1e3)};
-App.toastG=t=>toast(t,'good',5);App.warn=t=>toast(t,'hot',7);
+App.tip=t=>toast(t,'',8);App.toastG=t=>toast(t,'good',5);App.warn=t=>toast(t,'hot',7);
 /* the curtain: it comes down, the set changes behind it, it goes up. It wears the sky of the place you're headed */
 const nap=ms=>new Promise(r=>setTimeout(r,ms));
 const load=(t,s,k=0)=>{if(document.body.classList.contains('first')&&t)$('boot').lastChild.textContent=t;const q=$('loading');clearTimeout(load.t);document.body.classList.toggle('loading',t!=null);if(t==null){q.classList.add('gone');load.t=setTimeout(()=>{q.hidden=true;Reel.hide()},450);return}if(q.hidden){q.hidden=false;q.offsetWidth}q.classList.remove('gone');if(!document.body.classList.contains('first'))Reel.show();$('loadt').textContent=t;$('loads').textContent=s||'';[...$('loadb').children].forEach((e,i)=>e.classList.toggle('on',i<k*12))};
@@ -36,7 +36,7 @@ const screen=App.screen=m=>{App.mode=m;App.onmode?.(m);$('title').hidden=m!=='ti
 const G={yaw:.68,pitch:.13,zoom:1,dist:9,want:9,ty:1,idle:99,w:4,h:2,cx:0,cz:0,set:0,box:null,fw:1,fh:1};
 const free=()=>{ // the part of the window the panels leave open
   if(document.body.classList.contains('camp')&&!Bench.on){const s=$('csheet').getBoundingClientRect();return s.left>40?[0,54,s.left,H2-14]:[0,56,W,s.top]}
-  if(Bench.on){const b=$('btray').getBoundingClientRect();return b.left>40?[0,$('btop').offsetHeight,b.left,H2-6]:[0,$('btop').offsetHeight,W,b.top]}
+  if(Bench.on){const b=$('btray').getBoundingClientRect(),d=Room.on?$('dyno').offsetHeight+10:0;return b.left>40?[0,$('btop').offsetHeight,b.left,H2-6-d]:[0,$('btop').offsetHeight,W,b.top-d]}
   if(W>=1080)return[290,10,W-376,H2-Math.min(190,$('where').offsetHeight+26)];const s=$('sheet').getBoundingClientRect();return s.left>40?[0,8,s.left,$('where').getBoundingClientRect().top]:[0,W<700?44:10,W,s.top]};
 App.frameRig=keep=>{const P=Shop.P;if(!P||App.mode!=='garage')return;const t=P.cart,q=P.beside,tall=v=>Math.max(v.roof,v.boxTop||0)+v.hs,top=Math.max(tall(P),t?tall(t):0,q?tall(q):0)+.25,len=P.nose+P.tail+.5;G.h=top/2;G.w=.5*Math.hypot(len*.92,P.half*2+.5);G.ty=top*.47;const[x0,y0,x1,y1]=free(),tn=Math.tan(15*DEG),fh=G.fh=tn*(y1-y0)/H2,fw=G.fw=tn*(x1-x0)/H2;
   // a trailer or a second rig: frame the lot, and come in closer when you're looking down the length of it
@@ -45,7 +45,7 @@ App.frameRig=keep=>{const P=Shop.P;if(!P||App.mode!=='garage')return;const t=P.c
 const far=()=>{const[x,z]=G.box,s=Math.abs(Math.sin(G.yaw)),c=Math.abs(Math.cos(G.yaw));return Math.max(G.h/G.fh,(x*c+z*s)/G.fw)*1.02+.62*(x*s+z*c)};
 const garage=dt=>{const s=App.stage,A=App.aim;s.step(dt);Sound.camp(dt,s.L);G.idle+=dt;if(G.idle>9&&!still&&!A)G.yaw+=dt*.1;if(G.box)G.want=far();
   // working on one part: fly over to it and stay there, unless a finger says otherwise
-  if(A){if(A!==G.last){G.last=A;if(A.go)G.zoom=1}G.want=A.r/Math.min(G.fh,G.fw)*1.03;if(A.go){const k=still?1:1-Math.exp(-dt*5.5),y=wrap(A.yaw-G.yaw);G.yaw+=y*k;G.pitch+=(A.pitch-G.pitch)*k;if(Math.abs(y)<.012&&Math.abs(A.pitch-G.pitch)<.012)A.go=false}}else G.last=null;
+  if(A){if(A!==G.last){G.last=A;if(A.go)G.zoom=1}G.want=(A.w?Math.max(A.r/G.fh,A.w/G.fw):A.r/Math.min(G.fh,G.fw))*1.03;if(A.go){const k=still?1:1-Math.exp(-dt*5.5),y=wrap(A.yaw-G.yaw);G.yaw+=y*k;G.pitch+=(A.pitch-G.pitch)*k;if(Math.abs(y)<.012&&Math.abs(A.pitch-G.pitch)<.012)A.go=false}}else G.last=null;
   {const w=A?A.at:[G.cx,G.ty,G.cz],k=still||!G.at?1:1-Math.exp(-dt*6);G.at??=[...w];for(let i=0;i<3;i++)G.at[i]+=(w[i]-G.at[i])*k}const[ax,ay,az]=G.at;G.dist+=(G.want*G.zoom-G.dist)*(1-Math.exp(-dt*6));const d=G.dist,p=G.pitch,[x0,y0,x1,y1]=free();cam.fov=30;cam.position.set(ax+Math.sin(G.yaw)*Math.cos(p)*d,ay+Math.sin(p)*d,az+Math.cos(G.yaw)*Math.cos(p)*d);const g=s.at(cam.position.x,cam.position.z)+(A?.16:.35);if(cam.position.y<g)cam.position.y=g;cam.up.set(0,1,0);cam.lookAt(ax,ay,az);cam.setViewOffset(W,H2,Math.round(W/2-(x0+x1)/2),Math.round(H2/2-(y0+y1)/2),W,H2);s.sky.position.set(cam.position.x,0,cam.position.z);s.see(cam,ax,ay,az,A?A.r*1.1:G.box?Math.hypot(...G.box):G.w*.8);cam.near=.08;gl.toneMappingExposure=s.L.ev*(Bench.slot?.ghost?1.22:1);gl.render(s.scene,cam);if(Bench.on)Bench.tick(dt)};
 // a line from the eye through a spot on the glass, and where a spot on the rig shows up on it
 App.ray=(x,y)=>{const o=cam.position,n=new T.Vector3(x/W*2-1,1-y/H2*2,.5).unproject(cam).sub(o).normalize();return{o:[o.x,o.y,o.z],d:[n.x,n.y,n.z]}};App.spot=p=>{const v=new T.Vector3(...App.stage.sim.ch.at(p,[0,0,0])).project(cam);return[(v.x*.5+.5)*W,(.5-v.y*.5)*H2,v.z]};

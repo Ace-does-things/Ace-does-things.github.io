@@ -22,7 +22,7 @@ def served():
     out = []
     for p in sorted(HERE.rglob('*')):
         r = p.relative_to(HERE).as_posix()
-        if not p.is_file() or r in SKIP or r.split('/')[0] in ('tools', 'dev', '.git') or r.startswith('lib/vision') or r == 'lib/face-model.bin': continue
+        if not p.is_file() or r in SKIP or r.split('/')[0] in ('tools', 'dev', '.git', 'sim') or r.startswith('lib/vision') or r == 'lib/face-model.bin': continue
         if p.suffix in ('.md',) and r != 'build-format.md': continue
         if r in ('icons/card.jpg', 'icons/512.png', 'icons/mask.png') or r.startswith('fonts/LICENSE'): continue   # only installing and link previews need these
         out.append(r)
@@ -48,9 +48,11 @@ def main():
     missing = scripts - set(files); assert not missing, f'the page loads files that are not here: {missing}'
     # mill.js runs on the sound thread, which fetches it itself
     unused = [f for f in files if f.endswith('.js') and f not in scripts and f != 'mill.js']; assert not unused, f'not loaded by the page: {unused}'
+    # the engine simulator is a few megabytes and only the engine room wants it, so it's kept the first time it's used
+    sim = hashlib.sha256(b''.join(p.read_bytes() for p in sorted((HERE/'sim').iterdir()))).hexdigest()[:10]
     keep = ['index.html'] + [f + ('?v=' + v if f in scripts else '') for f in files if f not in big]
     (HERE/'index.html').write_text(page)
-    (HERE/'sw.js').write_text(sw.replace('__V__', v).replace('__FILES__', json.dumps(keep)).replace('__BIG__', json.dumps(big)))
+    (HERE/'sw.js').write_text(sw.replace('__V__', v).replace('__FILES__', json.dumps(keep)).replace('__BIG__', json.dumps(big)).replace('__SIM__', sim))
     print('version', v, '|', len(keep), 'files and', len(big), 'big ones,', round(sum((HERE/f).stat().st_size for f in files)/1024), 'KB kept on the phone')
 
 if __name__ == '__main__': sys.exit(main())

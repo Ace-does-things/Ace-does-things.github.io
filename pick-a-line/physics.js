@@ -353,10 +353,12 @@ class Sim{
    One of these per engine or motor group. `out` is the shaft that leaves the last transfer case. */
 class Drive{
   constructor(u,sim){this.u=u;this.sim=sim;this.ax=u.axles.map(i=>sim.axles[i]);this.gear=1;this.range=u.cases.length-1;this.reverse=false;this.neutral=false;this.reset();this.auto=true;this.wait=0}
-  reset(){this.we=this.u.idle||0;this.out=0;this.G=0;this.slipping=!this.u.servo;this.T=0;this.shiftT=0;this.limit=false}
+  reset(){this.we=this.u.idle||0;this.out=0;this.G=0;this.psi=this.full=0;this.slipping=!this.u.servo;this.T=0;this.shiftT=0;this.limit=false}
   get ratio(){const u=this.u;return(this.reverse?-(u.reverse||u.gears[0]):u.gears[this.gear-1])*u.cases[this.range]}
-  torqueAt(w){const u=this.u;if(u.servo){return Math.min(u.Tmax,u.Pmax/Math.max(1,Math.abs(w)))}
+  torqueAt(w){const u=this.u;if(u.servo){return Math.min(u.Tmax,u.Pmax/Math.max(1,Math.abs(w)))}if(u.curve)return this.pulled(w);
     const a=u.wT,p=u.wP,Tp=u.Pmax/p;if(w<=0)return 0;if(w<a){const q=1-w/a;return u.Tmax*(1-u.low*q*q)}if(w<p){const q=(w-a)/(p-a);return u.Tmax+(Tp-u.Tmax)*q*q}return Math.max(0,Tp*(1-.45*(w-p)/Math.max(1,u.wR-p)))}
+  // one you built: what it made on the dyno, less whatever its turbo hasn't caught up to yet. Each point is [rad/s, Nm, psi]
+  pulled(w){const C=this.u.curve,n=C.length;if(w<=0)return 0;let T,B;if(w<=C[0][0]){const q=1-w/C[0][0];T=C[0][1]*(1-.6*q*q);B=C[0][2]*(1-q)}else if(w>=C[n-1][0]){T=C[n-1][1]*Math.max(0,1-3*(w/C[n-1][0]-1));B=C[n-1][2]}else{let i=1;while(C[i][0]<w)i++;const a=C[i-1],b=C[i],k=(w-a[0])/(b[0]-a[0]);T=a[1]+(b[1]-a[1])*k;B=a[2]+(b[2]-a[2])*k}this.full=B;return this.u.lag&&B>.1?T*(14.7+.95*Math.min(this.psi,B))/(14.7+.95*B):T}
   // how fast the motor would turn if this gear took hold of the wheels right now, and the lowest gear that keeps it under redline. 0: none do, so wait for the wheels to slow down
   would(g,range=this.range){return Math.abs(this.out)*this.u.gears[g-1]*this.u.cases[range]}
   fit(range=this.range){for(let g=1;g<=this.u.gears.length;g++)if(this.would(g,range)<this.u.wR*.92)return g;return 0}
@@ -379,6 +381,8 @@ class Drive{
     this.load=load;this.shiftT=Math.max(0,this.shiftT-H);
     if(u.servo)return this.motor(c,G,load);
     const th=s.dead?0:c.throttle,rpmOut=this.out*G,w=this.we,idle=u.idle;let T;
+    // a turbo only spins up on exhaust, so it takes a second to build, and the harder the motor's already working the quicker it goes. Off the gas it dumps
+    if(u.lag){const want=this.full*clamp(th*1.25-.12,0,1);this.psi+=(want-this.psi)*(1-Math.exp(-H/(want>this.psi?u.lag*(1.55-1.15*Math.min(1,w/u.wR)):.16)))}
     if(s.dead){T=-u.drag*Math.tanh(w/5)*2}
     else{this.limit=w>u.wR?true:w<u.wR*.965?false:this.limit;T=this.limit?-u.drag:th*this.torqueAt(w)*s.hot;T+=clamp((idle-w)*u.gov,0,u.Tmax*.75);T-=u.drag*(.45+.75*w/u.wR)*(1-th*.6)*Math.tanh(w/8)}
     // between gears the driver matches revs, so the next gear goes in without a lurch

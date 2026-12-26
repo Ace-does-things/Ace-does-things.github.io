@@ -45,7 +45,7 @@ const Open={
   // what a finished job opens
   by(job){return PLATFORMS.filter(p=>p.after===job)},
   // anything a truck you've opened up came with is yours to use on another one. Not its tires, those have their own ladder
-  bin(){const l=PLATFORMS.filter(p=>this.has(p)),k=l.map(p=>p.id).join();if(this.bin_?.k!==k)this.bin_={k,l:[...new Set(l.flatMap(p=>Price.keys(normalize(buildOf(p))).map(q=>q.k).filter(q=>!/^(tire|track)/.test(q))))]};return this.bin_.l},
+  bin(){const l=PLATFORMS.filter(p=>this.has(p)),k=l.map(p=>p.id).join();if(this.bin_?.k!==k)this.bin_={k,l:[...new Set(l.flatMap(p=>(n=>[...Price.keys(n).map(q=>q.k),...Price.guts(n)])(normalize(buildOf(p))).filter(q=>!/^(tire|track)/.test(q))))]};return this.bin_.l},
   // parts on b you can't get yet, leaving out whatever the rig came with or has on it now
   locked(b,a,stock){if(Career.on)return Career.locked(b,a);if(Store.dev())return[];const S=this.save();return Career.locked(b,a,{...S,shelf:[...S.shelf,...this.bin()]},stock||normalize(Shop.rig().versions[0].build))},
   // a build from outside has to be made of things you've opened up. Nothing says why it isn't, the reason does

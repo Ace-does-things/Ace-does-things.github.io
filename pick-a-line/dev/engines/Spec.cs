@@ -23,7 +23,7 @@ public static class Spec{
   double bore=D(e,"bore",90)*U.mm,stroke=D(e,"stroke",80)*U.mm,rod=D(e,"rod",D(e,"stroke",80)*1.7)*U.mm,A=Math.PI/4*bore*bore,Vd=A*stroke;
   d.bore=bore;d.stroke=stroke;d.rodLength=rod;d.compressionHeight=.36*bore;d.pistonMass=D(e,"piston",480*Math.Pow(bore/.0965,2.6))*U.g;d.rodMass=D(e,"rodMass",560*Math.Pow(bore/.0965,2.2))*U.g;d.rodMomentOfInertia=ScriptFunctions.RodMomentOfInertia(d.rodMass,rod);
   double L=Vd*n/U.L;d.crankMass=D(e,"crank",6+3.2*L);d.flywheelMass=D(e,"fly",7+1.2*L);d.crankMomentOfInertia=D(e,"inertia",.035*L+.02*Math.Sqrt(L));d.crankFrictionTorque=D(e,"friction",(1.6+1.55*L))*U.lb_ft;
-  d.redline=D(e,"redline",6000);d.starterSpeed=D(e,"starter",200);d.starterTorque=D(e,"starterTorque",40+26*L)*U.lb_ft;d.simulationFrequency=D(e,"hz",10000);d.highFrequencyGain=D(e,"bright",.01);d.noise=D(e,"noise",1);d.jitter=D(e,"jitter",.4);
+  d.redline=D(e,"redline",6000);d.starterSpeed=D(e,"starter",200);d.starterTorque=D(e,"starterTorque",300+80*L)*U.lb_ft;d.simulationFrequency=D(e,"hz",10000);d.highFrequencyGain=D(e,"bright",.01);d.noise=D(e,"noise",1);d.jitter=D(e,"jitter",.4);
   if(Sub(e,"order")is{}o)d.firingOrder=Arr(o).Select(x=>(int)x).ToArray();if(e.o.ContainsKey("split"))d.splitPins=Yes(e,"split");if(Sub(e,"firing")is{}fa)d.firingAngles=Arr(fa);
   // the head: chamber from the compression ratio, ports from what they flow at half an inch
   double fk=D(e,"flowK",1),cr=D(e,"cr",9),fi=D(e,"cfm",180)*fk,fe=D(e,"cfmEx",D(e,"cfm",180)*.72)*fk,ls=D(e,"liftScale",1);var h=new HeadDesign{chamberVolume=Vd/(cr-1)*D(e,"cc",1),intakeRunnerVolume=D(e,"runnerCc",.32*Vd/U.cc)*U.cc,exhaustRunnerVolume=D(e,"exRunnerCc",.17*Vd/U.cc)*U.cc};

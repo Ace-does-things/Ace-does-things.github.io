@@ -14,7 +14,7 @@ static unsafe class Record{
   SynthOps.EndInputBlock(y);if(SynthOps.GetInputSize(y)>0)SynthOps.RenderAudio(y);int k2=SynthOps.GetOutputSize(y);SynthOps.ReadAudioOutput(y,k2,o,f,m);return k2;}
  sealed class Run:IDisposable{public EngineSoundGenerator g;public EngineSoundGenerator.Controls c;public float[] b;public double dt,kJ;public bool diesel;
   public Run(J e,ulong seed){var d=Spec.Make(e,1);var pr=EngineGenerator.Problems(d);if(pr.Count>0)throw new Exception(string.Join(" ",pr));diesel=Spec.Yes(e,"diesel");g=new EngineSoundGenerator(EngineBuilder.Build(EngineGenerator.Describe(d)),_=>Straight,seed,denseRenderer:Block,volume:1f);b=new float[g.MaxBlockSamples+8];dt=(double)g.StepsPerBlock/g.SimulationFrequency;kJ=E->parts.fuel.energyDensity;E->synthesizer.audioParameters.convolution=0;// the exhaust goes on afterward
-   c=new EngineSoundGenerator.Controls{ignition=true,speedControl=diesel?1:.3,starter=true};for(double t=0;t<.35||g.Rpm<140&&t<1.5;t+=dt)g.RenderBlock(c,b,0);c.starter=false;c.dynoEnabled=c.dynoHold=true;}
+   c=new EngineSoundGenerator.Controls{ignition=false,speedControl=1,starter=true};for(double t=0;t<.12;t+=dt)g.RenderBlock(c,b,0);c.dynoEnabled=c.dynoHold=true;c.dynoSpeed=500*Math.PI/30;for(double t=0;t<.14;t+=dt)g.RenderBlock(c,b,0);c.starter=false;c.ignition=true;}
   public DenseEngine* E=>((DenseCore)DF.GetValue(g)).Engine;
   public double Torque(){double s=0;var e=E;for(int i=0;i<Simulator.DynoTorqueSamples;i++)s+=e->simulator.dynoTorqueSamples[i];return s/Simulator.DynoTorqueSamples/1.35582;}
   public void Plate(double p){for(int i=0;i<E->parts.intakeCount;i++)E->parts.intakes[i].idleThrottlePlatePosition=p;}
