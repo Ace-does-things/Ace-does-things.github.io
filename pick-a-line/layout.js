@@ -22,7 +22,8 @@ const Lay={
   trip(on){document.body.classList.toggle('trip',on);$('trip').hidden=!on;if(on){this.spec(false);this.places()}App.frameRig()},
   // the list gets redrawn whenever the place or the hour changes, so the pictures get put back after it
   later(){cancelAnimationFrame(this.q);this.q=requestAnimationFrame(()=>this.places())},
-  places(){const l=[...$('maps').children];Object.keys(MAPS).forEach((k,i)=>{const b=l[i];if(!b||b.querySelector('img,canvas'))return;b.prepend(this.pic(['p-'+k],c=>{c.width=132;c.height=88;this.scene(c,k)}))});
+  // A phone's tiles are short and wide, so those get a view that was taken that way. The same few pictures go back up every time, so nothing blinks when you pick one
+  places(){const l=[...$('maps').children],s=Math.min(innerWidth,innerHeight)<520?'s-':'p-',had=this.views??={};$('maps').classList.toggle('slim',s==='s-');Object.keys(MAPS).forEach((k,i)=>{const b=l[i],id=s+k;if(!b||b.querySelector('img,canvas'))return;b.prepend(had[id]??=this.pic([id],c=>{c.width=132;c.height=88;this.scene(c,k);had[id]=c}))});
     $('tripname').textContent=App.map==='yard'?'Test yard':placeName(App.map,App.seed);$('triptag').textContent=MAPS[App.map].tag;if(Shop.o){$('takingn').textContent=Shop.o.name;$('taking').firstElementChild.replaceWith(Photo.of(Shop.build()))}},
   /* pictures, in pics/. They're taken with the opening film's camera (node dev/film/stills.mjs). Try each one in turn, and if none of them can be had, draw something */
   pic(ids,draw){const i=el('img',{class:'pic',alt:'',draggable:false,decoding:'async'}),next=()=>{const id=ids.shift();if(id)i.src=`pics/${id}.webp`;else{const c=el('canvas',{'aria-hidden':'true'});i.replaceWith(c);draw(c)}};i.onerror=next;next();return i},

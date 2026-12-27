@@ -22,14 +22,25 @@ C.clear=(c,w,past=0)=>{F.aim??=()=>c;const s=C.it,dx=s.x-c.p[0],dz=s.z-c.p[2],l=
 const sheet=(n,hour,land)=>()=>({seed:SHEETS[n].seed,hour,brief:{...SHEETS[n].brief,...land}});
 const still=(id,go,cam,o={})=>{S[id]={n:5,norig:!o.rig,async set(){await F.go({rig:'unit4',crew:false,...go()});App.view.root.visible=!!o.rig;await o.set?.();F.c0=cam();if(o.clear)C.clear(F.c0,...[].concat(o.clear));return 1},cam:()=>F.c0,...(o.ev?{ev:()=>App.trail.L.ev*o.ev}:{}),lens:()=>({ap:0,focus:40,...(typeof o.lens==='function'?o.lens():o.lens)}),grade:()=>({grain:.006,vig:.16,bloom:.07,sat:1.12,con:.3,...o.grade})}};
 
-/* ---------- places, wide ---------- */
+/* ---------- places, for the taller tiles on a big screen ---------- */
 still('p-forest',()=>({map:'forest',seed:SHEETS[14].seed,hour:'morning.clear'}),()=>{const r=to('lookout');return C.along(r,r.len*.7,-1,{rise:.6})},{grade:{ray:.2}});
 still('p-burn',()=>({map:'burn',seed:'cedar',hour:'evening.clear'}),()=>{const r=to('lookout');return C.along(r,r.len*.5,1,{rise:2})});
 still('p-granite',()=>({map:'granite',seed:'tamarack',hour:'evening.clear'}),()=>{const r=to('lookout');return C.along(r,r.len*.7,-1,{rise:.4})});
 still('p-idaho',()=>({map:'idaho',seed:'cedar',hour:'morning.clear'}),()=>C.route(.32,2.4,{up:2.6,rise:2.4,fov:34}));
-still('p-red',()=>({map:'red',seed:'mesa',hour:'evening.clear'}),()=>C.route(.4,-1.2,{up:2.6,rise:2.4,fov:34}));
+still('p-red',()=>({map:'red',seed:'mesa',hour:'morning.clear'}),()=>C.route(.35,-.9,{up:3,rise:3.4,fov:32}));
 still('p-snow',()=>({map:'snow',seed:'whiteout',hour:'morning.clear'}),()=>C.route(.55,2.6,{up:2.6,rise:2.4,fov:34}));
-still('p-yard',()=>({map:'yard',seed:'yard',hour:'midday.clear'}),()=>{const a=14/16*PI*2,x=sin(a)*46,z=cos(a)*46;return{p:[x,gy(x,z)+7,z],at:[0,2,0],fov:34}});
+// a truck halfway up a ledge, so you can see what the yard's for
+const ledge=(up,at,fov)=>[()=>({map:'yard',seed:'yard',hour:'morning.clear',rig:'monster'}),()=>({p:[17.7,gy(17.7,-37)+up,-37],at,fov}),{rig:1,set(){C.stand(6.7,-24.5,0,true)}}];
+still('p-yard',...ledge(3,[8.4,1.5,-19.3],20));
+
+/* ---------- the same places again, very wide, for the short tiles a phone has room for. The name goes over the left end, so what it's of sits to the right ---------- */
+still('s-forest',()=>({map:'forest',seed:SHEETS[14].seed,hour:'morning.clear'}),()=>{const r=to('lookout');return C.along(r,r.len*.55,1,{up:4,rise:1,fov:15})},{grade:{ray:.1}});
+still('s-burn',()=>({map:'burn',seed:'cedar',hour:'evening.clear'}),()=>{const r=to('lookout');return C.along(r,r.len*.75,1,{up:3,rise:3,fov:15})});
+still('s-granite',()=>({map:'granite',seed:'tamarack',hour:'evening.clear'}),()=>{const r=to('lookout');return C.along(r,r.len*.7,-1,{turn:.1,up:3,rise:1.6,fov:15})});
+still('s-idaho',()=>({map:'idaho',seed:'cedar',hour:'morning.clear'}),()=>C.route(.35,2.86,{up:3,rise:2,fov:16}));
+still('s-red',()=>({map:'red',seed:'mesa',hour:'morning.clear'}),()=>C.route(.35,-.76,{up:3,rise:2.6,fov:15}));
+still('s-snow',()=>({map:'snow',seed:'whiteout',hour:'morning.clear'}),()=>C.route(.55,2.05,{up:3,rise:2.8,fov:15}));
+still('s-yard',...ledge(2,[8.6,1.4,-19.3],10));
 
 /* ---------- the story, tall ---------- */
 // thicker air than you'd want to drive in

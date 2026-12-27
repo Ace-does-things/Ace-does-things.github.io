@@ -1,18 +1,26 @@
 /* Pictures of your trucks, for the rows you pick them from and the angles on the spec sheet. It's the same model the garage shows, stood in a plain lit room and photographed once.
-   They get taken one at a time while nothing else is going on, and until a truck's is ready its outline holds the place. */
+   They get taken one at a time while nothing else is going on, and they stay on the phone after that, so the next time you open the game they're already there. A new version of the game starts them over, since the models might have changed. */
 "use strict";
 const Photo={W:324,H:196,shots:new Map(),line:[],
   // a frame for this build. It fills itself in when the picture's done
-  of(b){const f=el('i',{class:'shot','aria-hidden':'true'},Open.shape(b));this.want(JSON.stringify(b),f,()=>this.take(b),c=>f.append(this.copy(c)));return f},
-  // the same truck square on from the side, to go under a drawing of it. how: the drawing's size, how many of its dots make a metre, and where the nose and the ground are
-  side(b,f,how,put){this.want('side '+JSON.stringify([b,how]),f,()=>this.take(b,how),c=>put(c.url??=c.toDataURL()),true)},
-  want(k,f,make,put,seen){const c=this.shots.get(k);if(c)return put(c);this.line=this.line.filter(q=>q.f.isConnected||q.k!==k);this.line.push({k,f,make,put,seen});this.soon()},
+  of(b){const f=el('i',{class:'shot','aria-hidden':'true'});this.want({k:JSON.stringify(b),f,make:()=>this.take(b),put:c=>f.append(this.copy(c)),lost:()=>f.append(Open.shape(b))});return f},
+  // the same truck square on from the side, to go under a drawing of it. how: the drawing's size, how many of its dots make a metre, and where the nose and the ground are. Those wait until somebody's looking
+  side(b,f,how,put){this.want({k:'side '+JSON.stringify([b,how]),f,make:()=>this.take(b,how),put:c=>put(c.url??=c.toDataURL()),wait:true})},
+  want(q){const c=this.shots.get(q.k);if(c)return q.put(c);this.line=this.line.filter(o=>o.f.isConnected||o.k!==q.k);this.line.push(q);this.kept(q.k).then(c=>c?this.done(q.k,c):this.soon())},
   copy(c){const n=el('canvas',{width:c.width,height:c.height});n.getContext('2d').drawImage(c,0,0);return n},
+  done(k,c){this.shots.set(k,c);if(this.shots.size>64)this.shots.delete(this.shots.keys().next().value);for(const q of this.line)if(q.k===k){q.f.classList?.add('new');q.put(c)}this.line=this.line.filter(q=>q.k!==k)},
+  // where they're kept: in with the rest of this version's files, which all go together when there's a newer one. Not everywhere the game runs has somewhere to keep them
+  box:(async v=>{try{if(!v)return null;const c=await caches.open('line-'+v),l=(await c.keys()).filter(q=>q.url.includes('/shot/'));for(const q of l.slice(0,-90))c.delete(q);return c}catch{return null}})(/[?&]v=(\w+)/.exec(document.currentScript?.src)?.[1]),
+  at:k=>new URL(`shot/${hash(k).toString(36)}-${hash(k.length+k).toString(36)}`,document.baseURI).href,
+  async kept(k){try{const r=await(await this.box)?.match(this.at(k));if(!r)return null;const p=await createImageBitmap(await r.blob()),c=this.copy(p);p.close?.();return c}catch{return null}},
+  keep(k,c){this.box.then(x=>x&&c.toBlob(b=>b&&x.put(this.at(k),new Response(b)).catch(()=>{}),'image/webp',.92))},
   // not while there's a finger down, a curtain up or a drive on, and never two in a row without a breath
-  soon(ms=260){clearTimeout(this.t);this.t=setTimeout(()=>{this.line=this.line.filter(q=>q.f.isConnected);if(!this.line.length)return;if(!App.stage||!App.ready||App.busy?.()||!/garage|title/.test(App.mode)||document.body.classList.contains('loading'))return this.soon(700);
-    // whatever's on the screen goes first. The ones off the edge can wait, and a side view waits until somebody's looking
-    const seen=q=>{const r=q.f.getBoundingClientRect();return r.width&&r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight},q=this.line.find(seen)||this.line.find(q=>!q.seen);if(!q)return;let c=this.shots.get(q.k);if(!c)try{c=q.make();this.shots.set(q.k,c);if(this.shots.size>48)this.shots.delete(this.shots.keys().next().value)}catch(e){console.error(e);this.line=[];return}
-    for(const o of this.line)if(o.k===q.k)o.put(c);this.line=this.line.filter(o=>o.k!==q.k);if(this.line.length)this.soon(140)},ms)},
+  soon(ms=260){clearTimeout(this.t);this.t=setTimeout(()=>{this.line=this.line.filter(q=>q.f.isConnected);if(!this.line.length)return this.ahead();if(!App.stage||!App.ready||App.busy?.()||!/garage|title/.test(App.mode)||document.body.classList.contains('loading'))return this.soon(700);
+    // whatever's on the screen goes first. The ones off the edge can wait
+    const seen=q=>{const r=q.f.getBoundingClientRect();return r.width&&r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight},now=this.line.find(seen),q=now||this.line.find(q=>!q.wait);if(!q)return this.ahead();let c=this.shots.get(q.k);if(!c)try{c=q.make();this.keep(q.k,c)}catch(e){console.error(e);for(const o of this.line)o.lost?.();this.line=[];return}
+    this.done(q.k,c);this.soon(now?120:420)},ms)},
+  // when the row's all done, the ones in New rig, so they're there the first time it opens
+  ahead(){if(this.all||App.mode!=='garage')return;this.all=true;const f={isConnected:true,getBoundingClientRect:()=>({})};for(const p of PLATFORMS){const b=buildOf(p);this.want({k:JSON.stringify(b),f,make:()=>this.take(b),put(){}})}},
   // the room. Its own light and its own air, whatever the weather's doing outside
   take(b,how){const gl=App.gl,W=how?how.w*2:this.W,H=how?how.h*2:this.H,o=normalize(structuredClone(b)),P=toPhysics(o),air=AIR.slice(),was=SUN,L=lookOf('idaho','midday.clear');breathe(L,40);AIR[3]=0;AIR.fill(0,32,80);
     const s=new T.Scene(),light=makeLight(s,L),flat={top:1e6,gx:0,gz:0,water:null,ground(){return 0},surface(){return 1},isWater(){return false}},m=new Sim(P,flat).place(0,0,0,1.1),v=new RigView(o,P);s.fog=new T.Fog(L.haze,1,2);s.environment=App.env(L);v.guest=true;v.bind(m);v.update(0);s.add(v.root);v.root.traverse(q=>{if(q.isMesh)q.castShadow=true});
