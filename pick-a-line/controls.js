@@ -137,7 +137,8 @@ const Hands={
   sides(l,r,wide){if(!wide||l<34||r<34)return[l,r];const a=window.screen?.orientation?.angle??window.orientation??90;return a===270||a===-90?[20,r]:[l,20]},
   // controls grow with the screen, stop short of the map, and never meet in the middle when the phone is upright
   layout(){const cs=getComputedStyle($('safe')),n=q=>parseFloat(cs[q])||0,V=$('view'),W=V.clientWidth||innerWidth,H=V.clientHeight||innerHeight,[l,r]=this.sides(n('paddingLeft'),n('paddingRight'),W>H),w=W-Math.max(12,l)-Math.max(12,r),h=H-Math.max(12,n('paddingTop'))-Math.max(12,n('paddingBottom')),wide=W>H,S=document.documentElement.style,B=document.body.classList,
-      lift=clamp((h-420)*.15,wide?6:14,96),base=wide?Math.min(h/342,w/616):Math.min(w/366,h/580),m=clamp(wide?Math.min(h/342,w/704):Math.min(base,w/346),.7,1.3),
+      lift=clamp((h-420)*.15,wide?6:14,96),base=wide?Math.min(h/342,w/616):Math.min(w/366,h/580),row=(this.sim?this.items().filter(o=>o.side==='q'&&(!o.show||o.show())).length:3)*52,m=clamp(wide?Math.min(h/342,w/704,(w-46-row)/482):Math.min(base,w/346),.7,1.3), // gauges, the row of buttons and the map all have to fit across
+     
       roof=(this.opt.swap?104:98)*m,k=clamp(Math.min(Math.max(base,.76)*this.opt.size,wide?Math.min((h-lift-6-roof)/210,(w-45)/540,1.5):(w-28)/345,this.opt.steer==='wheel'&&wide?(h-lift-106*m)/246:9),.7,1.5);Dash.refit();
     this.k=k;this.R=(wide?62:50)*k;this.edge=l;this.edgeR=r;S.setProperty('--sl',l+'px');S.setProperty('--sr',r+'px');S.setProperty('--k',k.toFixed(3));S.setProperty('--m',m.toFixed(3));S.setProperty('--lift',Math.round(lift)+'px');B.toggle('touch',this.touch);B.toggle('keysin',!this.touch);B.toggle('swap',this.opt.swap);B.toggle('rimmed',this.opt.steer==='wheel');if(typeof Way!=='undefined')Way.box=null},
   use(t){if(this.touch===t)return;this.touch=t;this.release();this.layout();if(!$('tray').hidden)this.tray(false);this.sync()},

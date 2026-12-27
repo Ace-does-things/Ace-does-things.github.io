@@ -13,10 +13,12 @@ const WAX='#c8452f',Chart={open:false,pen:false,k:1,x:0,z:0,w:0,h:0,from:'',ptr:
     const p=App.pin;if(!p)return;const x=X(p.x),y=Y(p.z),r=6.4*s;g.beginPath();g.moveTo(x,y);g.lineTo(x,y-15*s);g.strokeStyle=INST.well;g.lineWidth=4.4*s;g.stroke();g.strokeStyle='#e8dcc4';g.lineWidth=1.8*s;g.stroke();g.beginPath();g.arc(x,y-19*s,r,0,7);g.fillStyle=INST.teal;g.fill();g.strokeStyle=INST.well;g.lineWidth=2*s;g.stroke();g.beginPath();g.arc(x-2*s,y-21*s,1.7*s,0,7);g.fillStyle='#ffffffb0';g.fill()},
   // letters across the top and numbers down the side, so a square has a name
   square(x,z){const n=8,q=App.world.size/n;return'ABCDEFGH'[clamp(Math.floor((App.world.half-x)/q),0,n-1)]+(clamp(Math.floor((App.world.half-z)/q),0,n-1)+1)},
+  // where the letters and numbers end, in dots, so names can stay out from under them
+  strip(d){const m=App.world.half;return[Math.max(this.X(m),this.sl)*d+24*d,Math.max(this.Y(m),this.st)*d+24*d]},
   edges(g,d){const n=8,q=App.world.size/n,sz=22*d;g.font=`650 condensed ${13*d}px Saira,sans-serif`;g.textAlign='center';g.textBaseline='middle';const box=(x,y,t)=>{g.fillStyle='#e8dcc4e0';g.fillRect(x-sz/2,y-sz/2,sz,sz);g.fillStyle='#4a4339';g.fillText(t,x,y+d)};
     for(let i=0;i<n;i++){const x=this.X(App.world.half-q*(i+.5))*d,y=this.Y(App.world.half-q*(i+.5))*d,x0=Math.max(this.X(App.world.half)*d+sz/2,sz/2+this.sl*d),y0=Math.max(this.Y(App.world.half)*d+sz/2,sz/2+this.st*d);if(x>x0+sz&&x<this.w*d)box(x,y0,'ABCDEFGH'[i]);if(y>y0+sz&&y<this.h*d)box(x0,y,String(i+1))}g.textBaseline='alphabetic'},
   draw(){this.due=0;if(!this.open)return;const c=$('chartc'),d=Math.min(2.5,devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight;if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}this.w=w;this.h=h;const g=c.getContext('2d');
-    App.drawMap(g,c.width,this.x,this.z,w/this.k,true,{h:c.height,ui:d*.6,sharp:App.world.big&&this.k*d>.75});this.edges(g,d)},
+    App.drawMap(g,c.width,this.x,this.z,w/this.k,true,{h:c.height,ui:d*.6,sharp:App.world.big&&this.k*d>.75,inset:this.strip(d)});this.edges(g,d)},
   paint(){if(!this.due)this.due=requestAnimationFrame(()=>this.draw())},
   // the paper can slide until its edge is a little way in from the side of the screen, or clear of the bar at the bottom
   get bar(){return this.w<561?158:76},
