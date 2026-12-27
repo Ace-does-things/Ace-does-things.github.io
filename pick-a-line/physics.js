@@ -178,7 +178,7 @@ class Sim{
         if(s.fr)F+=slip(s.fu,s.v,1.2e5,900,s.fr);
         if(s.bump){const q=s.s-(s.up-.11);if(q>0)F+=2.2e4*q+Math.max(0,1.1e4*s.v)*Math.min(1,q/.04)}
         const b=s.s-(s.up-.035),d=-s.s-s.down;if(b>0)F+=1.6e5*b+4.5e6*b*b+Math.max(-1.5e3,4e3*s.v);if(d>0)F-=2.4e5*d+3e6*d*d-Math.min(0,5e3*s.v);
-        s.F=F;s.b.at(s.l,A);ch.push(F*ux,F*uy,F*uz,A);s.b.push(-F*ux,-F*uy,-F*uz,A)}}
+        s.F=F;if(a.a.tube&&F>a.a.tube)this.sags(a,F/a.a.tube);s.b.at(s.l,A);ch.push(F*ux,F*uy,F*uz,A);s.b.push(-F*ux,-F*uy,-F*uz,A)}}
     // hydraulic levelling: pump fluid toward the low corner
     if(this.P.active){const roll=R[3],pit=R[5],k=this.P.active*H;for(let i=0;i<4;i++){const f=i<2?1:-1,l=i%2?-1:1,err=clamp(-(roll*l*1.1+pit*f*1.1)*4,-1,1),lim=this.P.activeMax;this.level[i]=clamp(this.level[i]*(1-.05*H)+err*k,-lim,lim)}}
     // tires
@@ -186,7 +186,7 @@ class Sim{
     // engine, gears, diffs, shafts, brakes
     {const th=c.throttle;for(let i=0;i<this.units.length;i++){if(c.per)c.throttle=c.per[i];this.units[i].step(c)}c.throttle=th}
     if(this.P.skid)this.pivot(c);
-    const cut=c.cut&&this.P.cutting?c.cut:0;for(const a of this.axles){if(!a.a.driven)a.T=0;for(const w of a.w){const wa=this.relSpin(w),cap=Math.max(this.P.brake*(c.park?1.2:c.brake*this.brk*this.stop),cut?this.cuts(w,cut):0),b=w.brake;
+    const cut=c.cut&&this.P.cutting?c.cut:0;for(const a of this.axles){if(!a.a.driven)a.T=0;for(const w of a.w){const wa=this.relSpin(w),cap=Math.max(this.P.brake*(c.park?1.2:c.brake*this.brk*this.stop),cut?this.cuts(w,cut):0)+(a.sag?a.sag*2400:0)+(a.strip&&!a.free?170:0),b=w.brake;
       let Tb=0;if(cap>1)Tb=slip(b,wa,this.kBrake,this.kBrake*.004,cap);else b.u=0;const T=w.T-Tb+w.Tg;w.om+=T*H/w.ax.a.wheel.I;
       const S=w.b.R;w.b.spin(Tb*S[0],Tb*S[3],Tb*S[6]);if(!Number.isFinite(w.om))w.om=0;w.om=clamp(w.om,-400,400);w.roll+=w.om*H}}
     // metal on rock: skid plate, sliders, bumpers, roof, diffs
@@ -227,7 +227,7 @@ class Sim{
   /* ---------- a tire: 63 springs feeling the ground, one patch of rubber gripping it ---------- */
   tire(w){
     if(w.ax.a.wheel.belt)return this.belt(w);const o=w.ax.a.wheel,b=w.b,S=b.R,g=this.world,Rt=o.R,sw=w.ax.a.steer?this.wheelAngle(w):0;w.steer=sw;
-    const cs=Math.cos(sw),sn=Math.sin(sw),a=w.a;a[0]=S[0]*cs-S[2]*sn;a[1]=S[3]*cs-S[5]*sn;a[2]=S[6]*cs-S[8]*sn;const c=b.at(w.l,w.c);
+    const cs=Math.cos(sw),sn=Math.sin(sw),a=w.a;a[0]=S[0]*cs-S[2]*sn;a[1]=S[3]*cs-S[5]*sn;a[2]=S[6]*cs-S[8]*sn;if(w.ax.sag){const q=w.ax.sag*w.side,k=1/Math.sqrt(1+q*q);a[0]=(a[0]+S[1]*q)*k;a[1]=(a[1]+S[4]*q)*k;a[2]=(a[2]+S[7]*q)*k}const c=b.at(w.l,w.c);
     let dx=a[0]*a[1],dy=a[1]*a[1]-1,dz=a[2]*a[1],q=Math.sqrt(dx*dx+dy*dy+dz*dz);if(q<.05){dx=S[1];dy=S[4];dz=S[7];q=1}dx/=q;dy/=q;dz/=q;
     const ex=a[1]*dz-a[2]*dy,ey=a[2]*dx-a[0]*dz,ez=a[0]*dy-a[1]*dx; // the way the tread moves at the bottom when rolling forward
     const wa=b.w[0]*a[0]+b.w[1]*a[1]+b.w[2]*a[2],rel=w.om-wa,sk=w.sink||0,rim=o.rim,soft=(Rt-rim)*.8,Rr=Rt-w.defl*.33; // the belt keeps its length, so a squashed tire still rolls near full radius
@@ -293,6 +293,10 @@ class Sim{
       Tp+=ta-FL*K.drive;w.Tg=FL*K.drive-rr*K.drive*Math.tanh((w.om-w.tv)/.25);if(w.ax.a.steer)this.knuckle(w,-(fx*ex+fy*ey+fz*ez))}
     w.tv=clamp(w.tv+Tp*H/K.I,-30,30);w.tip+=w.tv*H}
 
+  /* the springs push down on the tubes a foot in from the tires, so a hard enough landing bends the middle down and the ends up, and it stays that way. Both tires lean in at the top */
+  sags(a,k){const was=a.sag||0;a.sag=Math.min(.085,was+(k-1)*H*2.6);a.felt=(a.felt||0)+a.sag-was;if(a.felt>.011){a.felt=0;this.events.push(['sag',a])}}
+  // everything wrong with the axles themselves, put right
+  right(){for(const a of this.axles){a.strip=a.free=false;a.sag=a.chew=a.felt=0}}
   // a wheel shoved back hard enough bends the tie rod, and from then on that tire points somewhere of its own
   knuckle(w,F){w.kp=(w.kp||0)+(F-(w.kp||0))*.05;const o=Math.abs(w.kp)/w.ax.a.tie-1;if(o<=0){w.give=Math.max(0,(w.give||0)-H*.5);return}w.give=(w.give||0)+o*H;if(w.give>.0035){w.give=-.12;const was=w.bent||0;w.bent=clamp(was-Math.sign(w.kp)*w.side*clamp(.035+.05*o,.035,.09),-.15,.15);if(Math.abs(w.bent-was)>.004)this.events.push(['bent',w])}}
   wheelAngle(w){return this.aimed(w)+(w.bent||0)}
@@ -381,14 +385,16 @@ class Drive{
     // a new ratio lets go of the wheels, whoever changed it. The motor only meets them again through the clutch, never all at once
     if(G!==this.G){const w0=this.out*this.G;this.G=G;if(!u.servo)this.slipping=true;else if(Math.abs(this.out*G)>u.wR*1.1){const Jg=u.Jo/(G*G);this.out=(u.J*w0+Jg*this.out*G)/(u.J+Jg)/G}}
     // axles: shafts twist, diffs split, lockers couple
-    for(const a of this.ax){const A0=a.a,q=A0.gear,[L,R]=a.w,on=a.on!==false&&(a.front!==false),wl=s.relSpin(L)+(a.solid?0:this.frameSpin(L)),wr=s.relSpin(R)+(a.solid?0:this.frameSpin(R)),K=A0.shaftK;
+    for(const a of this.ax){const A0=a.a,q=A0.gear,[L,R]=a.w,on=a.on!==false&&(a.front!==false)&&!a.strip,wl=s.relSpin(L)+(a.solid?0:this.frameSpin(L)),wr=s.relSpin(R)+(a.solid?0:this.frameSpin(R)),K=A0.shaftK;
       if(!on){a.twist=0;a.T=0;L.T=R.T=0;const Tc=this.couple(a,wl-wr,0);L.T=-Tc;R.T=Tc;continue}
       const inn=this.out/q;let TL=0,TR=0,T=0;
       if(!L.broke&&!R.broke){a.twist+=(inn-(wl+wr)/2)*H;T=2*K*a.twist+A0.shaftC*(inn-(wl+wr)/2);const Tc=this.couple(a,wl-wr,T);TL=T/2-Tc;TR=T/2+Tc}
       else if(L.broke&&R.broke){a.twist=0}
       else{const w=L.broke?R:L,ww=L.broke?wr:wl,cap=this.lockCap(a,0);a.twist+=(inn-ww)*H;T=K*a.twist+A0.shaftC*(inn-ww);if(Math.abs(T)>cap){T=clamp(T,-cap,cap);a.twist=T/K}if(L.broke)TR=T;else TL=T}
       L.T=TL;R.T=TR;a.T=T;const Td=T/q;load+=Td;
-      for(const w of a.w){const lim=A0.shaft*(1-.35*Math.min(1,Math.abs(w.steer)/.6)),t=Math.abs(w.T)/lim;w.stress=t;if(t>1&&!w.broke){w.snap=(w.snap||0)+(t-1)*H;if(w.snap>.018){w.broke=true;a.twist=0;s.events.push(['snap',w])}}else w.snap=Math.max(0,(w.snap||0)-H*.02)}
+      // both shafts pull on the one ring gear. Put stronger shafts in it and this is what's next
+      if(A0.ring){const r=Math.abs(T)/A0.ring;a.strain=r;if(r>1){a.chew=(a.chew||0)+(r-1)*H;if(a.chew>.016){a.strip=true;a.chew=a.twist=0;s.events.push(['ring',a])}}else if(a.chew>0)a.chew=Math.max(0,a.chew-H*.02)}
+      for(const w of a.w){const c=Math.min(1,Math.abs(w.steer)/.6),j=A0.joint?A0.joint*(1-A0.loss*c):A0.shaft*(1-.35*c),lim=Math.min(A0.shaft,j),t=Math.abs(w.T)/lim;w.stress=t;if(t>1&&!w.broke){w.snap=(w.snap||0)+(t-1)*H;if(w.snap>.018){w.broke=true;w.how=A0.joint&&j<A0.shaft?'joint':'shaft';a.twist=0;s.events.push(['snap',w])}}else w.snap=Math.max(0,(w.snap||0)-H*.02)}
       // torque reactions: the housing (or the frame) twists against the wheels, the frame against the driveshaft
       const b=a.solid?a.bodies[0]:s.ch,S=b.R,F=s.ch.R;b.spin(-T*S[0],-T*S[3],-T*S[6]);if(a.solid){b.spin(-Td*F[2],-Td*F[5],-Td*F[8]);s.ch.spin(Td*F[2],Td*F[5],Td*F[8])}}
     this.load=load;this.shiftT=Math.max(0,this.shiftT-H);

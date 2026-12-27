@@ -3,7 +3,7 @@
 //   node dev/sheets.mjs write    writes sheets.js
 import vm from 'vm';import fs from 'fs';import{fileURLToPath}from'url';import path from 'path';
 const dir=path.dirname(path.dirname(fileURLToPath(import.meta.url))),read=f=>fs.readFileSync(dir+'/'+f,'utf8'),c={console,performance,structuredClone,module:undefined,Backcountry:class{}};vm.createContext(c);
-vm.runInContext(['physics.js','rigs.js','suspend.js','tow.js','garage.js','parts.js','words.js','terrain.js','land.js','happen.js','story.js'].map(read).join('\n')+'\nObject.assign(this,{Country,ROADS,SHEETS});',c);
+vm.runInContext(['physics.js','axle.js','rigs.js','suspend.js','tow.js','garage.js','parts.js','words.js','terrain.js','land.js','happen.js','story.js'].map(read).join('\n')+'\nObject.assign(this,{Country,ROADS,SHEETS});',c);
 const mi=m=>+(m/1609.34).toFixed(1),ft=m=>Math.round(m*3.281/10)*10,rows=[],only=process.argv.slice(2).filter(a=>+a).map(Number),W8={main:0,good:1,rough:2,old:3,jeep:4};
 for(let n=1;n<=40;n++){if(only.length&&!only.includes(n))continue;const t=performance.now(),W=new c.Country('forest','sheet '+n,c.SHEETS[n]?.brief);for(const s of['raise','water_','plan','wear','cover'])for(const _ of W[s]());
   const R=W.roads.filter(r=>!r.faint),y0=W.pads.find(p=>p.kind==='gate').y,m=R[0],count=(t,f=()=>true)=>R.reduce((s,r)=>s+(f(r)?r.hits.filter(h=>h.t===t).length:0),0),top=W.pads.find(p=>p.kind==='top');

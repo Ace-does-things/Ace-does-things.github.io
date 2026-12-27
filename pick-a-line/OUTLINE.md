@@ -225,15 +225,15 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 - [ ] Real voices for everybody in the campaign
 - [x] A loading screen worth looking at: a very low poly electric XJ driving along a lake at dusk past a campfire, seen from a drone alongside. It's all in `reel.js`, drawn on its own thread, and it goes for as long as the loading does
 - [x] Engine sounds out of a real engine simulation (NEXSTEAD-GAMES/engine-sim-unity, built on Ange Yaghi's engine-sim, MIT). Thirty engines, each with its own bore, stroke, firing order, cam and pipes, tuned until it makes what the real one makes, then recorded. How: `dev/engines/README.md`. What plays them: `mill.js`
-- [ ] The same simulation running on the phone, so an engine you build gets a real dyno curve and its own sound. It already compiles and runs in a browser at about real time
+- [x] The same simulation running on the phone, so an engine you build gets a real dyno curve and its own sound
 - [x] Everybody starts with one stock Cherokee. There are eleven trucks to build from, ten of them opened by campaign jobs, and the parts on the campaign's shelf are the ones you can use in the garage. His own rigs only come out with the dev password. It's all in `open.js`. Dev screen, Campaign, shows the garage the way a player sees it
 - [x] Reset all progress, at the bottom of Settings. One copy of the old game stays on the phone and can be put back
 - [x] Low range with the tires spinning threw the motor to 100,000 rpm. A new ratio only ever meets the wheels through the clutch now, and low range picks a gear the motor can take or waits for the tires to slow down
 - [x] Automatics never left first gear. They do now
 - [x] Small trees go down when you hit them fast enough. Taller takes more speed, heavier rigs need less, and anything over 26 feet still stops you. They stay down until the next drive, and through closing the game partway through a job. `node dev/fell.mjs`
-- [ ] Over-revving, right after the engine builder. A money shift really hurts the motor, and what goes depends on what's in it
+- [x] Over-revving. A money shift really hurts the motor, and what goes depends on what's in it
 - [ ] Radio stations in the rigs
-- [ ] Pick a rig before each later job: the last one, another you own, or a new build
+- [x] Pick a rig before each later job: the last one, another you own, or a new build. `node dev/which.mjs`
 - [ ] Real interiors, a different one for every rig
 - [ ] Get out and fell a tree with your own cuts
 - [ ] Firewood, brush, rock fire rings, campfires
@@ -248,8 +248,10 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - [x] An engine bench: pick everything, watch the air and fuel go through it, pull it on a dyno, hear it
 - [x] Turbos and blowers that sound like the size they are
 - [x] Over-revving: a money shift hurts the motor, and what goes depends on what you built it with. Bent valves first, a cylinder at a time, then a rod
-- [ ] Frames, axles, tires and the rest on the same bench
-- [ ] Cost and unlocks in the campaign
+- [x] Axles: housing, gears, diff, shafts, joints, tubes, tie rod and paint, cut open on stands, and a way to twist one until something breaks
+- [ ] Gearboxes and transfer cases
+- [ ] Frames, and starting a truck from a bare one
+- [ ] Tires, brakes, cooling and the rest
 - [ ] Every model, side by side
 - [ ] Sound
 
@@ -264,6 +266,7 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - `node dev/start.mjs` somebody new: one rig, what's locked, what opens it, the reset button, and a phone that already had his rigs on it. The other tests load `dev/mine.js`, which puts the dev password in
 - `node dev/garage.mjs` somebody who's just started, pressing everything in the garage: nothing they can press leaves them with a rig they can't keep, and every page can be put back
 - `node dev/revs.mjs` over-revving: what's safe, what isn't, and what it costs you
+- `node dev/axle.mjs` axles you build: the numbers, every button on the bench, and buying one in the campaign. `ONLY=paper` for just the numbers, which is quick
 - `node dev/engine.mjs` engines you build, as numbers. `node dev/room.mjs` the engine room on a pretend phone, dyno and recording included
 - `node dev/listen.mjs OUT.wav SECONDS "setup" "every frame"` records what the game plays and prints how loud each part is
 - `node dev/shot.mjs OUT.png 874x402 "go('monster','idaho','cedar')"` pictures

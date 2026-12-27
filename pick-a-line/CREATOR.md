@@ -1,6 +1,6 @@
 # The vehicle creator
 
-This is what Corin asked for on Dec 25, 2026, word for word, and the plan. **The engine part is built** (what it does is at the bottom). Frames, axles, tires and the rest of the truck on the same bench come next.
+This is what Corin asked for on Dec 25, 2026, word for word, and the plan. **Engines and axles are built** (what they do is at the bottom). Gearboxes and transfer cases come next, then frames, then the rest of the truck.
 
 ## What he asked for
 
@@ -43,10 +43,14 @@ So the order is: the creator, then every 3D model, then sound.
 
 1. ~~The engine math on its own, checked against real engines~~ done
 2. ~~The engine bench: picking, the cutaway, the dyno~~ done
-3. Frames, axles, tires and the rest on the same bench
-4. Cost and unlocks in the campaign
-5. Every 3D model, looked at side by side and brought into line with each other
-6. Sound
+3. ~~Axles~~ done
+4. Gearbox and transfer case
+5. Frames, and starting a truck from a bare one
+6. Tires, brakes, cooling and the rest
+7. Every 3D model, looked at side by side and brought into line with each other
+8. Sound
+
+What things cost and what opens them in the campaign goes in with each one, not at the end.
 
 ## The engine room, as built
 
@@ -70,3 +74,26 @@ Motor page, then **Build your own**. The motor in the truck comes out, goes on a
 - **All 35 motors in the catalog are made of the same choices**, tuned until each one makes what the real one makes.
 
 Files: `forge.js` (what you can choose and what it comes to), `guess.js` (the guess), `cutaway.js` (the drawing), `room.js` (the page, the dyno, the recordings), `wind.js` (turbos and blowers), `sim/` (the simulator), `dev/engines` (how all of it was made), `dev/engine.mjs` and `dev/room.mjs` (tests).
+
+## The axle bench, as built
+
+Tap an axle, then **Build your own**. It comes out from under the truck and goes on stands, cut open, with everything turning.
+
+| Page | What's there |
+|---|---|
+| Housing | Thirteen of them, Toyota 8 inch to Rockwells and portals |
+| Gears | The ratios that housing's really been cut for, and which way up the pinion sits |
+| Diff | Open, limited slip, selectable, automatic, welded, spool. Drive it straight, around a turn, or with one tire up, and watch what the insides do about it |
+| Shafts | How thick, how many splines, and stock, chromoly or 300M |
+| Joints | U-joints, better u-joints, bushings, CVs, Birfields, whatever fits that housing. Turn the wheels and see what it costs you |
+| Tubes | Plain, sleeved, half inch, or a truss |
+| Tie rod | Stock, thick, or aluminum |
+| Paint | Eight colors, on the truck too |
+
+- **It says what goes first.** One bar for each piece, as long as what it takes, and a line through them for one wedged tire with somebody's foot in it. Fix the shortest bar and another one's the shortest.
+- **Twist it till it breaks.** It holds a tire still and turns the pinion. The shafts wind up as far as real ones do, then whatever the chart said would go, goes. It puts itself back together.
+- **The numbers come from people who break them on purpose**: axle shaft testers, u-joint tests, what the makers rate the housings for. Shafts go up with the cube of how thick they are. Ring gears go up with the cube of how big around they are, and down when the pinion has fewer teeth.
+- **The truck gets all of it.** A joint can break and leave the shaft. A ring gear can lose its teeth, and that end stops pulling. A housing bends if you land hard enough, and then both its tires lean in and it drags. All of it can be fixed on the trail if you brought the right thing.
+- **An axle nobody's touched is exactly what it was.** Every truck that was already in the game drives the same.
+
+Files: `axle.js` (what you can choose and what it comes to), `axleview.js` (the drawing, on the stands and on the truck), `axleroom.js` (the page and the twisting), `dev/axle.mjs` (tests; `ONLY=paper`, `room` or `camp` for one part of it).

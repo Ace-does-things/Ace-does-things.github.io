@@ -1,7 +1,7 @@
 // does every bridge meet its road, on all forty sheets and a handful of other words? node dev/roads.mjs [DIR]
 import vm from 'vm';import fs from 'fs';
 const dir=(process.argv[2]||new URL('..',import.meta.url).pathname)+'/',c={console,performance,structuredClone,module:undefined,Backcountry:class{},document:{createElement:()=>({})},window:{}};vm.createContext(c);
-vm.runInContext(['physics.js','rigs.js','suspend.js','tow.js','garage.js','parts.js','words.js','gear.js','terrain.js','land.js','happen.js','trouble.js','story.js','sheets.js','jobs.js','job.js','deck.js','odd.js'].map(f=>fs.readFileSync(dir+f,'utf8')).join('\n')+'\nconst n0=v=>Math.round(v).toLocaleString("en-US"),plural=(n,w)=>n+" "+w+(n===1?"":"s");Object.assign(this,{SHEETS,Country,ROADS});',c);
+vm.runInContext(['physics.js','axle.js','rigs.js','suspend.js','tow.js','garage.js','parts.js','words.js','gear.js','terrain.js','land.js','happen.js','trouble.js','story.js','sheets.js','jobs.js','job.js','deck.js','odd.js'].map(f=>fs.readFileSync(dir+f,'utf8')).join('\n')+'\nconst n0=v=>Math.round(v).toLocaleString("en-US"),plural=(n,w)=>n+" "+w+(n===1?"":"s");Object.assign(this,{SHEETS,Country,ROADS});',c);
 let n=0,bad=0,worst=0,trees=0,high=0;const ROADS_=c.ROADS;const T0=Date.now();
 for(const seed of[...Array(40).keys()].map(i=>'sheet '+(i+1)).concat(['cedar','creek','snow','map','pine','moose'])){const W=new c.Country('forest',seed,c.SHEETS[+seed.slice(6)]?.brief);for(const s of['raise','water_','plan','wear','cover'])for(const _ of W[s]());
   // and every fallen tree lies on its road, not over it
