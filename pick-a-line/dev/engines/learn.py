@@ -2,7 +2,7 @@
 DIR has x.f32, y.f32 and g.i32: what each engine was at each speed (Guess.feat), what the simulator made of it (lb-ft a litre, log of peak psi, psi of boost), and which
 engine it was. feats.cjs writes those from the simulator's answers, gen.cjs makes up the engines, Sample.cs runs them. All of them are in learn/."""
 import numpy as np,sys,json,time,base64,pathlib,re
-A=[a for a in sys.argv[1:] if not a.startswith('--')];WRITE='--write' in sys.argv;d=pathlib.Path(A[0]);H=int(A[1]) if len(A)>1 else 56;EP=int(A[2]) if len(A)>2 else 150
+A=[a for a in sys.argv[1:] if not a.startswith('--')];WRITE='--write' in sys.argv;d=pathlib.Path(A[0]);H=int(A[1]) if len(A)>1 else 64;EP=int(A[2]) if len(A)>2 else 300
 rng=np.random.default_rng(1);g=np.fromfile(d/'g.i32',np.int32);X=np.fromfile(d/'x.f32',np.float32).reshape(len(g),-1);Y=np.fromfile(d/'y.f32',np.float32).reshape(len(g),3)
 ids=np.unique(g);rng.shuffle(ids);te=np.isin(g,ids[:max(40,len(ids)//(25 if WRITE else 8))]);tr=~te
 mu=X[tr].mean(0);sd=X[tr].std(0)+1e-6;Z=np.clip((X-mu)/sd,-6,6).astype(np.float32);T=Y.copy();T[:,2]=np.arcsinh(Y[:,2]/3);ym=T[tr].mean(0);ys=T[tr].std(0);T=((T-ym)/ys).astype(np.float32)
@@ -14,7 +14,7 @@ def fwd(P,x):
     a=x@P[0]+P[1];s1=sg(a);h=a*s1;b=h@P[2]+P[3];s2=sg(b);k=b*s2;return a,s1,h,b,s2,k,k@P[4]+P[5]
 def score(P,m):
     o=fwd(P,Z[m])[-1]*ys+ym;y=Y[m];r=np.abs(o[:,0]-y[:,0])/np.maximum(25,np.abs(y[:,0]));pk=np.abs(np.exp(o[:,1])/np.exp(y[:,1])-1);q=y[:,2]>.5;bo=np.abs(np.sinh(o[:,2])*3-y[:,2])[q];return f'torque {np.median(r)*100:.1f}% (90th {np.percentile(r,90)*100:.1f}%)  pressure {np.median(pk)*100:.1f}% ({np.percentile(pk,90)*100:.1f}%)  boost {np.median(bo):.2f} ({np.percentile(bo,90):.2f}) psi'
-idx=np.where(tr)[0];B=128;n=0;t0=time.time();L2=2e-5
+idx=np.where(tr)[0];B=128;n=0;t0=time.time();L2=3e-4
 for ep in range(EP):
     rng.shuffle(idx);lr=3e-3*.5*(1+np.cos(np.pi*ep/EP))+2e-5
     for i in range(0,len(idx)-B+1,B):

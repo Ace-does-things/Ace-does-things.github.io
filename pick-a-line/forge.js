@@ -54,7 +54,7 @@ const Forge={
     // the motor it started out as, for as long as it's still that block and that crank
     {const b=REALS[d.base]?.[0];if(!b||b.layout!==d.layout||b.cyl!==d.cyl||Math.abs(b.bore-d.bore)>.6||Math.abs(b.stroke-d.stroke)>.6||(b.fuel==='diesel')!==D)delete d.base}
     // a belt only spins a blower so fast before the air's too hot to use
-    if(d.air==='roots')d.psi=Math.min(d.psi,16);if(d.air==='screw')d.psi=Math.min(d.psi,20);if(d.air==='centri')d.psi=Math.min(d.psi,22);d.red=Math.round(c(d.red,1800,this.floats(d)*1.14,5000)/50)*50;d.idle=Math.round(c(d.idle,450,Math.min(1400,d.red*.4),700)/10)*10;d.advance=c(d.advance,-12,12,0);if(D)d.pump=c(d.pump,.4,1.2,.8);else delete d.pump;return d},
+    if(d.air==='roots')d.psi=Math.min(d.psi,16);if(d.air==='screw')d.psi=Math.min(d.psi,20);if(d.air==='centri')d.psi=Math.min(d.psi,22);d.red=Math.round(c(d.red,1800,this.floats(d)*1.14,5000)/50)*50;d.idle=Math.round(c(d.idle,450,Math.min(1400,d.red*.4),700)/10)*10;d.advance=c(d.advance,-12,12,0);if(D)d.pump=c(d.pump,.4,1.2,.8);else delete d.pump;{const k=AIRS_[d.air].kind,v=+d.pulley;if(k&&k!=='turbo'&&v>.3&&v<4)d.pulley=Math.round(v*1e3)/1e3;else delete d.pulley}return d},
   // how fast it can turn before the valves can't keep up. Little valves are light, so little bores rev
   floats(d){const h=this.head(d);return h.rev*Math.pow(100/d.bore,d.fuel==='diesel'?1:.5)*(d.cam>214?1.03:1)},
   squirts:d=>d.fuel!=='diesel'&&['tbi','port','direct'].includes(d.feed),
@@ -76,8 +76,9 @@ const Forge={
     if(A.kind){const r=L*(d.red/5500),flow=(.035+.034*L+.022*r)*lerp(.72,1.5,d.size)*(D?1.15:1),B=this.blower(d);s.turbo={kind:A.kind,psi:d.psi,cool:COOLERS[d.cooler].eff,volume:2+1.1*L+(d.cooler?2*d.cooler:0),...(A.kind==='turbo'?{twin:A.twin||0,wheel:lerp(40,86,d.size)*(A.twin?.78:1),flow:flow*(A.twin?.58:1),ar:lerp(.42,1.0,d.size),inertia:1e-5*(1+1.1*L)*lerp(.5,2.6,d.size)*(A.twin?.5:1)}:A.kind==='centrifugal'?{wheel:B.wheel,drive:B.drive,flow:flow*3}:{litres:B.litres,drive:B.drive})};
       // the simulator charges a blower for all the air it moves, and more air goes through these than through a real one of the same power
       s.fuel.eff*=1+Math.max(0,.66-s.fuel.eff)*d.psi*({roots:.085,screw:.042,centrifugal:.03}[A.kind]||0);
-      // boost is whatever the motor can't swallow, so the same pulley makes more of it on tight heads. Change the pulley until it's what you asked for
-      if(A.kind!=='turbo'&&Guess.PULLEY)for(let i=0;i<4;i++){const b=Math.max(...[.45,.7,1].map(x=>Guess.at(s,d.red*x)[2]));if(b<.4)break;s.turbo.drive*=clamp(Math.pow((d.psi+14.7)/(b+14.7),.9),.75,1.3)}}
+      // boost is whatever the motor can't swallow, so the same pulley makes more of it on tight heads. Change the pulley until it's what you asked for. This is a guess at which one,
+      // and the dyno tries the real thing (refit)
+      if(d.pulley&&A.kind!=='turbo')s.turbo.drive*=d.pulley;else if(A.kind!=='turbo'&&Guess.PULLEY)for(let i=0;i<4;i++){const b=Math.max(...[.45,.7,1].map(x=>Guess.at(s,d.red*x)[2]));if(b<.4)break;s.turbo.drive*=clamp(Math.pow((d.psi+14.7)/(b+14.7),.9),.75,1.3)}}
     return s},
   /* what's spinning on the belt. You ask for a boost and a size, and this is the pulley that gets it. rpm: how fast that has it turning at redline, and most: what it takes */
   blower(q){const d=q,k=AIRS_[d.air].kind,L=this.litres(d);if(!k||k==='turbo')return null;if(k==='centrifugal'){const wheel=lerp(70,130,d.size),pr=(d.psi*1.1+14.7)/14.7,U=Math.sqrt((Math.pow(pr,.2857)-1)*1005*298/.63),drive=U/(wheel/2000)/(d.red*.95*Math.PI/30);return{wheel,drive,rpm:drive*d.red,most:510/(wheel/2000)*30/Math.PI}}
@@ -99,6 +100,9 @@ const Forge={
   // the furthest-along thing on it, and which one that is
   tier(q){const d=this.tidy(q),D=d.fuel==='diesel';let best=[0,''];for(const p of[LAYOUTS.find(l=>l.id===d.layout+d.cyl),BLOCKS[d.block],GUTS[d.guts],this.head(d),D?null:FEEDS[d.feed],FUELS[d.fuel],AIRS_[d.air],COOLERS[d.cooler],HEADERS[d.header],PIPES[d.muffler]])if(p&&p.tier>best[0])best=[p.tier,p.name];return best},
   /* what lets go first, with the pressures it really made on the dyno. pk: psi on top of a piston */
+  // the pulley that's on it, next to the one the arithmetic says. And the one it should have, once the dyno's shown how much boost it really makes. Null when it's close enough
+  pulley(q){const d=this.tidy(q),B=this.blower(d);return B?this.spec(d).turbo.drive/B.drive:0},
+  refit(q,run){const d=this.tidy(q);if(!this.blower(d))return null;const b=Math.max(...run.curve.map(p=>p[2]||0));if(Math.abs(b-d.psi)<Math.max(.5,d.psi*.06))return null;return this.tidy({...d,pulley:clamp(this.pulley(d)*clamp(Math.pow((d.psi+14.7)/(b+14.7),1.08),.6,1.6),.31,3.9)})},
   strain(q,pk){const d=this.tidy(q),D=d.fuel==='diesel',G=GUTS[d.guts],B=BLOCKS[d.block],v=2*d.stroke/304.8*d.red,h=this.head(d),x=D?2.2:1,l=[{what:'the pistons',k:pk/(G.hold*x),why:'pressure'},{what:'the block',k:pk/(B.hold*x*(d.bore>112?.93:1)),why:'pressure'},{what:'the rods',k:v/(G.speed*(D?.82:1)),why:'speed',v},{what:'the valves',k:d.red/this.floats(d),why:'revs'}];const W=this.blower(d);if(W){const v=this.spec(d).turbo.drive*d.red;l.push({what:'the blower',k:v/W.most,why:'spin',v})}const m=this.spare(d);// a little knock and you pull the spark back. A lot of it and there's nothing left to pull
     if(m<-.3)l.push({what:'the pistons',k:.72-m*.17,why:'knock'});return l.sort((a,b)=>b.k-a.k)},
   /* what the fuel system does to a dyno run. Past what it can squirt, it goes lean, and that's all there is. at: where it runs dry */
@@ -138,40 +142,40 @@ const Forge={
 /* the motors in the catalog, made out of the same choices. [the recipe, how its casting differs from the usual one: ports, chambers]. Tuned until each makes what the real
    one does (dev/engines/fit.cjs) */
 const REALS={/*reals*/
-  'Toyota 22R':[{layout:'I',cyl:4,bore:92,stroke:89,head:'sohc',cr:9,cam:200,feed:'two',pipe:2,muffler:'stock',red:5400,idle:800},[1.001,0.946]],
-  'Suzuki 1.3':[{layout:'I',cyl:4,bore:74,stroke:77,head:'sohc',cr:8.9,cam:200,feed:'two',pipe:1.6,muffler:'stock',red:6400,idle:850},[1.004,1.045]],
-  'Subaru 2.5':[{layout:'F',cyl:4,bore:99.5,stroke:79,head:'sohc',cr:10,cam:208,feed:'port',block:'alloy',pipe:2.1,dual:false,muffler:'stock',red:6200,idle:700},[1.03,1.128]],
-  'Honda K24':[{fuel:'91',guts:'forged',layout:'I',cyl:4,bore:87,stroke:99,head:'dohc',cr:10.5,cam:214,feed:'port',block:'alloy',pipe:2.36,muffler:'stock',red:7400,header:'short',idle:750},[1.029,0.984]],
-  'Toyota 3.4 V6':[{layout:'V',cyl:6,bore:93.5,stroke:82,head:'dohc',cr:9.6,cam:200,feed:'port',pipe:2.25,dual:false,muffler:'stock',red:5600,idle:700},[0.739,0.917]],
-  'GM 3800 supercharged':[{fuel:'91',layout:'V',cyl:6,bore:96.5,stroke:86.4,head:'push',cr:8.5,cam:196,feed:'port',air:'roots',psi:7,size:0.4,pipe:2.5,dual:false,muffler:'stock',red:5900,idle:650},[1.09,1.146]],
-  'Ford 300 six':[{layout:'I',cyl:6,bore:101.6,stroke:101.1,head:'push',cr:8.4,cam:186,feed:'one',pipe:2.25,muffler:'stock',red:4000,intake:'long',idle:650},[0.916,1.019]],
-  'Ford 351':[{layout:'V',cyl:8,bore:101.6,stroke:88.9,head:'push',cr:8.8,cam:200,feed:'four',pipe:2.25,muffler:'stock',red:5000,idle:650},[0.988,1.008]],
-  'Chevy 454':[{layout:'V',cyl:8,bore:107.95,stroke:101.6,head:'push',cr:8,cam:190,feed:'tbi',pipe:2.5,muffler:'stock',red:4800,idle:650},[1.102,1.031]],
-  'LS3 6.2':[{fuel:'91',layout:'V',cyl:8,bore:103.25,stroke:92,head:'port',cr:10.7,cam:208,feed:'port',block:'alloy',header:'short',pipe:2.75,muffler:'street',red:6600,idle:650},[1.031,1.018]],
-  'Coyote 5.0':[{fuel:'91',layout:'V',cyl:8,bore:92.2,stroke:92.7,head:'dohc',cr:11,cam:211,feed:'port',block:'alloy',header:'short',pipe:2.75,muffler:'street',red:7000,idle:700},[0.878,1.044]],
+  'Toyota 22R':[{layout:'I',cyl:4,bore:92,stroke:89,head:'sohc',cr:9,cam:200,feed:'two',pipe:2,muffler:'stock',red:5400,idle:800},[1.036,0.948]],
+  'Suzuki 1.3':[{layout:'I',cyl:4,bore:74,stroke:77,head:'sohc',cr:8.9,cam:200,feed:'two',pipe:1.6,muffler:'stock',red:6400,idle:850},[1.009,1.047]],
+  'Subaru 2.5':[{layout:'F',cyl:4,bore:99.5,stroke:79,head:'sohc',cr:10,cam:208,feed:'port',block:'alloy',pipe:2.1,dual:false,muffler:'stock',red:6200,idle:700},[1.031,1.132]],
+  'Honda K24':[{fuel:'91',guts:'forged',layout:'I',cyl:4,bore:87,stroke:99,head:'dohc',cr:10.5,cam:214,feed:'port',block:'alloy',pipe:2.36,muffler:'stock',red:7400,header:'short',idle:750},[1.036,0.996]],
+  'Toyota 3.4 V6':[{layout:'V',cyl:6,bore:93.5,stroke:82,head:'dohc',cr:9.6,cam:200,feed:'port',pipe:2.25,dual:false,muffler:'stock',red:5600,idle:700},[0.744,0.92]],
+  'GM 3800 supercharged':[{fuel:'91',layout:'V',cyl:6,bore:96.5,stroke:86.4,head:'push',cr:8.5,cam:196,feed:'port',air:'roots',psi:7,size:0.4,pipe:2.5,dual:false,muffler:'stock',red:5900,idle:650,pulley:0.799},[1.096,1.154]],
+  'Ford 300 six':[{layout:'I',cyl:6,bore:101.6,stroke:101.1,head:'push',cr:8.4,cam:186,feed:'one',pipe:2.25,muffler:'stock',red:4000,intake:'long',idle:650},[1.292,1.05]],
+  'Ford 351':[{layout:'V',cyl:8,bore:101.6,stroke:88.9,head:'push',cr:8.8,cam:200,feed:'four',pipe:2.25,muffler:'stock',red:5000,idle:650},[1.002,1.011]],
+  'Chevy 454':[{layout:'V',cyl:8,bore:107.95,stroke:101.6,head:'push',cr:8,cam:190,feed:'tbi',pipe:2.5,muffler:'stock',red:4800,idle:650},[1.135,1.04]],
+  'LS3 6.2':[{fuel:'91',layout:'V',cyl:8,bore:103.25,stroke:92,head:'port',cr:10.7,cam:208,feed:'port',block:'alloy',header:'short',pipe:2.75,muffler:'street',red:6600,idle:650},[1.043,0.985]],
+  'Coyote 5.0':[{fuel:'91',layout:'V',cyl:8,bore:92.2,stroke:92.7,head:'dohc',cr:11,cam:211,feed:'port',block:'alloy',header:'short',pipe:2.75,muffler:'street',red:7000,idle:700},[0.879,1.045]],
   'Ford 5.0 HO':[{layout:'V',cyl:8,bore:101.6,stroke:76.2,head:'push',cr:9,cam:211,feed:'port',header:'short',pipe:2.25,muffler:'warm',red:5500,idle:700},[0.771,1.186]],
-  'Chevy 350 TBI':[{layout:'V',cyl:8,bore:101.6,stroke:88.4,head:'push',cr:9.3,cam:188,feed:'tbi',pipe:2.25,muffler:'stock',red:5000,idle:650},[1.11,0.984]],
-  'GM 5.3 LM7':[{layout:'V',cyl:8,bore:96,stroke:92,head:'port',cr:9.5,cam:192,feed:'port',pipe:2.25,muffler:'stock',red:6000,idle:600},[1.145,0.91]],
-  'Jeep 4.0':[{layout:'I',cyl:6,bore:98.4,stroke:86.7,head:'push',cr:8.8,cam:200,feed:'port',pipe:2.5,muffler:'stock',red:5300,idle:750},[1.117,1.053]],
+  'Chevy 350 TBI':[{layout:'V',cyl:8,bore:101.6,stroke:88.4,head:'push',cr:9.3,cam:188,feed:'tbi',pipe:2.25,muffler:'stock',red:5000,idle:650},[1.139,0.988]],
+  'GM 5.3 LM7':[{layout:'V',cyl:8,bore:96,stroke:92,head:'port',cr:9.5,cam:192,feed:'port',pipe:2.25,muffler:'stock',red:6000,idle:600},[1.146,0.91]],
+  'Jeep 4.0':[{layout:'I',cyl:6,bore:98.4,stroke:86.7,head:'push',cr:8.8,cam:200,feed:'port',pipe:2.5,muffler:'stock',red:5300,idle:750},[1.131,1.059]],
   '4.0 stroker, turbo':[{jets:1,layout:'I',cyl:6,bore:99.2,stroke:98.9,head:'push',cr:8.6,cam:204,feed:'port',air:'turbo',psi:8,size:0.45,cooler:1,guts:'forged',pipe:3,muffler:'street',red:5400,idle:800},[1.55,1.155]],
   'Twin turbo 1UZ':[{fuel:'91',jets:1,layout:'V',cyl:8,bore:87.5,stroke:82.5,head:'dohc',cr:9,cam:212,feed:'port',block:'alloy',air:'twin',psi:12,size:0.5,cooler:2,guts:'forged',header:'short',pipe:3,muffler:'street',red:6800,idle:800},[1.365,1.081]],
-  'OM617 turbo diesel':[{fuel:'diesel',layout:'I',cyl:5,bore:90.9,stroke:92.4,head:'idi',cr:21.5,cam:182,air:'turbo',psi:11,size:0.35,pipe:2.5,muffler:'stock',red:4800,idle:750,pump:1},[1.55,0.841]],
-  'Vortec 8.1':[{layout:'V',cyl:8,bore:107.95,stroke:111,head:'port',cr:9.1,cam:196,feed:'port',pipe:2.5,muffler:'stock',red:5200,idle:600},[1.107,0.818]],
-  'Cummins 4BT':[{fuel:'diesel',layout:'I',cyl:4,bore:102,stroke:120,head:'di',cr:17.5,cam:182,air:'turbo',psi:16,size:0.4,pipe:3,muffler:'street',red:2800,idle:800},[1.022,0.92]],
-  '12-valve Cummins':[{fuel:'diesel',layout:'I',cyl:6,bore:102,stroke:120,head:'di',cr:17.5,cam:182,air:'turbo',psi:18,size:0.45,pipe:3,muffler:'street',red:2900,idle:800},[0.94,0.948]],
-  'Detroit 6.2 diesel':[{fuel:'diesel',layout:'V',cyl:8,bore:101.1,stroke:97,head:'idi',cr:21.5,cam:182,air:'none',pipe:2.5,muffler:'stock',red:3800,idle:650},[0.934,0.976]],
+  'OM617 turbo diesel':[{fuel:'diesel',layout:'I',cyl:5,bore:90.9,stroke:92.4,head:'idi',cr:21.5,cam:182,air:'turbo',psi:11,size:0.35,pipe:2.5,muffler:'stock',red:4800,idle:750,pump:1},[1.55,0.846]],
+  'Vortec 8.1':[{layout:'V',cyl:8,bore:107.95,stroke:111,head:'port',cr:9.1,cam:196,feed:'port',pipe:2.5,muffler:'stock',red:5200,idle:600},[1.123,0.819]],
+  'Cummins 4BT':[{fuel:'diesel',layout:'I',cyl:4,bore:102,stroke:120,head:'di',cr:17.5,cam:182,air:'turbo',psi:16,size:0.4,pipe:3,muffler:'street',red:2800,idle:800},[1.023,0.92]],
+  '12-valve Cummins':[{fuel:'diesel',layout:'I',cyl:6,bore:102,stroke:120,head:'di',cr:17.5,cam:182,air:'turbo',psi:18,size:0.45,pipe:3,muffler:'street',red:2900,idle:800},[0.948,0.939]],
+  'Detroit 6.2 diesel':[{fuel:'diesel',layout:'V',cyl:8,bore:101.1,stroke:97,head:'idi',cr:21.5,cam:182,air:'none',pipe:2.5,muffler:'stock',red:3800,idle:650},[0.933,0.977]],
   'Isuzu 4BD1T':[{fuel:'diesel',layout:'I',cyl:4,bore:102,stroke:118,head:'di',cr:17.5,cam:182,air:'turbo',psi:11,size:0.4,pipe:2.75,muffler:'stock',red:3300,idle:700,pump:0.75},[1.315,0.923]],
-  'Cummins R2.8':[{fuel:'diesel',layout:'I',cyl:4,bore:94,stroke:100,head:'rail',cr:16.9,cam:182,air:'turbo',psi:20,size:0.35,cooler:1,pipe:2.75,muffler:'street',red:4200,idle:800,pump:0.8},[0.978,0.975]],
-  'Power Stroke 7.3':[{fuel:'diesel',layout:'V',cyl:8,bore:104.4,stroke:106.2,head:'di',cr:17.5,cam:182,air:'turbo',psi:15,size:0.6,dual:false,pipe:3.5,muffler:'street',red:3400,idle:650},[0.98,1.005]],
-  'Duramax LB7':[{fuel:'diesel',layout:'V',cyl:8,bore:103,stroke:99,head:'rail',cr:17.5,cam:182,air:'turbo',psi:18,size:0.6,cooler:2,dual:false,pipe:3.5,muffler:'street',block:'cgi',red:3450,idle:680,pump:0.65},[1.086,0.916]],
-  '1.9 TDI':[{fuel:'diesel',layout:'I',cyl:4,bore:79.5,stroke:95.5,head:'di',cr:19.5,cam:182,air:'turbo',psi:14,size:0.2,cooler:1,pipe:2.2,muffler:'stock',red:4500,idle:850,guts:'forged'},[1.463,0.939]],
-  'Kubota V2403':[{fuel:'diesel',layout:'I',cyl:4,bore:87,stroke:102.4,head:'idi',cr:22,cam:180,air:'none',pipe:2,muffler:'stock',red:2900,idle:850},[0.687,1.23]],
-  'Three-cylinder turbo diesel':[{fuel:'diesel',layout:'I',cyl:3,bore:84,stroke:90,head:'idi',cr:22,cam:180,air:'turbo',psi:10,size:0.2,pipe:2,muffler:'stock',red:3600,idle:850},[1.039,1.264]],
-  'Go Devil four':[{layout:'I',cyl:4,bore:79.4,stroke:111.1,head:'flat',cr:6.5,cam:190,feed:'one',pipe:1.5,muffler:'comfort',red:4200,idle:600},[1.144,1.256]],
-  'Suzuki 660 three':[{layout:'I',cyl:3,bore:65,stroke:66,head:'sohc',cr:9.8,cam:200,feed:'one',pipe:1.5,muffler:'stock',red:6500,idle:900},[1.1,1.224]],
-  'VW 1600 boxer':[{layout:'F',cyl:4,bore:85.5,stroke:69,head:'push',cr:7.5,cam:194,feed:'one',block:'alloy',pipe:1.6,dual:false,muffler:'street',red:4800,idle:850},[0.757,1.074]],
-  'Chrysler flathead six':[{layout:'I',cyl:6,bore:82.6,stroke:111.1,head:'flat',cr:7,cam:188,feed:'one',pipe:1.75,muffler:'stock',red:3900,idle:600},[1.145,1.219]],
-  'Tecumseh twelve-horse':[{layout:'I',cyl:2,bore:66,stroke:63,head:'flat',cr:6.5,cam:186,feed:'one',pipe:1.25,muffler:'stock',red:3800,idle:1200},[0.776,1.425]],
-  'Cat 3115 diesel':[{fuel:'diesel',layout:'I',cyl:6,bore:105,stroke:127,head:'di',cr:16.2,cam:182,air:'turbo',psi:22,size:0.6,cooler:2,pipe:4,muffler:'stock',red:2800,idle:750},[0.66,1.395]]};
+  'Cummins R2.8':[{fuel:'diesel',layout:'I',cyl:4,bore:94,stroke:100,head:'rail',cr:16.9,cam:182,air:'turbo',psi:20,size:0.35,cooler:1,pipe:2.75,muffler:'street',red:4200,idle:800,pump:0.8},[0.978,0.976]],
+  'Power Stroke 7.3':[{fuel:'diesel',layout:'V',cyl:8,bore:104.4,stroke:106.2,head:'di',cr:17.5,cam:182,air:'turbo',psi:15,size:0.6,dual:false,pipe:3.5,muffler:'street',red:3400,idle:650},[0.978,1.008]],
+  'Duramax LB7':[{fuel:'diesel',layout:'V',cyl:8,bore:103,stroke:99,head:'rail',cr:17.5,cam:182,air:'turbo',psi:18,size:0.6,cooler:2,dual:false,pipe:3.5,muffler:'street',block:'cgi',red:3450,idle:680,pump:0.65},[1.098,0.913]],
+  '1.9 TDI':[{fuel:'diesel',layout:'I',cyl:4,bore:79.5,stroke:95.5,head:'di',cr:19.5,cam:182,air:'turbo',psi:14,size:0.2,cooler:1,pipe:2.2,muffler:'stock',red:4500,idle:850,guts:'forged'},[1.427,0.948]],
+  'Kubota V2403':[{fuel:'diesel',layout:'I',cyl:4,bore:87,stroke:102.4,head:'idi',cr:22,cam:180,air:'none',pipe:2,muffler:'stock',red:2900,idle:850},[0.688,1.23]],
+  'Three-cylinder turbo diesel':[{fuel:'diesel',layout:'I',cyl:3,bore:84,stroke:90,head:'idi',cr:22,cam:180,air:'turbo',psi:10,size:0.2,pipe:2,muffler:'stock',red:3600,idle:850},[1.035,1.263]],
+  'Go Devil four':[{layout:'I',cyl:4,bore:79.4,stroke:111.1,head:'flat',cr:6.5,cam:190,feed:'one',pipe:1.5,muffler:'comfort',red:4200,idle:600},[1.289,1.271]],
+  'Suzuki 660 three':[{layout:'I',cyl:3,bore:65,stroke:66,head:'sohc',cr:9.8,cam:200,feed:'one',pipe:1.5,muffler:'stock',red:6500,idle:900},[1.128,1.227]],
+  'VW 1600 boxer':[{layout:'F',cyl:4,bore:85.5,stroke:69,head:'push',cr:7.5,cam:194,feed:'one',block:'alloy',pipe:1.6,dual:false,muffler:'street',red:4800,idle:850},[0.795,1.077]],
+  'Chrysler flathead six':[{layout:'I',cyl:6,bore:82.6,stroke:111.1,head:'flat',cr:7,cam:188,feed:'one',pipe:1.75,muffler:'stock',red:3900,idle:600},[1.366,1.256]],
+  'Tecumseh twelve-horse':[{layout:'I',cyl:2,bore:66,stroke:63,head:'flat',cr:6.5,cam:186,feed:'one',pipe:1.25,muffler:'stock',red:3800,idle:1200},[0.77,1.43]],
+  'Cat 3115 diesel':[{fuel:'diesel',layout:'I',cyl:6,bore:105,stroke:127,head:'di',cr:16.2,cam:182,air:'turbo',psi:20,size:0.6,cooler:2,pipe:4,muffler:'stock',red:2800,idle:750,pump:0.76},[0.71,1.322]]};
 const L_=d=>d.layout+d.cyl+(d.layout==='V'&&d.cyl===8&&d.plane==='flat'?'flat':'');
 if(typeof module!=='undefined')module.exports={Forge,REALS,HEADS,POTS,BLOCKS,GUTS,FUELS,FEEDS,AIRS_,COOLERS,INTAKES,HEADERS,PIPES,LAYOUTS,SQUIRTS,ENAMEL};

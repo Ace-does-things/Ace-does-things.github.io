@@ -44,7 +44,7 @@ dotnet build sampler -c Release -p:Sim=PATH/engine-sim-unity -o /tmp/learn/sampl
 node gen.cjs 4000          # a few thousand engines nobody asked for
 ./ask.sh                   # what the simulator makes of them. Hours, on two cores. It can be stopped and started
 node feats.cjs
-python3 ../learn.py /tmp/learn 56 160 --write
+python3 ../learn.py /tmp/learn --write
 node real.cjs 4            # then tune the real ones until they make what the real ones make, and write them into forge.js
 node ../../engine.mjs      # and check
 ```
