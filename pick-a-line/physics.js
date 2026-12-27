@@ -304,7 +304,7 @@ class Sim{
   // the same thing, for the frame. Once it's bent the back axle doesn't sit square to the front one, and it goes down the road a little sideways
   bows(k){this.shook=(this.shook||0)+(k-1)*H;if(this.shook<.006)return;const was=this.bow;this.bow=Math.min(1,was+(k-1)*H*40);if(!this.lean)this.lean=this.springs.reduce((n,s)=>n+s.F*s.out,0)>0?1:-1;if(was<.12&&this.bow>=.12)this.events.push(['frame',this])}
   // everything wrong with the axles and the frame, put right
-  right(){this.bow=this.shook=this.lean=0;for(const a of this.axles){a.strip=a.free=false;a.sag=a.chew=a.felt=a.shoved=0}}
+  right(){this.bow=this.shook=this.lean=0;for(const a of this.axles){a.strip=a.free=false;a.cut=null;a.sag=a.chew=a.felt=a.shoved=0}}
   // a wheel shoved back hard enough bends the tie rod, and from then on that tire points somewhere of its own
   knuckle(w,F){w.kp=(w.kp||0)+(F-(w.kp||0))*.05;const o=Math.abs(w.kp)/w.ax.a.tie-1;if(o<=0){w.give=Math.max(0,(w.give||0)-H*.5);return}w.give=(w.give||0)+o*H;if(w.give>.0035){w.give=-.12;const was=w.bent||0;w.bent=clamp(was-Math.sign(w.kp)*w.side*clamp(.035+.05*o,.035,.09),-.15,.15);if(Math.abs(w.bent-was)>.004)this.events.push(['bent',w])}}
   wheelAngle(w){return this.aimed(w)+(w.bent||0)}
@@ -379,33 +379,43 @@ class Drive{
   pulled(w){const C=this.u.curve,n=C.length;if(w<=0)return 0;let T,B;if(w<=C[0][0]){const q=1-w/C[0][0];T=C[0][1]*(1-.6*q*q);B=C[0][2]*(1-q)}else if(w>=C[n-1][0]){T=C[n-1][1]*Math.max(0,1-3*(w/C[n-1][0]-1));B=C[n-1][2]}else{let i=1;while(C[i][0]<w)i++;const a=C[i-1],b=C[i],k=(w-a[0])/(b[0]-a[0]);T=a[1]+(b[1]-a[1])*k;B=a[2]+(b[2]-a[2])*k}this.full=B;return this.u.lag&&B>.1?T*(14.7+.95*Math.min(this.psi,B))/(14.7+.95*B):T}
   // how fast the motor would turn if this gear took hold of the wheels right now, and the lowest gear that keeps it under redline. 0: none do, so wait for the wheels to slow down
   would(g,range=this.range){return Math.abs(this.out)*this.u.gears[g-1]*this.u.cases[range]}
-  fit(range=this.range){for(let g=1;g<=this.u.gears.length;g++)if(this.would(g,range)<this.u.wR*.92)return g;return 0}
+  fit(range=this.range){for(let g=1;g<=this.u.gears.length;g++)if(!this.lost?.[g]&&this.would(g,range)<this.u.wR*.92)return g;return 0}
   /* past redline. The limiter can only cut the fuel, so when it's the wheels turning the motor there's nothing to stop it. The valves can't keep up and the pistons hit them, one after
      another. Faster than that, and a rod comes apart. Where those are depends on what it's made of (Forge.limits) */
-  mend(){this.bent=0;this.slap=this.pull=0;this.gone=''}
+  mend(){this.bent=0;this.slap=this.pull=0;this.gone='';this.lost=null;this.sore={};this.warm=0;this.smelt=false}
+  /* ---------- between the motor and the axles ----------
+     Only on one that's been opened up (box.js). Each piece counts how far past what it can take it's been pushed, and for how long. A short bang is fine. hold: what each takes, in newton metres where it sits */
+  strain(G,load){const h=this.u.hold,s=this.sim,at=Math.abs(load),inn=at/Math.abs(G||1),[main,two]=h.split[this.range]||[1,0],q=this.sore,on=(k,r,fn)=>{if(r>1){q[k]=(q[k]||0)+(r-1)*H;if(q[k]>.014){q[k]=0;fn()}}else if(q[k]>0)q[k]=Math.max(0,q[k]-H*.02)},g=this.reverse?'r':this.gear,lose=(k,w)=>{(this.lost??={})[k]=true;s.events.push([w,this,k])};
+    if(!this.neutral&&!this.lost?.[g])on('g'+g,inn/(this.reverse?h.reverse:h.gears[this.gear-1]),()=>{lose(g,'tooth');if(this.auto&&!this.reverse)this.shift(1)||this.shift(-1)});if(main&&!this.lost?.low)on('low',at/h.low,()=>lose('low','lows'));if(h.two&&!this.lost?.two)on('two',at/(main?h.main:1)/h.two,()=>lose('two','lows'));
+    let F=0,R=0;for(const a of this.ax){const t=Math.abs(a.Td||0),e=h.ends[a.i],front=a.a.z>h.mid;if(front)F+=t;else R+=t;if(!e||a.cut)continue;
+      // the farther it has to bend, the less there is holding it. Past where the ears hit, there's hardly any
+      if(t>e.T*.3){const b=a.bodies[0].x,c=s.ch,dx=b[0]-c.x[0],dy=b[1]-c.x[1],dz=b[2]-c.x[2],S=c.R,y=S[1]*dx+S[4]*dy+S[7]*dz+e.pin,z=S[2]*dx+S[5]*dy+S[8]*dz,bend=Math.atan2(Math.abs(h.y-y),Math.max(.12,Math.abs(z-h.mid)-(front?.40:h.back)));a.bend=bend;on('s'+a.i,t/(e.T*(1-.65*clamp((bend/e.a-1)/.12,0,1))),()=>{a.cut='shaft';a.twist=0;s.events.push(['prop',a])})}}
+    const front=k=>{for(const a of this.ax)if(a.a.z>h.mid&&!a.cut){a.cut=k;a.twist=0}s.events.push([k,this])};if(F>0)on('chain',Math.max(F/h.chain,F/h.front),()=>front(h.chain<h.front?'chain':'stub'));if(R>0)on('out',R/h.out,()=>{for(const a of this.ax)if(a.a.z<=h.mid&&!a.cut){a.cut='out';a.twist=0}s.events.push(['out',this])})}
+  // nothing's connected: a gear with no teeth left, or low range with none
+  get empty(){const l=this.lost;if(!l)return false;const[m,t]=this.u.hold?.split[this.range]||[0,0];return!!(l[this.reverse?'r':this.gear]||m&&l.low||t&&l.two||l.two)}
   get well(){return this.bent?Math.max(.05,1-1.12*this.bent/this.u.cyl):1}
   wear(w){const u=this.u,s=this.sim;if(!u.valves||s.dead)return;if(w>u.valves){this.slap+=(w/u.valves-.97)*H;if(this.slap>.03){this.slap=0;this.bent++;if(this.bent>=Math.ceil(u.cyl*.6)){this.gone=w>u.rods*.94?'rod':'valves';s.dead=true}s.events.push([this.gone==='rod'?'rod':'valve',this])}}else if(this.slap>0)this.slap=Math.max(0,this.slap-H*.01);
     if(w>u.rods){this.pull+=(w/u.rods-.96)*H;if(this.pull>.006&&!s.dead){this.gone='rod';s.dead=true;s.events.push(['rod',this])}}else if(this.pull>0)this.pull=Math.max(0,this.pull-H*.002)}
   // mean: you know it's too low a gear for how fast you're going, and you want it anyway
-  shift(d,mean){const n=clamp(this.gear+d,1,this.u.gears.length);if(n===this.gear||d<0&&this.would(n)>this.u.wR&&!mean)return false;this.gear=n;this.shiftT=.22;return true}
+  shift(d,mean){const N=this.u.gears.length;let n=clamp(this.gear+d,1,N);while(this.lost?.[n]&&n+Math.sign(d)>=1&&n+Math.sign(d)<=N)n+=Math.sign(d);if(n===this.gear||this.lost?.[n]||d<0&&this.would(n)>this.u.wR&&!mean)return false;this.gear=n;this.shiftT=this.u.quick||.22;return true}
   step(c){
     const u=this.u,s=this.sim,G=this.ratio;let load=0,Jr=0;
     // a new ratio lets go of the wheels, whoever changed it. The motor only meets them again through the clutch, never all at once
     if(G!==this.G){const w0=this.out*this.G;this.G=G;if(!u.servo)this.slipping=true;else if(Math.abs(this.out*G)>u.wR*1.1){const Jg=u.Jo/(G*G);this.out=(u.J*w0+Jg*this.out*G)/(u.J+Jg)/G}}
     // axles: shafts twist, diffs split, lockers couple
-    for(const a of this.ax){const A0=a.a,q=A0.gear,[L,R]=a.w,on=a.on!==false&&(a.front!==false)&&!a.strip,wl=s.relSpin(L)+(a.solid?0:this.frameSpin(L)),wr=s.relSpin(R)+(a.solid?0:this.frameSpin(R)),K=A0.shaftK;
-      if(!on){a.twist=0;a.T=0;L.T=R.T=0;const Tc=this.couple(a,wl-wr,0);L.T=-Tc;R.T=Tc;continue}
+    for(const a of this.ax){const A0=a.a,q=A0.gear,[L,R]=a.w,on=a.on!==false&&(a.front!==false)&&!a.strip&&!a.cut,wl=s.relSpin(L)+(a.solid?0:this.frameSpin(L)),wr=s.relSpin(R)+(a.solid?0:this.frameSpin(R)),K=A0.shaftK;
+      if(!on){a.twist=0;a.T=a.Td=0;L.T=R.T=0;const Tc=this.couple(a,wl-wr,0);L.T=-Tc;R.T=Tc;continue}
       const inn=this.out/q;let TL=0,TR=0,T=0;
       if(!L.broke&&!R.broke){a.twist+=(inn-(wl+wr)/2)*H;T=2*K*a.twist+A0.shaftC*(inn-(wl+wr)/2);const Tc=this.couple(a,wl-wr,T);TL=T/2-Tc;TR=T/2+Tc}
       else if(L.broke&&R.broke){a.twist=0}
       else{const w=L.broke?R:L,ww=L.broke?wr:wl,cap=this.lockCap(a,0);a.twist+=(inn-ww)*H;T=K*a.twist+A0.shaftC*(inn-ww);if(Math.abs(T)>cap){T=clamp(T,-cap,cap);a.twist=T/K}if(L.broke)TR=T;else TL=T}
-      L.T=TL;R.T=TR;a.T=T;const Td=T/q;load+=Td;
+      L.T=TL;R.T=TR;a.T=T;const Td=a.Td=T/q;load+=Td;
       // both shafts pull on the one ring gear. Put stronger shafts in it and this is what's next
       if(A0.ring){const r=Math.abs(T)/A0.ring;a.strain=r;if(r>1){a.chew=(a.chew||0)+(r-1)*H;if(a.chew>.016){a.strip=true;a.chew=a.twist=0;s.events.push(['ring',a])}}else if(a.chew>0)a.chew=Math.max(0,a.chew-H*.02)}
       for(const w of a.w){const c=Math.min(1,Math.abs(w.steer)/.6),j=A0.joint?A0.joint*(1-A0.loss*c):A0.shaft*(1-.35*c),lim=Math.min(A0.shaft,j),t=Math.abs(w.T)/lim;w.stress=t;if(t>1&&!w.broke){w.snap=(w.snap||0)+(t-1)*H;if(w.snap>.018){w.broke=true;w.how=A0.joint&&j<A0.shaft?'joint':'shaft';a.twist=0;s.events.push(['snap',w])}}else w.snap=Math.max(0,(w.snap||0)-H*.02)}
       // torque reactions: the housing (or the frame) twists against the wheels, the frame against the driveshaft
       const b=a.solid?a.bodies[0]:s.ch,S=b.R,F=s.ch.R;b.spin(-T*S[0],-T*S[3],-T*S[6]);if(a.solid){b.spin(-Td*F[2],-Td*F[5],-Td*F[8]);s.ch.spin(Td*F[2],Td*F[5],Td*F[8])}}
-    this.load=load;this.shiftT=Math.max(0,this.shiftT-H);
+    this.load=load;this.shiftT=Math.max(0,this.shiftT-H);if(u.hold)this.strain(G,load);
     if(u.servo)return this.motor(c,G,load);
     const th=s.dead?0:c.throttle,rpmOut=this.out*G,w=this.we,idle=u.idle;let T;this.wear(w);
     // a turbo only spins up on exhaust, so it takes a second to build, and the harder the motor's already working the quicker it goes. Off the gas it dumps
@@ -416,18 +426,20 @@ class Drive{
     if(this.shiftT>0&&!u.fluid&&!s.dead)T=clamp((Math.min(u.wR*.97,Math.max(idle,Math.abs(rpmOut)))-w)*u.J*16,-u.Tmax*2.5,u.Tmax*.9);
     if(!s.dead)s.burn+=(Math.max(0,T+(T>0?u.drag*(.45+.75*w/u.wR)*th*.6:0))+u.drag*(.45+.75*w/u.wR)*(T>0||w<idle*1.25?1:0))*w*H/u.gain;
     if(T>0)T*=u.eff[this.range]||.8;this.T=T;let cap;
-    if(this.neutral||this.shiftT>0)cap=0;
+    if(this.neutral||this.shiftT>0||this.lost&&this.empty)cap=0;
     else if(u.fluid){ // torque converter. Both sides are solved together, because a big motor at high rpm makes this stiffer than one step can follow
       const w1=Math.max(1,w),sr=rpmOut/w1,d=w1-rpmOut,full=u.fluid*w1*w1,g=sr<1?Math.min(3.2*u.fluid*w1,full/d):Math.min(6*u.fluid*w1,full/Math.max(1e-6,-d)),mul=sr<1?1+1.1*clamp(1-Math.max(0,sr)/.86,0,1):1,Jq=u.Jo+.004*G*G;
       const x=(w-rpmOut+T*H/u.J+G*load*H/Jq)/(1+g*H*(1/u.J+mul*G*G/Jq)),pump=g*x;
       this.we+=(T-pump)*H/u.J;this.out+=(pump*mul*G-load)*H/Jq;this.guard();return this.autoShift(c)}
-    else{const stall=idle*.55;cap=w<stall||s.dead?0:c.brake>.25&&rpmOut<idle*1.15&&th<.05?0:rpmOut>idle*.82?u.clutch:u.clutch*clamp((w-idle*.72)/(idle*.55),0,1)*(th>.02||c.brake<.05?1:.3)}
+    else{const stall=idle*.55;cap=w<stall||s.dead?0:c.brake>.25&&rpmOut<idle*1.15&&th<.05?0:rpmOut>idle*.82?u.clutch:u.clutch*clamp((w-idle*.72)/(idle*.55)*(u.grab||1),0,1)*(th>.02||c.brake<.05?1:.3);if(u.cook)cap*=this.cooked(cap,w-rpmOut)}
     const Jt=u.J*G*G+u.Jo;
     if(!this.slipping&&cap>0){const acc=(T*G-load)/Jt,need=T-u.J*acc*G;if(Math.abs(need)>cap)this.slipping=true;else{this.out+=acc*H;this.we=this.out*G;this.guard();return this.autoShift(c)}}
     if(cap<=0)this.slipping=true;
     const d=w-rpmOut,Tc=cap*Math.sign(d);this.we+=(T-Tc)*H/u.J;this.out+=(Tc*G-load)*H/u.Jo;
     if(cap>0&&(this.we-this.out*G)*d<=0){const Jg=u.Jo/(G*G),m=(u.J*this.we+Jg*this.out*G)/(u.J+Jg);this.we=m;this.out=m/G;this.slipping=false}
     this.guard();this.autoShift(c)}
+  /* a clutch that's slipping turns all of it into heat. About a minute of that and you can smell it. Two and it won't hold. warm: 1 is when you'd notice, 2 is burnt */
+  cooked(cap,d){if(this.slipping&&this.shiftT<=0)this.warm+=Math.min(cap,Math.abs(this.T)+40)*Math.abs(d)*H/(4.2e5*this.u.cook);this.warm=Math.min(2.6,this.warm*(1-H/70));if(this.warm>1&&!this.smelt){this.smelt=true;this.sim.events.push(['clutch',this])}else if(this.warm<.6)this.smelt=false;if(this.warm>2&&!this.lost?.c){(this.lost??={}).c=true;this.sim.events.push(['burnt',this])}return this.lost?.c?.38:1-.35*clamp(this.warm-1,0,1)}
   guard(){if(this.we<0)this.we=0;if(!Number.isFinite(this.out))this.out=0;if(!Number.isFinite(this.we))this.we=this.u.idle}
   // electric and hydraulic drive: full torque from a stop, and letting off holds the rig still
   motor(c,G,load){const u=this.u,s=this.sim,wm=this.out*G,av=this.torqueAt(wm)*s.hot,J=u.J*G*G+u.Jo,dead=s.dead;let T;this.we=Math.abs(wm);
@@ -438,7 +450,7 @@ class Drive{
   frameSpin(w){const f=w.b,c=this.sim.ch,a=w.a;return(f.w[0]-c.w[0])*a[0]+(f.w[1]-c.w[1])*a[1]+(f.w[2]-c.w[2])*a[2]}
   lockCap(a,T){const d=a.a.diff;if(a.locked)return d==='auto'?(Math.abs(T)>120||Math.abs(this.sim.steer)<.12?1e5:220):1e5;return d==='lsd'?160+.32*Math.abs(T):25+.02*Math.abs(T)}
   couple(a,d,T){const cap=this.lockCap(a,T);return slip(a.cu,d,a.a.shaftK/2,a.a.shaftC/2,cap)}
-  autoShift(c){if(!this.auto||this.u.gears.length<2||this.shiftT>0)return;this.wait-=H;if(this.wait>0||this.reverse)return;const u=this.u,g=this.gear,r=this.we/u.wR;
+  autoShift(c){/* a gear with no teeth on it isn't one you'd leave it in */if(this.lost?.[this.gear]&&!this.reverse&&this.auto){const N=this.u.gears.length;for(let g=1;g<=N;g++)if(!this.lost[g]&&(g>this.gear||g===N)){this.gear=g;this.shiftT=.22;break}}if(!this.auto||this.u.gears.length<2||this.shiftT>0)return;this.wait-=H;if(this.wait>0||this.reverse)return;const u=this.u,g=this.gear,r=this.we/u.wR;
     // the wheels are turning the motor faster than it should go, down a hill. Holding it back only goes so far
     if(g<u.gears.length&&r>.985&&c.throttle<.2&&(u.fluid||!this.slipping)){this.shift(1);this.wait=.5}
     else if(g<u.gears.length&&r>(c.throttle>.7?.86:.62)&&(u.fluid||!this.slipping)&&this.ready(c)){this.shift(1);this.wait=.9}else if(g>1&&this.we<Math.max(u.idle*1.35,u.wR*(c.throttle>.6?.42:.26))){this.shift(-1);this.wait=.5}}

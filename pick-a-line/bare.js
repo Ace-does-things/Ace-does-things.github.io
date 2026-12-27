@@ -74,7 +74,7 @@ const Bare={
   skin(o){return BODYLB[o.body.style]*this.size(o)+(['flatfender','buggy','tub','bare'].includes(o.body.style)?0:{half:-70,none:-150}[o.body.doors]||0)+({flatbed:40,canopy:155,tray:-60}[o.body.back]||0)},
   pieces(o){const l=[],N=o.axles.length,span=o.axles.at(-1).position||1,hub=o.tires.size/2,low=o.belly,bed=o.body.parts.includes('bed engine'),fk=fuelKind(o.engine),servo=o.engine.kind==='electric'||o.engine.kind==='hydraulic',add=(step,lb,front,up)=>{if(lb)l.push({step,lb,front,up})};
     add('frame',Frame.pounds(o),50,low+3);add('engine',SWAP.motor(o)+(o.engine.mods||[]).reduce((s,m)=>s+MODS[m].lb,0),bed?18:92,low+18);add('engine',(servo?18:42)+COOLING[o.cooling|0].lb,o.cooling===2?20:104,low+18);add('engine',fk==='battery'?(o.tank-75)*13:fk==='reactor'?0:o.tank*6.6+20,20,low+6);
-    add('gears',o.transmission.kind==='none'?0:BOXMORE[o.transmission.name]?.lb??140,72,low+6);add('gears',o.transferCases.length*85+30,52,low+3);
+    {const c=o.transferCases.reduce((s,q,i)=>s+Box.caseLb(q,i),0);add('gears',Box.pounds(o)-c,72,low+6);add('gears',c+30,52,low+3)}
     o.axles.forEach((a,i)=>{const at=100*(1-a.position/span),e=i<N/2?'-f':'-r';add('axle'+e,a.weight,at,hub);add('susp'+e,this.springs(a.suspension),at,hub+6);add('tires',2*(o.tires.track&&(o.tires.track==='all'||i>=N/2)?podLb(o.tires):wheelLb(o.tires)),at,hub)});
     add('control',{manual:72,skid:60,'full hydro':118}[o.steering]||95,90,low+14);if(o.active)add('control',140,50,low+10);add('body',this.skin(o),BODYAT[o.body.style],low+3.5+o.body.tall*.44);
     for(const e of EXTRAS)if(o.body.parts.includes(e.part))add('bolts',e.lb,e.front,e.up==='roof'?roofOf(o)+3:e.up+low-20);return l},

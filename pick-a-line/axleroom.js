@@ -2,7 +2,7 @@
    what one wedged tire can ask for, so you can see what's going to go first. If you don't believe it, hold a tire still and twist it until something breaks. */
 "use strict";
 // whichever room you're in, if you're in one
-const inRoom=()=>Room.on?Room:AxleRoom.on?AxleRoom:null;
+const inRoom=()=>Room.on?Room:AxleRoom.on?AxleRoom:BoxRoom.on?BoxRoom:null;
 
 /* ---------- what you can choose ----------
    r: the room, with the axle (a), what it takes (l) and the rig (o). Each choice changes the whole build, because gears and housings aren't only about one axle */
