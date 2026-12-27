@@ -16,15 +16,21 @@ const Lay={
   free(W,H){const c=document.body.classList,box=q=>q.getBoundingClientRect(),top=52;
     if(c.contains('trip')){const s=box($('where'));return s.left>40?[0,top,s.left,box($('taking')).top]:[0,top,W,s.top-60]}
     if(c.contains('spec')){const q=$('sheet'),up=H>W;/* where it ends up, not where it is on the way */return up?[0,top,W,H-q.offsetHeight]:[0,top,W-q.offsetWidth,H-14]}
-    const s=box($('shelf')),n=box($('nums'));return s.left>W*.4?[n.right*.7,top,s.left,H-12]:[W>H?n.right*.7:0,top,W,W>H?s.top:n.top]},
+    const s=box($('shelf')),n=box($('nums'));return s.left>W*.4?[n.right*.7,top,s.left,H-12]:[W>H?n.right*.7:0,top,W,W>H?s.top-10:n.top]},
 
   /* ---------- where to ---------- */
   trip(on){document.body.classList.toggle('trip',on);$('trip').hidden=!on;if(on){this.spec(false);this.places()}App.frameRig()},
   // the list gets redrawn whenever the place or the hour changes, so the pictures get put back after it
   later(){cancelAnimationFrame(this.q);this.q=requestAnimationFrame(()=>this.places())},
-  places(){const l=[...$('maps').children];Object.keys(MAPS).forEach((k,i)=>{const b=l[i];if(!b||b.querySelector('canvas'))return;const c=el('canvas',{width:132,height:88,'aria-hidden':'true'});b.prepend(c);this.scene(c,k)});
-    $('tripname').textContent=App.map==='yard'?'Test yard':placeName(App.map,App.seed);$('triptag').textContent=MAPS[App.map].tag;if(Shop.o){$('takingn').textContent=Shop.o.name;$('taking').firstElementChild.replaceChildren(Open.shape(Shop.o))}},
-  // a little picture of each place, out of the same colors the game lights it with
+  places(){const l=[...$('maps').children];Object.keys(MAPS).forEach((k,i)=>{const b=l[i];if(!b||b.querySelector('img,canvas'))return;b.prepend(this.pic(['p-'+k],c=>{c.width=132;c.height=88;this.scene(c,k)}))});
+    $('tripname').textContent=App.map==='yard'?'Test yard':placeName(App.map,App.seed);$('triptag').textContent=MAPS[App.map].tag;if(Shop.o){$('takingn').textContent=Shop.o.name;$('taking').firstElementChild.replaceWith(Photo.of(Shop.build()))}},
+  /* pictures, in pics/. They're taken with the opening film's camera (node dev/film/stills.mjs). Try each one in turn, and if none of them can be had, draw something */
+  pic(ids,draw){const i=el('img',{class:'pic',alt:'',draggable:false,decoding:'async'}),next=()=>{const id=ids.shift();if(id)i.src=`pics/${id}.webp`;else{const c=el('canvas',{'aria-hidden':'true'});i.replaceWith(c);draw(c)}};i.onerror=next;next();return i},
+  // the picture on a job. The big ones each have their own. Anything else gets the same road in the weather you'd have
+  shot(j){const[h,w]=j.hour.split('.'),sky={deep:'snow',clear:''}[w]??w;return this.pic([...(j.odd||j.survey?[]:['j-'+j.id]),'g-'+(h==='night'||!sky?{dawn:'morning',dusk:'evening'}[h]||h:sky)],c=>requestAnimationFrame(()=>paintScene(c,j)))},
+  // the hour and the weather, each with its little sign
+  skies(n,l,now,set){return el('div',{class:'seg',role:'group','aria-label':n},Object.entries(l).map(([k,v])=>el('button',{type:'button','aria-pressed':now===k,on:{click:()=>set(k)}},Hands.svg(k==='clear'?'midday':k),el('span',{textContent:v.name}))))},
+  // what stands in for a place's picture, out of the same colors the game lights it with
   scene(c,k){const g=c.getContext('2d'),W=c.width,H=c.height,L=lookOf(k),R=rng(hash(k)+5),sky=g.createLinearGradient(0,0,0,H*.75);sky.addColorStop(0,L.top);sky.addColorStop(.6,L.mid);sky.addColorStop(1,L.glow);g.fillStyle=sky;g.fillRect(0,0,W,H);
     const land={forest:'#4d6148',burn:'#4a4038',granite:'#8d9290',idaho:'#6f7f4f',red:'#a9603c',snow:'#dfe5e6',yard:'#98805c'}[k],rough={granite:15,snow:14,red:8,yard:2}[k]||9,ridge=(y,a,col,step)=>{g.fillStyle=col;g.beginPath();g.moveTo(0,H);for(let x=0;x<=W+step;x+=step)g.lineTo(x,y+(R()-.5)*2*a);g.lineTo(W,H);g.fill()};
     ridge(H*.46,rough,blend(L.hills?.rock||land,L.haze,.45),16);ridge(H*.62,rough*.6,blend(land,L.haze,.25),19);g.fillStyle=land;g.fillRect(0,H*.78,W,H);
@@ -33,8 +39,8 @@ const Lay={
     if(!/red|yard/.test(k))for(let i=0;i<{forest:17,burn:15,granite:5,idaho:8,snow:8}[k];i++){const x=R()*W,h=H*(.2+.24*R()),y=H*(.8+.16*R());g.fillStyle=k==='burn'?'#231f1d':k==='granite'?'#b98f3e':blend('#2c4038',land,.25*R());if(k==='burn')g.fillRect(x,y-h*1.2,2.4,h*1.2);else{g.beginPath();g.moveTo(x-h*.24,y);g.lineTo(x,y-h);g.lineTo(x+h*.24,y);g.fill()}}},
 
   /* ---------- the garage ---------- */
-  spec(on){document.body.classList.toggle('spec',on);App.frameRig(true)},
-  nums(){const S=Shop.S,o=Shop.o,h=Shop.hurt();$('nums').replaceChildren(...[[n0(S.crawl)+':1','Crawl ratio'],[n1(Math.min(S.clear,S.clearRear))+' in','Under the diffs'],[n0(o.weight),'Pounds'],[n0(built(o.engine).hp),'Horsepower']].map(([b,s])=>el('div',{},el('b',{class:'num',textContent:b}),el('span',{textContent:s}))));$('details').classList.toggle('hurt',!!h);$('details').textContent=h?'Damaged':'Details'},
+  spec(on){document.body.classList.toggle('spec',on);App.frameRig(true);if(on)Photo.soon(420)},
+  nums(){const S=Shop.S,o=Shop.o,h=Shop.hurt();$('nums').replaceChildren(...[[n0(S.crawl)+':1','Crawl ratio'],[n1(Math.min(S.clear,S.clearRear))+' in','Under the diffs'],[n0(o.weight),'Pounds'],[n0(built(o.engine).hp),'Horsepower']].map(([b,s])=>el('div',{},el('b',{class:'num',textContent:b}),el('span',{textContent:s}))));$('details').classList.toggle('hurt',!!h);$('details').lastElementChild.textContent=h?'Damaged':'Details'},
 
   /* ---------- changing a truck ----------
      Eleven pages in six groups. The ones that come in twos share a group, with a switch between them */
@@ -50,12 +56,12 @@ const Lay={
   steps(part,go){return el('div',{class:'seg steps',role:'group','aria-label':'Getting ready'},[['about','The job'],['rig','The truck'],['load','The load']].map(([k,t])=>el('button',{type:'button',textContent:t,'aria-pressed':k===part,on:{click:()=>k!==part&&go(k)}})))},
 
   /* ---------- pause ---------- */
-  paused(J){$('elsewhere').hidden=!!J;const box=$('pcond');box.hidden=!!J;if(J)return;const[h,w]=App.hour().split('.'),seg=(n,l,now,set)=>el('div',{class:'seg',role:'group','aria-label':n},Object.entries(l).map(([k,v])=>el('button',{type:'button',textContent:v.name,'aria-pressed':now===k,on:{click:()=>{set(k);App.draw(.001);this.paused()}}})));box.replaceChildren(seg('Hour',MOODS,h,k=>App.setHour(k+'.'+w)),seg('Weather',SKIES,w,k=>App.setHour(h+'.'+k)))},
+  paused(J){$('elsewhere').hidden=!!J;const box=$('pcond');box.hidden=!!J;if(J)return;const[h,w]=App.hour().split('.'),to=f=>k=>{App.setHour(f(k));App.draw(.001);this.paused()};box.replaceChildren(this.skies('Hour',MOODS,h,to(k=>k+'.'+w)),this.skies('Weather',SKIES,w,to(k=>h+'.'+k)))},
 
   /* ---------- settings, one subject at a time ---------- */
-  tab:'Sound',
+  tab:'Sound',SIGNS:{Sound:'horn',Graphics:'eye',Controls:'wheel',Progress:'steps',Layout:'panes'},
   settings(S,shut){const names=Object.keys(S);if(!S[this.tab])this.tab=names[0];const at=$('gfxbox').querySelector('.sbody')?.scrollTop,same=this.shown===this.tab;this.shown=this.tab;
-    $('gfxbox').replaceChildren(el('div',{class:'shead'},el('h2',{id:'gfxh',textContent:'Settings'}),el('button',{type:'button',textContent:'Done',on:{click:shut}})),el('nav',{class:'snav','aria-label':'Settings'},names.map(n=>el('button',{type:'button',textContent:n,'aria-pressed':n===this.tab,on:{click:()=>{this.tab=n;App.settings(true)}}})),el('button',{type:'button',class:'out_',textContent:'Manual',on:{click:e=>Book.open(null,e.currentTarget)}})),el('div',{class:'sbody'},S[this.tab]().filter(Boolean)));if(same)$('gfxbox').querySelector('.sbody').scrollTop=at},
+    $('gfxbox').replaceChildren(el('div',{class:'shead'},el('h2',{id:'gfxh',textContent:'Settings'}),el('button',{type:'button',textContent:'Done',on:{click:shut}})),el('nav',{class:'snav','aria-label':'Settings'},names.map(n=>el('button',{type:'button','aria-pressed':n===this.tab,on:{click:()=>{this.tab=n;App.settings(true)}}},Hands.svg(this.SIGNS[n]),n)),el('button',{type:'button',class:'out_',on:{click:e=>Book.open(null,e.currentTarget)}},Hands.svg('book'),'Manual')),el('div',{class:'sbody'},S[this.tab]().filter(Boolean)));if(same)$('gfxbox').querySelector('.sbody').scrollTop=at},
 
   /* ---------- gauges that wait until they're needed ---------- */
   watch(){const H=Hands,s=H.sim,D=H.D;if(!s||!D||App.mode!=='drive')return;const need=Math.abs(D.pitch||0)>9||Math.abs(D.roll||0)>7||s.axles.some(a=>a.locked),t=performance.now();if(need)this.t=t;document.body.classList.toggle('lean',need||t-(this.t||-1e9)<4000)},

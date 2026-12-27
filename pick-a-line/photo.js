@@ -1,0 +1,28 @@
+/* Pictures of your trucks, for the rows you pick them from and the angles on the spec sheet. It's the same model the garage shows, stood in a plain lit room and photographed once.
+   They get taken one at a time while nothing else is going on, and until a truck's is ready its outline holds the place. */
+"use strict";
+const Photo={W:324,H:196,shots:new Map(),line:[],
+  // a frame for this build. It fills itself in when the picture's done
+  of(b){const f=el('i',{class:'shot','aria-hidden':'true'},Open.shape(b));this.want(JSON.stringify(b),f,()=>this.take(b),c=>f.append(this.copy(c)));return f},
+  // the same truck square on from the side, to go under a drawing of it. how: the drawing's size, how many of its dots make a metre, and where the nose and the ground are
+  side(b,f,how,put){this.want('side '+JSON.stringify([b,how]),f,()=>this.take(b,how),c=>put(c.url??=c.toDataURL()),true)},
+  want(k,f,make,put,seen){const c=this.shots.get(k);if(c)return put(c);this.line=this.line.filter(q=>q.f.isConnected||q.k!==k);this.line.push({k,f,make,put,seen});this.soon()},
+  copy(c){const n=el('canvas',{width:c.width,height:c.height});n.getContext('2d').drawImage(c,0,0);return n},
+  // not while there's a finger down, a curtain up or a drive on, and never two in a row without a breath
+  soon(ms=260){clearTimeout(this.t);this.t=setTimeout(()=>{this.line=this.line.filter(q=>q.f.isConnected);if(!this.line.length)return;if(!App.stage||!App.ready||App.busy?.()||!/garage|title/.test(App.mode)||document.body.classList.contains('loading'))return this.soon(700);
+    // whatever's on the screen goes first. The ones off the edge can wait, and a side view waits until somebody's looking
+    const seen=q=>{const r=q.f.getBoundingClientRect();return r.width&&r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight},q=this.line.find(seen)||this.line.find(q=>!q.seen);if(!q)return;let c=this.shots.get(q.k);if(!c)try{c=q.make();this.shots.set(q.k,c);if(this.shots.size>48)this.shots.delete(this.shots.keys().next().value)}catch(e){console.error(e);this.line=[];return}
+    for(const o of this.line)if(o.k===q.k)o.put(c);this.line=this.line.filter(o=>o.k!==q.k);if(this.line.length)this.soon(140)},ms)},
+  // the room. Its own light and its own air, whatever the weather's doing outside
+  take(b,how){const gl=App.gl,W=how?how.w*2:this.W,H=how?how.h*2:this.H,o=normalize(structuredClone(b)),P=toPhysics(o),air=AIR.slice(),was=SUN,L=lookOf('idaho','midday.clear');breathe(L,40);AIR[3]=0;AIR.fill(0,32,80);
+    const s=new T.Scene(),light=makeLight(s,L),flat={top:1e6,gx:0,gz:0,water:null,ground(){return 0},surface(){return 1},isWater(){return false}},m=new Sim(P,flat).place(0,0,0,1.1),v=new RigView(o,P);s.fog=new T.Fog(L.haze,1,2);s.environment=App.env(L);v.guest=true;v.bind(m);v.update(0);s.add(v.root);v.root.traverse(q=>{if(q.isMesh)q.castShadow=true});
+    const floor=new T.Mesh(new T.CircleGeometry(16,40).rotateX(-PI/2),matte('#4f5b60',{roughness:1}));floor.receiveShadow=true;s.add(floor);light.span(8);light.follow({x:0,y:1,z:0});
+    let cam;if(how){const k=how.s;cam=new T.OrthographicCamera(-how.x/k-P.nose,(how.w-how.x)/k-P.nose,how.g/k,(how.g-how.h)/k,1,60);cam.position.set(20,0,0);cam.lookAt(0,0,0);cam.updateMatrixWorld()}else{
+    // from far enough back that it looks like a photo and not a peephole, with every corner of it just inside the frame
+    const top=Math.max(P.roof,P.boxTop||0)+P.hs,mid=(P.nose-P.tail)/2,yaw=.66,tip=.13,tv=Math.tan(7*DEG),th=tv*W/H,D=V3(Math.sin(yaw)*Math.cos(tip),Math.sin(tip),Math.cos(yaw)*Math.cos(tip)),X=V3(Math.cos(yaw),0,-Math.sin(yaw)),Y=D.clone().cross(X),at=V3(0,top*.5,mid),q=V3();let d=0;for(const x of[-P.half,P.half])for(const y of[0,top])for(const z of[-P.tail,P.nose]){q.set(x,y,z).sub(at);d=Math.max(d,Math.abs(q.dot(X))/th+q.dot(D),Math.abs(q.dot(Y))/tv+q.dot(D))}cam=new T.PerspectiveCamera(14,W/H,1,90);cam.position.copy(at).addScaledVector(D,d*1.04);cam.lookAt(at);cam.updateMatrixWorld()}
+    // once on its own, and once with the floor under it. The floor's picture gets faded out at the edges and the truck goes back on top
+    const w=W*2,h=H*2,rt=new T.WebGLRenderTarget(w,h);rt.texture.colorSpace=T.SRGBColorSpace;rt.texture.internalFormat='RGBA8';rt.isXRRenderTarget=true;const c0=new T.Color(),a0=gl.getClearAlpha(),ev=gl.toneMappingExposure;gl.getClearColor(c0);gl.setClearColor(0,0);gl.toneMappingExposure=L.ev;gl.setRenderTarget(rt);
+    const shoot=on=>{floor.visible=on;gl.clear();gl.render(s,cam);const px=new Uint8Array(w*h*4);gl.readRenderTargetPixels(rt,0,0,w,h,px);const c=el('canvas',{width:w,height:h}),g=c.getContext('2d'),im=g.createImageData(w,h),to=im.data;/* it comes back upside down, with the edges already mixed into the dark */for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,j=((h-1-y)*w+x)*4,a=px[j+3];if(!a)continue;for(let k=0;k<3;k++)to[i+k]=Math.min(255,px[j+k]*255/a);to[i+3]=a}g.putImageData(im,0,0);return c},all=how?null:shoot(true),own=shoot(false);
+    gl.setRenderTarget(null);gl.setClearColor(c0,a0);gl.toneMappingExposure=ev;rt.dispose();v.free();floor.geometry.dispose();floor.material.dispose();SUN=was;AIR.set(air);SHADE.stale=2;SHADE.owner=null;
+    const c=el('canvas',{width:W,height:H}),g=c.getContext('2d'),fade=g.createRadialGradient(0,0,0,0,0,1);[[0,1],[.45,.9],[.78,.35],[1,0]].forEach(([k,a])=>fade.addColorStop(k,`rgba(0,0,0,${a})`));g.imageSmoothingQuality='high';if(how){g.drawImage(own,0,0,W,H);return c}g.drawImage(all,0,0,W,H);g.globalCompositeOperation='destination-in';g.setTransform(W*.56,0,0,H*.46,W*.5,H*.74);g.fillStyle=fade;g.fillRect(-2,-3,4,6);g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.drawImage(own,0,0,W,H);return c}
+};
