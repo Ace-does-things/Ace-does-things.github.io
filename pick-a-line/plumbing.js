@@ -52,10 +52,9 @@ const Plumb=(()=>{
 
 Object.assign(Cutaway.prototype,{
   /* one tube. o: in (size inside, for one that's cut or left open), cut (where the slice is), lining, n (sides), open (see into the end), shut (cap the ends) */
-  tube(mat,P,r,o={}){const{K,m}=this,A=Plumb,n=o.n||12,O=A.hoops(P,r,n,o.shape);(this.pipes??=[]).push({P,r,name:o.name||'',group:o.group||''});
+  tube(mat,P,r,o={}){const{K,m}=this,A=Plumb,n=o.n||12,O=A.hoops(P,r,n,o.shape);const L=A.along(P),l=L[L.length-1]||1;(this.pipes??=[]).push({P,r:typeof r==='number'?r:Array.isArray(r)?Math.max(...r):Math.max(...[0,.25,.5,.75,1].map(k=>r(k,k*l))),name:o.name||'',group:o.group||''});
     if(o.cut!=null){const I=A.hoops(P,o.in,n,o.shape);const a=A.behind(A.skin(O),o.cut),b=A.behind(A.skin(I,true),o.cut),c=A.edge(O,I,o.cut);if(a.length)this.last=this.lay(mat,a,o);if(b.length)K.add(o.lining||m.burnt,tri3(b));if(c.length)K.add(m.cut,tri3(c));return O}
-    const p=A.skin(O);if(o.shut)p.push(...A.lid(O[0],true),...A.lid(O[O.length-1]));if(o.open){const e=O.length-1,q=P[e],d=A.unit(A.less(q,P[e-1])),k=o.in/(typeof r==='number'?r:1),I=[O[e],A.plus(q,d,-o.open)].slice(0,1);
-      const c0=A.hoops([A.plus(q,d,-o.open),q],o.in,n);p.push(...A.rim(O[e],c0[1]));K.add(o.lining||m.burnt,tri3([...A.skin(c0,true),...A.lid(c0[0])]))}
+    const p=A.skin(O);if(o.shut)p.push(...A.lid(O[0],true),...A.lid(O[O.length-1]));if(o.open){const e=O.length-1,q=P[e],d=A.unit(A.less(q,P[e-1])),I=A.hoops([A.plus(q,d,-o.open),q],o.in,n);p.push(...A.rim(O[e],I[1]));K.add(o.lining||m.burnt,tri3([...A.skin(I,true),...A.lid(I[0])]))}
     this.last=this.lay(mat,p,o);return O},
   // put it down, and colour it if it's been hot
   lay(mat,p,o){const g=tri3(p);this.K.add(mat,g);if(o.hot)this.scorch(g,o.hot[0],o.hot[1]);return g},
@@ -74,14 +73,14 @@ Object.assign(Cutaway.prototype,{
   breathing(z1){const z=(this.zf+z1)/2,A=AIRS_[this.d.air];this.pipes=[];this.chest(z1);this.squirters(z1);const to=this.mouthful(z1,z);this.out(z1,z);if(A.kind&&to)this.charge(to,z1)},
 
   /* a box with an arm to every cylinder. Each side of it is cut off where that side's front cylinder is, so you can see the air going to both */
-  chest(z1){const{K,m,d,b,W,pitch,zf}=this,S=Slice,A=Plumb,k=b/.1,t=.005,I=d.layout==='I',F=d.layout==='F',V=!I&&!F,long=d.intake==='long',short=d.intake==='short',rr=this.rr=b*(d.head==='flat'?.14:.185)*(short?1.06:long?.94:1),ro=rr+t,c=.006*k,G=this.banks.map(B=>({B,...this.port(B,'in')})),p0=G[0].p,px=Math.abs(p0[0]);
+  chest(z1){const{K,m,d,b,W,pitch,zf}=this,S=Slice,A=Plumb,k=b/.1,t=.005,I=d.layout==='I',F=d.layout==='F',V=!I&&!F,long=d.intake==='long',short=d.intake==='short',slim=this.banks[0].slim,rr=this.rr=slim?slim-t:b*(d.head==='flat'?.14:.185)*(short?1.06:long?.94:1),ro=rr+t,c=.006*k,G=this.banks.map(B=>({B,...this.port(B,'in')})),p0=G[0].p,px=Math.abs(p0[0]),lean=slim?.045*k:0;
     let pw=(I?.040:.052)*k,x0=0;const ph=Math.max(.031*k,rr+c+.001),
       // with no room to come in from the side, they come up through the floor
-      up=I?long:V&&px-pw<(long?.085:.05)*k;if(up&&V){x0=Math.max(ro+.0015,Math.min(px-.030*k,.048*k));pw=x0+ro+c+.002}
-    const rise=I?(long?.180:short?0:.050)*k:F?(long?.165:short?.070:.105)*k:up?(px-x0)*Math.abs(G[0].e[1]/G[0].e[0])+(long?.165:short?.060:.085)*k+ph:long?.165*k:clamp(px-pw-.026*k,.03*k,(short?.055:.105)*k),C=[I?p0[0]+(long?.100:short?.085:.130)*k:0,p0[1]+rise];this.plenum={C,pw,ph,top:C[1]+ph+t};
+      up=I?long:V&&px-pw<(long?.085:.05)*k;if(up&&V){x0=slim?px+Math.abs(G[0].e[0])*lean:Math.max(ro+.0015,Math.min(px-.030*k,.048*k));pw=x0+ro+c+.002}
+    const rise=I?(long?.180:short?0:.050)*k:F?(long?.165:short?.070:.105)*k:up?(slim?Math.abs(G[0].e[1])*lean:(px-x0)*Math.abs(G[0].e[1]/G[0].e[0]))+(long?.165:short?.060:.085)*k+ph:long?.165*k:clamp(px-pw-.026*k,.03*k,(short?.055:.105)*k),C=[I?p0[0]+(long?.100:short?.085:.130)*k:0,p0[1]+rise];this.plenum={C,pw,ph,top:C[1]+ph+t};
     const line=g=>{const{p,e}=g,s=I?1:Math.sign(p[0])||g.B.e;if(I)return up?[p,[C[0],p[1]],[C[0],C[1]-ph]]:short?[p,[C[0]-pw,C[1]]]:[p,[p[0]+.030*k,p[1]],[p[0]+.066*k,C[1]],[C[0]-pw,C[1]]];if(F)return[p,[p[0],C[1]],[s*pw,C[1]]];
-        if(up)return[p,[s*x0,p[1]+Math.max(.004,(px-x0)*Math.abs(e[1]/e[0]))],[s*x0,C[1]-ph]];if(long){const q=[p[0]+e[0]*.036*k,p[1]+e[1]*.036*k];return[p,q,[q[0],C[1]],[s*pw,C[1]]]}return[p,[p[0]+e[0]/Math.abs(e[1])*rise,C[1]],[s*pw,C[1]]]},bendy=F?.075*k:rr*2.3;
-    this.runs=G.map((g,q)=>{const l=line(g),B=g.B,z=Array.from({length:W.per},(_,i)=>B.z-i*pitch);this.pads(B,B.in,z,m.alloy,ro,ro*2.9,ro*3.1,.009);let front;
+        if(up)return[p,[s*x0,p[1]+(slim?e[1]*lean:Math.max(.004,(px-x0)*Math.abs(e[1]/e[0])))],[s*x0,C[1]-ph]];if(long){const q=[p[0]+e[0]*.036*k,p[1]+e[1]*.036*k];return[p,q,[q[0],C[1]],[s*pw,C[1]]]}return[p,[p[0]+e[0]/Math.abs(e[1])*rise,C[1]],[s*pw,C[1]]]},bendy=F?.075*k:rr*2.3;
+    this.runs=G.map((g,q)=>{const l=line(g),B=g.B,z=Array.from({length:W.per},(_,i)=>B.z-i*pitch);this.pads(g,z,m.alloy,ro,ro*(slim?2.1:2.9),ro*3.1,.009);let front;
       z.forEach((Z,i)=>{const P=A.way(l.map(v=>[v[0],v[1],Z]),bendy);this.tube(m.alloy,P,ro,{name:'runner'+i,group:'in'+q,...(i?{}:{cut:B.z,in:rr,lining:m.air})});if(!i)front=P.map(v=>[v[0],v[1]]);else{const e=P[P.length-1],dn=A.unit(A.less(e,P[P.length-2]));this.band(m.alloy,A.plus(e,dn,-t-.003),dn,ro+.004,.007)}});return front});
     // the box itself: a skin inside, a skin outside, and red where it's cut
     const back=z1+pitch*.30,deep=Math.min(...this.banks.map(B=>B.z))-pitch*.72,half=(w,h)=>[[0,h],[w-c,h],[w,h-c],[w,c-h],[w-c,-h],[0,-h]],whole=(w,h)=>[[w-c,h],[w,h-c],[w,c-h],[w-c,-h],[c-w,-h],[-w,c-h],[-w,h-c],[c-w,h],[w-c,h]],flip=(l,s)=>l.map(v=>[C[0]+s*v[0],C[1]+v[1]]);
@@ -162,7 +161,7 @@ Object.assign(Cutaway.prototype,{
       const f=this.filter(this.zb),xs=x+side*wide,ya=Math.min(P.top+.010,ip[1]),L=[f,[f[0],Math.max(.17,f[1]+.1),f[2]],[xs,ya,zb-.030],[xs,ya,z+l*.2-.05],[xs,ip[1],z+l*.2-.01],...(Math.abs(xs-out[0])>.02?[[xs,ip[1],ip[2]]]:[]),ip];this.line(L,.0045,m.amber,{name:'feed',bend:.028});const zq=lerp(zb-.02,z,.42);K.add(m.steel,put(cyl(.0105,.046,10),0,0,0,PI/2),xs,ya,zq);for(const s of[1,-1])K.add(m.brass,put(cyl(.0115,.006,10),0,0,0,PI/2),xs,ya,zq+s*.021)}
     return yt},
   // the lid that lets a carburetor be blown into
-  bonnet(x,y,z,n){const{K,m}=this,w=n===1?.080:.108,l=n===4?.128:.100;K.add(m.alloy,cyl(n===4?.056:.044,.012,18),x,y+.004,z);K.add(m.alloy,chunk(w,.058,l,.014),x,y+.036,z);K.add(m.steel,cyl(.007,.012,6),x,y+.069,z);return{x,y:y+.036,z,r:.034,box:w/2}},
+  bonnet(x,y,z,n){const{K,m}=this,w=n===1?.080:.108,l=n===4?.128:.100;K.add(m.alloy,cyl(n===4?.056:.044,.012,18),x,y+.004,z);K.add(m.alloy,chunk(w,.058,l,.014),x,y+.036,z);K.add(m.steel,cyl(.007,.012,6),x,y+.069,z);return{x,y:y+.036,z,r:.032,box:w/2,deep:l/2}},
 
   /* a blower is a box with two rotors in it. The slice goes right through them */
   blower(z1,y,n){const{K,m,d,b,zf}=this,S=Slice,screw=d.air==='screw',R=.040+.012*clamp(Forge.litres(d)/6,0,1)+.022*d.size,cx=this.plenum.C[0],gap=R*(screw?1.62:1.50),x=gap/2,cy=y+R+.012,back=Math.max(z1+.04,zf-(.62+.3*d.size)*(zf-z1)),Z=Math.min(...this.banks.map(B=>B.z)),a=Math.acos(clamp(x/R,-1,1)),hole=(r,g)=>{const c=Math.acos(clamp(g/r,-1,1));return[...S.arc(g,0,r,-(PI-c),PI-c,16),...S.arc(-g,0,r,c,TAU-c,16)]},inn=hole(R,x),out=[[-x-R-.012,-R-.014],[x+R+.012,-R-.014],[x+R+.016,-R*.2],[x+R*.86,R+.012],[-x-R*.86,R+.012],[-x-R-.016,-R*.2]],mv=l=>l.map(([u,v])=>[u+cx,v+cy]);
@@ -171,77 +170,90 @@ Object.assign(Cutaway.prototype,{
     for(let i=0;i<8;i++)K.add(m.alloy,chunk((x+R)*2+.032-(i>5?.02:0),(R+.012)*1.7,.006,.002),cx,cy-.004,lerp(Z-.03,back+.02,i/7));K.add(m.alloy,chunk((x+R+.020)*2,.010,Z-back,.003),cx,y+.004,(Z+back)/2);for(const s of[1,-1])for(let i=0;i<4;i++)K.add(m.steel,cyl(.0052,.008,6),cx+s*(x+R+.013),y+.012,lerp(Z-.03,back+.02,(i+.5)/4));
     this.rotors={x,cx,cy,R,z:Z-.012,screw};this.boxed=x+R+.016;const zm=lerp(Z,back,.52),top=cy+R+.012;if(n){const yt=this.carbs(cx,top+.001,zm,n===4?4:2);K.add(m.black,cyl(.052,.008,18),cx,yt+.003,zm);this.scoop(cx,yt+.006,zm)}else{K.add(m.alloy,chunk(.12,.018,.13,.005),cx,top+.008,zm);this.scoop(cx,top+.017,zm)}},
   scoop(x,y,z){const{K,m}=this;K.add(m.cover,panel([[-.085,0],[.070,0],[.115,.050],[.112,.095],[.02,.088],[-.075,.040]],.13,.008),x,y,z);for(const s of[-1,0,1])K.add(m.dark,put(cyl(.0215,.012,14),0,0,0,PI/2+.05),x+s*.0425,y+.071,z+.112)},
-  charge(){},
 
   /* ---------- the way out ---------- */
   /* everything the exhaust goes through on the way out */
   out(z1,zc){const{K,m,d,b,W,low}=this,A=AIRS_[d.air],R=d.pipe*.0254/2,kind=d.header;this.outs=[];this.R=R;
-    this.t=.0035;this.re=clamp(b*.165,.012,.023);this.ro=this.re+this.t;const turbo=A.kind==='turbo';
-    this.deepest=low-R-.020;
-    const ends=this.banks.map((B,q)=>{const{p,e}=this.port(B,'ex'),s=Math.sign(p[0]+e[0]*.02)||-1,g={B,q,p,e,s,z:Array.from({length:W.per},(_,i)=>B.z-i*this.pitch)};return kind==='log'?[this.cast(g,z1)]:this.header(g,z1,kind)}).flat();
-    this.tails(ends,z1)},
+    this.t=.0035;this.re=clamp(b*.165,.012,.023);this.ro=this.re+this.t;this.deepest=low-R-.020;const T=this.plan=A.kind==='turbo'?this.perch():null;
+    const ends=this.banks.map((B,q)=>{const{p,e}=this.port(B,'ex'),s=Math.sign(p[0]+e[0]*.02)||-1,g={B,q,p,e,s,z:Array.from({length:W.per},(_,i)=>B.z-(i+(B.deep?.5:0))*this.pitch)};return kind==='log'?this.cast(g,z1):this.header(g,z1,kind)}).flat();
+    this.tails(T?this.spool(ends,z1):ends,z1)},
 
   /* where a port comes out of the head, and which way it's pointing */
   port(B,w){const l=B[w],q=Math.sign(l.end[0])||1;return{p:this.P(B,l.end[0],this.deck+l.end[1]),e:l.e||[q*Math.cos(B.th),-q*Math.sin(B.th)]}},
   // the pads something is bolted to the head with, one at each place in z. h tall, w long, th thick, with a pipe of size r through them. If the front one's cut, it's a piece over the pipe and a piece under it
-  pads(B,l,z,mat,r,h,w,th,cut=true){const{K,m}=this,S=Slice,u0=l.end[0],v0=this.deck+l.end[1],q=Math.sign(u0)||1,n=z.length,on=(M,G,u,v,Z)=>K.add(M,this.at(B,G,u,v,Z)),bolt=(v,Z)=>on(m.steel,put(cyl(.0062,.008,6),0,0,0,0,0,PI/2),u0+q*(th+.003),v,Z);
-    if(cut)for(const s of[1,-1]){on(mat,chunk(th,h/2-r*.85,w/2,.002),u0+q*th/2,v0+s*(h/4+r*.425),z[0]-w/4);K.add(m.cut,this.at(B,S.face([[u0,v0+s*r*.98],[u0+q*th,v0+s*r*.98],[u0+q*th,v0+s*h/2],[u0,v0+s*h/2]],[],0),0,0,z[0]+.0004))}
-    for(let i=0;i<n;i++){const front=cut&&!i;if(!front)on(mat,chunk(th,h,w,.004),u0+q*th/2,v0,z[i]);for(const s of front?[-1]:[1,-1])bolt(v0+s*h*.31*(i%2?-1:1),z[i]+s*w*.36)}},
+  pads({p,e},z,mat,r,h,w,th,cut=true){const{K,m}=this,S=Slice,a=Math.atan2(e[1],e[0]),n=z.length,on=(M,G,u,v,Z)=>K.add(M,put(put(G,u,v,0),p[0],p[1],Z,0,0,a)),bolt=(v,Z)=>on(m.steel,put(cyl(.0062,.008,6),0,0,0,0,0,PI/2),th+.003,v,Z);
+    if(cut)for(const s of[1,-1]){on(mat,chunk(th,h/2-r*.85,w/2,.002),th/2,s*(h/4+r*.425),z[0]-w/4);on(m.cut,S.face([[0,s*r*.98],[th,s*r*.98],[th,s*h/2],[0,s*h/2]],[],0),0,0,z[0]+.0004)}
+    for(let i=0;i<n;i++){const front=cut&&!i;if(!front)on(mat,chunk(th,h,w,.004),th/2,0,z[i]);for(const s of front?[-1]:[1,-1])bolt(s*h*.31*(i%2?-1:1),z[i]+s*w*.36)}},
 
   /* bent tube: one from every port to where they meet. The front one goes lowest and furthest out, so each passes under the next and none of them touch */
-  header(g,z1,kind){const{K,m,d,W,ro}=this,{B,z}=g,n=W.per,th=this.th=.008,u=B.ex.end[0];this.pads(B,B.ex,z,m.steel,ro,ro*3.5,ro*3.4,th);if(n>1)K.add(m.steel,this.at(B,chunk(th,ro*1.5,z[0]-z[n-1]-ro,.002),u+Math.sign(u)*th/2,this.deck+B.ex.end[1],(z[0]+z[n-1]-ro)/2-.002));
+  header(g,z1,kind){const{K,m,W,ro}=this,{B,z,p,e}=g,n=W.per,th=this.th=.008,q=B.deep?0:ro;this.pads(g,z,m.steel,ro,ro*3.5,ro*3.4,th,!B.deep);if(n>1)K.add(m.steel,chunk(th,ro*1.5,z[0]-z[n-1]-q,.002),p[0]+e[0]*th/2,p[1]+e[1]*th/2,(z[0]+z[n-1]-q)/2-.002,0,0,Math.atan2(e[1],e[0]));
     // a straight eight is two fours, unless it's all going out the back
-    return(n===8&&kind!=='long'?[[0,4],[4,8]]:[[0,n]]).map(([a,c])=>this.gather(g,z1,kind,a,c-a))},
-  gather(g,z1,kind,i0,n){const{m,d,b,W,ro,re,R,hw,xr,th}=this,A=Plumb,{B,q,p,e,s}=g,z=g.z.slice(i0,i0+n),I=d.layout==='I',V=d.layout==='V',F=d.layout==='F',rb=ro*2.9,od=ro*2+.0015,long=kind==='long',odd=kind==='uneven'&&!F,x0=Math.abs(p[0]),zl=z[n-1],zm=(z[0]+zl)/2,mids=I&&!long,slots=(mids?A.MIDDLE:A.END)[n],name={group:'bank'+q};
+    const k=Math.ceil(n/2);return(n===8&&kind!=='long'||this.plan?.halves?[[0,k],[k,n]]:[[0,n]]).map(([a,c])=>this.gather(g,z1,kind,a,c-a))},
+  gather(g,z1,kind,i0,n){const{m,d,b,W,ro,re,R,hw,xr,th,plan:T}=this,A=Plumb,{B,q,p,e,s}=g,z=g.z.slice(i0,i0+n),I=d.layout==='I',V=d.layout==='V',F=d.layout==='F',rb=ro*2.9,od=ro*2+.0015,long=kind==='long',side=I&&B.deep,odd=kind==='uneven'&&!F&&!side,x0=Math.abs(p[0]),zl=z[n-1],zm=(z[0]+zl)/2,mids=I&&!long&&!(side&&kind==='uneven'),slots=(mids?A.MIDDLE:A.END)[n],name={group:'bank'+q},
+      // a turbo in the back corner wants it pointing straight back. The side that has to come across wants it early
+      nook=T?.mode==='corner'&&(T.twin||s<0),cross=T?.mode==='corner'&&!nook||F&&!T&&kind==='uneven'&&s>0,flat_=nook&&V&&!odd;
     // uneven ones go up and over first, outside the valve cover, each to its own height. How high comes from how long the simulator has them
-    const wide=odd?(I?hw+rb:Math.max(...[-1,1].map(k=>Math.abs(this.P(B,B.e*hw*.95,this.deck+B.lid*(k>0?1:.5))[0])))+ro+.016):0,over=od*(I?1.4:1.05),tall=i=>{const l=this.W.s.exhaust.headers,k=l[W.per*q+i0+i],lo=Math.min(...l),hi=Math.max(...l);return(k-lo)/((hi-lo)||1)};
+    const wide=odd?(I?x0+rb:this.girth(B)+ro+.016):0,over=od*(I?1.4:1.05),tall=i=>{const l=this.W.s.exhaust.headers,k=l[W.per*q+i0+i],lo=Math.min(...l),hi=Math.max(...l);return(k-lo)/((hi-lo)||1)};
     let tilt,E;
     if(long){tilt=80*DEG;E=[s*(F?Math.max(.205,xr*.6):xr+od*(n>6?1.5:1)+.014),this.deepest+.024+ro*.3,z1-.05]}
-    else if(I){tilt=10*DEG;E=[s*Math.max(xr+R+.012,odd?wide+over+od/2:hw+rb+ro),p[1]-ro*9.4,zm-.012]}
-    else if(V){tilt=45*DEG;E=[s*(odd?wide+over+od/2:x0+Math.abs(e[0])*ro*2.6+ro),p[1]-ro*7.6,zl-(odd?.05:.012)]}
-    else{tilt=82*DEG;E=[s*x0,p[1]-rb*1.15-(n>1?ro:0),zl-rb*1.1]}
+    else if(I){tilt=T?.mode==='low'?0:(mids?10:35)*DEG;E=[s*Math.max(xr+R+.012,odd?wide+over+od/2:x0+rb+ro),p[1]-ro*9.4,mids?zm-.012:zl-.02]}
+    else if(V){tilt=(flat_?88:cross?20:45)*DEG;const x=Math.max(odd?wide+over+od/2:x0+Math.abs(e[0])*ro*2.6+ro,nook?this.girth(B)+.40*T.R+.012:0);E=[s*x,flat_?p[1]+e[1]*(x-x0)/Math.abs(e[0]):p[1]-ro*7.6,zl-(odd?.05:flat_?rb*1.1:.012)]}
+    else{tilt=(nook?88:82)*DEG;E=[s*x0,p[1]-rb*1.15-(n>1?ro:0),zl-rb*1.1]}
     const c=[0,-Math.cos(tilt),-Math.sin(tilt)],w=[0,-Math.sin(tilt),Math.cos(tilt)];
     for(let i=0;i<n;i++){const[a,o]=slots[i],S=A.plus(A.plus(E,[s,0,0],a*od),w,o*od),X=S[0],Z=z[i],P0=[p[0],p[1],Z],P=[P0],tight=ro*1.75;
       if(odd){const u=s*wide,k=Math.abs(e[0])>.99?0:(wide-x0)/Math.abs(e[0]),low=p[1]+e[1]*k,top=Math.max(p[1]+ro*2.6,low+ro*7)+tall(i)*(I?.15:.22),dx=Math.abs(X-u),dz=Math.max(I?od*.94:0,Math.sqrt(Math.max(0,(tight*2)**2-dx*dx)))*(I?Math.sign(zm-Z+1e-4):-1);P.push([u,low,Z,ro*2.2],[u,top,Z,tight],[X,top,Z+dz,tight],[X,I?S[1]+ro*5:p[1]-ro*.5,Z+dz],A.plus(S,c,-ro*2.2))}
-      else if(long)P.push(F?[p[0],p[1]-.03,Z]:I?[X,p[1],Z]:[p[0]+e[0]*rb*.95,p[1]+e[1]*rb*.95,Z],A.plus(S,c,(Z-S[2])/c[2]));
-      else if(I)P.push([X,p[1],Z],[X,p[1]-ro*2.4,Z],A.plus(S,c,-ro*2.2));
+      else if(long||flat_)P.push(F?[p[0],p[1]-.03,Z]:I?[X,p[1],Z]:[p[0]+e[0]*rb*.95,p[1]+e[1]*rb*.95,Z],A.plus(S,c,(Z-S[2])/c[2]));
+      else if(I)P.push([X,p[1],Z],[X,p[1]-ro*2.4,Z],...(mids?[]:[[X,Math.min(p[1]-ro*2.4-.004,S[1]+(Z-S[2])*.62),Z]]),A.plus(S,c,-ro*2.2));
       else if(V)P.push([X,p[1]+e[1]*(Math.abs(X)-x0)/Math.abs(e[0]),Z],A.plus(S,c,-ro*2));
       else P.push([X,A.plus(S,c,(Z-S[2])/c[2])[1],Z]);
-      P.push(A.plus(S,c,.012));const L=A.way(P,rb),front=!i&&!i0,E3=[e[0],e[1],0];
+      P.push(A.plus(S,c,.012));const L=A.way(P,rb),front=!i&&!i0&&!B.deep,E3=[e[0],e[1],0];if(B.deep)this.outs[q]=[[p[0],p[1]]];
       this.tube(m.pipe,L,ro,{hot:[P0,b*2.1],name:'tube'+(i0+i),...name,...(front?{cut:B.z,in:re}:{})});if(front)this.outs[q]=L.filter(v=>Math.abs(v[2]-B.z)<.004).map(v=>[v[0],v[1]]);else this.band(m.steel,A.plus(P0,E3,th+.001),E3,ro+.0022,.004)}
-    return this.meet(g,E,c,[s,0,0],slots,R)},
+    return Object.assign(this.meet(g,E,c,[s,0,0],slots,T&&!long||T&&T.mode==='behind'?T.r:R,nook||cross&&F),{port:p,loops:zl-ro*4.5-.012})},
 
   /* where they all come together: a cone off the end of the bundle, then a flange */
-  meet(g,E,c,x,slots,R,name=''){const{K,m,ro}=this,A=Plumb,od=ro*2+.0015,n=slots.length,[X,Y]=A.square(c,x),L=n>1?Math.max(.075,ro*(n>4?5.4:4.4)):.02,r0=ro+.0025,h=A.hug(slots.map(([a,o])=>[a*od,-o*od*(A.dot(Y,[0,-1,0])>0?-1:1)]),r0),f=A.round(R),ring=(k,t)=>h.map((v,i)=>{const u=lerp(v[0],f[i][0],t),w=lerp(v[1],f[i][1],t);return A.plus(A.plus(A.plus(E,c,k),X,u),Y,w)});
+  meet(g,E,c,x,slots,R,plain){const{K,m,ro}=this,A=Plumb,od=ro*2+.0015,n=slots.length,[X,Y]=A.square(c,x),L=n>1?plain?Math.max(.058,ro*(n>4?4.8:3.6)):Math.max(.075,ro*(n>4?5.4:4.4)):.02,r0=ro+.0025,h=A.hug(slots.map(([a,o])=>[a*od,-o*od*(A.dot(Y,[0,-1,0])>0?-1:1)]),r0),f=A.round(R),ring=(k,t)=>h.map((v,i)=>{const u=lerp(v[0],f[i][0],t),w=lerp(v[1],f[i][1],t);return A.plus(A.plus(A.plus(E,c,k),X,u),Y,w)});
     if(n>1){const H=[ring(-.004,0),ring(.016,0),...[.2,.4,.6,.8,1].map(k=>ring(.016+(L-.016)*k,smooth(0,1,k)))],p=[...A.skin(H),...A.lid(H[0],true)];K.add(m.pipe,tri3(p));this.pipes.push({P:[E,A.plus(E,c,L)],r:R,name:'collector',group:'bank'+g.q})}
-    const o=A.plus(E,c,L),q=A.plus(o,c,.016);this.tube(m.pipe,[A.plus(o,c,-.002),A.plus(q,c,.004)],R,{name:'neck',group:'bank'+g.q});this.plate(m.steel,A.plus(q,c,.0045),c,R,{x:X,turn:PI/2});this.plate(m.steel,A.plus(q,c,.0145),c,R,{x:X,turn:PI/2});
+    const o=A.plus(E,c,L),q=A.plus(o,c,.016);if(plain){this.band(m.steel,A.plus(o,c,.001),c,R+.0022,.005);return{p:o,d:c,r:R,s:g.s,q:g.q}}this.tube(m.pipe,[A.plus(o,c,-.002),A.plus(q,c,.004)],R,{name:'neck',group:'bank'+g.q});this.plate(m.steel,A.plus(q,c,.0045),c,R,{x:X,turn:PI/2});this.plate(m.steel,A.plus(q,c,.0145),c,R,{x:X,turn:PI/2});
     return{p:A.plus(q,c,.018),d:c,r:R,s:g.s,q:g.q}},
 
   /* iron, poured. The front port's arm turns the corner and becomes the big pipe, and the rest sweep into it on the way past */
-  cast(g,z1){const{K,m,d,b,W,pitch,re,R,hw,xr}=this,A=Plumb,{B,q,p,e,s,z}=g,n=W.per,I=d.layout==='I',F=d.layout==='F',w=.0062,ro=re+w,RR=re*1.42,Ro=RR+w,th=.011,E=[e[0],e[1],0],reach=th+Ro*1.55,L=[p[0]+e[0]*reach,p[1]+e[1]*reach],zl=z[n-1],zm=(z[0]+zl)/2,name={group:'bank'+q};
-    this.pads(B,B.ex,z,m.iron,ro,ro*3.1,ro*3.3,th);
+  cast(g,z1){const{m,b,W,plan:T}=this,n=W.per,k=Math.ceil(n/2),ro=clamp(b*.165,.012,.023)+.0062;this.pads(g,g.z,m.iron,ro,ro*3.1,ro*3.3,.011,!g.B.deep);return(T?.halves?[[0,k],[k,n]]:[[0,n]]).map(([a,c])=>this.pour(g,z1,a,c-a))},
+  pour(g,z1,i0,n){const{m,d,re,R,xr,plan:T}=this,A=Plumb,{B,q,p,e,s}=g,z=g.z.slice(i0,i0+n),I=d.layout==='I',F=d.layout==='F',w=.0062,ro=re+w,RR=re*1.42,Ro=this.logR=RR+w,th=.011,E=[e[0],e[1],0],reach=th+Ro*1.55,L=[p[0]+e[0]*reach,p[1]+e[1]*reach],zl=z[n-1],zm=(z[0]+zl)/2,name={group:'bank'+q},
+      // with a turbo: a neck out of the top of it on a straight engine, or it runs on back and turns up into the foot in the corner of a V
+      top=T?.mode==='top',nook=T?.mode==='corner'&&(T.twin||s<0),cross=T?.mode==='corner'&&!nook,xf=nook?Math.max(Math.abs(L[0]),F?0:this.girth(B)+.40*T.R+.012):0,zt=nook?Math.min(zl-reach*1.15-Ro*1.5-.03,F?z1-.016-Ro:9):0,rf=T?.36*T.R+.003:0;
     // round where it meets the head, and a bit square after that, the way castings are
-    const box=(t,a)=>lerp(1,.93/Math.pow(Math.abs(Math.cos(a))**3+Math.abs(Math.sin(a))**3,1/3),smooth(.0,.12,t)),sag=I?Ro*.9*clamp((n-1)/3,0,1):0,at=z_=>[L[0],L[1]-sag*(1-Math.min(1,Math.abs(z_-zm)/Math.max(.01,(z[0]-zl)/2))),z_],P0=i=>[p[0],p[1],z[i]];
-    const far_=I&&n>1?[at(zl),P0(n-1)]:null,f0=zl-reach-Ro*.7,c=A.unit(I?[0,-1,0]:F?[0,-.45,-.9]:[-s*.10,-.86,-.5]),P=I?n>1?[P0(0),at(z[0]),...(n>2?[at(zm)]:[]),...far_]:[P0(0),at(z[0])]:[P0(0),at(z[0]),at(f0),A.plus(at(f0),c,Ro*2.7)],way=A.way(P,Ro*1.5),S=A.along(way),end=S[S.length-1];
-    const size=(k,at_)=>{const a=clamp(at_/(reach*2.2),0,1),v=lerp(ro,Ro,smooth(.1,1,a))*(1+.20*Math.max(0,1-at_/(ro*1.3))**2);if(I){const y=clamp((end-at_)/(reach*2.2),0,1);return n>1?Math.min(v,lerp(ro,Ro,smooth(.1,1,y)))*(1+.20*Math.max(0,1-(end-at_)/(ro*1.3))**2):v}return lerp(v*lerp(1,1.1,smooth(.1,.7,k)),R+w*.8,smooth(end-Ro*2.2,end,at_))};
-    this.tube(m.iron,way,size,{cut:B.z,in:(k,a)=>lerp(re,RR,smooth(.1,1,clamp(a/(reach*2.2),0,1))),n:14,shape:box,name:'log',...name});
-    this.outs[q]=way.filter(v=>Math.abs(v[2]-B.z)<.004).map(v=>[v[0],v[1]]);
+    const box=(t,a)=>lerp(1,.93/Math.pow(Math.abs(Math.cos(a))**3+Math.abs(Math.sin(a))**3,1/3),smooth(.0,.12,t)),sag=I?Ro*(top?-.45:.9)*clamp((n-1)/3,0,1):0,at=z_=>[L[0]+(nook?s*(xf-Math.abs(L[0]))*clamp((zl-z_)/(zl-zt),0,1):0),L[1]-sag*(1-Math.min(1,Math.abs(z_-zm)/Math.max(.01,(z[0]-zl)/2))),z_],P0=i=>[p[0],p[1],z[i]];
+    const far_=I&&n>1?[at(zl),P0(n-1)]:null,f0=zl-reach-Ro*.7,c=A.unit(I?[0,-1,0]:cross?F?[-s*.8,-.5,-.3]:[-s*.04,-.97,-.24]:F?[0,-.45,-.9]:[-s*.10,-.86,-.5]),foot=nook?[s*xf,this.footing(p,L[1],Ro*1.5),zt]:null,lid=.0115,
+      P=I?n>1?[P0(0),at(z[0]),...(n>2?[at(zm)]:[]),...far_]:[P0(0),at(z[0])]:nook?[P0(0),at(z[0]),at(zl),at(zt),[foot[0],foot[1]-lid,zt]]:[P0(0),at(z[0]),at(f0),A.plus(at(f0),c,Ro*2.7)],way=A.way(P,Ro*1.5),S=A.along(way),end=S[S.length-1],tip=nook?rf:R+w*.8;
+    const size=(k,at_)=>{const a=clamp(at_/(reach*2.2),0,1),v=lerp(ro,Ro,smooth(.1,1,a))*(1+.20*Math.max(0,1-at_/(ro*1.3))**2);if(I){const y=clamp((end-at_)/(reach*2.2),0,1);return n>1?Math.min(v,lerp(ro,Ro,smooth(.1,1,y)))*(1+.20*Math.max(0,1-(end-at_)/(ro*1.3))**2):v}return lerp(v*lerp(1,1.1,smooth(.1,.7,k)),tip,smooth(end-Ro*2.2,end,at_))};
+    this.tube(m.iron,way,size,{...(i0||B.deep?{}:{cut:B.z,in:(k,a)=>lerp(re,RR,smooth(.1,1,clamp(a/(reach*2.2),0,1)))}),n:14,shape:box,name:'log',...name});
+    if(!i0)this.outs[q]=B.deep?[[p[0],p[1]]]:way.filter(v=>Math.abs(v[2]-B.z)<.004).map(v=>[v[0],v[1]]);
     for(let i=1;i<(I?n-1:n);i++){const t=I?Math.sign(zm-z[i]+1e-4):-1,h=[p[0]+e[0]*reach*.66,p[1]+e[1]*reach*.66,z[i]],y=A.way([P0(i),h,at(z[i]+t*reach*1.15)],Ro*1.3);this.tube(m.iron,y,k=>lerp(ro,Ro*.93,smooth(.25,1,k))*(1+.20*Math.max(0,1-k/.35)**2),{n:14,shape:box,name:'arm'+i,...name})}
+    if(nook){if(!T.twin)this.tube(m.iron,[[s*xf,L[1]+.004,zt],[s*xf,L[1]-Ro-.018,zt]],k=>lerp(Ro,T.r+w*.8,k),{n:14,name:'boss',...name});return{f:foot,up:1,s,q,corner:at(zt),cast:Ro}}
     if(!I)return this.flanged(g,P[P.length-1],c,R,2);
-    const x=s*Math.max(xr+R+.014,Math.abs(L[0])),y0=at(zm)[1],o=[L[0],y0-Ro*.1,zm],k1=[x,y0-Ro*1.8,zm],k2=[x,y0-Ro*3,zm],dn=A.unit(A.less(k2,k1));this.tube(m.iron,A.way([o,k1,k2],Ro),k=>lerp(Ro*1.12,R+w*.8,smooth(.1,.8,k)),{n:14,shape:(t,a)=>box(1-t,a),name:'outlet',...name});return this.flanged(g,k2,dn,R,2)},
+    const y0=at(zm)[1];if(top){const f=[L[0],y0+Ro+.034,zm];this.tube(m.iron,[[L[0],y0,zm],[L[0],y0+Ro*.9,zm],[f[0],f[1]-lid-.008,zm],[f[0],f[1]-lid,zm]],[Ro*1.05,Ro*.98,rf,rf],{n:14,name:'neck',...name});return{f,up:1,s,q}}
+    const x=s*Math.max(xr+R+.014,Math.abs(L[0])),o=[L[0],y0-Ro*.1,zm],k1=[x,y0-Ro*1.8,zm],k2=[x,y0-Ro*3,zm],dn=A.unit(A.less(k2,k1));this.tube(m.iron,A.way([o,k1,k2],Ro),k=>lerp(Ro*1.12,R+w*.8,smooth(.1,.8,k)),{n:14,shape:(t,a)=>box(1-t,a),name:'outlet',...name});return this.flanged(g,k2,dn,R,2)},
   flanged(g,f,c,R,ears){const{m}=this,A=Plumb,x=[g.s,0,0];this.plate(m.iron,A.plus(f,c,.005),c,R+.003,{ears,x,t:.011,w:.020});this.plate(m.steel,A.plus(f,c,.0155),c,R+.002,{ears,x,t:.009,w:.018});return{p:A.plus(f,c,.018),d:c,r:R,s:g.s,q:g.q}},
 
+  /* the way down from one side to where it can cross under the back of the pan, in front of the stand's brace and below its plate */
+  across(E,r,z1){const g=Math.min(this.low-.40,-.62),yc=Math.min(this.low-r-.012,-(clamp(this.sweep+.075,.13,.185)+r+.008),E.p[1]-.014),brace=z1-.117+(-.16-(yc-r))/(-.16-g-.10)*.19,k=(E.p[1]-yc)/-E.d[1];return[E.p,[E.p[0]+E.d[0]*k,yc,clamp(E.p[2]+E.d[2]*k,Math.min(brace+r+.004,z1+.03),z1+.04)]]},
+
   /* from the flange down to where it all runs back, past the stand, to the muffler */
-  tails(ends,z1){const{m,d,R}=this,A=Plumb,y=Math.min(this.deepest,...ends.map(E=>E.p[1]-.004)),rb=Math.max(R*2.4,.05),post=.045+R,zp=z1-.215,
-      // straight on from the flange until it's down there
-      down=E=>A.plus(E.p,E.d,clamp((E.p[1]-y)/Math.max(.05,-E.d[1]),.012,E.d[1]<-.3?9:.10)),run=(P,g)=>{const L=A.way(P,rb);this.tube(m.pipe,L,R,{name:'head pipe',group:g});return L};
-    // both sides of a straight eight's exhaust are on the same side, so the back one leans into the front one
-    if(ends.length>1&&ends[0].s===ends[1].s){const[a,b]=ends,x=b.p[0];run([b.p,[x,y+.085+R*.5,b.p[2]-.004],[x,y,b.p[2]-.089-R*.5],[x,y,b.p[2]-.10-R*.5]],'ends0');ends=[a]}
+  tails(ends,z1){const{m,d,R}=this,A=Plumb;let y=Math.min(this.deepest,...ends.map(E=>E.p[1]-.004));const rb=Math.max(R*2.4,.05),post=.045+R,zp=z1-.215,
+      // straight on from the flange until it's down there. One that comes off a turbo already knows where that is
+      down=E=>E.k?[E.k[0],y,E.k[2]]:A.plus(E.p,E.d,clamp((E.p[1]-y)/Math.max(.05,-E.d[1]),.012,E.d[1]<-.3?9:.10)),run=(E,P,g)=>{const L=A.way([E.p,...(E.via||[]),...P],rb);this.tube(m.pipe,L,E.r0?(k,s)=>lerp(E.r0,R,smooth(.003,.050,s)):R,{name:'head pipe',group:g});return L};
+    // both of a straight engine's are on the same side, so the back one leans into the front one
+    if(ends.length>1&&ends[0].s===ends[1].s){const[a,b]=ends,[x,,z]=b.k||b.p;run(b,[[x,y+.085+R*.5,z-.004],[x,y,z-.089-R*.5],[x,y,z-.10-R*.5]],'ends0');ends=[a]}
+    if(ends.length>1&&d.layout==='F'&&d.header==='uneven'&&!this.plan){// one side comes all the way across under the pan to meet the other, which is what gives these their uneven beat
+      const a=ends.find(E=>E.s<0),b=ends.find(E=>E.s>0),l=this.across(b,R,z1),[,yc,zc]=l[1],k=(a.p[1]-yc)/Math.max(.05,-a.d[1]),K=[a.p[0],yc,a.p[2]-Math.max(.05,Math.min(.10,k))],x=-Math.max(.20,post),zs=K[2]-(Math.abs(K[0])-Math.abs(x))*1.35-.01,zm=Math.min(zc-.14,K[2]-.02),t=clamp((zm-K[2])/(zs-K[2]),0,1);
+      this.tube(m.pipe,A.way([...l,[-.075,yc,zc],[lerp(K[0],x,t),yc,zm]],rb),R,{name:'crossover',group:'ends1'});a.via=[K];a.k=[x,yc,zs];ends=[a];y=yc}
     if(ends.length>1&&!d.dual){// two into one, right behind the post
       const xm=R*.96,K=ends.map(down),f=K.map(k=>(post-xm)/Math.max(.02,Math.abs(k[0])-xm)),zy=Math.min(z1-.30,...K.map((k,i)=>Math.min(k[2]-(Math.abs(k[0])-xm)*1.35,(zp-clamp(f[i],0,.8)*k[2])/(1-clamp(f[i],0,.8)))));
-      ends.forEach((E,i)=>this.hang(run([E.p,[K[i][0],y,K[i][2]],[E.s*xm,y,zy],[E.s*xm,y,zy-.035]],'ends'+i),z1));
+      ends.forEach((E,i)=>this.hang(run(E,[[K[i][0],y,K[i][2]],[E.s*xm,y,zy],[E.s*xm,y,zy-.035]],'ends'+i),z1));
       const h=A.hug([[xm,0],[-xm,0]],R+.0025),f1=A.round(R),ring=(k,t)=>h.map((v,i)=>[lerp(v[0],f1[i][0],t),y+lerp(v[1],f1[i][1],t),zy-.022-k]),H=[ring(0,0),ring(.012,0),...[.25,.5,.75,1].map(k=>ring(.012+.075*k,smooth(0,1,k)))];this.K.add(m.pipe,tri3([...A.skin(H,true),...A.lid(H[0])]));this.muffler(0,y,zy-.105,R);return}
-    for(const E of ends){const k=down(E),x=clamp(Math.abs(k[0]),Math.max(.15,post),.20)*E.s,dx=Math.abs(x-k[0]),zs=Math.min(k[2]-dx*1.35-.004,z1-.10),z0=Math.min(z1-.245,zs-.04);this.hang(run([E.p,[k[0],y,k[2]],...(dx>.003?[[x,y,zs]]:[]),[x,y,z0]],'ends'+E.q),z1);this.muffler(x,y,z0,R)}},
+    if(ends.length<2&&d.dual){// one turbo, two pipes: the second one leaves at a slant and crosses over behind the post
+      const E=ends[0],k=down(E),x=.17*E.s,zb=Math.min(z1-.15,k[2]-Math.abs(k[0]-x)*1.35-.05),z0=zb-.34-.07;this.hang(run(E,[k,[x,y,zb+.03],[x,y,z0]],'ends0'),z1);this.tube(m.pipe,A.way([[x,y,zb],[-x,y,zb-.34],[-x,y,z0]],rb),R,{name:'branch',group:'ends0'});this.band(m.steel,[x-E.s*R*1.5,y,zb-R*1.5],[-E.s*.707,0,-.707],R+.0022,.005);for(const s of[1,-1])this.muffler(x*s,y,z0,R);return}
+    for(const E of ends){const k=down(E),x=clamp(Math.abs(k[0]),Math.max(.15,post),.20)*E.s,dx=Math.abs(x-k[0]),zs=Math.min(k[2]-dx*1.35-.004,z1-.10),z0=Math.min(z1-.245,zs-.04);this.hang(run(E,[[k[0],y,k[2]],...(dx>.003?[[x,y,zs]]:[]),[x,y,z0]],'ends'+E.q),z1);this.muffler(x,y,z0,R)}},
   // held up by an arm off the post
   hang(L,z1){const{K,m,R}=this,A=Plumb,z=z1-.192;let i=1;while(i<L.length-1&&L[i][2]>z)i++;const a=L[i-1],b=L[i],k=clamp((a[2]-z)/Math.max(1e-6,a[2]-b[2]),0,1),p=A.mid(a,b,k),t=A.unit(A.less(b,a)),s=Math.sign(p[0]),up=p[1]+R+.016;if(Math.abs(p[0])<.06||Math.abs(p[2]-z)>.02)return;
     this.band(m.dark,p,t,R+.0035,.016);K.add(m.black,bar([s*.03,up,z],[p[0]+s*.012,up,z],.016,.010));K.add(m.dark,chunk(.014,.020,.014,.003),p[0],up-.008,z)},
