@@ -12,7 +12,7 @@
 @media(orientation:landscape) and (max-height:480px){#tmenu .mi{min-height:62px}#tmenu .mi b{font-size:25px}#tmenu .mi small{font-size:14.5px}}
 
 /* ---------- garage: the truck is the screen ---------- */
-#ver{pointer-events:auto;width:auto;max-width:min(260px,100%);min-height:24px;height:24px;padding:0;margin:0;background:none;border:0;font:600 14px/1 var(--body)!important;color:#fff;text-shadow:inherit;text-overflow:ellipsis}#ver option{color:var(--ink);background:var(--bg)}
+#ver{pointer-events:auto;width:auto;max-width:min(260px,100%);min-height:24px;height:24px;padding:0 20px 0 0;margin:0;background:linear-gradient(45deg,#0000 46%,var(--amber) 54%) calc(100% - 7px) 50%/6px 6px no-repeat,linear-gradient(-45deg,#0000 46%,var(--amber) 54%) calc(100% - 1px) 50%/6px 6px no-repeat;border:0;box-shadow:none;font:600 14px/1 var(--body)!important;color:#fff;text-shadow:inherit;text-overflow:ellipsis}#ver option{color:var(--ink);background:var(--bg)}
 #nums{position:absolute;left:calc(max(12px,var(--sl)) + 4px);top:calc(var(--it) + 58px)}
 #shelf{position:absolute;left:0;right:0;bottom:0;display:flex;gap:12px;align-items:stretch;padding:9px max(12px,var(--sr)) max(12px,env(safe-area-inset-bottom)) max(12px,var(--sl));background:var(--plate);box-shadow:inset 0 1px 0 #ffffff24,0 -1px 0 var(--lo),0 -12px 34px -10px #0a0d0e80}
 #rigs{flex:1;display:flex;gap:7px;overflow:auto hidden;scrollbar-width:none;padding:1px 18px 3px 1px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 18px),#0000);mask:linear-gradient(90deg,#000 calc(100% - 18px),#0000)}
