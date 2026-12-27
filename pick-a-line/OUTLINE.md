@@ -148,6 +148,12 @@ Vehicles to build from, common to weird. Each one is a reason for a part to exis
 
 Its own mode on the opening screen, with its own save. The whole plot and every company is in `STORY.md`.
 
+- [x] The opening film. Plays once, the first time you open the campaign, before anybody talks. Skip it any time, and watch it again from Settings. A minute nine, cut from the jobs: the map, the slide, the bridge at 18, the power line, the fire, then where it's all going (granite, red rock, snow, the lake, the ice) and the lookout. Every shot is the game's own trucks, land and physics through a film camera (`dev/film/lens.js`), so nothing in it is a promise the game can't draw
+- [x] Its score, "The North Line" (`dev/sound/northline.py`), built on the same six notes as "Low Range". 80 beats a minute, so a bar is three seconds and every cut is on a beat
+- [x] Corin's Suno take of it is the one in the game: `dev/sound/in/northline-suno.m4a`, put on the cuts by `dev/sound/bring_northline.py`. The paper, the pencil and the lake ice are ElevenLabs (`dev/sound/in/film`), and every engine is the one that rig really has
+- [x] Every rig bolted together properly, in the game as well as the film (`bolts.js`). Frame rails and crossmembers, brackets on both ends of every arm, link, spring and shock, engines and gearboxes on mounts, seats and tanks and bars held by something, wheel wells, bearings on the cat's shafts. Tie rods, drag links and steering racks move when you steer. The trailers got the same
+- [ ] A driver in the seat. The film has one, cut out of flat triangles the way Corin wanted (`dev/film/driver.js`): hands on the wheel, arms that follow it, head that looks where he's going. The game doesn't yet
+
 - [x] Hired: Long Draw Field Company, Harlow, Idaho. A company truck, forty blank sheets from 1986, and a first job
 - [x] Chapter one, "Thaw": six jobs you can play start to finish. Every one of them changes on you partway through: a hillside goes, a pipe blows out, a bridge knows what you weigh, trees come down at night, somebody's hurt, the creek takes the bridges
 - [x] Money: buy one of five tired rigs, pay for parts by what you change, sell back what you take off, pay for fuel and what you broke
@@ -271,4 +277,6 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - `node dev/listen.mjs OUT.wav SECONDS "setup" "every frame"` records what the game plays and prints how loud each part is
 - `node dev/shot.mjs OUT.png 874x402 "go('monster','idaho','cedar')"` pictures
 - `node dev/score.mjs` which song plays when
+- `node dev/studio.mjs check` every rig on the stand: nothing loose, no link ending in thin air, nothing inside a tire. `node dev/studio.mjs tight` measures it: anything that stops more than about 4 mm short of the part it's bolted to, and by how much. `node dev/studio.mjs through` lists bars that pass through something solid. Tie rods are clear. Still to do: shocks that brush a spring plate or a frame rail, and a driveshaft through the middle crossmember on some of the trucks. All of it's up underneath `node dev/studio.mjs look OUT.jpg monster under front` pictures of one, from any side. Run it after touching a model
+- `node dev/film/film.mjs stills OUT.png bridge@3` one frame of the opening film. `node dev/film/film.mjs focus - bridge` says how soft the background is. `node dev/film/film.mjs roll DIR bridge` films a shot (slow, five minutes each or so), then `python3 dev/film/cut.py DIR` cuts it all together
 - `python3 tools/ship.py` builds `index.html` and `sw.js` from `page.html`. Never edit those two by hand
