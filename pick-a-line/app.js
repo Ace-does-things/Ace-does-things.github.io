@@ -10,7 +10,7 @@ for(const n of['pointerdown','keydown'])addEventListener(n,()=>touched=true,{cap
 
 /* ---------- the one button up top: a new version if there is one, otherwise the home screen ---------- */
 const show=()=>{const t=next?'Update':alone()?'':ask||ios?'Add to home screen':'';for(const b of B){b.hidden=!t;b.textContent=t;b.classList.toggle('cta',!!next)}};
-for(const b of B)b.onclick=async()=>{if(next){if(Shop.draft){App.warn('Save your changes or undo them first, then update.');return}swap(true);return}
+for(const b of B)b.onclick=async()=>{if(next){if(Shop.draft&&(Bench.on||!Shop.kept)){App.warn('Save your changes or undo them first, then update.');return}swap(true);return}
   if(ask){const a=ask;ask=null;a.prompt();await a.userChoice.catch(()=>{});show();return}guide()};
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;show()});addEventListener('appinstalled',()=>{ask=null;show()});
 
@@ -24,7 +24,7 @@ const guide=()=>{const made=Store.backup(),some=made.rigs.length+made.runs.lengt
     el('div',{class:'row',style:'justify-content:flex-end'},some?el('button',{textContent:'Save a backup',on:{click:()=>Shop.keep(tell)}}):null,el('button',{class:'cta',textContent:'Got it',on:{click:shut}}))));document.body.append(box);box.querySelector('.cta').focus()};
 
 /* ---------- on the phone for good ---------- */
-const SW=navigator.serviceWorker,idle=()=>App.ready&&(App.mode==='garage'||App.mode==='title')&&!Shop.draft&&$('maker').hidden,mine=document.querySelector('script[src*="game.js"]')?.src.match(/v=(\w+)/)?.[1]||'',
+const SW=navigator.serviceWorker,idle=()=>App.ready&&(App.mode==='garage'||App.mode==='title')&&!(Shop.draft&&(Bench.on||!Shop.kept))&&$('maker').hidden,mine=document.querySelector('script[src*="game.js"]')?.src.match(/v=(\w+)/)?.[1]||'',
   // the old version is supposed to let go right away, but it can hang on for minutes. Leaving the page makes it, so if it hasn't, leave. Once, or a bad update would go around in circles
   swap=asked=>{going=true;next.postMessage('go');let tried='';try{tried=sessionStorage.getItem('line-from');sessionStorage.setItem('line-from',mine)}catch{}if(asked||tried!==mine)setTimeout(()=>location.reload(),3500)};
 if(SW){SW.addEventListener('controllerchange',()=>{if(going)location.reload()});

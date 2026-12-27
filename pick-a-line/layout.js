@@ -58,6 +58,10 @@ const Lay={
   steps(part,go){return el('div',{class:'seg steps',role:'group','aria-label':'Getting ready'},[['about','The job'],['rig','The truck'],['load','The load']].map(([k,t])=>el('button',{type:'button',textContent:t,'aria-pressed':k===part,on:{click:()=>k!==part&&go(k)}})))},
 
   /* ---------- pause ---------- */
+  // the ways out have to be on the screen without scrolling. When there's a lot wrong with the truck, they go up above the weather
+  tight(){const b=$('pside');b.classList.remove('crowd');const l=b.querySelector('.pg');b.classList.toggle('crowd',l.getBoundingClientRect().bottom>b.getBoundingClientRect().bottom+1)},
+  // a long name next to a long price gets a row to itself under the buttons
+  title(){const t=$('btop'),over=e=>e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+9;t.classList.remove('low');if(over($('btitle'))||over($('bsub'))){t.classList.add('low');t.style.setProperty('--past',Math.max(0,this.rail()-parseFloat(getComputedStyle(t).paddingLeft)+8)+'px')}},
   paused(J){$('elsewhere').hidden=!!J;const box=$('pcond');box.hidden=!!J;if(J)return;const[h,w]=App.hour().split('.'),to=f=>k=>{App.setHour(f(k));App.draw(.001);this.paused()};box.replaceChildren(this.skies('Hour',MOODS,h,to(k=>k+'.'+w)),this.skies('Weather',SKIES,w,to(k=>h+'.'+k)))},
 
   /* ---------- settings, one subject at a time ---------- */
