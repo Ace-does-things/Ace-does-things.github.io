@@ -105,3 +105,5 @@ body:not(.atbench) #bslots{display:grid;grid-template-columns:repeat(6,1fr);gap:
 #phead{display:flex;align-items:flex-start;gap:8px}#phead>div{flex:1}#phead h2{line-height:1.05}#phead .say{font-size:14.5px;line-height:1.25;margin-top:3px}
 .setb svg,#cset.setb svg,.bar #gfxb.setb svg{width:30px;height:30px}.setb rect{stroke-width:.8}
 @media(orientation:portrait){#logo{top:calc(var(--it) + 58px)}}
+/* upright there's no room for a long button next to the truck's name. The title has the same one, so here it only shows up for an update */
+@media(orientation:portrait) and (max-width:560px){#appb:not(.cta){display:none}}
