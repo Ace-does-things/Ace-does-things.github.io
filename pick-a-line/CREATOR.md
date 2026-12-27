@@ -1,6 +1,6 @@
 # The vehicle creator
 
-This is what Corin asked for on Dec 25, 2026, word for word, and the plan. **Engines, axles and frames are built** (what they do is at the bottom). Starting a truck from a bare frame comes next, then gearboxes and transfer cases, then the rest of the truck.
+This is what Corin asked for on Dec 25, 2026, word for word, and the plan. **Engines, axles and frames are built, and you can start a truck from two bare rails** (what they do is at the bottom). Gearboxes and transfer cases come next, then the rest of the truck.
 
 ## What he asked for
 
@@ -45,7 +45,7 @@ So the order is: the creator, then every 3D model, then sound.
 2. ~~The engine bench: picking, the cutaway, the dyno~~ done
 3. ~~Axles~~ done
 4. ~~Frames~~ done
-5. Starting a truck from a bare frame
+5. ~~Starting a truck from a bare frame~~ done
 6. Gearbox and transfer case
 7. Tires, brakes, cooling and the rest
 8. Every 3D model, looked at side by side and brought into line with each other
@@ -119,3 +119,19 @@ First page on the bench. The body goes see-through and you're looking at what's 
 - **Every truck already had one.** It's worked out from the body (`Frame.came`), so nothing needed changing. The twist is new on all of them. A frame nobody's touched is always strong enough for what the truck weighs.
 
 Files: `frame.js` (what you can choose and what it comes to), `frameview.js` (the drawing), `dev/frame.mjs` (tests).
+
+## Starting with a bare frame, as built
+
+New rig, then **Start with a bare frame**. Two rails on red jack stands, and a list of what they need: a motor, a gearbox, both axles, suspension at both ends, tires, steering and a body. Pick them in any order. When there's nothing left, name it and put it on the ground.
+
+- **It's the same build screen.** Every page works the way it does on a finished truck. The only difference is that nothing's picked when you get there, and the button in the corner goes to the next thing it needs.
+- **It's put together in front of you.** Nothing you haven't picked is drawn. Axles sit on their own stands until there are tires.
+- **It weighs what its pieces weigh.** Each one has a weight and a place, and that's where the balance and the height come from too. The same sums done on seven real trucks land within a tenth of what those weigh.
+- **A number waits until it means something.** There's no crawl ratio without a gearbox and axles.
+- **No body is a choice.** Seats, a hoop, a firewall and a deck of slats, right on the frame. It's how you'd drive a chassis around the block.
+- **It's saved as you go.** Close the game halfway and it's still on the stands. It can't be driven, picked for a job or shown on the home screen until it's done.
+- **In the campaign the frame's $350**, once you own something that runs. After that every piece has its whole price, and it goes on when you pay for it. The cheapest whole truck comes to about $3,400.
+
+How it works: an unfinished truck has a `todo`, a list of pages nobody's picked. Each of those still has something ordinary behind it, so the physics always has a whole truck and nothing had to learn about half of one. Finishing it takes the list away, and then it's a truck like any other.
+
+Files: `bare.js` (the list, the weights, what goes with what), `bareview.js` (stands, and leaving out what isn't there), `scratch.js` (the page), `dev/bare.mjs` (tests).

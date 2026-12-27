@@ -31,8 +31,10 @@ Units: inches, pounds, foot-pounds, horsepower, psi, degrees.
 }
 ```
 
+- A truck somebody's still building has a `todo`: the pages nobody's picked yet, out of `engine`, `gears`, `axle-f`, `axle-r`, `susp-f`, `susp-r`, `tires`, `control`, `body` and `name`. Whatever's in the file for those is only standing in. It isn't drawn, it doesn't count in the weight, and the truck can't be driven. While there's a `todo`, `weight`, `frontWeight` and `cgHeight` are worked out from the pieces and whatever's written is ignored. Leave it out of a finished truck.
+
 ## Body
-- `style`: `pickup`, `wagon` (boxy SUV), `suv` (full-size, long roof, three rows), `flatfender` (old open 4x4), `kei` (tiny cab-over truck), `cabover` (big military or expedition cab on a bare frame, right for 6x6, 8x8 and 10x10), `buggy` (tube chassis), `cat` (snowcat cab with a deck behind), `tub` (open plastic hull, floats).
+- `style`: `pickup`, `wagon` (boxy SUV), `suv` (full-size, long roof, three rows), `flatfender` (old open 4x4), `kei` (tiny cab-over truck), `cabover` (big military or expedition cab on a bare frame, right for 6x6, 8x8 and 10x10), `buggy` (tube chassis), `cat` (snowcat cab with a deck behind), `tub` (open plastic hull, floats), `bare` (no body: seats, a hoop, a firewall and a slat deck, right on the frame).
 - `width` body width. `nose` and `tail` are how far the rig sticks out past the first and last axle. `tall` is rocker panel to roof.
 - `accent` colors the beadlock rings, springs and hubs. `stripe` adds a color block on a wagon.
 - `doors`: `full`, `half`, `none`.

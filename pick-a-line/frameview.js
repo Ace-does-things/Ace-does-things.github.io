@@ -16,7 +16,7 @@ const frameLook=V=>{const{K,P,zf,zl,W,rx:x,ry}=V,{d,h,up}=railOf(V),m={...V.m,fr
   else if(d.kind==='tube'){const r=d.deep*IN*.56,line=(...p)=>K.add(m.frame,pipe(p,r,9)),own=V.o.body.style==='buggy',top=Math.min(P.hood-.13,at(zf)+.44),rear=at(zl)+.40;
     for(const s of[1,-1]){line(...Z.map(z=>[s*x,at(z),z]));
       // rockers out by the body, and outriggers to them
-      const z0=zf-.52,z1=Math.max(zl+.50,b+.2),X=W-.075,lo=P.belly+.085;if(z0-z1>.5&&X>x+.12){line([s*x,at(z0+.12),z0+.12],[s*X,lo+.01,z0-.05],[s*X,lo+.01,z1+.05],[s*x,at(z1-.12),z1-.12]);const n=Math.max(1,Math.round((z0-z1)/.7));for(let i=1;i<n;i++){const z=lerp(z0,z1,i/n);line([s*x,at(z),z],[s*X,lo+.01,z])}}
+      const r_=P.R+.07,z0=zf-Math.max(.52,r_-.05),z1=Math.max(zl+Math.max(.50,r_-.05),b+.2),X=W-.075,lo=P.belly+.085;if(z0-z1>.5&&X>x+.12){line([s*x,at(z0+.12),z0+.12],[s*X,lo+.01,z0-.05],[s*X,lo+.01,z1+.05],[s*x,at(z1-.12),z1-.12]);const n=Math.max(1,Math.round((z0-z1)/.7));for(let i=1;i<n;i++){const z=lerp(z0,z1,i/n);line([s*x,at(z),z],[s*X,lo+.01,z])}}
       if(!own){const f=Math.min(a-.02,zf+.40);if(top>at(zf)+.16)line([s*x,at(f),f],[s*x*.97,top-.06,Math.min(f-.03,zf+.31)],[s*x*.97,top,zf+.05],[s*x*.97,top,zf-.38],[s*x,at(zf-.72),zf-.72]);const e=Math.max(b+.02,zl-.42);line([s*x,at(zl+.42),zl+.42],[s*x*1.02,rear,zl+.13],[s*x*1.02,rear,zl-.13],[s*x,at(e),e])}
       // a gusset where the big ones meet
       for(const z of[zf-.50,zl+.54])K.add(m.steel,panel([[z-.055,at(z)+.004],[z+.055,at(z)+.004],[z,at(z)+.075]],.006,.001),s*x,0,0)}

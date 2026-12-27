@@ -2,7 +2,7 @@
 "use strict";
 Object.assign(Bench,{
   // what's written along the top
-  raw(dirty){const o=this.o;if(!dirty||!Career.on){$('bsub').textContent=Career.on?`$${n0(Career.S.cash)} to spend`:Bare.short(o,1);$('bsave').hidden=true}},
+  raw(dirty){const o=this.o;if(!dirty||!Career.on){$('bsub').textContent=Career.on?`$${n0(Career.S.cash)} to spend`:Bare.left(o).join()==='name'?'Ready for the ground':'Up on stands';$('bsave').hidden=true}},
   // the numbers, but only the ones that mean something yet
   tally(){const o=this.o,P=toPhysics(o),S=this.S||specs(o,P),L=Bare.left(o),has=(...k)=>!k.some(q=>L.includes(q)),w=has('engine','axle-f','axle-r','tires')?weakest(o,P):null,l=[[n0(Bare.sofar(o)),'Pounds so far'],Bare.tally(o),has('engine')?[n0(built(o.engine).hp)+' hp',o.engine.name]:null,has('gears','axle-f','axle-r')?[n0(S.crawl)+':1','Crawl ratio']:null,has('axle-f','axle-r','tires')?[n1(Math.min(S.clear,S.clearRear))+' in','Under the diffs']:null,w?[w.k>1.02?'Breaks':w.k>.8?'Close':'Holds',w.what[0].toUpperCase()+w.what.slice(1),w.k>1.02?'bad2':w.k>.8?'bad1':'']:null].filter(Boolean);
     $('bstat').replaceChildren(...(l.length>4?[l[0],...l.slice(-3)]:l).map(([b,t,c])=>el('div',{class:c||''},el('b',{textContent:b}),el('span',{textContent:t}))))},
@@ -20,5 +20,5 @@ Object.assign(Bench,{
   // said out loud, it can be six things at once. Anything that got asked for counts as picked, even if it's what was standing in for it already
   caught(r,t){const o=this.o,got=Bare.heard(o,x=>Words.read(t,x,{end:this.end}).build);if(!got.length)return false;const n=normalize(r.build);n.todo=Bare.left(o).filter(k=>!got.includes(k));const no=this.cant(n);if(no){$('sayout').className='say bad';$('sayout').textContent=no;return true}$('says').hidden=true;this.pick(null);this.heard=null;const at=got.map(k=>Bare.what(n,k));this.change(d=>{for(const k in d)delete d[k];Object.assign(d,n)});this.look();App.toastG(`${at.slice(0,4).join(', ')}${at.length>4?` and ${at.length-4} more`:''}.${r.missed.length?` I didn’t get “${r.missed.slice(0,2).join('” or “')}”.`:''}`);return true},
   // what the garage says about one you haven't finished
-  standing(){const o=Shop.o,L=Bare.left(o);return[el('p',{class:'say',textContent:L.join()==='name'?'Everything’s on it. All it needs is a name.':`${n0(Bare.sofar(o))} lb of it so far.`}),el('button',{class:'cta wide',textContent:'Keep building',on:{click:()=>Shop.onward()}}),this.steps(k=>Bench.open(k))]}
+  standing(){const o=Shop.o,L=Bare.left(o);return[el('p',{class:'say',textContent:L.join()==='name'?'Everything’s on it. All it needs is a name.':`${n0(Bare.sofar(o))} lb of it so far.`}),el('button',{class:'cta wide',textContent:L.join()==='name'?'Name it':'Keep building',on:{click:()=>Shop.onward()}}),this.steps(k=>Bench.open(k))]}
 });

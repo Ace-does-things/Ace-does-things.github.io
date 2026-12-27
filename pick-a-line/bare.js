@@ -19,6 +19,8 @@ const Bare={
   next(o,k){const l=this.left(o),all=Object.keys(this.STEPS),i=all.indexOf(k);return l.find(q=>all.indexOf(q)>i)||l[0]||null},
   // how far along it is
   tally(o){const n=Object.keys(this.STEPS).length;return[`${n-this.left(o).filter(k=>k!=='name').length} of ${n}`,'Things on it']},
+  // where it's at, in a few words
+  stage(o){return this.left(o).filter(k=>k!=='name').length?'On stands, '+this.tally(o)[0]:'Ready for the ground'},
   // what it's still missing, in a sentence
   short(o,n=3){const l=this.left(o).filter(k=>k!=='name').map(k=>this.STEPS[k]);for(const[a,b,c]of[['a front axle','a rear axle','axles'],['front suspension','rear suspension','suspension']])if(l.includes(a)&&l.includes(b)){l.splice(l.indexOf(b),1);l[l.indexOf(a)]=c}
     if(!l.length)return this.left(o).length?'Ready for the ground':'';const s=l.slice(0,l.length===n+1?n+1:n),m=l.length-s.length;return'Still needs '+(m?s.join(', ')+` and ${m} more`:s.join(', ').replace(/, ([^,]*)$/,s.length>2?', and $1':' and $1'))},

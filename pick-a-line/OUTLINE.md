@@ -259,7 +259,7 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - [x] Over-revving: a money shift hurts the motor, and what goes depends on what you built it with. Bent valves first, a cylinder at a time, then a rod
 - [x] Axles: housing, gears, diff, shafts, joints, tubes, tie rod and paint, cut open on stands, and a way to twist one until something breaks
 - [x] Frames: five kinds, how big, how thick, what steel. They twist, you can see it, and a bad landing bends one
-- [ ] Starting a truck from a bare frame
+- [x] Starting a truck from a bare frame: two rails on stands, and every piece picked by hand until it's a truck. In the campaign you pay for each one
 - [ ] Gearboxes and transfer cases
 - [ ] Tires, brakes, cooling and the rest
 - [ ] Every model, side by side
@@ -278,12 +278,14 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - `node dev/revs.mjs` over-revving: what's safe, what isn't, and what it costs you
 - `node dev/axle.mjs` axles you build: the numbers, every button on the bench, and buying one in the campaign. `ONLY=paper` for just the numbers, which is quick
 - `node dev/frame.mjs` frames, the same way
+- `node dev/bare.mjs` building a truck from a bare frame, the same way: 1,500 random ones on paper, one built by pressing things, and one paid for a piece at a time
 - `node dev/engine.mjs` engines you build, as numbers. `node dev/room.mjs` the engine room on a pretend phone, dyno and recording included
 - `node dev/listen.mjs OUT.wav SECONDS "setup" "every frame"` records what the game plays and prints how loud each part is
 - `node dev/shot.mjs OUT.png 874x402 "go('monster','idaho','cedar')"` pictures
 - `node dev/film/stills.mjs p-red,j-first` takes those two pictures again, after the land or the light changes. No names takes all of them, a few minutes. They go in `pics/`: `p-` is a world, `s-` is the same world for the short wide tiles a phone has room for, `j-` is a job, `g-` is any other day by its weather. `dev/film/stills.js` says where each one's taken from. `node dev/wall.mjs` draws June's forty sheets again
 - `python3 tools/dialfont.py` makes the digits the readouts use, `fonts/dial.woff2`. It needs `pip install fonttools brotli`
 - `node dev/score.mjs` which song plays when
+- `node dev/studio.mjs built` thirteen trucks put together from a bare frame, checked the same way. Run it when a frame, body or axle drawing changes
 - `node dev/studio.mjs check` every rig on the stand: nothing loose, no link ending in thin air, nothing inside a tire, no shackle or link turning around its own length when the rig does. `node dev/studio.mjs tight` measures it: anything that stops more than about 4 mm short of the part it's bolted to, and by how much. `node dev/studio.mjs through` lists bars that pass through something solid. Tie rods are clear. Still to do: shocks that brush a spring plate or a frame rail, and a driveshaft through the middle crossmember on some of the trucks. All of it's up underneath `node dev/studio.mjs look OUT.jpg monster under front` pictures of one, from any side. Run it after touching a model
 - `node dev/film/film.mjs stills OUT.png bridge@3` one frame of the opening film. `node dev/film/film.mjs focus - bridge` says how soft the background is. `node dev/film/film.mjs roll DIR bridge` films a shot (slow, five minutes each or so), then `python3 dev/film/cut.py DIR` cuts it all together
 - `python3 tools/ship.py` builds `index.html` and `sw.js` from `page.html`. Never edit those two by hand

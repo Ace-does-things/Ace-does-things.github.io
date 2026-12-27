@@ -42,7 +42,7 @@ const Lay={
 
   /* ---------- the garage ---------- */
   spec(on){document.body.classList.toggle('spec',on);App.frameRig(true);if(on)Photo.soon(420)},
-  nums(){const S=Shop.S,o=Shop.o,h=Shop.hurt(),raw=!!o.todo;$('depart').lastElementChild.textContent=raw?'Keep building':'Drive';$('tobuild').hidden=raw;$('nums').replaceChildren(...(raw?[[n0(Bare.sofar(o)),'Pounds so far'],Bare.tally(o)]:[[n0(S.crawl)+':1','Crawl ratio'],[n1(Math.min(S.clear,S.clearRear))+' in','Under the diffs'],[n0(o.weight),'Pounds'],[n0(built(o.engine).hp),'Horsepower']]).map(([b,s])=>el('div',{},el('b',{class:'num',textContent:b}),el('span',{textContent:s}))));$('details').classList.toggle('hurt',!!h);$('details').lastElementChild.textContent=h?'Damaged':'Details'},
+  nums(){const S=Shop.S,o=Shop.o,h=Shop.hurt(),raw=!!o.todo;$('depart').lastElementChild.textContent=!raw?'Drive':Bare.left(o).join()==='name'?'Name it':'Keep building';$('tobuild').hidden=raw;$('nums').replaceChildren(...(raw?[[n0(Bare.sofar(o)),'Pounds so far'],Bare.tally(o)]:[[n0(S.crawl)+':1','Crawl ratio'],[n1(Math.min(S.clear,S.clearRear))+' in','Under the diffs'],[n0(o.weight),'Pounds'],[n0(built(o.engine).hp),'Horsepower']]).map(([b,s])=>el('div',{},el('b',{class:'num',textContent:b}),el('span',{textContent:s}))));$('details').classList.toggle('hurt',!!h);$('details').lastElementChild.textContent=h?'Damaged':'Details'},
 
   /* ---------- changing a truck ----------
      Twelve pages in seven groups. The ones that come in twos share a group, with a switch between them */
