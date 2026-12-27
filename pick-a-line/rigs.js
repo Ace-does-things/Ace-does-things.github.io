@@ -22,7 +22,8 @@ const STYLES={
   cabover:   {width:84,nose:44,tail:46,tall:78,wb:190,hood:40,label:'Cabover'},
   buggy:     {width:60,nose:18,tail:18,tall:48,wb:108,hood:20,label:'Buggy'},
   cat:       {width:80,nose:30,tail:36,tall:62,wb:98,hood:27,label:'Snowcat'},
-  tub:       {width:62,nose:22,tail:20,tall:44,wb:78,hood:18,label:'Open hull'}};
+  tub:       {width:62,nose:22,tail:20,tall:44,wb:78,hood:18,label:'Open hull'},
+  bare:      {width:60,nose:22,tail:24,tall:46,wb:104,hood:21,label:'No body'}};
 const SUSP={ // default travel (in), ride frequency (Hz), damping, wind-up stiffness (N m/rad)
   leaf:{up:3.5,down:6.5,hz:1.45,cb:.26,cr:.5,perch:.32,wrap:24000,friction:330,label:'Leaf springs'},
   'leaf-coupled':{up:5,down:9.5,hz:1.28,cb:.26,cr:.5,perch:.32,wrap:20000,friction:170,label:'Coupled-shackle leafs'},
@@ -57,7 +58,7 @@ function normalize(src){
   o.name=str(b.name,'Unnamed rig',48);o.story=str(b.story,'',400);
   const B=b.body||{},style=pick(B.style,Object.keys(STYLES),'pickup'),st=STYLES[style];
   o.body={style,color:color(B.color,'#5f737d'),trim:color(B.trim,'#24272a'),accent:color(B.accent,'#2f62b0'),stripe:color(B.stripe,null),width:num(B.width,st.width,40,120),nose:num(B.nose,st.nose,6,110),tail:num(B.tail,st.tail,6,140),tall:num(B.tall,st.tall,20,150),
-    doors:pick(B.doors,['full','half','none'],style==='flatfender'||style==='buggy'||style==='tub'?'none':'full'),parts:(Array.isArray(B.parts)?B.parts:[]).filter(x=>typeof x==='string').slice(0,20).map(x=>x.toLowerCase().slice(0,30)),banner:str(B.banner,'',18),badge:str(B.badge,'',8)};
+    doors:pick(B.doors,['full','half','none'],style==='flatfender'||style==='buggy'||style==='tub'||style==='bare'?'none':'full'),parts:(Array.isArray(B.parts)?B.parts:[]).filter(x=>typeof x==='string').slice(0,20).map(x=>x.toLowerCase().slice(0,30)),banner:str(B.banner,'',18),badge:str(B.badge,'',8)};
   let ax=Array.isArray(b.axles)&&b.axles.length?b.axles.slice(0,6):[{},{}];
   o.axles=ax.map((a,i)=>{a=a||{};const n=ax.length,front=i<n/2,name=str(a.name,'Custom axle',44),K=AXLES[axleKind(name)],s=a.suspension||{},track=num(a.track,66,40,110),parts=Array.isArray(s.parts)?cleanParts(s.parts,track):[],type=parts.length?'custom':s.type==='custom'?'4link':pick(s.type,Object.keys(SUSP),'4link'),d=SUSP[type];
     return{name,position:num(a.position,i*st.wb/Math.max(1,n-1),0,520),track,gear:num(a.gear,4.1,1,40),diff:pick(a.diff,['open','lsd','selectable','auto','welded','spool'],'open'),driven:a.driven!==false,
@@ -81,7 +82,7 @@ function normalize(src){
   o.transmission={name:str(G.name,servo?'Direct drive':'Transmission',50),kind:pick(G.kind,['manual','automatic','none'],servo&&!gears.length?'none':'manual'),gears:gears.length?gears:servo?[1]:[3.8,2.1,1.35,1],reverse:num(G.reverse,gears[0]||(servo?1:3.8),.3,40)};
   o.transferCases=(Array.isArray(b.transferCases)?b.transferCases:servo?[]:[{name:'Transfer case',low:2.7}]).slice(0,3).map(c=>({name:str(c?.name,'Transfer case',40),low:num(c?.low,2.7,1,8)})).filter(c=>c.low>1.05);
   const N=o.axles.length,span=o.axles[N-1].position||1;
-  o.tank=num(b.tank,{gas:{pickup:17,wagon:20,suv:37,flatfender:12,kei:10,cabover:50,buggy:12,cat:40,tub:7}[style],diesel:{pickup:17,wagon:20,suv:37,flatfender:12,kei:10,cabover:60,buggy:12,cat:40,tub:7}[style],hybrid:45,battery:75,reactor:0}[fuelKind(o.engine).replace(/e85|propane/,'gas')],0,3000);
+  o.tank=num(b.tank,{gas:{pickup:17,wagon:20,suv:37,flatfender:12,kei:10,cabover:50,buggy:12,cat:40,tub:7,bare:16}[style],diesel:{pickup:17,wagon:20,suv:37,flatfender:12,kei:10,cabover:60,buggy:12,cat:40,tub:7,bare:16}[style],hybrid:45,battery:75,reactor:0}[fuelKind(o.engine).replace(/e85|propane/,'gas')],0,3000);
   o.weight=num(b.weight,4200,900,180000);const least=o.axles.reduce((s,a)=>s+a.weight+2*wheelLb(o.tires),0);o.weight=Math.max(o.weight,least*1.6);
   o.frontWeight=num(b.frontWeight,N>2?50:55,25,75);o.belly=num(b.belly,Math.max(9,o.tires.size*.58),6,70);o.cgHeight=num(b.cgHeight,o.tires.size*.5+o.body.tall*.31,14,150);
   o.steerAngle=num(b.steerAngle,34,8,50);o.steering=pick(b.steering,['manual','assist','full hydro','skid'],'assist');if(o.steering==='skid')o.axles.forEach(a=>{a.steer=0;if(a.diff==='welded'||a.diff==='spool'||a.diff==='auto')a.diff='open'});o.winch=num(b.winch,9000,0,90000);o.active=!!b.active;o.linked=!!b.linked;
@@ -89,6 +90,8 @@ function normalize(src){
   if(!servo&&COOLING[b.cooling|0]&&b.cooling|0)o.cooling=b.cooling|0;if(BRAKES[b.brakes]&&b.brakes!=='stock')o.brakes=b.brakes;{const W=b.wheels||{},w={};if(RIMS[W.style]&&W.style!=='steel')w.style=W.style;if(color(W.color,null))w.color=W.color;if(Object.keys(w).length)o.wheels=w}
   if(FINISH[B.finish]&&B.finish!=='satin')o.body.finish=B.finish;{const p=num(B.patina,0,0,1);if(p>.02)o.body.patina=+p.toFixed(2)}if(BACKS[B.back]&&B.back!=='stock'&&(style==='pickup'||style==='kei'))o.body.back=B.back;if(['band','triple','hood','two'].includes(B.stripes))o.body.stripes=B.stripes;if(B.amber)o.body.amber=true;{const t=str(B.door,'',12);if(t)o.body.door=t}if(B.tint)o.body.tint=pick(B.tint,['light','dark'],'dark');if(color(B.inside,null))o.body.inside=B.inside;
   o.extras=(Array.isArray(b.extras)?b.extras:[]).slice(0,60).map(e=>{const v=(x,d)=>Array.isArray(x)?[0,1,2].map(i=>num(x[i],d[i],-400,400)):d;return{shape:pick(e?.shape,['box','cylinder','sphere','cone','ring','wedge'],'box'),at:v(e?.at,[0,60,0]),size:v(e?.size,[10,10,10]).map(x=>clamp(Math.abs(x),.3,400)),turn:v(e?.turn,[0,0,0]),color:color(e?.color,'#8a8f92'),finish:pick(e?.finish,['paint','metal','glow','glass','canvas','wood'],'paint')}});
+  // still being built: what nobody's picked yet. It weighs what its pieces weigh
+  if(b.todo&&typeof Bare!=='undefined'){const l=Bare.tidy(b.todo);if(l.length){o.todo=l;Bare.settle(o)}}
   return o}
 const TRACKS={all:'Tracks all around',rear:'Tracks in back, tires in front'};
 /* one track unit, in metres and kilograms, hung on a hub h off the ground. Its outline is a list of spots: [back, down, which way it faces (2), how much of the weight it takes] */

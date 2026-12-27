@@ -36,7 +36,7 @@ class Stage{
   /* tow: {kind, o}, o being the rig on the deck if there is one. beside: another build to park next to this one. hurt: dents it came home with */
   clear(){for(const k of['view','cart','other'])if(this[k]){this.group.remove(this[k].root);this[k].free();this[k]=null}this.sim2=null;AIR[103]=0}
   /* drop: how high to let it fall from, so a new part lands with some weight to it */
-  show(o,{tow,beside,hurt}={},drop=0){this.clear();const P=toPhysics(o),f=this.flat,sim=this.sim=new Sim(P,f),put_=v=>{this.group.add(v.root);return v};let L=null;if(tow){L=tow.o&&toPhysics(tow.o);P.cart=trailerOf(tow.kind,P,L);sim.tie(new Sim(P.cart,f))}sim.place(0,0,0,1.2);this.view=put_(new RigView(o,P));this.view.bind(sim);
+  show(o,{tow,beside,hurt}={},drop=0){if(o.todo)tow=drop=0;this.clear();const P=toPhysics(o),f=this.flat,sim=this.sim=new Sim(P,f),put_=v=>{this.group.add(v.root);return v};let L=null;if(tow){L=tow.o&&toPhysics(tow.o);P.cart=trailerOf(tow.kind,P,L);sim.tie(new Sim(P.cart,f))}sim.place(0,0,0,1.2);this.view=put_(new RigView(o,P));this.view.bind(sim);
     if(P.cart){const c=this.cart=put_(cartView(P.cart,L&&{o:tow.o,P:L}));c.first=sim.wheels.length;c.bind(sim.cart)}
     if(beside){const Q=toPhysics(beside),q=this.sim2=new Sim(Q,f).place(P.half+Q.half+1.15,(P.nose-Q.nose)*.6,0,1.2),v=this.other=put_(new RigView(beside,Q));v.guest=true;v.first=sim.wheels.length+(this.cart?sim.cart.wheels.length:0);v.bind(q);Q.x=q.ch.x[0];Q.z=q.ch.x[2];P.beside=Q}
     this.light?.span(this.wide=P.cart||beside?19:15);
