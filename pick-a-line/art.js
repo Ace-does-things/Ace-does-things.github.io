@@ -249,9 +249,14 @@ if(instanceColor.r>3.&&color.r>color.g)vColor.xyz=color.xyz*.9;
 /* grass is lit like the ground it grows from, and grows in and out with distance so patches never pop */
 const grassMat=(reach=1e4)=>{const m=plain(new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide,envMapIntensity:.3}));m.defines.TUFT='';m.customProgramCacheKey=()=>'grass'+reach;m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>',`vec3 transformed=position;{vec4 g=modelMatrix*vec4(instanceMatrix[3].xyz,1.);float k=1.-smoothstep(${(reach*.66).toFixed(1)},${reach.toFixed(1)},distance(g.xz,air[3].xz)),a=air[7].x*1.9+g.x*.55+g.z*.41;transformed*=k;transformed.xz+=vec2(sin(a)+.4*sin(a*2.3),cos(a*.8))*.05*air[7].y*position.y*k;}`);s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')};return m};
 /* small things that shrink away at the edge of the patch around you */
-/* leaves that dissolve when they get between the camera and the rig. hole: where on the screen, how deep, how wide */
-const seeThrough=(m,hole)=>{m.userData.more=s=>{s.uniforms.hole=hole;s.fragmentShader=s.fragmentShader.replace('#include <clipping_planes_pars_fragment>','#include <clipping_planes_pars_fragment>\nuniform vec4 hole;').replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-{float d=vViewPosition.z,k=1.;if(hole.z>0.&&d<hole.z)k=smoothstep(.55,1.25,length(-vViewPosition.xy/d-hole.xy)/hole.w);k=min(k,smoothstep(.7,2.4,d));if(k<1.){vec2 q=mod(floor(gl_FragCoord.xy),4.);float b=fract((q.x*5.+q.y*3.+floor(q.x*.5)*2.+floor(q.y*.5)*7.)/16.);if(k<b+.03)discard;}}`)};return m};
+/* leaves that dissolve when they get between the camera and the rig. hole: where on the screen, how deep, how wide.
+   A tree the camera has backed into, or a trunk right up against it, goes away whole instead, and doesn't get drawn at all. Not from the cab, where there's nothing behind you to see past */
+const seeThrough=(m,hole)=>{m.userData.more=s=>{s.uniforms.hole=hole;s.vertexShader=s.vertexShader.replace('#include <clipping_planes_pars_vertex>','#include <clipping_planes_pars_vertex>\nuniform vec4 hole;varying float vClear;').replace('#include <project_vertex>',`vClear=1.;
+#ifdef USE_INSTANCING
+if(hole.z>0.){float r=.6+.2*length(instanceMatrix[0].xyz);vClear=smoothstep(r,r+.5,distance((modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xz,cameraPosition.xz));if(vClear<=0.)transformed*=0.;}
+#endif
+#include <project_vertex>`);s.fragmentShader=s.fragmentShader.replace('#include <clipping_planes_pars_fragment>','#include <clipping_planes_pars_fragment>\nuniform vec4 hole;varying float vClear;').replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+{float d=vViewPosition.z,k=1.;if(hole.z>0.&&d<hole.z)k=smoothstep(.55,1.25,length(-vViewPosition.xy/d-hole.xy)/hole.w);k=min(min(k,vClear),smoothstep(.7,2.4,d));if(k<1.){vec2 q=mod(floor(gl_FragCoord.xy),4.);float b=fract((q.x*5.+q.y*3.+floor(q.x*.5)*2.+floor(q.y*.5)*7.)/16.);if(k<b+.03)discard;}}`)};return m};
 const nearMat=(m,reach)=>{const own=m.userData.more;m.userData.more=s=>{own?.(s);s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position;').replace('#include <project_vertex>',`#ifdef USE_INSTANCING
 transformed*=1.-smoothstep(${(reach*.66).toFixed(1)},${reach.toFixed(1)},distance((modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xz,air[3].xz));
 #endif

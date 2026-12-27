@@ -1,7 +1,7 @@
 /* Keeps the whole game on the device, so it opens with no signal. Written by tools/ship.py: change the template, not sw.js.
    The code has a cache per version. Big things that rarely change (sounds, fonts, pictures, the 3D library) share one, filed under a fingerprint of what's in them, so an update only downloads what's different.
-   The engine simulator is on its own: a few megabytes that nobody needs until they build an engine. It's kept the first time it's asked for. */
-const V='__V__',ROOT=new URL('./',self.location).href,FILES=__FILES__,BIG=__BIG__,big=p=>ROOT+p+'?h='+BIG[p],SIM='line-sim-__SIM__';
+   The engine simulator is on its own: a few megabytes that nobody needs until they build an engine. It's kept the first time it's asked for. So is every line somebody says. */
+const V='__V__',ROOT=new URL('./',self.location).href,FILES=__FILES__,BIG=__BIG__,big=p=>ROOT+p+'?h='+BIG[p],SIM='line-sim-__SIM__',VOICE='line-voice-__VOICE__';
 const get=async(u,n)=>{const r=await fetch(new Request(u,{cache:'reload'}));if(!r.ok)throw Error(n+' '+r.status);return r};
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const c=await caches.open('line-'+V),k=await caches.open('line-big');
@@ -9,10 +9,10 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
     // right after a release the page itself can still be the old one for a minute. Then try again another time
     if(f==='index.html'&&!(await r.clone().text()).includes('?v='+V))throw Error('page is behind');await c.put(ROOT+f,r)}),
     ...Object.keys(BIG).map(async p=>{if(!await k.match(big(p)))await k.put(big(p),await get(big(p),p))})])})()));
-self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const n of await caches.keys())if(n.startsWith('line-')&&n!=='line-'+V&&n!=='line-big'&&n!==SIM)await caches.delete(n);
+self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const n of await caches.keys())if(n.startsWith('line-')&&n!=='line-'+V&&n!=='line-big'&&n!==SIM&&n!==VOICE)await caches.delete(n);
   const k=await caches.open('line-big'),want=new Set(Object.keys(BIG).map(big));for(const q of await k.keys())if(!want.has(q.url))await k.delete(q);await self.clients.claim()})()));
 self.addEventListener('message',e=>{if(e.data==='go')self.skipWaiting()});
 self.addEventListener('fetch',e=>{const q=e.request;if(q.method!=='GET'||!q.url.startsWith(ROOT))return;
   const key=q.mode==='navigate'?ROOT+'index.html':q.url,p=decodeURI(key.slice(ROOT.length).split(/[?#]/)[0]),heavy=Object.hasOwn(BIG,p);
-  if(p.startsWith('sim/')){e.respondWith((async()=>{const c=await caches.open(SIM),k=ROOT+p,r=await c.match(k);if(r)return r;const n=await fetch(new Request(k,{cache:'no-cache'}));if(n.ok)await c.put(k,n.clone());return n})());return}
+  const kept=p.startsWith('sim/')?SIM:/^voice\/.+\.mp3$/.test(p)?VOICE:'';if(kept){e.respondWith((async()=>{const c=await caches.open(kept),k=ROOT+p,r=await c.match(k);if(r)return r;const n=await fetch(new Request(k,{cache:'no-cache'}));if(n.ok)await c.put(k,n.clone());return n})());return}
   e.respondWith((async()=>{const c=await caches.open(heavy?'line-big':'line-'+V),r=await c.match(heavy?big(p):key);if(r)return r;return fetch(q)})())});

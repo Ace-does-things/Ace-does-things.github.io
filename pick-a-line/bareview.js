@@ -1,6 +1,8 @@
 /* What you see while you're building one from a bare frame. The stands it's up on, the floor of a unibody before there's a body on it, and a truck that never gets a body at all.
    Whatever's still on the list (o.todo, in bare.js) doesn't get drawn. RigView.no is that list. Builds on RigView, same rules: x across, y up from the middle of the weight, z forward. */
 "use strict";
+/* the pipes wait until there's a motor to hang them on. They're drawn somewhere else, and nothing in here changes how */
+{const was=RigView.prototype.exhaust;RigView.prototype.exhaust=function(...a){if(!this.no.has('engine'))return was.apply(this,a)}}
 Object.assign(RigView.prototype,{
   /* is the piece being strung up right now on something nobody's picked? at_ is [which axle, what it's part of] */
   gone(){const a=this.at_,no=this.no;if(!no.size||!a)return false;const e=a[0]<this.P.axles.length/2?'f':'r';return no.has('axle-'+e)||a[1]==='susp'&&no.has('susp-'+e)||a[1]==='steer'&&no.has('control')||a[1]==='shaft'&&no.has('gears')},
@@ -28,9 +30,9 @@ Object.assign(RigView.prototype,{
     const h=yt-.02,zb=Math.max(zl-.10,zc-1.15,this.rz[0]+.10);for(const s of[1,-1]){line([s*x*.98,fl-.02,zc+.03],[s*x*.98,yd,zc+.03],[s*x*.86,h-.09,zc-.05],[s*x*.74,h,zc-.05],[0,h+.004,zc-.05]);line([s*x*.84,h-.07,zc-.06],[s*(rx+.02),rail(zb),zb]);line([s*x*.98,yd-.04,zw],[s*x*.98,yd-.22,(zw+zc)/2],[s*x*.98,yd-.16,zc+.03])}
     line([-x*.95,yd+.02,zc+.03],[x*.95,yd+.02,zc+.03]);line([-x*.93,yd+.06,zc+.02],[x*.80,h-.05,zc-.05]);
     this.wheelAndDash(zw-.12,fl+.03,yd+.01);this.seats(zc+.28,fl+.075);
-    // the radiator on two legs, a fan behind it, hoses to the motor, and a lamp on each side
+    // the radiator on two legs, a fan behind it, and a lamp on each side
     const zr=Math.min(this.rz[1]-.10,Math.max((B?.z1??zf+.1)+.15,zf+.20)),y0=rail(zr),rh=clamp(yd-y0-.12,.30,.46),yc=y0+.05+rh/2,rw=Math.min(rx*1.7,.62),e=this.o.engine,wet=e.kind==='gas'||e.kind==='diesel';for(const s of[1,-1]){K.add(m.paint,pipe([[s*rx,y0-.03,zr+.03],[s*(rw/2+.04),y0+.06,zr+.03],[s*(rw/2+.04),yc+rh/2+.03,zr+.03],[0,yc+rh/2+.034,zr+.03]],.018,7));K.add(m.paint,bar([s*(rw/2+.03),yc+.04,zr+.03],[s*(rw/2+.20),yc+.04,zr+.05],.03,.03));this.lampAt(s*(rw/2+.19),yc+.06,zr+.09,.082);K.add(m.black,put(cyl(.086,.07,14,.05),0,0,0,PI/2),s*(rw/2+.19),yc+.06,zr+.045);K.add(m.amber,chunk(.05,.035,.035,.008),s*(rw/2+.19),yc-.07,zr+.06)}
-    if(wet){K.add(m.iron,chunk(rw,rh,.055,.010),0,yc,zr);for(const q of[1,-1])K.add(m.steel,chunk(rw,.045,.075,.012),0,yc+q*(rh/2-.01),zr);for(let i=0;i<9;i++)K.add(m.black,chunk(.010,rh*.80,.006,.001),lerp(-rw/2+.05,rw/2-.05,i/8),yc,zr+.030);K.add(m.black,put(cyl(rh*.40,.035,14),0,0,0,PI/2),0,yc,zr-.045);K.add(m.steel,put(cyl(.028,.03,8),0,0,0),rw*.30,yc+rh/2+.025,zr);if(B&&B.z1>zf-.9){K.add(m.black,pipe([[rw*.30,yc+rh*.40,zr-.03],[.14,yc+rh*.36,zr-.10],[.05,Math.min(B.top-.03,yc+rh*.34),B.z1-.02]],.022,6));K.add(m.black,pipe([[-rw*.32,yc-rh*.40,zr-.03],[-.16,yc-rh*.42,zr-.11],[-.10,yc-rh*.34,B.z1-.02]],.022,6))}}
+    if(wet){K.add(m.iron,chunk(rw,rh,.055,.010),0,yc,zr);for(const q of[1,-1])K.add(m.steel,chunk(rw,.045,.075,.012),0,yc+q*(rh/2-.01),zr);for(let i=0;i<9;i++)K.add(m.black,chunk(.010,rh*.80,.006,.001),lerp(-rw/2+.05,rw/2-.05,i/8),yc,zr+.030);K.add(m.black,put(cyl(rh*.40,.035,14),0,0,0,PI/2),0,yc,zr-.045);K.add(m.steel,put(cyl(.028,.03,8),0,0,0),rw*.30,yc+rh/2+.025,zr);}
     // the battery sits in a tray on the rail, and two cables run off it
     {const z=zw-.22,X=-(x+.10),y=fl+.02;K.add(m.frame,chunk(.24,.018,.30,.004),X+.02,y,z);K.add(m.black,chunk(.17,.17,.25,.012),X,y+.095,z);for(const[q,M]of[[.075,m.red],[-.075,m.iron]])K.add(M,put(cyl(.013,.03,8),0,0,0),X+.045,y+.193,z+q);K.add(m.red,pipe([[X+.045,y+.205,z+.075],[X+.13,y+.215,z+.11],[-x*.92,y+.10,zw+.03]],.008,5))}
     // a few slats out back to strap things to, and the lights the law wants

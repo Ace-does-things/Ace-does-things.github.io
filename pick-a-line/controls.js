@@ -17,6 +17,7 @@ const ICON={
   camera:'<path d="M4 8.5h3.2L9 5.8h6l1.8 2.7H20v10H4z"/><circle cx="12" cy="13.2" r="3.2"/>',
   drone:'<circle cx="5.6" cy="6.4" r="2.7"/><circle cx="18.4" cy="6.4" r="2.7"/><circle cx="5.6" cy="17.6" r="2.7"/><circle cx="18.4" cy="17.6" r="2.7"/><path d="M7.6 8.4l2.6 2.4M16.4 8.4l-2.6 2.4M7.6 15.6l2.6-2.4M16.4 15.6l-2.6-2.4"/><rect x="9.6" y="9.8" width="4.8" height="4.4" rx=".6"/>',
   drop:'<path d="M12 3.2c3.6 4.3 6 7.4 6 10.6a6 6 0 0 1-12 0c0-3.2 2.4-6.3 6-10.6z"/><path d="M9.2 14.2a2.9 2.9 0 0 0 2.6 2.7"/>',
+  truck:'<path d="M2.5 16.5v-5h10.5v-5h4.2l3 5h1.3v5h-1.6M14.6 16.5H9.4M4.4 16.5H2.5"/><circle cx="6.9" cy="17" r="2.4"/><circle cx="17.1" cy="17" r="2.4"/>',
   sliders:'<path d="M4 7.5h8M17 7.5h3M4 16.5h3M12 16.5h8"/><circle cx="14.5" cy="7.5" r="2.3"/><circle cx="9.5" cy="16.5" r="2.3"/>',
   pause:'<path d="M8.5 6v12M15.5 6v12" stroke-width="3.4"/>',
   morning:'<path d="M3 19.5h18M6.5 19.5a5.5 5.5 0 0 1 11 0M12 10V4M9.4 6.4L12 3.8l2.6 2.6M4.7 13.6l1.5.9M19.3 13.6l-1.5.9"/>',
@@ -30,7 +31,12 @@ const ICON={
   snow:'<path d="M12 3.5v17M4.6 7.8l14.8 8.4M19.4 7.8L4.6 16.2M9.8 4.9L12 7l2.2-2.1M9.8 19.1L12 17l2.2 2.1"/>',
   deep:'<path d="M3 18.5c2.4-2 4.6-2 7 0s4.6 2 7 0 2.8-1.4 4-1.2M12 3v11M7.2 5.8l9.6 5.4M16.8 5.8l-9.6 5.4"/>',
   flask:'<path d="M9 3.5h6M10.4 3.5v6.2L5.6 18a1.7 1.7 0 0 0 1.5 2.5h9.8a1.7 1.7 0 0 0 1.5-2.5l-4.8-8.3V3.5M8.2 15h7.6"/>',
-  overcast:'<path d="M7 18.5a4 4 0 0 1-.4-8 5.6 5.6 0 0 1 10.8 1.2 3.5 3.5 0 0 1-.4 6.8z"/>'};
+  overcast:'<path d="M7 18.5a4 4 0 0 1-.4-8 5.6 5.6 0 0 1 10.8 1.2 3.5 3.5 0 0 1-.4 6.8z"/>',
+  // the pages in settings
+  horn:'<path d="M4.500 9.500v5h3.500l5 4.200V5.300l-5 4.200zM16.300 9.200a4 4 0 0 1 0 5.600M18.700 6.500a8 8 0 0 1 0 11"/>',eye:'<path d="M2.800 12c2.500-4 5.600-6 9.200-6s6.700 2 9.200 6c-2.500 4-5.600 6-9.200 6s-6.700-2-9.200-6z"/><circle cx="12" cy="12" r="2.900"/>',wheel:'<circle cx="12" cy="12" r="8.400"/><circle cx="12" cy="12" r="2"/><path d="M3.800 11h6.400M13.800 11h6.400M12 14v6.400"/>',steps:'<path d="M4 19.500h4v-4h4v-4h4v-4h4"/>',panes:'<path d="M4 5h16v14H4zM14 5v14M4 14.500h10"/>',book:'<path d="M12 6.400C10 4.900 7.200 4.400 4 4.600v13.600c3.200-.2 6 .3 8 1.800 2-1.500 4.800-2 8-1.800V4.600c-3.200-.2-6 .3-8 1.800zM12 6.400V20"/>',
+  // what's on the shelf at Dell's
+  can:'<path d="M5.5 8.5v12h13v-14h-8.500zM10.500 6.500v-2.500h5v2.500M8.500 11.500l7 6M15.500 11.500l-7 6"/>',aid:'<path d="M4 7.500h16v12H4zM9 7.500v-2.800h6v2.800M12 10.300v6.400M8.800 13.500h6.400"/>',lamp:'<path d="M5 6h14v8H5zM12 14v3M8 20.500l4-3.500 4 3.500M8.500 8.700v2.600M12 8.700v2.600M15.500 8.700v2.600"/>',jack:'<path d="M9 3.500v17M5.500 20.500h9M9 14.500h5.500v-2.300M9 9.500l10.500-4M9 6.500h.1M9 17.500h.1"/><path d="M14.500 12.200h3.500"/>',
+  tape:'<path d="M5.500 4.500h13v15h-13zM5.500 8h13M9 12.200h6M9 15.600h6"/>',weld:'<path d="M4 20.500l7.500-7.500M10 11.500l2.500 2.500 6-7.500-1-1z"/><path d="M5 9.500V6.500M3.500 8h3M18.500 15.500v3M17 17h3M13 19.500h.1"/>',coil:'<ellipse cx="12" cy="12" rx="8.200" ry="7.600"/><ellipse cx="12" cy="12" rx="5.200" ry="4.700"/><ellipse cx="12" cy="12" rx="2" ry="1.800"/><path d="M18.400 16.800l2.600 3.700"/>',link:'<rect x="3" y="8.600" width="9" height="6.800" rx="3.400"/><rect x="12" y="8.600" width="9" height="6.800" rx="3.400"/><path d="M9.500 12h5"/>'};
 
 const Hands={
   ctl:{throttle:0,brake:0,steer:0,park:true,reel:0,cut:0},cut:0,opt:{auto:true,steady:true,swap:false,size:1,steer:'slide',letgo:'truck',lock:200},rim:0,
@@ -100,16 +106,16 @@ const Hands={
     {side:'r',cta:1,icon:'flip',name:()=>'Flip it back',short:'Flip it',key:'X',show:()=>this.D.rolled>1.5,tap:A.recover},
     {side:'r',icon:'down',name:()=>'Shift down',short:'Down',key:'Q',show:()=>!this.opt.auto&&u.gears.length>1,tap:A.down},
     {side:'r',icon:'up',name:()=>'Shift up',short:'Up',key:'E',show:()=>!this.opt.auto&&u.gears.length>1,tap:A.up},
-    {side:'r',icon:'rear',name:()=>'Rear locker',short:'Rear',key:'1',show:()=>r,on:()=>on(false),tap:A.rear},
-    {side:'r',icon:'front',name:()=>'Front locker',short:'Front',key:'2',show:()=>f,on:()=>on(true),tap:A.front},
     {side:'r',icon:'lever',name:()=>'Cutting brake',short:'Cut',key:'L',show:()=>s.P.cutting,on:()=>this.cut>0,hold:1},
-    {side:'l',icon:'range',name:()=>A.rangeName(),key:'T',show:()=>u.cases.length>1&&!(this.touch&&s.winch.on),on:()=>(this.D.rangeTo??s.units[0].range)>0,tap:A.range},
-    {side:'l',icon:'four',name:()=>s.two?'2WD':'4WD',key:'Y',show:()=>A.twoable()&&!(this.touch&&s.winch.on),on:()=>!s.two,tap:A.drive},
-    {side:'l',icon:'hook',name:()=>s.winch.on?'Unhook':'Winch',key:'F',show:()=>s.P.winch>0,on:()=>s.winch.on,tap:A.hook},
-    {side:'l',icon:'in',name:()=>'Reel in',short:'In',key:'G',show:()=>s.winch.on,on:()=>this.latch>0,latch:1},
-    {side:'l',icon:'out',name:()=>'Let out',short:'Out',key:'V',show:()=>s.winch.on,on:()=>this.latch<0,latch:-1},
+    {side:'l',icon:'range',name:()=>A.rangeName(),key:'T',show:()=>u.cases.length>1&&true,on:()=>(this.D.rangeTo??s.units[0].range)>0,tap:A.range},
+    {side:'l',icon:'four',name:()=>s.two?'2WD':'4WD',key:'Y',show:()=>A.twoable()&&true,on:()=>!s.two,tap:A.drive},
+    {side:'l',icon:'rear',name:()=>'Rear locker',short:'Rear',key:'1',show:()=>r,on:()=>on(false),tap:A.rear},
+    {side:'l',icon:'front',name:()=>'Front locker',short:'Front',key:'2',show:()=>f,on:()=>on(true),tap:A.front},
+    {side:'r',icon:'hook',name:()=>s.winch.on?'Unhook':'Winch',key:'F',show:()=>s.P.winch>0,on:()=>s.winch.on,tap:A.hook},
+    {side:'r',icon:'in',name:()=>'Reel in',short:'In',key:'G',show:()=>s.winch.on,on:()=>this.latch>0,latch:1},
+    {side:'r',icon:'out',name:()=>'Let out',short:'Out',key:'V',show:()=>s.winch.on,on:()=>this.latch<0,latch:-1},
     {side:'q',icon:'camera',name:()=>A.viewName()+' view',key:'C',tap:A.view},
-    {side:'q',icon:'sliders',name:()=>'Setup',key:'O',on:()=>!$('tray').hidden,tap:()=>this.tray()},
+    {side:'q',icon:'truck',name:()=>'Truck setup',key:'O',on:()=>!$('tray').hidden,tap:()=>this.tray()},
     {side:'q',icon:'flask',name:()=>'Dev screen',key:'`',show:()=>Lab.on,tap:()=>Lab.show()},
     {side:'q',icon:'pause',name:()=>'Menu',key:'Esc',tap:A.menu}]},
   // everything fires on touch-down. Phones don't send a click while another finger is already on the glass
@@ -125,11 +131,13 @@ const Hands={
 
   /* ---------- setup tray: things you set and forget ---------- */
   tray(on=$('tray').hidden){const box=$('tray');if(!on){box.hidden=true;this.sync();return}if(box.hidden)$('toast').replaceChildren();const o=this.opt,s=this.sim,seg=(name,list,get,set)=>el('div',{class:'ln'},el('span',{textContent:name}),el('div',{class:'seg',role:'group','aria-label':name},list.map(([v,t,i])=>el('button',{type:'button',...(i?{'aria-label':t,title:t}:{}),'aria-pressed':get()===v,on:{click:()=>{set(v);this.save();this.tray(true)}}},i?this.svg(i):t)))),psi=el('b',{class:'num',textContent:Math.round(s.psi)+' psi'}),step=(d,t,l)=>{const b=el('button',{type:'button',textContent:t,'aria-label':l});let h;const go=()=>{this.act.air(d,true);psi.textContent=Math.round(s.psi)+' psi'},end=()=>clearInterval(h);b.addEventListener('pointerdown',()=>{go();h=setInterval(go,170)});for(const n of['pointerup','pointercancel','pointerleave'])b.addEventListener(n,end);b.addEventListener('click',e=>{if(!e.detail)go()});return b},multi=s.P.axles.filter(a=>a.steer).length>1,bar=s.P.axles.some(a=>a.susp.sway)||s.P.ties?.some(t=>t.valve);
-    box.replaceChildren(...[el('div',{class:'ln top'},el('h2',{textContent:'Setup'}),el('button',{type:'button',textContent:'Done',on:{click:()=>this.tray(false)}})),App.job?null:el('div',{class:'ln'},el('span',{textContent:'Tires'}),el('div',{class:'seg air'},step(-1,'−','Air down'),psi,step(1,'+','Air up'))),
+    box.replaceChildren(...[el('div',{class:'ln top'},el('h2',{textContent:'Truck setup'}),el('button',{type:'button',textContent:'Done',on:{click:()=>this.tray(false)}})),App.job?null:el('div',{class:'ln'},el('span',{textContent:'Tires'}),el('div',{class:'seg air'},step(-1,'−','Air down'),psi,step(1,'+','Air up'))),
       s.cart&&seg('Trailer',[[true,'Hooked up'],[false,'Dropped']],()=>s.ball.on,v=>{if(v!==s.ball.on)this.act.hitch()}),
       multi&&seg('Steering',[[0,'All'],[1,'Crab'],[2,'Front']],()=>s.mode,v=>s.mode=v),bar&&seg(...(s.P.ties?.some(t=>t.valve)?['Corner valves',[[true,'Closed'],[false,'Open']]]:['Sway bars',[[true,'Hooked'],[false,'Loose']]]),()=>s.sway,v=>s.sway=v),
-      s.units[0].u.gears.length>1&&seg('Gears',[[true,'Shifts itself'],[false,'You shift']],()=>o.auto,v=>{o.auto=v;s.units.forEach(u=>u.auto=v)}),seg('Gas',[[true,'Holds a speed'],[false,'Raw throttle']],()=>o.steady,v=>o.steady=v),
-      !App.job&&seg('Hour',Object.keys(MOODS).map(k=>[k,MOODS[k].name]),()=>App.hour().split('.')[0],v=>App.setHour(v+'.'+App.hour().split('.')[1])),!App.job&&seg('Weather',Object.keys(SKIES).map(k=>[k,SKIES[k].name]),()=>App.hour().split('.')[1],v=>App.setHour(App.hour().split('.')[0]+'.'+v)),App.job&&seg('Goal tag',[[true,'Show'],[false,'Hide']],()=>Way.on,v=>Way.turn(v)),this.touch&&seg('Steer with',[['slide','Slider'],['wheel','Wheel']],()=>o.steer,v=>{o.steer=v;this.wheel=this.rim=0}),this.touch&&o.steer==='wheel'&&seg('Let go',[['truck','Like a truck'],['back','Springs back'],['stay','Stays']],()=>o.letgo,v=>o.letgo=v),this.touch&&o.steer==='wheel'&&seg('Wheel turns',[[120,'Quick'],[200,'Normal'],[330,'Fine']],()=>o.lock,v=>{o.lock=v;this.rim=0}),this.touch&&seg('Steering hand',[[false,'Left'],[true,'Right']],()=>o.swap,v=>o.swap=v),this.touch&&seg('Buttons',[[.86,'Small'],[1,'Medium'],[1.16,'Large']],()=>o.size,v=>o.size=v)].filter(Boolean));box.hidden=false;this.sync()},
+      s.units[0].u.gears.length>1&&seg('Gears',[[true,'Shifts itself'],[false,'You shift']],()=>o.auto,v=>{o.auto=v;s.units.forEach(u=>u.auto=v)}),null].filter(Boolean));box.hidden=false;this.sync()},
+  /* how you drive, wherever you are: these used to be mixed in with the truck */
+  prefs(again){const o=this.opt,seg=(name,list,k,then)=>el('div',{class:'ln'},el('span',{textContent:name}),el('div',{class:'seg',role:'group','aria-label':name},list.map(([v,t])=>el('button',{type:'button',textContent:t,'aria-pressed':o[k]===v,on:{click:()=>{o[k]=v;then?.(v);this.save();again()}}}))));
+    return[this.touch&&seg('Steer with',[['slide','Slider'],['wheel','Wheel']],'steer',()=>this.wheel=this.rim=0),this.touch&&o.steer==='wheel'&&seg('Let go',[['truck','Like a truck'],['back','Springs back'],['stay','Stays']],'letgo'),this.touch&&o.steer==='wheel'&&seg('Wheel turns',[[120,'Quick'],[200,'Normal'],[330,'Fine']],'lock',()=>this.rim=0),this.touch&&seg('Steering hand',[[false,'Left'],[true,'Right']],'swap'),this.touch&&seg('Buttons',[[.86,'Small'],[1,'Medium'],[1.16,'Large']],'size'),seg('Gas',[[true,'Holds a speed'],[false,'Raw throttle']],'steady'),seg('Gears',[[true,'Shift themselves'],[false,'You shift']],'auto',v=>this.sim?.units.forEach(u=>u.auto=v)),el('div',{class:'ln'},el('span',{textContent:'Goal tag'}),el('div',{class:'seg'},[[true,'Show'],[false,'Hide']].map(([v,t])=>el('button',{type:'button',textContent:t,'aria-pressed':Way.on===v,on:{click:()=>{Way.turn(v);again()}}}))))]},
   save(){this.pref('hands',this.opt);this.layout()},
 
   /* ---------- thumbs ---------- */
@@ -137,7 +145,8 @@ const Hands={
   sides(l,r,wide){if(!wide||l<34||r<34)return[l,r];const a=window.screen?.orientation?.angle??window.orientation??90;return a===270||a===-90?[20,r]:[l,20]},
   // controls grow with the screen, stop short of the map, and never meet in the middle when the phone is upright
   layout(){const cs=getComputedStyle($('safe')),n=q=>parseFloat(cs[q])||0,V=$('view'),W=V.clientWidth||innerWidth,H=V.clientHeight||innerHeight,[l,r]=this.sides(n('paddingLeft'),n('paddingRight'),W>H),w=W-Math.max(12,l)-Math.max(12,r),h=H-Math.max(12,n('paddingTop'))-Math.max(12,n('paddingBottom')),wide=W>H,S=document.documentElement.style,B=document.body.classList,
-      lift=clamp((h-420)*.15,wide?6:14,96),base=wide?Math.min(h/342,w/616):Math.min(w/366,h/580),m=clamp(wide?Math.min(h/342,w/704):Math.min(base,w/346),.7,1.3),
+      lift=clamp((h-420)*.15,wide?6:14,96),base=wide?Math.min(h/342,w/616):Math.min(w/366,h/580),row=(this.sim?this.items().filter(o=>o.side==='q'&&(!o.show||o.show())).length:3)*52,m=clamp(wide?Math.min(h/342,w/704,(w-46-row)/482):Math.min(base,w/346),.7,1.3), // gauges, the row of buttons and the map all have to fit across
+     
       roof=(this.opt.swap?104:98)*m,k=clamp(Math.min(Math.max(base,.76)*this.opt.size,wide?Math.min((h-lift-6-roof)/210,(w-45)/540,1.5):(w-28)/345,this.opt.steer==='wheel'&&wide?(h-lift-106*m)/246:9),.7,1.5);Dash.refit();
     this.k=k;this.R=(wide?62:50)*k;this.edge=l;this.edgeR=r;S.setProperty('--sl',l+'px');S.setProperty('--sr',r+'px');S.setProperty('--k',k.toFixed(3));S.setProperty('--m',m.toFixed(3));S.setProperty('--lift',Math.round(lift)+'px');B.toggle('touch',this.touch);B.toggle('keysin',!this.touch);B.toggle('swap',this.opt.swap);B.toggle('rimmed',this.opt.steer==='wheel');if(typeof Way!=='undefined')Way.box=null},
   use(t){if(this.touch===t)return;this.touch=t;this.release();this.layout();if(!$('tray').hidden)this.tray(false);this.sync()},
