@@ -242,8 +242,10 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 
 What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought into line with the others, then sound.
 
-- [ ] Engine math, checked against real engines
-- [ ] An engine bench: pick everything, watch the air and fuel go through it, pull it on a dyno
+- [x] Engine math, checked against real engines. It isn't math, in the end. It's the same simulator the sounds came from, running on the phone
+- [x] An engine bench: pick everything, watch the air and fuel go through it, pull it on a dyno, hear it
+- [x] Turbos and blowers that sound like the size they are
+- [ ] Over-revving: a money shift hurts the motor, and what goes depends on what you built it with
 - [ ] Frames, axles, tires and the rest on the same bench
 - [ ] Cost and unlocks in the campaign
 - [ ] Every model, side by side
@@ -258,6 +260,8 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - `node dev/cost.mjs` what a frame costs, piece by piece. Compare before and after, never as real speed
 - `node dev/lab.mjs` the dev screen, the repair button and every page of the manual. `node dev/roads.mjs` every bridge and fallen tree on every sheet. `node dev/under.mjs` over, off and under the bridges. `node dev/keep.mjs` closing the game partway through a job
 - `node dev/start.mjs` somebody new: one rig, what's locked, what opens it, the reset button, and a phone that already had his rigs on it. The other tests load `dev/mine.js`, which puts the dev password in
+- `node dev/garage.mjs` somebody who's just started, pressing everything in the garage: nothing they can press leaves them with a rig they can't keep, and every page can be put back
+- `node dev/engine.mjs` engines you build, as numbers. `node dev/room.mjs` the engine room on a pretend phone, dyno and recording included
 - `node dev/listen.mjs OUT.wav SECONDS "setup" "every frame"` records what the game plays and prints how loud each part is
 - `node dev/shot.mjs OUT.png 874x402 "go('monster','idaho','cedar')"` pictures
 - `python3 tools/ship.py` builds `index.html` and `sw.js` from `page.html`. Never edit those two by hand

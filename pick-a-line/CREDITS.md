@@ -12,6 +12,9 @@ Neither project made or endorses this game.
 
 What each engine was given, and how the recordings were made, is in `dev/engines`.
 
+The same simulator comes with the game, built to run on your phone, so it can put the engines you make on a dyno and record them. One line of it was changed: a cylinder
+lying perfectly flat could ask for the arc cosine of a hair more than one (`dev/engines/patch.py`). It runs on the .NET runtime, which is in `sim/` with it.
+
 ### Nx Engine Bench
 
 MIT License
@@ -35,6 +38,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+### .NET runtime
+
+MIT License. Copyright (c) .NET Foundation and Contributors. The terms are the same as above. https://github.com/dotnet/runtime
 
 ### engine-sim
 

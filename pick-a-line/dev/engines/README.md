@@ -15,4 +15,36 @@ dotnet /tmp/engines/engines.dll record engines.json /tmp/raw jeep40
 SIM=PATH/engine-sim-unity RAW=/tmp/raw python3 voice.py jeep40
 ```
 
-`Spec.cs` turns shop terms into the simulator's own numbers. `web/` is the same thing built to run on a phone, for engines people make themselves.
+`Spec.cs` turns shop terms into the simulator's own numbers.
+
+## Engines people make themselves
+
+The engine room (`../../room.js`) lets you build one from the block up, so the game needs the simulator with it.
+
+- `../../forge.js` is the recipe: what you can choose, what it weighs and costs, what would break first, and the same shop terms `Spec.cs` reads.
+- `web/` is the simulator built to run on a phone. `../../sim/bench.js` runs it on a thread of its own and does two things with it: a dyno pull, and the same recording `voice.py` makes.
+- `../../guess.js` is a small network that says what the simulator would say, near enough, in under a millisecond. It's there so every choice can show what it would do. The dyno always has the last word.
+- `patch.py` fixes one line of the simulator before it's built. Without it, about one flat engine in five comes out as not-a-number.
+
+To put a fresh build in the game (.NET 10 with `wasm-tools`):
+
+```
+python3 patch.py PATH/engine-sim-unity
+dotnet publish web -c Release -p:Sim=PATH/engine-sim-unity -o /tmp/millweb
+SIM=PATH/engine-sim-unity python3 bring.py /tmp/millweb
+```
+
+## Teaching the guesser
+
+Do this again if `Forge.spec` or `Guess.feat` changes in a way that matters. Everything works in `$WORK` (`/tmp/learn` unless you say otherwise).
+
+```
+cd learn
+dotnet build sampler -c Release -p:Sim=PATH/engine-sim-unity -o /tmp/learn/sampler
+node gen.cjs 4000          # a few thousand engines nobody asked for
+./ask.sh                   # what the simulator makes of them. Hours, on two cores. It can be stopped and started
+node feats.cjs
+python3 ../learn.py /tmp/learn 56 160 --write
+node real.cjs 4            # then tune the real ones until they make what the real ones make, and write them into forge.js
+node ../../engine.mjs      # and check
+```

@@ -1,6 +1,6 @@
 # The vehicle creator
 
-Not started. This is what Corin asked for on Dec 25, 2026, word for word, and a first plan to argue with.
+This is what Corin asked for on Dec 25, 2026, word for word, and the plan. **The engine part is built** (what it does is at the bottom). Frames, axles, tires and the rest of the truck on the same bench come next.
 
 ## What he asked for
 
@@ -41,9 +41,32 @@ So the order is: the creator, then every 3D model, then sound.
 
 ## In what order
 
-1. The engine math on its own, checked against real engines
-2. The engine bench: picking, the cutaway, the dyno
+1. ~~The engine math on its own, checked against real engines~~ done
+2. ~~The engine bench: picking, the cutaway, the dyno~~ done
 3. Frames, axles, tires and the rest on the same bench
 4. Cost and unlocks in the campaign
 5. Every 3D model, looked at side by side and brought into line with each other
 6. Sound
+
+## The engine room, as built
+
+Motor page, then **Build your own**. The motor in the truck comes out, goes on a stand cut in half, and you change it. It starts as whatever you had, so you can also just open up a 4.0 and see what a cam does.
+
+| Page | What's there |
+|---|---|
+| Block | Thirteen layouts from a twin to a V12, bore, stroke, iron, aluminum or compacted iron, cross-plane or flat-plane, paint |
+| Inside | Cast, forged or billet, and compression |
+| Top end | Flathead, pushrod in iron or aluminum, overhead cam, twin cam with four valves (or three kinds of diesel head), the intake, the cam |
+| Fuel | 87, 91, race gas, E85, propane, diesel. One, two or four barrels, throttle body, ports, straight in. Injectors and pump |
+| Boost | On its own, turbo, two turbos, Roots, twin screw, belt driven. How much, how big, and an intercooler |
+| Exhaust | Manifolds or headers, mufflers, pipe size, one pipe or two |
+| Tune | Redline, spark, idle, and what it's called |
+
+- **The numbers are the simulator's.** The dyno pull runs the real engine simulation (the same one the engine sounds come from) on the phone, a second after you stop touching things. Until it's done you see a very good guess, dashed. What the dyno says is what the truck gets, all the way along the curve.
+- **It says what would break and what's holding it back**: pressure on the pistons and block, rod speed, valve float, a blower spinning too fast, knock, a carb or pipe or head that's too small, not enough injector.
+- **Turbos take time.** Boost builds from exhaust while you drive, slower for a bigger one, and it's gone when you lift.
+- **It sounds like itself.** Fire it up and the phone records it at every speed, the same way the stock engines were done. A dozen of those are kept. The turbo or blower on top of that is made live (`wind.js`), from how fast its shaft would really be turning.
+- **The campaign sells it to you a piece at a time.** Every choice has a price and a place on the shelf. In the garage, what you've opened up out there is what you can build with.
+- **All 35 motors in the catalog are made of the same choices**, tuned until each one makes what the real one makes.
+
+Files: `forge.js` (what you can choose and what it comes to), `guess.js` (the guess), `cutaway.js` (the drawing), `room.js` (the page, the dyno, the recordings), `wind.js` (turbos and blowers), `sim/` (the simulator), `dev/engines` (how all of it was made), `dev/engine.mjs` and `dev/room.mjs` (tests).
