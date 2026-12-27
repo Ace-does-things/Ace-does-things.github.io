@@ -35,4 +35,5 @@ const crossLook=(V,y,z,h)=>{const{K,rx:x}=V,{d,h:H,up}=railOf(V),m=V.m,F=m.rail|
   if(d.kind==='uni'){K.add(F,chunk(2*x,Math.min(h,.055),.085,.012),0,y,z);return}
   // a channel on its side, with a gusset top and bottom and four rivets through the rail at each end
   const big=d.kind==='big',q=big?H*.32:.028;y+=big?up:0;K.add(F,chunk(2*x-w*.4,q*2,.011,.003),0,y,z-.02);for(const e of[1,-1]){K.add(F,chunk(2*x-w*.4,.010,big?.075:.052,.003),0,y+e*q,z+.004);for(const s of[1,-1])K.add(F,chunk(.12,.007,.19,.002),s*(x-.055),y+e*(q+.008),z)}
-  for(const s of[1,-1])for(let i=0;i<4;i++)K.add(m.steel,put(cyl(big?.010:.0075,.010,6),0,0,0,0,0,PI/2),s*(x+w/2+.002),y+(i%2?1:-1)*q*.8,z+(i<2?-1:1)*.032)};
+  // where the rail climbs over an axle, the crossmember can hang half below it. A rivet only goes where there's rail to go through
+  for(let i=0;i<4;i++){const a=y+(i%2?1:-1)*q*.8,b=z+(i<2?-1:1)*.032;if(Math.abs(a-V.ry(clamp(b,V.rz[0],V.rz[1]))-up)<H/2-.014)for(const s of[1,-1])K.add(m.steel,put(cyl(big?.010:.0075,.010,6),0,0,0,0,0,PI/2),s*(x+w/2+.002),a,b)}};

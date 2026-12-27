@@ -21,7 +21,7 @@ const Bare={
   tally(o){const n=Object.keys(this.STEPS).length;return[`${n-this.left(o).filter(k=>k!=='name').length} of ${n}`,'Things on it']},
   // what it's still missing, in a sentence
   short(o,n=3){const l=this.left(o).filter(k=>k!=='name').map(k=>this.STEPS[k]);for(const[a,b,c]of[['a front axle','a rear axle','axles'],['front suspension','rear suspension','suspension']])if(l.includes(a)&&l.includes(b)){l.splice(l.indexOf(b),1);l[l.indexOf(a)]=c}
-    if(!l.length)return this.left(o).length?'Ready to come down off the stands':'';const s=l.slice(0,l.length===n+1?n+1:n),m=l.length-s.length;return'Still needs '+(m?s.join(', ')+` and ${m} more things`:s.join(', ').replace(/, ([^,]*)$/,s.length>2?', and $1':' and $1'))},
+    if(!l.length)return this.left(o).length?'Ready for the ground':'';const s=l.slice(0,l.length===n+1?n+1:n),m=l.length-s.length;return'Still needs '+(m?s.join(', ')+` and ${m} more`:s.join(', ').replace(/, ([^,]*)$/,s.length>2?', and $1':' and $1'))},
 
   /* ---------- what you start with: two rails, a title, and something ordinary standing in for the rest ---------- */
   start(){return{name:'Bare frame',story:'',body:{style:'pickup',color:'#5f737d',trim:'#2b2d2e',accent:'#d9632f',parts:[]},weight:3000,frontWeight:56,belly:12.5,cgHeight:26,tires:{size:29,width:8.5,wheel:15,psi:30,tread:'all',beadlock:false},steerAngle:33,steering:'assist',winch:0,tank:18,
@@ -68,7 +68,7 @@ const Bare={
      Every piece: which page it's on, what it weighs, where it sits (100 is over the front axle, 0 over the back one), and how high off the ground */
   springs(s){return s.parts?.length?s.parts.reduce((n,p)=>n+({leaf:p.pack==='double'?190:p.pack==='main'?60:120,spring:70,link:p.pair?44:22,'track bar':18,'radius arm':60,'a-arms':120,beam:110,'swing arm':110,'sway bar':34,watts:26,'traction bar':24,'pitch lock':26,'bump stop':16}[p.part]||20),0):{leaf:125,'leaf-coupled':140,'3link':130}[s.type]||140},
   // how much more or less body there is than it usually has
-  size(o){const st=STYLES[o.body.style];return(.4+.6*(o.axles.at(-1).position+o.body.nose+o.body.tail)/(st.wb+st.nose+st.tail))*(.5+.5*o.body.width/st.width)*(.5+.5*o.body.tall/st.tall)},
+  size(o){const st=STYLES[o.body.style];return(o.axles.at(-1).position+o.body.nose+o.body.tail)/(st.wb+st.nose+st.tail)*o.body.width/st.width*(.5+.5*o.body.tall/st.tall)},
   skin(o){return BODYLB[o.body.style]*this.size(o)+(['flatfender','buggy','tub','bare'].includes(o.body.style)?0:{half:-70,none:-150}[o.body.doors]||0)+({flatbed:40,canopy:155,tray:-60}[o.body.back]||0)},
   pieces(o){const l=[],N=o.axles.length,span=o.axles.at(-1).position||1,hub=o.tires.size/2,low=o.belly,bed=o.body.parts.includes('bed engine'),fk=fuelKind(o.engine),servo=o.engine.kind==='electric'||o.engine.kind==='hydraulic',add=(step,lb,front,up)=>{if(lb)l.push({step,lb,front,up})};
     add('frame',Frame.pounds(o),50,low+3);add('engine',SWAP.motor(o)+(o.engine.mods||[]).reduce((s,m)=>s+MODS[m].lb,0),bed?18:92,low+18);add('engine',(servo?18:42)+COOLING[o.cooling|0].lb,o.cooling===2?20:104,low+18);add('engine',fk==='battery'?(o.tank-75)*13:fk==='reactor'?0:o.tank*6.6+20,20,low+6);
