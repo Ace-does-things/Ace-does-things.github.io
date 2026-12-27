@@ -10,7 +10,7 @@ import hashlib, json, pathlib, re, sys
 HERE = pathlib.Path(__file__).resolve().parent.parent
 SITE = 'https://ace-does-things.github.io/pick-a-line/'
 SKIP = {'sw.js', 'index.html', 'page.html', 'worker.js'}          # worker.js and lib/vision-* are head tracking, which only runs inside Claude
-BIG = ('sound/', 'fonts/', 'icons/', 'lib/', 'voice/')               # these only download again when they change
+BIG = ('sound/', 'fonts/', 'icons/', 'lib/', 'voice/', 'pics/')             # these only download again when they change
 SHEETS = ('ui.css', 'layout.css')                                    # ui.css is how things look, layout.css is where they go
 WORDS = 'A wheeling game with real suspension and drivetrain physics. Pick a rig, pick a mountain, find your own line up it.'
 HEAD = f'''<script>window.LINE_APP=1;document.documentElement.classList.add('app')</script>

@@ -1,0 +1,41 @@
+/* Pictures of your trucks, for the rows you pick them from and the angles on the spec sheet. It's the same model the garage shows, stood in a plain lit room and photographed once.
+   They get taken one at a time while nothing else is going on, and they stay on the phone after that, so the next time you open the game they're already there. A new version of the game starts them over, since the models might have changed. */
+"use strict";
+const Photo={W:324,H:196,shots:new Map(),line:[],
+  // a frame for this build. It fills itself in when the picture's done
+  of(b){const f=el('i',{class:'shot','aria-hidden':'true'});this.want({k:JSON.stringify(b),f,make:()=>this.take(b),put:c=>f.append(this.copy(c)),lost:()=>f.append(Open.shape(b))});return f},
+  // the same truck square on from the side, to go under a drawing of it. how: the drawing's size, how many of its dots make a metre, and where the nose and the ground are. Those wait until somebody's looking
+  side(b,f,how,put){this.want({k:'side '+JSON.stringify([b,how]),f,make:()=>this.take(b,how),put:c=>put(c.url??=c.toDataURL()),wait:true})},
+  want(q){const c=this.shots.get(q.k);if(c)return q.put(c);this.line=this.line.filter(o=>o.f.isConnected||o.k!==q.k);this.line.push(q);this.kept(q.k).then(c=>c?this.done(q.k,c):this.soon())},
+  copy(c){const n=el('canvas',{width:c.width,height:c.height});n.getContext('2d').drawImage(c,0,0);return n},
+  done(k,c){this.shots.set(k,c);if(this.shots.size>64)this.shots.delete(this.shots.keys().next().value);for(const q of this.line)if(q.k===k){q.f.classList?.add('new');q.put(c)}this.line=this.line.filter(q=>q.k!==k)},
+  // where they're kept: in with the rest of this version's files, which all go together when there's a newer one. Not everywhere the game runs has somewhere to keep them
+  box:(async v=>{try{if(!v)return null;const c=await caches.open('line-'+v),l=(await c.keys()).filter(q=>q.url.includes('/shot/'));for(const q of l.slice(0,-90))c.delete(q);return c}catch{return null}})(/[?&]v=(\w+)/.exec(document.currentScript?.src)?.[1]),
+  at:k=>new URL(`shot/${hash(k).toString(36)}-${hash(k.length+k).toString(36)}`,document.baseURI).href,
+  async kept(k){try{const r=await(await this.box)?.match(this.at(k));if(!r)return null;const p=await createImageBitmap(await r.blob()),c=this.copy(p);p.close?.();return c}catch{return null}},
+  keep(k,c){this.box.then(x=>x&&c.toBlob(b=>b&&x.put(this.at(k),new Response(b)).catch(()=>{}),'image/webp',.92))},
+  // not while there's a finger down, a curtain up, a film on, or you're out driving or in the middle of building something
+  held:false,
+  free(){return App.ready&&App.stage&&!this.held&&!Intro.on&&!Bench.on&&/garage|title/.test(App.mode)&&$('loading').classList.contains('gone')},
+  // and never two in a row without a breath
+  soon(ms=260){clearTimeout(this.t);this.t=setTimeout(()=>{this.line=this.line.filter(q=>q.f.isConnected);if(!this.line.length)return this.ahead();if(!this.free())return this.soon(700);
+    // whatever's on the screen goes first. The ones off the edge can wait
+    const seen=q=>{const r=q.f.getBoundingClientRect();return r.width&&r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight},now=this.line.find(seen),q=now||this.line.find(q=>!q.wait);if(!q)return this.ahead();let c=this.shots.get(q.k);if(!c)try{c=q.make();this.keep(q.k,c)}catch(e){console.error(e);for(const o of this.line)o.lost?.();this.line=[];return}
+    this.done(q.k,c);this.soon(now?120:420)},ms)},
+  // when the row's all done, the ones in New rig, so they're there the first time it opens
+  ahead(){if(this.all||App.mode!=='garage')return;this.all=true;const f={isConnected:true,getBoundingClientRect:()=>({})};for(const p of PLATFORMS){const b=buildOf(p);this.want({k:JSON.stringify(b),f,make:()=>this.take(b),put(){}})}},
+  // the room. Its own light and its own air, whatever the weather's doing outside
+  take(b,how){const gl=App.gl,W=how?how.w*2:this.W,H=how?how.h*2:this.H,o=normalize(structuredClone(b)),P=toPhysics(o),air=AIR.slice(),was=SUN,L=lookOf('idaho','midday.clear');breathe(L,40);AIR[3]=0;AIR.fill(0,32,80);
+    const s=new T.Scene(),light=makeLight(s,L),flat={top:1e6,gx:0,gz:0,water:null,ground(){return 0},surface(){return 1},isWater(){return false}},m=new Sim(P,flat).place(0,0,0,1.1),v=new RigView(o,P);s.fog=new T.Fog(L.haze,1,2);s.environment=App.env(L);v.guest=true;v.bind(m);v.update(0);s.add(v.root);v.root.traverse(q=>{if(q.isMesh)q.castShadow=true});
+    const floor=new T.Mesh(new T.CircleGeometry(16,40).rotateX(-PI/2),matte('#4f5b60',{roughness:1}));floor.receiveShadow=true;s.add(floor);light.span(8);light.follow({x:0,y:1,z:0});
+    let cam;if(how){const k=how.s;cam=new T.OrthographicCamera(-how.x/k-P.nose,(how.w-how.x)/k-P.nose,how.g/k,(how.g-how.h)/k,1,60);cam.position.set(20,0,0);cam.lookAt(0,0,0);cam.updateMatrixWorld()}else{
+    // from far enough back that it looks like a photo and not a peephole, with every corner of it just inside the frame
+    const top=Math.max(P.roof,P.boxTop||0)+P.hs,mid=(P.nose-P.tail)/2,yaw=.66,tip=.13,tv=Math.tan(7*DEG),th=tv*W/H,D=V3(Math.sin(yaw)*Math.cos(tip),Math.sin(tip),Math.cos(yaw)*Math.cos(tip)),X=V3(Math.cos(yaw),0,-Math.sin(yaw)),Y=D.clone().cross(X),at=V3(0,top*.5,mid),q=V3();let d=0;for(const x of[-P.half,P.half])for(const y of[0,top])for(const z of[-P.tail,P.nose]){q.set(x,y,z).sub(at);d=Math.max(d,Math.abs(q.dot(X))/th+q.dot(D),Math.abs(q.dot(Y))/tv+q.dot(D))}cam=new T.PerspectiveCamera(14,W/H,1,90);cam.position.copy(at).addScaledVector(D,d*1.04);cam.lookAt(at);cam.updateMatrixWorld()}
+    // once on its own, and once with the floor under it. The floor's picture gets faded out at the edges and the truck goes back on top
+    const w=W*2,h=H*2,rt=new T.WebGLRenderTarget(w,h);rt.texture.colorSpace=T.SRGBColorSpace;rt.texture.internalFormat='RGBA8';rt.isXRRenderTarget=true;const c0=new T.Color(),a0=gl.getClearAlpha(),ev=gl.toneMappingExposure;gl.getClearColor(c0);gl.setClearColor(0,0);gl.toneMappingExposure=L.ev;gl.setRenderTarget(rt);
+    const shoot=on=>{floor.visible=on;gl.clear();gl.render(s,cam);const px=new Uint8Array(w*h*4);gl.readRenderTargetPixels(rt,0,0,w,h,px);const c=el('canvas',{width:w,height:h}),g=c.getContext('2d'),im=g.createImageData(w,h),to=im.data;/* it comes back upside down, with the edges already mixed into the dark */for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,j=((h-1-y)*w+x)*4,a=px[j+3];if(!a)continue;for(let k=0;k<3;k++)to[i+k]=Math.min(255,px[j+k]*255/a);to[i+3]=a}g.putImageData(im,0,0);return c},all=how?null:shoot(true),own=shoot(false);
+    gl.setRenderTarget(null);gl.setClearColor(c0,a0);gl.toneMappingExposure=ev;rt.dispose();v.free();floor.geometry.dispose();floor.material.dispose();SUN=was;AIR.set(air);SHADE.stale=2;SHADE.owner=null;
+    const c=el('canvas',{width:W,height:H}),g=c.getContext('2d'),fade=g.createRadialGradient(0,0,0,0,0,1);[[0,1],[.45,.9],[.78,.35],[1,0]].forEach(([k,a])=>fade.addColorStop(k,`rgba(0,0,0,${a})`));g.imageSmoothingQuality='high';if(how){g.drawImage(own,0,0,W,H);return c}g.drawImage(all,0,0,W,H);g.globalCompositeOperation='destination-in';g.setTransform(W*.56,0,0,H*.46,W*.5,H*.74);g.fillStyle=fade;g.fillRect(-2,-3,4,6);g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.drawImage(own,0,0,W,H);return c}
+};
+for(const n of['pointerdown','touchstart'])addEventListener(n,()=>{Photo.held=true},{capture:true,passive:true});
+for(const n of['pointerup','touchend','touchcancel','blur'])addEventListener(n,e=>{Photo.held=!!e.touches?.length;Photo.soon(500)},{capture:true,passive:true});

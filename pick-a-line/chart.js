@@ -1,11 +1,11 @@
 /* The map, spread out on the hood. Drag it, pinch it closer, stick a pin in it, draw your way on it with a grease pencil.
    What you put on it shows on the small map while you drive. Opening it stops the clock. */
 "use strict";
-const WAX='#c8452f',Chart={open:false,pen:false,k:1,x:0,z:0,w:0,h:0,from:'',ptr:new Map(),
+const WAX='#c8452f',Chart={rim:22,open:false,pen:false,k:1,x:0,z:0,w:0,h:0,from:'',ptr:new Map(),
   // your marks belong to the map you made them on
   get wax(){const P=App.trail?.paper;return P?P.wax:App.run.wax??=[]},
   dirty(){if(App.trail?.paper)App.trail.paper.dirty=true},
-  get least(){return Math.min(this.w,this.h)/App.world.size*.94},get most(){return App.world.big?1.5:6},
+  get least(){return(Math.min(this.w,this.h)-2*this.rim-4)/App.world.size},get most(){return App.world.big?1.5:6},
   X(x){return this.w/2-(x-this.x)*this.k},Y(z){return this.h/2-(z-this.z)*this.k},
   at(px,py){return[this.x-(px-this.w/2)/this.k,this.z-(py-this.h/2)/this.k]},
   /* the pin and the pencil, on whichever map is asking. X and Y turn metres into its dots, s is how big a dot is */
@@ -14,11 +14,20 @@ const WAX='#c8452f',Chart={open:false,pen:false,k:1,x:0,z:0,w:0,h:0,from:'',ptr:
   // letters across the top and numbers down the side, so a square has a name
   square(x,z){const n=8,q=App.world.size/n;return'ABCDEFGH'[clamp(Math.floor((App.world.half-x)/q),0,n-1)]+(clamp(Math.floor((App.world.half-z)/q),0,n-1)+1)},
   // where the letters and numbers end, in dots, so names can stay out from under them
-  strip(d){const m=App.world.half;return[Math.max(this.X(m),this.sl)*d+24*d,Math.max(this.Y(m),this.st)*d+24*d]},
-  edges(g,d){const n=8,q=App.world.size/n,sz=22*d;g.font=`650 condensed ${13*d}px Saira,sans-serif`;g.textAlign='center';g.textBaseline='middle';const box=(x,y,t)=>{g.fillStyle='#e8dcc4e0';g.fillRect(x-sz/2,y-sz/2,sz,sz);g.fillStyle='#4a4339';g.fillText(t,x,y+d)};
-    for(let i=0;i<n;i++){const x=this.X(App.world.half-q*(i+.5))*d,y=this.Y(App.world.half-q*(i+.5))*d,x0=Math.max(this.X(App.world.half)*d+sz/2,sz/2+this.sl*d),y0=Math.max(this.Y(App.world.half)*d+sz/2,sz/2+this.st*d);if(x>x0+sz&&x<this.w*d)box(x,y0,'ABCDEFGH'[i]);if(y>y0+sz&&y<this.h*d)box(x0,y,String(i+1))}g.textBaseline='alphabetic'},
+  strip(d){const m=App.world.half,q=(edge,safe)=>(edge-this.rim<safe?safe+this.rim+2:edge)*d;return[q(this.X(m),this.sl>12?this.sl:0),q(this.Y(m),this.st>12?this.st:0)]},
+  // the table it's lying on, and the sheet itself with its white edge and where it's been folded
+  bed(g,d){const w=this.w*d,h=this.h*d,m=App.world.half,s=App.world.size*this.k*d,x=this.X(m)*d,y=this.Y(m)*d,e=this.rim*d,t=g.createLinearGradient(0,0,0,h);t.addColorStop(0,'#333d41');t.addColorStop(1,'#1d2426');g.fillStyle=t;g.fillRect(0,0,w,h);if(x<-e&&y<-e&&x+s>w+e&&y+s>h+e)return;
+    g.fillStyle='#0a0d0e0d';for(let i=1;i<14;i++){const o=e+i*2.2*d;g.fillRect(x-o,y-o+8*d,s+2*o,s+2*o)}g.fillStyle='#e6dac2';g.fillRect(x-e,y-e,s+2*e,s+2*e);g.fillStyle='#fff6';g.fillRect(x-e,y-e,s+2*e,d)},
+  edges(g,d){const n=8,W=App.world,q=W.size/n,sz=22*d,m=W.half,s=W.size*this.k*d,X0=this.X(m)*d,Y0=this.Y(m)*d,e=this.rim*d;
+    for(let i=1;i<4;i++){const a=X0-e+(s+2*e)*i/4;g.fillStyle='#0000001c';g.fillRect(a,Y0-e,1.5*d,s+2*e);g.fillStyle='#ffffff1f';g.fillRect(a+1.5*d,Y0-e,1.5*d,s+2*e)}{const b=Y0-e+(s+2*e)/2;g.fillStyle='#0000001c';g.fillRect(X0-e,b,s+2*e,1.5*d);g.fillStyle='#ffffff1f';g.fillRect(X0-e,b+1.5*d,s+2*e,1.5*d)}
+    g.strokeStyle='#4a4339';g.lineWidth=1.4*d;g.strokeRect(X0,Y0,s,s);
+    // what it's called, and how long that is on the ground, along the bottom edge
+    const yb=Y0+s+e/2+d;if(yb<this.h*d+e&&s>150*d){const[len,name]=[[1609.34,'1 mile'],[804.67,'Half a mile'],[304.8,'1,000 ft'],[152.4,'500 ft'],[60.96,'200 ft'],[30.48,'100 ft'],[9.144,'30 ft']].find(o=>o[0]<W.size*.3)||[3.048,'10 ft'],l=len*this.k*d,r=X0+s;g.textBaseline='middle';g.fillStyle=g.strokeStyle='#4a4339';g.lineWidth=1.6*d;g.beginPath();g.moveTo(r-l,yb-4*d);g.lineTo(r-l,yb+2*d);g.lineTo(r,yb+2*d);g.lineTo(r,yb-4*d);g.stroke();g.font=`600 condensed ${12*d}px Saira,sans-serif`;g.textAlign='right';g.fillText(name,r-l-7*d,yb);g.font=`700 condensed ${13*d}px Saira,sans-serif`;g.textAlign='left';g.fillText(W.name,X0,yb)}
+    // the letters are printed along the edge. Once that's slid out of sight they stay at the side of the glass
+    g.font=`650 condensed ${13*d}px Saira,sans-serif`;g.textAlign='center';g.textBaseline='middle';const lx=sz/2+(this.sl>12?this.sl:0)*d,ly=sz/2+(this.st>12?this.st:0)*d,x0=Math.max(X0-e/2,lx),y0=Math.max(Y0-e/2,ly),box=(x,y,t,own)=>{if(!own){g.fillStyle='#e8dcc4e0';g.fillRect(x-sz/2,y-sz/2,sz,sz)}g.fillStyle='#4a4339';g.fillText(t,x,y+d)};
+    for(let i=0;i<n;i++){const x=this.X(m-q*(i+.5))*d,y=this.Y(m-q*(i+.5))*d;if(x>x0+sz&&x<this.w*d)box(x,y0,'ABCDEFGH'[i],y0>ly);if(y>y0+sz&&y<this.h*d)box(x0,y,String(i+1),x0>lx)}g.textBaseline='alphabetic'},
   draw(){this.due=0;if(!this.open)return;const c=$('chartc'),d=Math.min(2.5,devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight;if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}this.w=w;this.h=h;const g=c.getContext('2d');
-    App.drawMap(g,c.width,this.x,this.z,w/this.k,true,{h:c.height,ui:d*.6,sharp:App.world.big&&this.k*d>.75,inset:this.strip(d)});this.edges(g,d)},
+    App.drawMap(g,c.width,this.x,this.z,w/this.k,true,{h:c.height,ui:d*.6,sharp:App.world.big&&this.k*d>.75,inset:this.strip(d),under:g=>this.bed(g,d)});this.edges(g,d)},
   paint(){if(!this.due)this.due=requestAnimationFrame(()=>this.draw())},
   // the paper can slide until its edge is a little way in from the side of the screen, or clear of the bar at the bottom
   get bar(){return this.w<561?158:76},
@@ -34,7 +43,7 @@ const WAX='#c8452f',Chart={open:false,pen:false,k:1,x:0,z:0,w:0,h:0,from:'',ptr:
     else if(p){const[q,l,r]=this.about(p.x,p.z);b.replaceChildren(el('b',{textContent:q}),el('span',{textContent:l}),r&&el('span',{class:'soft',textContent:r}))}
     else b.replaceChildren(el('b',{textContent:App.job?App.job.now_||App.job.title:App.world.name}),el('span',{textContent:`${Hands.touch?'Tap':'Click'} anywhere to stick a pin in it. The compass will point there.`}));
     $('chartpen').setAttribute('aria-pressed',this.pen);$('chartwipe').hidden=!(this.pen&&this.wax.length);$('chartpull').hidden=!(p&&!this.pen)},
-  show(from){if(this.open||!App.sim||!App.trail)return;this.from=from;if(from==='drive'){App.pause(true);if(App.mode!=='pause')return}this.open=true;this.pen=false;$('chart').hidden=false;const c=$('chartc'),s=getComputedStyle($('chart'));this.w=c.clientWidth;this.h=c.clientHeight;this.sl=parseFloat(s.getPropertyValue('padding-left'))||0;this.st=parseFloat(s.getPropertyValue('padding-top'))||0;const x=App.sim.ch.x,a=App.goal||App.pin;const bar=this.bar;this.k=clamp(!App.world.big?this.least:a?Math.min(this.w*.76/(Math.abs(a.x-x[0])+90),(this.h-bar)*.76/(Math.abs(a.z-x[2])+90),1):Math.min(this.w,this.h)/900,this.least,this.most);this.x=a?(x[0]+a.x)/2:x[0];this.z=(a?(x[2]+a.z)/2:x[2])-(App.world.big?bar/2/this.k:0);this.hold();this.say();$('chartshut').textContent=from==='drive'?'Keep driving':'Done';this.draw();$('chartshut').focus({preventScroll:true});Sound.play('page',{vol:.5})},
+  show(from){if(this.open||!App.sim||!App.trail)return;this.from=from;if(from==='drive'){App.pause(true);if(App.mode!=='pause')return}this.open=true;this.pen=false;$('chart').hidden=false;const c=$('chartc'),s=getComputedStyle($('chart'));this.w=c.clientWidth;this.h=c.clientHeight;this.sl=parseFloat(s.getPropertyValue('padding-left'))||0;this.st=parseFloat(s.getPropertyValue('padding-top'))||0;const x=App.sim.ch.x,a=App.goal||App.pin;const bar=this.bar;this.k=clamp(!App.world.big?this.least:a?Math.min(this.w*.76/(Math.abs(a.x-x[0])+90),(this.h-bar)*.76/(Math.abs(a.z-x[2])+90),1):Math.min(this.w,this.h)/900,this.least,this.most);this.x=a?(x[0]+a.x)/2:x[0];this.z=(a?(x[2]+a.z)/2:x[2])-(App.world.big?bar/2/this.k:0);/* a little map starts out with all of it showing, as long as you're not under the bar */if(!App.world.big){this.x=0;this.z=Math.min(0,x[2]+(this.h/2-bar-40)/this.k)}this.hold();this.say();$('chartshut').textContent=from==='drive'?'Keep driving':'Done';this.draw();$('chartshut').focus({preventScroll:true});Sound.play('page',{vol:.5})},
   shut(){if(!this.open)return;this.open=false;$('chart').hidden=true;this.ptr.clear();this.stroke=null;Sound.play('page',{vol:.35,rate:1.12});if(this.from==='drive')App.pause(false);else{App.mapped?.();$('resume').focus()}},
   tap(px,py){const[x,z]=this.at(px,py);if(Math.max(Math.abs(x),Math.abs(z))>App.world.half)return;const p=App.pin;if(p&&Math.hypot(this.X(p.x)-px,this.Y(p.z)-18-py)<22)App.pin=null;else{App.pin={x,z};Sound.play('stamp',{vol:.3,rate:1.5})}this.say();this.paint()},
   wire(){const c=$('chartc'),P=this.ptr,pos=e=>{const b=c.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};let t0=0,went=0,last=[0,0,0];
