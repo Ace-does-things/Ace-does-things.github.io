@@ -28,7 +28,7 @@ const Keep={
       bad:J.bad.map(b=>[b.k,...b.T.ways.map(w=>w.done?1:0)]),late:J.late?J.late.done?2:1:0,wheel:J.wheel?at(J.wheel):-1,holed:J.holed?at(J.holed):-1,to:App.goal?[App.goal.x,App.goal.z]:null,
       run:{...J.run,line:this.pack(J.run.line)},d:{dist:D.dist,marked:D.marked,safe:D.safe.slice(-6).map(s=>s.map(q)),paved:D.paved.slice(-8).map(s=>s.map(q)),flip:D.flip},
       truck:{x:q(c.x[0]),z:q(c.x[2]),a:+Math.atan2(R[2],R[8]).toFixed(4),q:R[4]<.55?c.q.map(v=>+v.toFixed(5)):0,psi:S.psi,s:this.plain(Object.fromEntries(['chains','soaked','temp','amb','cool','hot','boil','brk','had','burn','_b','dead','dry','drown','sway','mode','two'].map(k=>[k,S[k]]))),w:S.wheels.map(w=>this.plain({broke:w.broke,flat:w.flat,cut:w.cut,hole:w.hole,bent:w.bent,snap:w.snap,told:w.told,kp:w.kp})),ax:S.axles.map(a=>this.plain({locked:a.locked,on:a.on,front:a.front})),u:S.units.map(u=>({range:u.range})),dirt:[...AIR.slice(24,28)].map(q)},
-      land:{rise:W.rise||0,air:[AIR[3],AIR[80],AIR[81]],haze:App.haze?App.haze.t:null,mood:T.L.mood,burn:W.burn?W.burn.map(b=>this.plain(b)):null,fire:F?{t:F.t}:null,planks:W.planks?.length?{c:W.planks.c,ux:W.planks[0].ux,uz:W.planks[0].uz,at:W.planks.map(p=>[q(p.x),q(p.z)])}:null}};
+      land:{rise:W.rise||0,felled:(T.felled||[]).slice(-150).map(f=>[f.t.x,f.t.z,q(f.x),q(f.z),q(f.dx),q(f.dz)]),air:[AIR[3],AIR[80],AIR[81]],haze:App.haze?App.haze.t:null,mood:T.L.mood,burn:W.burn?W.burn.map(b=>this.plain(b)):null,fire:F?{t:F.t}:null,planks:W.planks?.length?{c:W.planks.c,ux:W.planks[0].ux,uz:W.planks[0].uz,at:W.planks.map(p=>[q(p.x),q(p.z)])}:null}};
     // no room: the line you drove is the biggest thing in here that nobody would miss
     if(Store.local('job',h))return true;h.run.line='';return!!Store.local('job',h)}
 };
@@ -76,6 +76,7 @@ Object.assign(Job.prototype,{
     // the real light goes up once. All those moments only changed what the weather was called
     if(g.mood!==m0)App.relit(g.mood);else T.L=T.L.mood===m0?T.L:lookOf(W.map,m0);[AIR[3],AIR[80],AIR[81]]=g.air;t.dirt.forEach((v,i)=>AIR[24+i]=v);T.tend(9);T.P.length=0;App.quake=0;this.look_=null;T.paper?.all();
     // the truck goes down in the same spot. If it was on its side, that's how it comes back
+    for(const[x,z,...lie]of g.felled||[]){const k=W.treesNear(x,z,.2)[0];if(k)T.fell(k,{lie})}
     W.feel(t.x,t.z);S.near=[];S.place(t.x,t.z,t.a,t.q?0:1.4);if(t.q)S.lie(t.q);Object.assign(S,t.s);t.w.forEach((w,i)=>S.wheels[i]&&Object.assign(S.wheels[i],w));t.ax.forEach((a,i)=>S.axles[i]&&Object.assign(S.axles[i],a));t.u.forEach((u,i)=>{if(S.units[i]){S.units[i].range=Math.min(u.range,S.units[i].u.cases.length-1);S.units[i].gear=1}});S.setPsi(t.psi);if(S.dead)S.units.forEach(u=>u.we=0);
     this.wheel=S.wheels[H.wheel]||null;this.holed=S.wheels[H.holed]||null;if(g.planks)T.boards(g.planks.at,g.planks.ux,g.planks.uz,g.planks.c);
     Object.assign(this.run,H.run,{line:Keep.unpack(H.run.line)});Object.assign(App.D,H.d,{saved:H.run.time,lineAt:null});App.goal=H.to?{x:H.to[0],z:H.to[1]}:null;this.log=H.log;this.nextKeep=this.run.time+3}
