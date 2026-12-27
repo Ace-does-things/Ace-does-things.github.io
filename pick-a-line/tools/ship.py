@@ -23,6 +23,7 @@ def served():
     for p in sorted(HERE.rglob('*')):
         r = p.relative_to(HERE).as_posix()
         if not p.is_file() or r in SKIP or r.split('/')[0] in ('tools', 'dev', '.git', 'sim') or r.startswith('lib/vision') or r == 'lib/face-model.bin': continue
+        if r.startswith('film/'): continue                              # the opening film plays once. It comes down when it's wanted and isn't kept
         if p.suffix in ('.md',) and r != 'build-format.md': continue
         if r in ('icons/card.jpg', 'icons/512.png', 'icons/mask.png') or r.startswith('fonts/LICENSE'): continue   # only installing and link previews need these
         out.append(r)

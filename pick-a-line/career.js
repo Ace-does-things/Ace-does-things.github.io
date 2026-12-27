@@ -54,7 +54,7 @@ const Career={on:false,S:null,tab:'jobs',
 
   /* ---------- in and out ----------
      The garage's shelves get swapped for these while you're here, and swapped back when you go */
-  async enter(){if(this.on)return;Sound.start();const S=this.read()||(this.S=this.fresh());this.on=true;this.keep={rigs:Store.rigs,runs:Store.runs,id:Shop.id,v:Shop.v,map:App.map,seed:App.seed,other:Shop.other};Store.away=this;Shop.other=null;this.mount();const H=Keep.get(S);if(H)return this.back(H);
+  async enter(){if(this.on||Intro.on)return;Sound.start();const film=Intro.due&&await Intro.play();if(film)setTimeout(()=>Intro.lift(),220);const S=this.read()||(this.S=this.fresh());this.on=true;this.keep={rigs:Store.rigs,runs:Store.runs,id:Shop.id,v:Shop.v,map:App.map,seed:App.seed,other:Shop.other};Store.away=this;Shop.other=null;this.mount();const H=Keep.get(S);if(H)return this.back(H);
     if(S.step==='hired'){await this.show(TRUCKS[0]);App.job=null;$('title').className='talk';this.talk('hired',()=>{S.step='first';this.write();this.camp()});return}this.camp()},
   mount(){const S=this.S,l=S.rigs.map((r,i)=>[r.id,r]);if(!l.length)l.push(['unit4',this.record(TRUCKS[0])]);Store.rigs=new Map(l);Store.runs=S.runs},
   record(t){return{id:t.id,cur:1,n:this.S.rigs.length,versions:[{v:1,note:'The way you bought it',build:structuredClone(t.build),at:Date.now()}],paid:t.price,t:Date.now()}},
