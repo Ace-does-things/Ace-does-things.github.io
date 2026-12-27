@@ -10,7 +10,7 @@ import hashlib, json, pathlib, re, sys
 HERE = pathlib.Path(__file__).resolve().parent.parent
 SITE = 'https://ace-does-things.github.io/pick-a-line/'
 SKIP = {'sw.js', 'index.html', 'page.html', 'worker.js'}          # worker.js and lib/vision-* are head tracking, which only runs inside Claude
-BIG = ('sound/', 'fonts/', 'icons/', 'lib/')                         # these only download again when they change
+BIG = ('sound/', 'fonts/', 'icons/', 'lib/', 'voice/')               # these only download again when they change
 WORDS = 'A wheeling game with real suspension and drivetrain physics. Pick a rig, pick a mountain, find your own line up it.'
 HEAD = f'''<script>window.LINE_APP=1;document.documentElement.classList.add('app')</script>
 <meta name="description" content="{WORDS}">
@@ -24,6 +24,7 @@ def served():
         r = p.relative_to(HERE).as_posix()
         if not p.is_file() or r in SKIP or r.split('/')[0] in ('tools', 'dev', '.git', 'sim') or r.startswith('lib/vision') or r == 'lib/face-model.bin': continue
         if r.startswith('film/'): continue                              # the opening film plays once. It comes down when it's wanted and isn't kept
+        if r.startswith('voice/') and p.suffix == '.mp3': continue      # what people say comes down with the job they say it on
         if p.suffix in ('.md',) and r != 'build-format.md': continue
         if r in ('icons/card.jpg', 'icons/512.png', 'icons/mask.png') or r.startswith('fonts/LICENSE'): continue   # only installing and link previews need these
         out.append(r)
@@ -51,9 +52,10 @@ def main():
     unused = [f for f in files if f.endswith('.js') and f not in scripts and f != 'mill.js']; assert not unused, f'not loaded by the page: {unused}'
     # the engine simulator is a few megabytes and only the engine room wants it, so it's kept the first time it's used
     sim = hashlib.sha256(b''.join(p.read_bytes() for p in sorted((HERE/'sim').iterdir()))).hexdigest()[:10]
+    voice = hashlib.sha256(b''.join(p.name.encode() + p.read_bytes() for p in sorted((HERE/'voice').glob('*.mp3')))).hexdigest()[:10]
     keep = ['index.html'] + [f + ('?v=' + v if f in scripts else '') for f in files if f not in big]
     (HERE/'index.html').write_text(page)
-    (HERE/'sw.js').write_text(sw.replace('__V__', v).replace('__FILES__', json.dumps(keep)).replace('__BIG__', json.dumps(big)).replace('__SIM__', sim))
+    (HERE/'sw.js').write_text(sw.replace('__V__', v).replace('__FILES__', json.dumps(keep)).replace('__BIG__', json.dumps(big)).replace('__SIM__', sim).replace('__VOICE__', voice))
     print('version', v, '|', len(keep), 'files and', len(big), 'big ones,', round(sum((HERE/f).stat().st_size for f in files)/1024), 'KB kept on the phone')
 
 if __name__ == '__main__': sys.exit(main())

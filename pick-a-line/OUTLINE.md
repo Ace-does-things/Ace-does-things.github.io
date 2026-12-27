@@ -228,7 +228,7 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 - [x] The opening screen shows your rig fixed up, whatever you did to it
 - [x] A truck down in the creek next to a bridge doesn't get thrown in the air anymore. The bridge has sides and an underneath now, and a curb log that'll hold a tire at a crawl. `node dev/under.mjs` drives at them from every side
 - [x] Roll it twice in the same hole and you get pulled back up to the road
-- [ ] Real voices for everybody in the campaign
+- [x] Real voices for everybody in the campaign but you. The clips are in `voice/`, `voice.js` plays them, and `tools/voices.py` puts new ones in
 - [x] A loading screen worth looking at: a very low poly electric XJ driving along a lake at dusk past a campfire, seen from a drone alongside. It's all in `reel.js`, drawn on its own thread, and it goes for as long as the loading does
 - [x] Engine sounds out of a real engine simulation (NEXSTEAD-GAMES/engine-sim-unity, built on Ange Yaghi's engine-sim, MIT). Thirty engines, each with its own bore, stroke, firing order, cam and pipes, tuned until it makes what the real one makes, then recorded. How: `dev/engines/README.md`. What plays them: `mill.js`
 - [x] The same simulation running on the phone, so an engine you build gets a real dyno curve and its own sound

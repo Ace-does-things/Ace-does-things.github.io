@@ -41,8 +41,10 @@ class Job{
     if((this.hintT=(this.hintT||0)+dt)>.3){this.hintT=0;this.look();Hands.sync()}if(!(this.run.time<this.nextKeep)){this.nextKeep=this.run.time+12;Keep.write(this)}}
 
   /* ---------- things a script can say ---------- */
-  say(who,text,o={}){this.fx++;(this.re?this.said:this.lines).push({who,text,...o})}
-  radio(dt){if(this.line){this.line.t-=dt;if(this.line.t<=0)this.hush();return}const l=this.lines.shift();if(!l)return;l.t=l.secs||Math.max(2.8,1.4+l.text.split(' ').length*.31);this.line=l;this.said.push(l);const P=PEOPLE[l.who]||{};$('radio').replaceChildren(el('b',{class:'lbl',textContent:P.name||l.who}),el('p',{textContent:l.text}));$('radio').hidden=false;$('radio').style.animation='none';document.documentElement.style.setProperty('--rh',$('radio').offsetHeight+9+'px');Way.box=null;$('radio').style.animation='';if(l.who!=='you')Sound.play('open',{vol:.55,rate:.94+.12*Math.random()});l.do?.()}
+  say(who,text,o={}){this.fx++;(this.re?this.said:this.lines).push({who,text,...o});if(!this.re)Voice.ahead(this.lines)}
+  radio(dt){if(this.line){this.line.t-=dt;if(this.line.t<=0)this.hush();return}const l=this.lines.shift();if(!l)return;l.t=l.secs||Math.max(2.8,1.4+l.text.split(' ').length*.31);this.line=l;this.said.push(l);const P=PEOPLE[l.who]||{};$('radio').replaceChildren(el('b',{class:'lbl',textContent:P.name||l.who}),el('p',{textContent:l.text}));$('radio').hidden=false;$('radio').style.animation='none';document.documentElement.style.setProperty('--rh',$('radio').offsetHeight+9+'px');Way.box=null;$('radio').style.animation='';if(l.who!=='you')Sound.play('open',{vol:.55,rate:.94+.12*Math.random()});l.do?.();
+    // it stays up until they've finished saying it
+    Voice.say(l.who,l.as||l.text,s=>{if(this.line===l)l.t=Math.max(2.2,s+.45)});Voice.ahead(this.lines)}
   hush(){if(this.line&&this.line.who!=='you'&&this.on)Sound.play('close',{vol:.45});this.line=null;$('radio').hidden=true;document.documentElement.style.setProperty('--rh','0px');Way.box=null}
   get quiet(){return()=>!this.lines.length&&!this.line}
   // what you're doing now. Crosses off the last one
@@ -137,5 +139,5 @@ class Job{
   get offRoad(){const q=this.W.roadHere(this.x[0],this.x[2]);if(q)return this.W.decks.some(d=>{const a=this.x[0]-d.x,b=this.x[2]-d.z,t=a*d.ux+b*d.uz;return Math.abs(t)<d.l&&this.x[1]<d.y+d.g*t-.4&&Math.abs(a*d.uz-b*d.ux)<d.w+8})?9:q[0]-ROADS[q[4].kind].w;return 9}
   // is there something here worth getting out for?
   get handy(){const S=this.sim;if(!S)return false;return this.tasks.some(t=>t.near())||this.bad.length>0||!!S.dead||S.units.some(u=>u.bent&&!u.trued)||S.temp>108||S.wheels.some(w=>w.broke||w.flat)||S.axles.some(a=>a.strip&&!a.free||a.sag&&this.has('welder'))||App.light?.()===0&&!this.torch&&this.has('lamp')||!!this.W.big&&this.W.roads.some(r=>r.hits.some(h=>(h.t==='log'||(h.t==='gully'||h.t==='berm')&&!(h.dug>0)&&h.a>.3)&&Math.hypot(h.x-this.x[0],h.z-this.x[2])<11))}
-  stop(){this.on=false;this.meter=null;App.gauge?.();this.lines.length=0;this.line=null;document.documentElement.style.setProperty('--rh','0px');App.goal=null;for(const k of['radio','out','work'])$(k).hidden=true;App.lamps?.(1,0)}
+  stop(){this.on=false;Voice.stop();this.meter=null;App.gauge?.();this.lines.length=0;this.line=null;document.documentElement.style.setProperty('--rh','0px');App.goal=null;for(const k of['radio','out','work'])$(k).hidden=true;App.lamps?.(1,0)}
 }

@@ -10,10 +10,12 @@ const Sound={ac:null,lib:null,bufs:new Map(),loops:new Map(),vol:{music:.7,sound
   start(){if(this.ac){this.wake();return this.ac}try{const S=navigator.audioSession;if(S)S.type=this.vol.loud?'playback':'ambient'}catch{}
     try{return this.build(new(window.AudioContext||window.webkitAudioContext)())}catch(e){console.warn('no sound',e);this.ac=null}},
   build(ac){this.ac=ac;const gain=(to,v=1)=>{const g=ac.createGain();g.gain.value=v;g.connect(to);return g},c=ac.createDynamicsCompressor();c.threshold.value=-9;c.knee.value=9;c.ratio.value=9;c.attack.value=.004;c.release.value=.16;c.connect(ac.destination);
-    this.out=gain(c,1);this.mus=gain(this.out,0);this.fx=gain(this.out,0);this.ui=gain(this.fx);this.sky=gain(this.fx);const f=this.cab=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=18000;f.Q.value=.3;f.connect(this.fx);this.world=gain(f);this.levels(0);
+    this.out=gain(c,1);this.under=gain(this.out);this.mus=gain(this.under,0);this.fx=gain(this.out,0);this.ui=gain(this.fx);this.talk=gain(this.fx,1.6);this.low=gain(this.fx);this.sky=gain(this.low);const f=this.cab=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=18000;f.Q.value=.3;f.connect(this.low);this.world=gain(f);this.levels(0);
     const n=this.noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.library();
     this.mill=ac.audioWorklet?ac.audioWorklet.addModule('mill.js').then(()=>true,()=>false):Promise.resolve(false);return ac},
   wake(){const a=this.ac;if(a&&a.state!=='running'&&!document.hidden)a.resume?.()?.catch?.(()=>{})},
+  // the truck, the weather and the music step back while somebody's talking, and don't come up between one line and the next
+  duck(on){if(!this.ac)return;const t=this.ac.currentTime;for(const[g,v]of[[this.low.gain,.5],[this.under.gain,.45]]){g.cancelScheduledValues(t);g.setTargetAtTime(on?v:1,on?t:t+.7,on?.08:.4)}},
   sleep(){if(this.ac?.state==='running')this.ac.suspend?.()?.catch?.(()=>{})},
   // sliders run 0 to 1. Ears work in ratios, so the middle of the slider is a quarter of the power
   levels(k=.05){if(!this.ac)return;const t=this.ac.currentTime,v=this.vol;this.mus.gain.setTargetAtTime(v.music*v.music*1.25,t,k||.001);this.fx.gain.setTargetAtTime(v.sound*v.sound*1.05,t,k||.001)},
@@ -83,7 +85,7 @@ const Sound={ac:null,lib:null,bufs:new Map(),loops:new Map(),vol:{music:.7,sound
   stopEngine(){const e=this.eng;if(!e)return;this.eng=null;if(e.v)this.drop(e.v);e.wind?.stop();for(const k of['motor','pump','reactor','gears','belt'])if(this.loops.has(k))this.bed(k,0,1,.12)},
 
   /* ---------- the drive ---------- */
-  rest(on){if(this.ac)this.world.gain.setTargetAtTime(on?0:1,this.ac.currentTime,.08)}, // pause: the rig goes quiet, the place doesn't
+  rest(on){Voice.hold(on);if(this.ac)this.world.gain.setTargetAtTime(on?0:1,this.ac.currentTime,.08)}, // pause: the rig goes quiet, the place doesn't
   update(sim,c,cab,dt,cam,world,L){const ac=this.ac;if(!ac||ac.state!=='running')return;this.tk=(this.tk||0)+dt;if(this.tk<.028)return;dt=this.tk;this.tk=0;const t=ac.currentTime,u=sim.units[0],e=this.eng,Z=this.last,set=(n,v,r,k,b)=>this.bed(n,v,r,k,b);
     if(Z.cab!==cab){Z.cab=cab;this.cab.frequency.setTargetAtTime(cab?2600:18000,t,.08)}
     if(e){const v2=sim.dead?0:c.throttle||0;e.load+=(v2-e.load)*(1-Math.exp(-dt*9));const r=clamp(u.we/u.u.wR,0,1.1),out=Math.abs(u.out||0),low=u.u.cases?.[u.range]||1;
@@ -121,5 +123,5 @@ const Sound={ac:null,lib:null,bufs:new Map(),loops:new Map(),vol:{music:.7,sound
     if(world?.water!=null&&x&&(Z.look=(Z.look||0)-dt)<0){Z.look=.35;let d=40;for(const q of[0,3,6,10,15,21,28])for(let i=0;i<(q?10:1)&&q<d;i++){const a=i/10*TAU+q;if(world.isWater(x[0]+Math.cos(a)*q,x[2]+Math.sin(a)*q))d=q}Z.creek=d>30?0:Math.pow(1-d/32,1.7)}{const k=(world?.water!=null?(Z.creek||0):0)*(cab?.35:.75),up=clamp(((world?.rise||0)-.15)/.5,0,1);set('creek',k*(1-up),1,.5);set('river',Math.min(1,k*up*1.25),1,.5)}},
   // standing around: the opening and the garage
   camp(dt,L,fire){const a=this.ac;if(!a||a.state!=='running')return;this.tk=(this.tk||0)+dt;if(this.tk<.1)return;dt=this.tk;this.tk=0;this.place(null,L,false,dt,null,0,.6);this.bed('fire',fire?.62:0,1,.6,'sky')},
-  leave(){this.stopEngine();this.still();this.here='';this.last={};if(this.ac){this.world.gain.cancelScheduledValues(0);this.world.gain.setTargetAtTime(1,this.ac.currentTime,.1)}for(const n of['ground','machine','hits','air','rain'])this.shut(n);for(const n of this.bufs.keys())if(n.startsWith('eng-'))this.shut(n)}
+  leave(){Voice.stop();this.stopEngine();this.still();this.here='';this.last={};if(this.ac){this.world.gain.cancelScheduledValues(0);this.world.gain.setTargetAtTime(1,this.ac.currentTime,.1)}for(const n of['ground','machine','hits','air','rain'])this.shut(n);for(const n of this.bufs.keys())if(n.startsWith('eng-'))this.shut(n)}
 };
