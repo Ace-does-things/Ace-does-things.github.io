@@ -249,8 +249,9 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - [x] Turbos and blowers that sound like the size they are
 - [x] Over-revving: a money shift hurts the motor, and what goes depends on what you built it with. Bent valves first, a cylinder at a time, then a rod
 - [x] Axles: housing, gears, diff, shafts, joints, tubes, tie rod and paint, cut open on stands, and a way to twist one until something breaks
+- [x] Frames: five kinds, how big, how thick, what steel. They twist, you can see it, and a bad landing bends one
+- [ ] Starting a truck from a bare frame
 - [ ] Gearboxes and transfer cases
-- [ ] Frames, and starting a truck from a bare one
 - [ ] Tires, brakes, cooling and the rest
 - [ ] Every model, side by side
 - [ ] Sound
@@ -267,6 +268,7 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - `node dev/garage.mjs` somebody who's just started, pressing everything in the garage: nothing they can press leaves them with a rig they can't keep, and every page can be put back
 - `node dev/revs.mjs` over-revving: what's safe, what isn't, and what it costs you
 - `node dev/axle.mjs` axles you build: the numbers, every button on the bench, and buying one in the campaign. `ONLY=paper` for just the numbers, which is quick
+- `node dev/frame.mjs` frames, the same way
 - `node dev/engine.mjs` engines you build, as numbers. `node dev/room.mjs` the engine room on a pretend phone, dyno and recording included
 - `node dev/listen.mjs OUT.wav SECONDS "setup" "every frame"` records what the game plays and prints how loud each part is
 - `node dev/shot.mjs OUT.png 874x402 "go('monster','idaho','cedar')"` pictures

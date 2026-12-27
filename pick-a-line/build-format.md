@@ -42,6 +42,12 @@ Units: inches, pounds, foot-pounds, horsepower, psi, degrees.
 - `back`, pickups only: `flatbed`, `tray` (stake sides), `canopy`. `door` is lettering on both doors, 12 characters at most.
 - `banner` is lettering across the windshield, 18 characters at most. `badge` is small lettering on a pickup's cab.
 
+## Frame
+- `frame` is what everything bolts to. Leave it out and the rig has whatever suits its body. `{ "kind": "box", "deep": 4, "wall": 0.188, "steel": "mild", "cross": "std" }`
+- `kind`: `uni` (unibody), `chan` (open channel rails), `box` (boxed rails), `tube` (tube chassis), `big` (heavy truck rails). `deep` is how tall the rails are in inches: 4.5, 6 or 7.5 for channel, 3, 4 or 6 boxed, 8 or 10 for a big truck, and how big around the tube is (1.5, 1.75, 2) for a tube chassis. `wall` is how thick the steel is in inches.
+- `steel`: `mild`, `hsla`, `cro`. `cross`: `few`, `std`, `x` for an X brace. A unibody takes only `plate`: `none`, `rails` for stiffeners, `cage`.
+- An open channel frame twists about a degree for every 1,000 ft-lb, which adds flex. Boxed is about a third of that. The rig's `weight` already includes it.
+
 ## Weight and stance
 - `weight` ready to wheel. `frontWeight` percent on the front half. `belly` is ground to skid plate. `cgHeight` is the centre of gravity above the ground for the whole rig, usually 30 to 38 for a truck on 37s to 40s and 45 to 60 for something huge.
 

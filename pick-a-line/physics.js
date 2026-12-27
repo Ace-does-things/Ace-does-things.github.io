@@ -69,6 +69,8 @@ class Sim{
     this.level=[0,0,0,0];this.winch={on:false,L:0,T:0,at:[0,0,0],dbl:false};this.chains=false;this.near=[];this.wet=0;this.drown=0;this.dead=false;this.sway=true;this.damp=0;this.white=0;this.burn=0;this.had=P.fuel?.kind==='reactor'||!P.fuel?.joules?Infinity:P.fuel.joules;this.temp=88;this.amb=16;this.cool=1;this.hot=1;this.brk=1;this.stop=1;this.soaked=0;this._b=0;this._n=0;this.cart=null;this.ball={on:false,ease:0,off:[0,0,0],ang:0};this.bumps=new Map();
     P.axles.forEach((a,i)=>this.addAxle(a,i));P.units.forEach(u=>this.units.push(new Drive(u,this)));this.kBrake=clamp(P.brake*12,6e4,1.6e5);this.setPsi(P.psi);
     // linked axles share their load in pairs, the way an equalizer or a hydraulic cross-link does
+    /* the frame gives a little between the axles. tw: how far the front of it's rolled past the back. tws: how much of that each axle gets */
+    this.tw=this.bow=0;this.fr=P.frame||null;if(this.fr){const z=P.axles.map(a=>a.z),f=Math.max(...z),r=Math.min(...z);this.fr.q??=H/.03;for(const a of this.axles)a.tws=(a.a.z-(f+r)/2)/Math.max(.5,f-r);for(const s of this.springs)s.out=s.b.home[0]+s.l[0]}
     if(P.linked)for(let i=0;i+1<this.axles.length;i+=2){this.axles[i].pair=this.axles[i+1];this.axles[i+1].pair=this.axles[i]}}
 
   /* ---------- building ---------- */
@@ -139,7 +141,7 @@ class Sim{
     const n=P.axles.length,f=hs[0],r=hs[n-1],pitch=n>1?Math.atan2((f[0]+f[1]-r[0]-r[1])/2,P.axles[0].z-P.axles[n-1].z):0,roll=Math.atan2((f[0]+r[0]-f[1]-r[1])/2,P.axles[0].track);
     const Q=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];
     const q=Q(Q([0,Math.sin(yaw/2),0,Math.cos(yaw/2)],[Math.sin(-pitch/2),0,0,Math.cos(-pitch/2)]),[0,0,Math.sin(roll/2),Math.cos(roll/2)]);
-    const b=this.ch;b.q=q;b.frame();b.x=[x,0,z];b.v=[0,0,0];b.w=[0,0,0];
+    const b=this.ch;b.q=q;b.frame();b.x=[x,0,z];b.v=[0,0,0];b.w=[0,0,0];this.tw=0;
     P.axles.forEach(a=>{for(const w of[1,-1]){b.at([w*a.track/2,a.y,a.z],A);for(const[dx,dz]of[[0,0],[a.wheel.R*.6*s,a.wheel.R*.6*c],[-a.wheel.R*.6*s,-a.wheel.R*.6*c]])top=Math.max(top,g.ground(A[0]+dx,A[2]+dz)+a.wheel.R*(dx||dz?.8:1)-A[1])}});b.x[1]=top+.01;g.eye=1e9;
     for(const c2 of this.cars){c2.q=[...q];c2.frame();c2.v=[0,0,0];c2.w=[0,0,0];b.at(c2.home,c2.x)}
     for(const w of this.wheels){w.om=0;w.uL=w.uB=0;w.brake.u=0;if(w.tip!=null){w.tip=undefined;w.tv=0}}for(const a of this.axles){a.twist=0;a.cu.u=0}for(const u of this.units)u.reset();this.winch.on=false;this.winch.T=0;this.steer=0;this.dead=false;this.drown=0;this.level.fill(0);
@@ -170,6 +172,7 @@ class Sim{
     // springs, shocks, bump stops, limit straps
     const ux=R[1],uy=R[4],uz=R[7];
     for(const s of this.springs){s.b.at(s.l,A);s.s=ux*(A[0]-ch.x[0])+uy*(A[1]-ch.x[1])+uz*(A[2]-ch.x[2])-s.y;s.b.vel(A,B);ch.vel(A,C);s.v=ux*(B[0]-C[0])+uy*(B[1]-C[1])+uz*(B[2]-C[2])}
+    if(this.tw)for(const s of this.springs)s.s-=this.tw*s.ax.tws*s.out;
     const ties=this.ties;if(ties)this.share(ties);
     for(const a of this.axles){if(a.shoved)a.shoved=Math.max(0,a.shoved-H*.02);const l=a.sp[0],r=a.sp[1],bar=this.sway?a.a.susp.sway||0:0,mean=(l.s+r.s)/2;
       for(const s of a.sp){const act=this.P.active?this.level[(a.a.z>0?0:2)+(s.side>0?0:1)]:0;
@@ -179,6 +182,8 @@ class Sim{
         if(s.bump){const q=s.s-(s.up-.11);if(q>0)F+=2.2e4*q+Math.max(0,1.1e4*s.v)*Math.min(1,q/.04)}
         const b=s.s-(s.up-.035),d=-s.s-s.down;if(b>0)F+=1.6e5*b+4.5e6*b*b+Math.max(-1.5e3,4e3*s.v);if(d>0)F-=2.4e5*d+3e6*d*d-Math.min(0,5e3*s.v);
         s.F=F;if(a.a.tube&&F>a.a.tube)this.sags(a,F/a.a.tube);s.b.at(s.l,A);ch.push(F*ux,F*uy,F*uz,A);s.b.push(-F*ux,-F*uy,-F*uz,A)}}
+    /* each axle's springs try to roll their end of the frame, and the frame goes along with them until it's pushing back as hard. The weight in the middle and the axles at the ends are what bend it */
+    if(this.fr){let q=0,m=0;for(const s of this.springs){q+=s.ax.tws*s.F*s.out;m+=s.F*Math.abs(s.ax.a.z)}this.tw+=clamp((q/this.fr.k-this.tw)*this.fr.q,-.01,.01);if(m*.25>this.fr.bend)this.bows(m*.25/this.fr.bend);else if(this.shook)this.shook=Math.max(0,this.shook-H*.02)}
     // hydraulic levelling: pump fluid toward the low corner
     if(this.P.active){const roll=R[3],pit=R[5],k=this.P.active*H;for(let i=0;i<4;i++){const f=i<2?1:-1,l=i%2?-1:1,err=clamp(-(roll*l*1.1+pit*f*1.1)*4,-1,1),lim=this.P.activeMax;this.level[i]=clamp(this.level[i]*(1-.05*H)+err*k,-lim,lim)}}
     // tires
@@ -226,7 +231,7 @@ class Sim{
 
   /* ---------- a tire: 63 springs feeling the ground, one patch of rubber gripping it ---------- */
   tire(w){
-    if(w.ax.a.wheel.belt)return this.belt(w);const o=w.ax.a.wheel,b=w.b,S=b.R,g=this.world,Rt=o.R,sw=w.ax.a.steer?this.wheelAngle(w):0;w.steer=sw;
+    if(w.ax.a.wheel.belt)return this.belt(w);const o=w.ax.a.wheel,b=w.b,S=b.R,g=this.world,Rt=o.R,sw=w.ax.a.steer?this.wheelAngle(w):this.bow&&w.ax.tws<-.4?this.bow*this.lean*.05:0;w.steer=sw;
     const cs=Math.cos(sw),sn=Math.sin(sw),a=w.a;a[0]=S[0]*cs-S[2]*sn;a[1]=S[3]*cs-S[5]*sn;a[2]=S[6]*cs-S[8]*sn;if(w.ax.sag){const q=w.ax.sag*w.side,k=1/Math.sqrt(1+q*q);a[0]=(a[0]+S[1]*q)*k;a[1]=(a[1]+S[4]*q)*k;a[2]=(a[2]+S[7]*q)*k}const c=b.at(w.l,w.c);
     let dx=a[0]*a[1],dy=a[1]*a[1]-1,dz=a[2]*a[1],q=Math.sqrt(dx*dx+dy*dy+dz*dz);if(q<.05){dx=S[1];dy=S[4];dz=S[7];q=1}dx/=q;dy/=q;dz/=q;
     const ex=a[1]*dz-a[2]*dy,ey=a[2]*dx-a[0]*dz,ez=a[0]*dy-a[1]*dx; // the way the tread moves at the bottom when rolling forward
@@ -296,8 +301,10 @@ class Sim{
   /* the springs push down on the tubes a foot in from the tires, so a hard enough landing bends the middle down and the ends up, and it stays that way. Both tires lean in at the top.
      A quick thump off the bump stops only flexes it. It has to be shoved past what it can take for a moment before any of it stays */
   sags(a,k){a.shoved=(a.shoved||0)+(k-1)*H;if(a.shoved<.006)return;const was=a.sag||0;a.sag=Math.min(.085,was+(k-1)*H*3.4);a.felt=(a.felt||0)+a.sag-was;if(a.felt>.011){a.felt=0;this.events.push(['sag',a])}}
-  // everything wrong with the axles themselves, put right
-  right(){for(const a of this.axles){a.strip=a.free=false;a.sag=a.chew=a.felt=a.shoved=0}}
+  // the same thing, for the frame. Once it's bent the back axle doesn't sit square to the front one, and it goes down the road a little sideways
+  bows(k){this.shook=(this.shook||0)+(k-1)*H;if(this.shook<.006)return;const was=this.bow;this.bow=Math.min(1,was+(k-1)*H*40);if(!this.lean)this.lean=this.springs.reduce((n,s)=>n+s.F*s.out,0)>0?1:-1;if(was<.12&&this.bow>=.12)this.events.push(['frame',this])}
+  // everything wrong with the axles and the frame, put right
+  right(){this.bow=this.shook=this.lean=0;for(const a of this.axles){a.strip=a.free=false;a.sag=a.chew=a.felt=a.shoved=0}}
   // a wheel shoved back hard enough bends the tie rod, and from then on that tire points somewhere of its own
   knuckle(w,F){w.kp=(w.kp||0)+(F-(w.kp||0))*.05;const o=Math.abs(w.kp)/w.ax.a.tie-1;if(o<=0){w.give=Math.max(0,(w.give||0)-H*.5);return}w.give=(w.give||0)+o*H;if(w.give>.0035){w.give=-.12;const was=w.bent||0;w.bent=clamp(was-Math.sign(w.kp)*w.side*clamp(.035+.05*o,.035,.09),-.15,.15);if(Math.abs(w.bent-was)>.004)this.events.push(['bent',w])}}
   wheelAngle(w){return this.aimed(w)+(w.bent||0)}

@@ -1,6 +1,6 @@
 # The vehicle creator
 
-This is what Corin asked for on Dec 25, 2026, word for word, and the plan. **Engines and axles are built** (what they do is at the bottom). Gearboxes and transfer cases come next, then frames, then the rest of the truck.
+This is what Corin asked for on Dec 25, 2026, word for word, and the plan. **Engines, axles and frames are built** (what they do is at the bottom). Starting a truck from a bare frame comes next, then gearboxes and transfer cases, then the rest of the truck.
 
 ## What he asked for
 
@@ -44,11 +44,12 @@ So the order is: the creator, then every 3D model, then sound.
 1. ~~The engine math on its own, checked against real engines~~ done
 2. ~~The engine bench: picking, the cutaway, the dyno~~ done
 3. ~~Axles~~ done
-4. Gearbox and transfer case
-5. Frames, and starting a truck from a bare one
-6. Tires, brakes, cooling and the rest
-7. Every 3D model, looked at side by side and brought into line with each other
-8. Sound
+4. ~~Frames~~ done
+5. Starting a truck from a bare frame
+6. Gearbox and transfer case
+7. Tires, brakes, cooling and the rest
+8. Every 3D model, looked at side by side and brought into line with each other
+9. Sound
 
 What things cost and what opens them in the campaign goes in with each one, not at the end.
 
@@ -97,3 +98,24 @@ Tap an axle, then **Build your own**. It comes out from under the truck and goes
 - **An axle nobody's touched is exactly what it was.** Every truck that was already in the game drives the same.
 
 Files: `axle.js` (what you can choose and what it comes to), `axleview.js` (the drawing, on the stands and on the truck), `axleroom.js` (the page and the twisting), `dev/axle.mjs` (tests; `ONLY=paper`, `room` or `camp` for one part of it).
+
+## Frames, as built
+
+First page on the bench. The body goes see-through and you're looking at what's holding it up.
+
+| You pick | From |
+|---|---|
+| What holds it up | Unibody, open channel, boxed rails, a tube chassis, big truck rails |
+| How tall and how thick | The sizes that kind really comes in |
+| Steel | Mild, high strength, chromoly |
+| Crossmembers | Three, five, or an X brace |
+| Stiffeners, on a unibody | None, plates down both sides, or plates tied to a cage |
+| Wheelbase, and how far it sticks out past the front axle | Sliders. Longer rails weigh more |
+
+- **It really twists.** The front axle and the back one can roll different amounts, held together by however many foot-pounds it takes to twist that frame a degree. An open channel frame is about 1,000, boxed about 3,300, an eighties unibody about 4,500, a cage twice that. On an old pickup that's a couple of degrees with a corner up, and two or three inches of flex you wouldn't have had.
+- **You can see it.** The bed goes one way and the cab goes the other. The body's drawn with one shader that turns each spot by how far back it is, so it costs nothing.
+- **It can bend.** Come down hard enough and the weight in the middle bends it over the axles. A bent one drives a little sideways and pulls. On a job you can chain it to a tree and winch it mostly straight.
+- **Stronger isn't stiffer.** Better steel takes more to bend and twists exactly as far. The page shows both.
+- **Every truck already had one.** It's worked out from the body (`Frame.came`), so nothing needed changing. The twist is new on all of them. A frame nobody's touched is always strong enough for what the truck weighs.
+
+Files: `frame.js` (what you can choose and what it comes to), `frameview.js` (the drawing), `dev/frame.mjs` (tests).
