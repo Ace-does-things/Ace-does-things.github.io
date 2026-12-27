@@ -36,7 +36,7 @@ class Job{
     this.charge=clamp(this.charge+(this.flat?-(Shop.o.body.parts.includes('second battery')?.45:1)*(.0042+(S.winch.on&&App.ctl.reel?.02:0)):.02)*dt,0,1);App.lamps?.(this.charge<.55?smooth(.02,.55,this.charge):1,this.torch);
     {const v=S.ch.v[1],a=Math.abs(v-(this.vy??v))/Math.max(dt,.008)/9.81;this.vy=v;this.jolt=Math.max(a,this.jolt*Math.exp(-dt*7));if(this.soft&&a>this.soft.g&&this.run.time-(this.lastJolt||-9)>1.1&&this.run.time-this.t0>2){this.lastJolt=this.run.time;this.jolts++;this.soft.hit?.(this.jolts,a)}}
     if(S.chains){this.fastT=Math.hypot(S.ch.v[0],S.ch.v[2])>11.6?(this.fastT||0)+dt:0;if(this.fastT>2.5){S.chains=false;S.setPsi(S.psi);this.pack=this.pack.filter(k=>k!=='chains');App.warn('Threw a chain. Too fast.');Sound.play('snap',{vol:.6})}}
-    if(S.dry&&!this.told_dry){this.told_dry=1;this.say('june','You’re out of fuel? Tell me you’ve got a can.')}if(this.late&&this.now>this.late.at&&!this.late.done){this.keep('l',0);this.late.done=true;this.late.go()}
+    if(S.dry&&!this.told_dry){this.told_dry=1;this.say('june','You’re out of fuel? Tell me you packed a can.')}if(this.late&&this.now>this.late.at&&!this.late.done){this.keep('l',0);this.late.done=true;this.late.go()}
     for(let i=0;i<this.each.length;i++)this.poll('e','e',i,()=>void this.each[i](dt));
     if((this.hintT=(this.hintT||0)+dt)>.3){this.hintT=0;this.look();Hands.sync()}if(!(this.run.time<this.nextKeep)){this.nextKeep=this.run.time+12;Keep.write(this)}}
 
@@ -82,7 +82,7 @@ class Job{
   trouble(k,o={}){// nothing to puncture on tracks, so something else goes
     if((k==='tire'||k==='puncture')&&this.sim.wheels.every(w=>w.ax.a.wheel.belt))k='leak';const T=TROUBLE[k];if(this.bad.some(b=>b.k===k))return;this.fx++;for(const w of T.ways)w.done=false;const b={k,T,name:T.name};this.bad.push(b);T.hit(this,o);if(!o.quiet){App.warn(T.name+'.');Sound.play(T.sound||'snap',{vol:.7})}this.run.broke.push(T.name.toLowerCase());return b}
   // you hit something hard enough to matter. What breaks is whatever was behind it
-  bang(e){if(!this.on||this.run.time-this.t0<20||this.bad.length>1)return;const p=e.part,n=this.fx,s=this.rng.s,r=this.rng();const on=k=>Shop.o.body.parts.includes(k);if(['front bumper','nose'].includes(p)&&e.d>.05&&this.sim.P.fans<2&&r<(.08+e.d*1.9)*(on('grille guard')?.2:1)){this.trouble('radiator');this.say('dell','Something in the radiator? Get a look at it before it’s all on the ground.')}else if(['bed corner','rear bumper','tail'].includes(p)&&e.d>.07&&!on('skid plate')&&r<.2){this.trouble('leak');this.say('dell','If you smell gas, stop. Fuel line runs right along that side.')}if(this.fx!==n&&!this.re)this.keep('b',0,s,[p,+e.d.toFixed(3)])}
+  bang(e){if(!this.on||this.run.time-this.t0<20||this.bad.length>1)return;const p=e.part,n=this.fx,s=this.rng.s,r=this.rng();const on=k=>Shop.o.body.parts.includes(k);if(['front bumper','nose'].includes(p)&&e.d>.05&&this.sim.P.fans<2&&r<(.08+e.d*1.9)*(on('grille guard')?.2:1)){this.trouble('radiator');this.say('dell','Something go through your radiator? Stop and look at it before all your coolant’s on the ground.')}else if(['bed corner','rear bumper','tail'].includes(p)&&e.d>.07&&!on('skid plate')&&r<.2){this.trouble('leak');this.say('dell','You hit pretty close to the fuel line. If you smell gas, stop.')}if(this.fx!==n&&!this.re)this.keep('b',0,s,[p,+e.d.toFixed(3)])}
   // how far along a road you are, if you're on it
   along(r){const q=this.W.roadHere(this.x[0],this.x[2]);return q&&q[4]===r&&q[0]<ROADS[r.kind].w+4?q[1]:null}
 
@@ -115,8 +115,8 @@ class Job{
   // a road the old sheet shows, even though it's been closed for years
   sheet86(p){const w=p&&this.W.way(this.W.start,p);if(w)this.T.paper?.print(w.legs.filter(g=>g.r.kind==='old').map(g=>g.r))}
   // June looks at the old sheets and marks a way that isn't blocked by anything you've found
-  ask(soft){const W=this.W,P=this.T.paper,w=W.way({x:this.x[0],z:this.x[2]},App.goal,{no:h=>h.known});if(!w){this.say('june','I’ve got nothing. Every line I have goes through where you just were.');return}for(const g of w.legs)for(let i=Math.min(g.a,g.b);i<=Math.max(g.a,g.b);i++)if(!P.inked[g.r.k0+i])P.spied[g.r.k0+i]=1;P.all();P.dirty=true;if(soft)return;const odd=w.legs.filter(g=>Math.abs(g.a-g.b)>6&&!P.inked[g.r.k0+Math.round((g.a+g.b)/2)]),k=odd[0]?.r;
-    this.say('june',k?{jeep:'There’s a jeep trail. It’s steep. I marked it on your map.',old:'There’s an old road. Closed since before I was born. It’s on your map now.'}[k.kind]||'There’s another road that gets there. I marked it on your map.':'You’re on the best road there is. Stay on it.')}
+  ask(soft){const W=this.W,P=this.T.paper,w=W.way({x:this.x[0],z:this.x[2]},App.goal,{no:h=>h.known});if(!w){this.say('june','I don’t have another way. Every road I’ve got goes through where you just were.');return}for(const g of w.legs)for(let i=Math.min(g.a,g.b);i<=Math.max(g.a,g.b);i++)if(!P.inked[g.r.k0+i])P.spied[g.r.k0+i]=1;P.all();P.dirty=true;if(soft)return;const odd=w.legs.filter(g=>Math.abs(g.a-g.b)>6&&!P.inked[g.r.k0+Math.round((g.a+g.b)/2)]),k=odd[0]?.r;
+    this.say('june',k?{jeep:'There’s a jeep trail. It’s steep. I marked it on your map.',old:'There’s an old road. It’s been closed since before I was born. I marked it on your map.'}[k.kind]||'There’s another road that’ll get you there. I marked it on your map.':'You’re already on the best road there is. Stay on it.')}
   // turn and look at something, for as long as nobody's touching the camera
   gaze(x,z,secs=5){this.look_={x,z,t:secs}}
   // hands busy: the clock runs, then it's done
