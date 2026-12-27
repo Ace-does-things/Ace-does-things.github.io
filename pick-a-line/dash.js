@@ -28,7 +28,7 @@ const Dash={
       for(const[x,hot]of[[184,0],[205,1]])for(let i=0;i<8;i++){b.fillStyle=hot?i>5?INST.offred:INST.off:i<1?INST.offred:INST.off;b.fillRect(x,44.6-i*5.3,11,4)}
       b.strokeStyle=INST.soft;b.fillStyle=INST.soft;b.lineWidth=1.1;b.strokeRect(186.4,53.4,4.6,6.8);b.fillRect(185.3,60.2,6.8,1.3);b.beginPath();b.moveTo(191,56);b.lineTo(193,56);b.lineTo(193,59.4);b.stroke(); // a pump
       b.beginPath();b.arc(210.5,60,1.9,0,7);b.fill();b.fillRect(209.8,52.6,1.4,6.4);b.fillRect(212.2,53.4,2.4,1);b.fillRect(212.2,56,2.4,1)}); // a thermometer
-    const n=Math.round(clamp(s.rpm,0,1.1)*red);for(let i=0;i<Math.min(N,n);i++){const h=this.wedge(i);g.fillStyle=i>=red?INST.red:i>=red-5?INST.amber:INST.green;g.fillRect(this.T0+i*this.TP,25-h,3.1,h)}
+    const n=Math.round(clamp(s.rpm,0,1.4)*red);for(let i=0;i<Math.min(N,n);i++){const h=this.wedge(i);g.fillStyle=i>=red?INST.red:i>=red-5?INST.amber:INST.green;g.fillRect(this.T0+i*this.TP,25-h,3.1,h)}
     const v=s.mph;this.number(g,v<99.95?v.toFixed(1):String(Math.min(999,Math.round(v))),3,8,32,28,INST.green);this.digit(g,s.gear,103,32,28,s.gear==='r'?INST.amber:INST.green);
     g.font=this.type(9.8,700);const say=(t,y,on)=>{g.fillStyle=on;g.fillText(t,128,y)};if(s.range)say(s.range.toUpperCase(),40.6,s.low?INST.amber:INST.green);say(s.word||'HOLD',50.6,s.word?s.bad?INST.red:INST.amber:INST.off);say('WINCH',60.4,s.winch?INST.amber:INST.off);
     const col=(x,k,f)=>{const m=Math.ceil(clamp(k,0,1)*8-.001);for(let i=0;i<m;i++){g.fillStyle=f(i,m);g.fillRect(x,44.6-i*5.3,11,4)}};

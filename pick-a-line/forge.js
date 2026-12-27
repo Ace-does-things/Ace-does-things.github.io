@@ -100,6 +100,8 @@ const Forge={
   // the furthest-along thing on it, and which one that is
   tier(q){const d=this.tidy(q),D=d.fuel==='diesel';let best=[0,''];for(const p of[LAYOUTS.find(l=>l.id===d.layout+d.cyl),BLOCKS[d.block],GUTS[d.guts],this.head(d),D?null:FEEDS[d.feed],FUELS[d.fuel],AIRS_[d.air],COOLERS[d.cooler],HEADERS[d.header],PIPES[d.muffler]])if(p&&p.tier>best[0])best=[p.tier,p.name];return best},
   /* what lets go first, with the pressures it really made on the dyno. pk: psi on top of a piston */
+  // how fast it can be turned before it hurts itself, in rpm: where the valves start hitting the pistons, and where a rod lets go
+  limits(E){const d=this.tidy(E.design||this.from(E)),red=E.redline||d.red;return{valves:Math.max(this.floats(d)*1.02,red*1.09),rods:Math.max(GUTS[d.guts].speed*(d.fuel==='diesel'?.82:1)/(2*d.stroke/304.8)*1.13,red*1.22)}},
   // the pulley that's on it, next to the one the arithmetic says. And the one it should have, once the dyno's shown how much boost it really makes. Null when it's close enough
   pulley(q){const d=this.tidy(q),B=this.blower(d);return B?this.spec(d).turbo.drive/B.drive:0},
   refit(q,run){const d=this.tidy(q);if(!this.blower(d))return null;const b=Math.max(...run.curve.map(p=>p[2]||0));if(Math.abs(b-d.psi)<Math.max(.5,d.psi*.06))return null;return this.tidy({...d,pulley:clamp(this.pulley(d)*clamp(Math.pow((d.psi+14.7)/(b+14.7),1.08),.6,1.6),.31,3.9)})},

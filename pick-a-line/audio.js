@@ -64,7 +64,7 @@ const Sound={ac:null,lib:null,bufs:new Map(),loops:new Map(),vol:{music:.7,sound
   // hand a voice its recordings, and let go of any it had. r: {pcm or buf, steps, at: [start, length, turns, how loud], in samples}
   async load(v,r,q){const ac=this.ac,sr=r.buf?.sampleRate||44100,old={s:v.s,m:v.m},mill=await this.mill;if(v.dead)return;
     if(mill){// read out of short whole numbers: half the memory, and it's all this has in it anyway
-      let pcm;if(r.pcm)pcm=r.pcm.slice();else{const d=r.buf.getChannelData(0);pcm=new Int16Array(d.length);for(let i=0;i<d.length;i++)pcm[i]=Math.max(-32767,Math.min(32767,d[i]*32767))}const m=new AudioWorkletNode(ac,'mill',{numberOfInputs:0,outputChannelCount:[1]});m.port.postMessage({pcm,speeds:r.steps,at:r.at.map(w=>[Math.round(w[0]),w[1],w[2],w[3]])},[pcm.buffer]);m.connect(v.g);v.m=m}
+      let pcm;if(r.pcm)pcm=r.pcm.slice();else{const d=r.buf.getChannelData(0);pcm=new Int16Array(d.length);for(let i=0;i<d.length;i++)pcm[i]=Math.max(-32767,Math.min(32767,d[i]*32767))}const m=new AudioWorkletNode(ac,'mill',{numberOfInputs:0,outputChannelCount:[1]});m.port.postMessage({pcm,cyl:v.cyl,speeds:r.steps,at:r.at.map(w=>[Math.round(w[0]),w[1],w[2],w[3]])},[pcm.buffer]);m.connect(v.g);v.m=m}
     else{let b=r.buf;if(!b){b=ac.createBuffer(1,r.pcm.length,sr);const d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=r.pcm[i]/32767}const t0=ac.currentTime+.02;v.s=r.at.map((w,c)=>{const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.loop=true;s.loopStart=w[0]/sr;s.loopEnd=s.loopStart+w[1]/sr;g.gain.value=0;s.connect(g).connect(v.g);s.start(t0,s.loopStart);return{s,g,i:c/3|0,l:c%3,r:r.steps[c/3|0],k:w[3]}})}
     v.steps=r.steps;v.q=q;if(old.m){old.m.port.postMessage('off');old.m.disconnect()}for(const s of old.s)if(!v.s.includes(s)){s.s.stop();s.g.disconnect()}},
   // let one go, running down as it does
@@ -72,8 +72,8 @@ const Sound={ac:null,lib:null,bufs:new Map(),loops:new Map(),vol:{music:.7,sound
   // cylinders thumping, made on the spot. Only for when the real one can't be read
   plainVoice(v,D){const ac=this.ac,sr=ac.sampleRate,cyl=Math.max(1,v.cyl||8),ref=900,len=Math.round(sr*120/ref*4),b=ac.createBuffer(1,len,sr),d=b.getChannelData(0),body=D?[72,155,390]:cyl>=8?[62,118,240]:[84,170,330];for(let p=0;p<cyl*4;p++){const at=Math.floor(p/(cyl*4)*len),a=.8+.3*h2(p%cyl,3);for(let i=0;i<sr*.07;i++){const t=i/sr,e=Math.exp(-t*50);d[(at+i)%len]+=a*(e*(Math.sin(TAU*body[0]*t)+.6*Math.sin(TAU*body[1]*t)+.28*Math.sin(TAU*body[2]*t))+(D?.5*Math.exp(-t*260)*(Math.random()*2-1):0))}}let m=0;for(const x of d)m=Math.max(m,Math.abs(x));for(let i=0;i<len;i++)d[i]*=.35/m;
     const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.loop=true;s.connect(g).connect(v.g);s.start();v.steps=[ref];v.q=1;v.s=[{s,g,i:0,l:0,r:ref}]},
-  run(v,rpm,load,vol){if(!v.steps)return;const t=this.ac.currentTime,S=v.steps,x=Math.max(30,rpm)*v.q,n=S.length;load=clamp(load,0,1);v.g.gain.setTargetAtTime(vol,t,.05);
-    if(v.m){v.m.parameters.get('rpm').setTargetAtTime(x,t,.028);v.m.parameters.get('load').setTargetAtTime(load,t,.03);return}
+  run(v,rpm,load,vol,miss=0){if(!v.steps)return;const t=this.ac.currentTime,S=v.steps,x=Math.max(30,rpm)*v.q,n=S.length;load=clamp(load,0,1);v.g.gain.setTargetAtTime(vol,t,.05);
+    if(v.m){v.m.parameters.get('rpm').setTargetAtTime(x,t,.028);v.m.parameters.get('load').setTargetAtTime(load,t,.03);if(miss!==v.miss){v.miss=miss;v.m.parameters.get('miss').setValueAtTime(miss,t)}return}
     // no sound thread here: the same recordings, crossed over by hand. They all start on the same beat and speed up together, so they stay in step this way too
     let i=0;while(i<n-2&&x>S[i+1])i++;const k=n<2?0:clamp(Math.log(x/S[i])/Math.log(S[i+1]/S[i]),0,1),h=load<.36?load/.36:1+(load-.36)/.64,j=h>=1?1:0,m=Math.min(1,h-j);
     for(const s of v.s){const w=n<2?1:(s.i===i?1-k:s.i===i+1?k:0)*(s.l===j?1-m:s.l===j+1?m:0)*(s.k||1);if(w!==s.w){s.w=w;s.g.gain.setTargetAtTime(w,t,.03)}s.s.playbackRate.setTargetAtTime(clamp(x/s.r,.05,8),t,.028)}},
@@ -87,7 +87,9 @@ const Sound={ac:null,lib:null,bufs:new Map(),loops:new Map(),vol:{music:.7,sound
   update(sim,c,cab,dt,cam,world,L){const ac=this.ac;if(!ac||ac.state!=='running')return;this.tk=(this.tk||0)+dt;if(this.tk<.028)return;dt=this.tk;this.tk=0;const t=ac.currentTime,u=sim.units[0],e=this.eng,Z=this.last,set=(n,v,r,k,b)=>this.bed(n,v,r,k,b);
     if(Z.cab!==cab){Z.cab=cab;this.cab.frequency.setTargetAtTime(cab?2600:18000,t,.08)}
     if(e){const v2=sim.dead?0:c.throttle||0;e.load+=(v2-e.load)*(1-Math.exp(-dt*9));const r=clamp(u.we/u.u.wR,0,1.1),out=Math.abs(u.out||0),low=u.u.cases?.[u.range]||1;
-      if(e.v&&!e.servo){const age=t-e.born,fl=age<0?0:e.flare*Math.exp(-age/.32)*1.1,rpm=Math.min(u.we,u.u.wR*1.25)*30/PI*(1+fl)*(1+.006*Math.sin(t*3.1)*Math.sin(t*1.3)),vol=age<0||sim.dead?0:cab?1.0:.92;this.run(e.v,rpm,e.load+fl*.4,vol);
+      if(e.v&&!e.servo){const age=t-e.born,fl=age<0?0:e.flare*Math.exp(-age/.32)*1.1,rpm=Math.min(u.we,u.u.wR*1.55)*30/PI*(1+fl)*(1+.006*Math.sin(t*3.1)*Math.sin(t*1.3)),vol=age<0||sim.dead?0:cab?1.0:.92;this.run(e.v,rpm,e.load+fl*.4,vol,u.bent||0);
+        // valves that can't keep up clatter, and it's not a good sound
+        if(u.u.valves&&u.we>u.u.valves*.985&&!sim.dead&&!(t<Z.clat)){Z.clat=t+.045+.02*Math.random();this.play('clunk1',{vol:.10+.08*Math.random(),rate:3+1.2*Math.random(),len:.08,bus:'world'})}
         e.wind?.step(dt,{rpm,red:u.u.wR*30/PI,load:e.load,psi:u.u.lag?u.psi:u.u.curve?u.full*e.load:null,shut:u.shiftT>0&&!u.u.fluid,off:!!sim.dead||age<0})}
       else if(e.servo){const w=clamp(u.we/u.u.wR,0,1),q=clamp(Math.abs(u.T)/u.u.Tmax,0,1);if(e.whine==='motor')set('motor',(.05+.30*q)*Math.min(1,w*16),.10+2.7*w);else set('pump',.10+.26*q,.82+.22*q+.12*w);if(e.hum)set('reactor',.30+.22*q,1+.05*q);if(e.v){e.rpm=(e.rpm||1100)+((1050+1500*Math.pow(clamp(Math.abs(u.T*u.we)*sim.units.length/(u.u.Pmax*sim.units.length+1),0,1),.6))-(e.rpm||1100))*(1-Math.exp(-dt*1.4));this.run(e.v,e.rpm,.12+.7*q,t<e.born?0:.55)}}
       // straight-cut gears sing in low range

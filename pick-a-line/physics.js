@@ -352,7 +352,7 @@ class Sim{
 /* ---------- engine to ground ----------
    One of these per engine or motor group. `out` is the shaft that leaves the last transfer case. */
 class Drive{
-  constructor(u,sim){this.u=u;this.sim=sim;this.ax=u.axles.map(i=>sim.axles[i]);this.gear=1;this.range=u.cases.length-1;this.reverse=false;this.neutral=false;this.reset();this.auto=true;this.wait=0}
+  constructor(u,sim){this.u=u;this.sim=sim;this.mend();this.ax=u.axles.map(i=>sim.axles[i]);this.gear=1;this.range=u.cases.length-1;this.reverse=false;this.neutral=false;this.reset();this.auto=true;this.wait=0}
   reset(){this.we=this.u.idle||0;this.out=0;this.G=0;this.psi=this.full=0;this.slipping=!this.u.servo;this.T=0;this.shiftT=0;this.limit=false}
   get ratio(){const u=this.u;return(this.reverse?-(u.reverse||u.gears[0]):u.gears[this.gear-1])*u.cases[this.range]}
   torqueAt(w){const u=this.u;if(u.servo){return Math.min(u.Tmax,u.Pmax/Math.max(1,Math.abs(w)))}if(u.curve)return this.pulled(w);
@@ -362,7 +362,14 @@ class Drive{
   // how fast the motor would turn if this gear took hold of the wheels right now, and the lowest gear that keeps it under redline. 0: none do, so wait for the wheels to slow down
   would(g,range=this.range){return Math.abs(this.out)*this.u.gears[g-1]*this.u.cases[range]}
   fit(range=this.range){for(let g=1;g<=this.u.gears.length;g++)if(this.would(g,range)<this.u.wR*.92)return g;return 0}
-  shift(d){const n=clamp(this.gear+d,1,this.u.gears.length);if(n===this.gear||d<0&&this.would(n)>this.u.wR)return false;this.gear=n;this.shiftT=.22;return true}
+  /* past redline. The limiter can only cut the fuel, so when it's the wheels turning the motor there's nothing to stop it. The valves can't keep up and the pistons hit them, one after
+     another. Faster than that, and a rod comes apart. Where those are depends on what it's made of (Forge.limits) */
+  mend(){this.bent=0;this.slap=this.pull=0;this.gone=''}
+  get well(){return this.bent?Math.max(.05,1-1.12*this.bent/this.u.cyl):1}
+  wear(w){const u=this.u,s=this.sim;if(!u.valves||s.dead)return;if(w>u.valves){this.slap+=(w/u.valves-.97)*H;if(this.slap>.03){this.slap=0;this.bent++;if(this.bent>=Math.ceil(u.cyl*.6)){this.gone=w>u.rods*.94?'rod':'valves';s.dead=true}s.events.push([this.gone==='rod'?'rod':'valve',this])}}else if(this.slap>0)this.slap=Math.max(0,this.slap-H*.01);
+    if(w>u.rods){this.pull+=(w/u.rods-.96)*H;if(this.pull>.006&&!s.dead){this.gone='rod';s.dead=true;s.events.push(['rod',this])}}else if(this.pull>0)this.pull=Math.max(0,this.pull-H*.002)}
+  // mean: you know it's too low a gear for how fast you're going, and you want it anyway
+  shift(d,mean){const n=clamp(this.gear+d,1,this.u.gears.length);if(n===this.gear||d<0&&this.would(n)>this.u.wR&&!mean)return false;this.gear=n;this.shiftT=.22;return true}
   step(c){
     const u=this.u,s=this.sim,G=this.ratio;let load=0,Jr=0;
     // a new ratio lets go of the wheels, whoever changed it. The motor only meets them again through the clutch, never all at once
@@ -380,13 +387,13 @@ class Drive{
       const b=a.solid?a.bodies[0]:s.ch,S=b.R,F=s.ch.R;b.spin(-T*S[0],-T*S[3],-T*S[6]);if(a.solid){b.spin(-Td*F[2],-Td*F[5],-Td*F[8]);s.ch.spin(Td*F[2],Td*F[5],Td*F[8])}}
     this.load=load;this.shiftT=Math.max(0,this.shiftT-H);
     if(u.servo)return this.motor(c,G,load);
-    const th=s.dead?0:c.throttle,rpmOut=this.out*G,w=this.we,idle=u.idle;let T;
+    const th=s.dead?0:c.throttle,rpmOut=this.out*G,w=this.we,idle=u.idle;let T;this.wear(w);
     // a turbo only spins up on exhaust, so it takes a second to build, and the harder the motor's already working the quicker it goes. Off the gas it dumps
     if(u.lag){const want=this.full*clamp(th*1.25-.12,0,1);this.psi+=(want-this.psi)*(1-Math.exp(-H/(want>this.psi?u.lag*(1.55-1.15*Math.min(1,w/u.wR)):.16)))}
     if(s.dead){T=-u.drag*Math.tanh(w/5)*2}
-    else{this.limit=w>u.wR?true:w<u.wR*.965?false:this.limit;T=this.limit?-u.drag:th*this.torqueAt(w)*s.hot;T+=clamp((idle-w)*u.gov,0,u.Tmax*.75);T-=u.drag*(.45+.75*w/u.wR)*(1-th*.6)*Math.tanh(w/8)}
+    else{this.limit=w>u.wR?true:w<u.wR*.965?false:this.limit;T=this.limit?-u.drag:th*this.torqueAt(w)*s.hot*this.well;T+=clamp((idle-w)*u.gov,0,u.Tmax*.75)*this.well;T-=u.drag*(.45+.75*w/u.wR)*(1-th*.6)*Math.tanh(w/8)}
     // between gears the driver matches revs, so the next gear goes in without a lurch
-    if(this.shiftT>0&&!u.fluid&&!s.dead)T=clamp((Math.max(idle,Math.abs(rpmOut))-w)*u.J*16,-u.Tmax*2.5,u.Tmax*.9);
+    if(this.shiftT>0&&!u.fluid&&!s.dead)T=clamp((Math.min(u.wR*.97,Math.max(idle,Math.abs(rpmOut)))-w)*u.J*16,-u.Tmax*2.5,u.Tmax*.9);
     if(!s.dead)s.burn+=(Math.max(0,T+(T>0?u.drag*(.45+.75*w/u.wR)*th*.6:0))+u.drag*(.45+.75*w/u.wR)*(T>0||w<idle*1.25?1:0))*w*H/u.gain;
     if(T>0)T*=u.eff[this.range]||.8;this.T=T;let cap;
     if(this.neutral||this.shiftT>0)cap=0;
@@ -412,7 +419,9 @@ class Drive{
   lockCap(a,T){const d=a.a.diff;if(a.locked)return d==='auto'?(Math.abs(T)>120||Math.abs(this.sim.steer)<.12?1e5:220):1e5;return d==='lsd'?160+.32*Math.abs(T):25+.02*Math.abs(T)}
   couple(a,d,T){const cap=this.lockCap(a,T);return slip(a.cu,d,a.a.shaftK/2,a.a.shaftC/2,cap)}
   autoShift(c){if(!this.auto||this.u.gears.length<2||this.shiftT>0)return;this.wait-=H;if(this.wait>0||this.reverse)return;const u=this.u,g=this.gear,r=this.we/u.wR;
-    if(g<u.gears.length&&r>(c.throttle>.7?.86:.62)&&(u.fluid||!this.slipping)&&this.ready(c)){this.shift(1);this.wait=.9}else if(g>1&&this.we<Math.max(u.idle*1.35,u.wR*(c.throttle>.6?.42:.26))){this.shift(-1);this.wait=.5}}
+    // the wheels are turning the motor faster than it should go, down a hill. Holding it back only goes so far
+    if(g<u.gears.length&&r>.985&&c.throttle<.2&&(u.fluid||!this.slipping)){this.shift(1);this.wait=.5}
+    else if(g<u.gears.length&&r>(c.throttle>.7?.86:.62)&&(u.fluid||!this.slipping)&&this.ready(c)){this.shift(1);this.wait=.9}else if(g>1&&this.we<Math.max(u.idle*1.35,u.wR*(c.throttle>.6?.42:.26))){this.shift(-1);this.wait=.5}}
   // is the next gear up a good idea? Judged by ground speed, so wheelspin doesn't fool it
   ready(c){const u=this.u,s=this.sim,g=this.gear,ch=s.ch,A=this.ax[0].a,v=Math.abs(ch.v[0]*ch.R[2]+ch.v[1]*ch.R[5]+ch.v[2]*ch.R[8]),G=u.gears[g]*u.cases[this.range]*A.gear,nose=ch.R[5];
     if(v/(A.wheel.belt?.drive||A.wheel.R)*G<Math.max(u.idle*1.5,u.wR*.3))return false;
