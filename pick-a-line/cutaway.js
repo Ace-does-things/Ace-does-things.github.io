@@ -132,7 +132,7 @@ class Cutaway{
   /* what it's sitting on: a bell housing bolted to a rolling stand */
   stand(z1){const{K,m,d,b,low,bell:R}=this,z=z1-.012;K.add(m.dark,put(cyl(R*.98,.016,26),0,0,0,PI/2),0,0,z);K.add(m.steel,put(cyl(R*.99,.008,40),0,0,0,PI/2),0,0,z-.009);for(let i=0;i<6;i++){const a=i/6*TAU;K.add(m.steel,put(cyl(.007,.02,6),0,0,0,PI/2),Math.cos(a)*R*.72,Math.sin(a)*R*.72,z-.014)}
     const zp=z-.10,g=this.ground=Math.min(low-.40,-.62);for(const[x,y]of[[1,1],[-1,1],[1,-1],[-1,-1]])K.add(m.black,bar([x*R*.62,y*R*.55,z-.01],[x*.05,y*.05,zp],.020,.020));K.add(m.black,put(cyl(.058,.05,14),0,0,0,PI/2),0,0,zp-.02);K.add(m.black,chunk(.07,-g+.03,.07,.008),0,g/2+.02,zp-.055);
-    const fr=[[0,g+.075,zp-.055],[0,g+.075,this.zf+.24]];K.add(m.black,bar(fr[0],fr[1],.07,.06));for(const[q,w]of[[this.zf+.20,.30],[zp-.06,.42]]){K.add(m.black,bar([-w,g+.075,q],[w,g+.075,q],.06,.06));for(const s of[1,-1]){K.add(m.steel,cyl(.012,.02,8),s*w,g+.052,q);K.add(m.dark,put(cyl(.036,.026,14),0,0,0,0,0,PI/2),s*w,g+.036,q)}}K.add(m.black,bar([0,g+.10,zp+.16],[0,-.16,zp-.03],.045,.045))}
+    const zn=this.nose||this.zf+.20,fr=[[0,g+.075,zp-.055],[0,g+.075,zn+.04]];K.add(m.black,bar(fr[0],fr[1],.07,.06));for(const[q,w]of[[zn,.30],[zp-.06,.42]]){K.add(m.black,bar([-w,g+.075,q],[w,g+.075,q],.06,.06));for(const s of[1,-1]){K.add(m.steel,cyl(.012,.02,8),s*w,g+.052,q);K.add(m.dark,put(cyl(.036,.026,14),0,0,0,0,0,PI/2),s*w,g+.036,q)}}K.add(m.black,bar([0,g+.10,zp+.16],[0,-.16,zp-.03],.045,.045))}
 
   /* ---------- what moves ---------- */
   moving(){const{d,b,m,W,deck}=this,S=Slice,D=d.fuel==='diesel';this.front=this.banks.map(B=>{const G=B.G,p=new T.Group(),K=new Kit(-.06,.02),R=b*.487,sk=b*.30,up=b*.36;

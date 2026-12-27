@@ -21,10 +21,10 @@ Object.assign(Cutaway.prototype,{
       if(!twin&&ends.length>1){// a straight eight's front four run back and lean in with the rear four
         const[a,c]=ends,y=a.p[1];l=[c];drop=.175;pipe_([a.p,[a.p[0],y-.060,a.p[2]],[a.p[0],y-.060,c.p[2]+.075],[c.p[0],y-.135,c.p[2]]],'b')}
       for(const E of l){const f=[E.p[0],E.p[1]-drop,E.p[2]];this.tube(m.pipe,[A.plus(E.p,E.d,-.004),[f[0],f[1]+lid,f[2]]],r,{name:'up pipe',group:'up'+E.q});feet.push({f,up:-1,s:E.s,q:E.q})}}
-    if(mode==='corner'){const z0=E=>Math.min(E.p[2]-rb-.012,F?z1-.016-(+d.cooler?1.04*R+.036:r):9,d.header==='uneven'&&!F?E.loops-1.84*R:9);
+    if(mode==='corner'){const z0=E=>Math.min(E.p[2]-rb-.012,F?z1-.052-1.04*R:9,d.header==='uneven'&&!F?E.loops-1.84*R:9);
       for(const E of ends){if(!twin&&E.s>0)continue;if(E.f){feet.push(E);continue}const zt=z0(E),c=A.plus(E.p,E.d,(E.p[2]-zt)/-E.d[2]),f=[c[0],this.footing(E.port,c[1],rb),zt];pipe_([A.plus(E.p,E.d,-.004),c,[f[0],f[1]-lid,f[2]]],E.q);feet.push({f,up:1,s:E.s,q:E.q,corner:this.pipes[this.pipes.length-1].P.reduce((a,v)=>v[1]<a[1]-1e-6?v:a)})}
       if(!twin){// the other side comes across under the back of the pan
-        const E=ends.find(E=>E.s>0),{corner:c,cast}=feet[0],l=this.across(E,r,z1),[,yc,zc]=l[l.length-1],x=c[0]-feet[0].s*.10;
+        const E=ends.find(E=>E.s>0),{corner:c,cast}=feet[0],fat=this.pipes.find(p=>p.name==='collector'&&p.group==='bank'+feet[0].q)?.r||0,l=this.across(E,r,z1,c[1]-Math.max((cast?cast+.020:0)+rb+.006,fat+r+.005)),[,yc,zc]=l[l.length-1],x=c[0]-feet[0].s*.10;
         pipe_([...l,...(Math.abs(c[2]-zc)>.03?[[x,yc,zc]]:[]),[c[0],yc,c[2]],[c[0],c[1]-(cast?cast+.020:0),c[2]]],'x',{name:'crossover'});if(cast)this.plate(m.steel,[c[0],c[1]-cast-.025,c[2]],[0,-1,0],r,{ears:2})}}
     if(mode==='behind'){const zb=z1-.202-r-.024,y=Math.min(this.deepest+.012,...ends.map(E=>E.p[1]-.010)),yf=y+rb+.026,xb=Math.max(.15,...ends.map(E=>Math.abs(E.p[0]))),to=E=>{const dn=E.d[1]<-.6;return[A.plus(E.p,E.d,-.004),...(dn?[[E.p[0],y,E.p[2]+E.d[2]*(E.p[1]-y)],[E.s*xb,y,Math.min(E.p[2]-.12,z1-.06)]]:[]),[E.s*xb,y,zb]]};
       for(const E of ends){const own=twin||E.s<0||ends.length<2;pipe_([...to(E),...(own?[[E.s*xb,yf-lid,zb]]:[[-E.s*xb,y,zb]])],E.q);if(own)feet.push({f:[E.s*xb,yf,zb],up:1,s:E.s,q:E.q})}
@@ -62,14 +62,14 @@ Object.assign(Cutaway.prototype,{
     // where it goes in gets a fitting
     const go=(P,r,mt,name,bend=.02)=>{const L=A.way(P,bend,.42),n=L.length,t=A.unit(A.less(L[n-1],L[n-2]));this.tube(mt,L,r,{n:7,name,group:'oil'+s+Math.round(z*1e3)});this.band(m.dark,A.plus(L[n-1],t,-.013),t,r+.0055,.010,{n:8})},drain=P=>go(P,rd,m.hose,'drain',.045),feed=P=>go(P,ru,m.steel,'oil feed',.016);
     if(mode==='behind'){// in through the gap between the two halves, then forward past the edge of the stand's plate and into the side of the pan
-      const zi=z1+.034,yp=Math.max(low+.024,-.172),x_=v=>s*(Math.max(Math.sqrt(Math.max(0,bell*bell-v*v)),this.panned(v))+.018),yd=this.gap(z,x,x_(yp),Math.min(y-.03,yp+.05),rd,low,y-.012);drain([[x,y,z],[x,yd,z],[x_(yp),yd,z],[x_(yp),yp,z+Math.max(.05,Math.abs(yd-yp))],[x_(yp),yp,zi],[in_(yp),yp,zi]]);
-      const yu=yp+.024;feed([top,[x,yt,z],[x_(yu),yt,z],[x_(yu),yu+.03,z],[x_(yu),yu,z+.03],[x_(yu),yu,zi+.010],[in_(yu),yu,zi+.010]]);return}
+      const zi=z1+.034,x_=v=>s*(Math.max(Math.sqrt(Math.max(0,bell*bell-v*v)),this.panned(v))+.018);let yp=Math.max(low+.024,-.172);for(const p of this.pipes)if(p.name==='collector'&&p.P[0][0]*s>0&&Math.abs(p.P[0][0])-p.r<Math.abs(x_(yp))+rd+.004)yp=Math.max(yp,p.P[0][1]+p.r+rd+.006);const yd=this.gap(z,x,x_(yp),Math.min(y-.03,yp+.05),rd,low,y-.012);drain([[x,y,z],[x,yd,z],[x_(yp),yd,z],[x_(yp),yp,z+Math.max(.05,Math.abs(yd-yp))],[x_(yp),yp,zi],[in_(yp),yp,zi]]);
+      const yu=yp+.024;feed([top,[x,yt,z],[x_(yu),yt,z],[x_(yu),yd+.030,z],[x_(yu),yu,z+.004+Math.max(.05,Math.abs(yd-yp))],[x_(yu),yu,zi+.010],[in_(yu),yu,zi+.010]]);return}
     if(F){// down onto the top of the block
-      const yb=y-.016,flat=d.head==='flat',xe=s*(flat?Math.min(this.sweep+.05,Math.max(this.sweep+.012,this.deck-1.05*this.b)-.016):this.sweep+.05),zi=z1+.035,x2=xe-s*.022;drain([[x,y,z],[x,yb,z],[xe,yb,z],[xe,yb,zi],[xe,hw-.008,zi]]);feed([top,[x,yt,z],[x-s*.44*R,yt,z],[x2,Math.min(yt,hw+.075),z],[x2,Math.min(yt,hw+.075),zi],[x2,hw-.008,zi]]);return}
+      const yb=y-.016,flat=d.head==='flat',xe=s*(flat?Math.min(this.sweep+.05,Math.max(this.sweep+.012,this.deck-1.05*this.b)-.016):this.sweep+.05),zi=z1+.035,x2=xe-s*.022;drain([[x,y,z],[x,yb,z],[xe,yb,z],[xe,yb,zi],[xe,hw-.008,zi]]);const yf=Math.min(yt,yb+.034);feed([top,[x,yt,z],[x-s*.44*R,yt,z],[x2,yf,z],[x2,yf,zi],[x2,hw-.008,zi]]);return}
     if(I){const hi=mode==='top',y1=hi?Math.min(-.012,y-.10):clamp(y-.022,low+.050,-yr-.026),yb=this.gap(z,x,s*xr,y1,rd,low+.024,hi?y-.05:-yr-.008);drain([[x,y,z],...(hi||y-.02>yb?[[x,yb,z]]:[[x,y-.020,z],[x-s*.03,y-.020,z]]),[in_(yb),yb,z]]);
-      const yu=this.gap(z,x+s*.44*R*(hi?1:-1),s*xr,yb+(hi?-.022:.024),ru,low+.020,hi?y:-yr-.006);feed(hi?[top,[x,yt,z],[x+s*.44*R,yt,z],[x+s*.44*R,yu,z],[in_(yu),yu,z]]:[top,[x,yt,z],[x-s*.44*R,yt,z],[in_(yu)+s*.03,yu,z+.028],[in_(yu),yu,z+.028]]);return}
+      const yu=this.gap(z,x+s*.44*R*(hi?1:-1),s*xr,yb+(hi?-.022:.024),ru,hi?low+.020:yb+.016,hi?y:-yr-.006);feed(hi?[top,[x,yt,z],[x+s*.44*R,yt,z],[x+s*.44*R,yu,z],[in_(yu),yu,z]]:[top,[x,yt,z],[x-s*.44*R,yt,z],[in_(yu)+s*.03,yu,z+.028],[in_(yu),yu,z+.028]]);return}
     // from the back corner of a V: forward underneath it, then in, wherever there's room past the pipe that feeds it
-    const zi=Math.max(z+.055,z1+.05),yb=this.gap(zi,x,s*xr,-yr-.030,rd,low+.024,.0);drain([[x,y,z],[x,yb,z],[x,yb,zi],[in_(yb),yb,zi]]);const zu=zi+.020,yu=this.gap(zu,x,s*xr,yb-.022,ru,low+.020,.0),xo=x+s*.44*R;feed([top,[x,yt,z],[xo,yt,z],[xo,yu+.045,z],[x+s*.004,yu,z+.045],[x+s*.004,yu,zu],[in_(yu),yu,zu]])},
+    const zi=Math.max(z+.055,z1+.05),yb=this.gap(zi,x,s*xr,-yr-.030,rd,low+.024,.0),xd=s*Math.max(Math.abs(x),this.beside(s,z+.02,rd,yb,yb,zi,/compressor|turbine|oil|drain/));drain([[x,y,z],...(Math.abs(xd-x)>.004?[[x,yb+.03,z]]:[]),[xd,yb,z],[xd,yb,zi],[in_(yb),yb,zi]]);const zu=zi+.020,yu=this.gap(zu,x,s*xr,yb-.022,ru,low+.020,.0),xo=x+s*.44*R;feed([top,[x,yt,z],[xo,yt,z],[xo,yu+.045,z],[x+s*.004,yu,z+.045],[x+s*.004,yu,zu],[in_(yu),yu,zu]])},
 
   /* the cold half: a spiral with a bell on the front, and the wheel in it that you can see turning. The air leaves along D */
   squeezer({c,R,s,foot},D,h,r){const{K,m}=this,n=[D[1]*h,-D[0]*h],e=this.snail(m.alloy,c,D,h,.60*R,.34*R,1.28*R,r,'compressor'+s+Math.round(c[2]*1e3));
@@ -86,56 +86,60 @@ Object.assign(Cutaway.prototype,{
 
   /* a turbo that runs off a belt, up high at the front */
   belt(){const{K,m,d,b,hw,deck,zf,pitch}=this,F=d.layout==='F',I=d.layout==='I',flat=d.head==='flat',odd=d.header==='uneven'&&!flat,R=lerp(.066,.098,d.size),B=this.banks[0],s=I&&!odd?-1:1,z=zf-.36*R-.030;let x,y;
-    if(I&&s<0){x=hw+1.30*R+.012;y=deck+B.lid+.30*R}else if(I){x=this.plenum.C[0]+this.plenum.pw+1.30*R+.012;y=this.plenum.C[1]+.2*R}else if(F){x=Math.max(Math.abs(this.port(B,'in').p[0])+this.rr+1.32*R+.02,.28);y=(flat?B.lidw:hw)+1.32*R+.030}
+    if(I&&s<0){x=hw+1.30*R+.012;y=deck+B.lid+.30*R}else if(I){y=this.plenum.C[1]+.2*R;x=Math.max(this.plenum.C[0]+Math.max(this.plenum.pw,.062)+1.30*R+.012,this.beside(1,z,1.30*R,y-R,y+R))}else if(F){x=Math.max(Math.abs(this.port(B,'in').p[0])+this.rr+1.32*R+.02,.28);y=(flat?B.lidw:hw)+1.32*R+.030}
     else{const q=this.P(B,B.e*hw*.80,deck+B.lid*.86);x=Math.max(Math.abs(q[0])+1.30*R+.014,this.beside(1,z,1.30*R,q[1]-R*.6));y=q[1]+.35*R}
     const c=[s*x,y,z],G=.62*R;// a gearbox on the back, a grooved wheel for the belt, and an arm to the head
     this.spun(m.alloy,[[.0001,-.21],[.70,-.21],[.70,-.42],[.58,-.50],[.30,-.52]],c,R);K.add(m.alloy,cyl(.40*R,.24*R,14).rotateX(PI/2),c[0]-s*.30*R,c[1]-.22*R,c[2]-.60*R);K.add(m.steel,put(cyl(.13*R,.30*R,8),0,0,0,PI/2),c[0]-s*.30*R,c[1]-.22*R,c[2]-.80*R);const zp=c[2]-1.02*R;for(let i=0;i<5;i++)K.add(i%2?m.dark:m.black,put(cyl((i%2?.44:.40)*R,.075*R,20),0,0,0,PI/2),c[0]-s*.30*R,c[1]-.22*R,zp+(i-2)*.075*R);K.add(m.steel,put(cyl(.07*R,.05*R,6),0,0,0,PI/2),c[0]-s*.30*R,c[1]-.22*R,zp-.21*R);
     // two bars to a pad on the engine: high on the head, over the exhaust ports, or on the block where there's an intake in the way
-    const zb=c[2]-.36*R,up=flat?.60:.92,e=I?s<0?[-hw,deck+B.hh*up]:[this.xr,.09]:F?[s*(deck+B.hh*.5),flat?B.lidw:hw]:this.P(B,B.e*hw,deck+B.hh*up),t=F?[1,0]:I?[0,1]:[Math.sin(B.th),Math.cos(B.th)],a=[c[0]-s*.45*R,c[1]-.45*R],ze=Math.min(zb,B.z-pitch*.5+.012);
+    const zb=c[2]-.36*R,up=flat?.60:.92,e=I?s<0?[-hw,deck+B.hh*up]:[this.xr,.09]:F?[s*(deck+B.hh*(flat?.5:.90)),flat?B.lidw:hw]:this.P(B,B.e*hw,deck+B.hh*up),t=F?[1,0]:I?[0,1]:[Math.sin(B.th),Math.cos(B.th)],a=[c[0]-s*.45*R,c[1]-.45*R],ze=d.cyl<3?Math.min(zb,B.z-pitch*.5+.012):Array.from({length:this.W.per-1},(_,i)=>B.z-(i+.5)*pitch+(odd?0:.012)).reduce((a,v)=>Math.abs(v-zb)<Math.abs(a-zb)?v:a);
     for(const k of[1,-1])K.add(m.dark,bar([a[0]+(F?s*k*.018:0),a[1]+(F?0:k*.018),zb],[e[0]+t[0]*k*.012,e[1]+t[1]*k*.012,ze],.012,.018));K.add(m.dark,F?chunk(.052,.010,.044,.002):put(chunk(.010,.052,.044,.002),0,0,0,0,0,I?0:-B.th),e[0],e[1],ze);
     return{c,R,s}},
 
-  /* how far out a pipe this size has to stand to go up past every other pipe on that side */
-  beside(s,z,r,y0=-9,y1=9){let x=0;for(const o of this.pipes){const w=o.r+r+.010;for(let i=1;i<o.P.length;i++){const a=o.P[i-1],b=o.P[i];let lo=0,hi=1;for(const[k,u,v]of[[2,z-w,z+w],[1,y0-w,y1+w]]){const e=b[k]-a[k];if(Math.abs(e)<1e-9){if(a[k]<u||a[k]>v)hi=-1}else{const p=(u-a[k])/e,q=(v-a[k])/e;lo=Math.max(lo,Math.min(p,q));hi=Math.min(hi,Math.max(p,q))}}if(lo<=hi)x=Math.max(x,s*lerp(a[0],b[0],lo)+w,s*lerp(a[0],b[0],hi)+w)}}return x},
+  /* how far out a pipe this size has to stand to go up past every other pipe on that side, or along past them from z to z2. not: ones that don't count */
+  beside(s,z,r,y0=-9,y1=9,z2=z,not){let x=0;for(const o of this.pipes){if(not?.test(o.name))continue;const w=o.r+r+.010;for(let i=1;i<o.P.length;i++){const a=o.P[i-1],b=o.P[i];let lo=0,hi=1;for(const[k,u,v]of[[2,Math.min(z,z2)-w,Math.max(z,z2)+w],[1,y0-w,y1+w]]){const e=b[k]-a[k];if(Math.abs(e)<1e-9){if(a[k]<u||a[k]>v)hi=-1}else{const p=(u-a[k])/e,q=(v-a[k])/e;lo=Math.max(lo,Math.min(p,q));hi=Math.min(hi,Math.max(p,q))}}if(lo<=hi)x=Math.max(x,s*lerp(a[0],b[0],lo)+w,s*lerp(a[0],b[0],hi)+w)}}return x},
 
   /* a pipe going up beside the engine turns in as soon as it can see the throttle over whatever's between them: the covers and what's on them, the intake, other pipes. How high that is */
-  leaning(P,H,r){const{hw,deck,zf,zb,pitch,plenum:N}=this,A=Plumb,c=r*1.18+.012,dx=P[0]-H[0],dz=P[2]-H[2],l=Math.hypot(dx,dz)||1e-6;let y=H[1]-.62*l;
+  leaning(P,H,r,steep=.62){const{hw,deck,zf,zb,pitch,plenum:N}=this,A=Plumb,dx=P[0]-H[0],dz=P[2]-H[2],l=Math.hypot(dx,dz)||1e-6;let y=H[1]-steep*l;
     // t: how far along it is from the throttle to the pipe. top: how high something there is
-    const over=(t,top)=>{if(t>.05&&t<1)y=Math.max(y,H[1]+(top-H[1])/t)},across=(x,top)=>{const t=(x-H[0])/(dx||1e-9),z=lerp(H[2],P[2],t);if(z>zb-r&&z<zf+r)over(t,top)};
-    for(const B of this.banks)for(const[u,v]of[[1,1],[-1,1],[B.e,.62]]){const q=this.P(B,u*hw*.80,deck+B.lid*v);across(q[0],q[1]+(v===1?this.piled:0)+c)}
-    for(const s of[1,-1])across(N.C[0]+s*(N.pw+.006),N.top+c);over((zb-H[2])/(dz||1e-9),this.lidtop+this.piled+c);over((zb+pitch*.3-H[2])/(dz||1e-9),N.top+c);
-    for(const o of this.pipes)if(o.group!=='charge')for(let i=1;i<o.P.length;i++){const a=o.P[i-1],b=o.P[i],n=Math.max(1,Math.ceil(A.far(A.less(b,a))/.02));for(let j=0;j<=n;j++){const q=A.mid(a,b,j/n),x=q[0]-H[0],z=q[2]-H[2];if(Math.abs(x*dz-z*dx)/l<o.r+r+.006)over((x*dx+z*dz)/(l*l),q[1]+o.r+c)}}
+    const over=(t,top)=>{if(t>.05&&t<1)y=Math.max(y,H[1]+(top-H[1])/t)};
+    for(const o of this.pipes)if(o.group!=='charge')for(let i=1;i<o.P.length;i++){const a=o.P[i-1],b=o.P[i],n=Math.max(1,Math.ceil(A.far(A.less(b,a))/.02));for(let j=0;j<=n;j++){const q=A.mid(a,b,j/n),x=q[0]-H[0],z=q[2]-H[2];if(Math.abs(x*dz-z*dx)/l<o.r+r+.006)over((x*dx+z*dz)/(l*l),q[1]+o.r+r*1.18+.012)}}
+    // the corners of the covers and the box. It's the side of the pipe that has to miss them, so the steeper it's climbing the more room it wants
+    const y0=y;let slope=0;for(let k=0;k<3;k++){const c=v=>(r+.008)*Math.hypot(1,slope/Math.max(.03,Math.abs(v))),cx=c(dx),cz=c(dz),across=(x,top)=>{const t=(x-H[0])/(dx||1e-9),z=lerp(H[2],P[2],t);if(z>zb-r&&z<zf+r)over(t,top+cx)};y=y0;
+      for(const B of this.banks)for(const[u,v]of[[1,1],[-1,1],[B.e,.62]]){const q=this.P(B,u*hw*.80,deck+B.lid*v);across(q[0],q[1]+(v===1?this.piled:0))}
+      for(const s of[1,-1])across(N.C[0]+s*(N.pw+.010),N.top+.004);over((zb-H[2])/(dz||1e-9),this.lidtop+this.piled+cz);over((zb+pitch*.3-H[2])/(dz||1e-9),N.top+.004+cz);slope=Math.max(0,H[1]-y)}
     return y},
 
   /* from whatever's pushing, to the engine: straight there, or down through a cooler first */
   charge(to,z1){const{K,m,d,zf,hw,deck,low}=this,A=Plumb,I=d.layout==='I',F=d.layout==='F',V=d.layout==='V',cool=+d.cooler,turbo=AIRS_[d.air].kind==='turbo',D=d.fuel==='diesel';if(!turbo){this.fans=[];this.comps=[this.belt()]}const U=this.comps,two=U.length>1,r=(.0265+.006*clamp(Forge.litres(d)/6,0,1))*(two&&!cool?.90:1),bend=Math.max(.052,r*1.9);
     // how high the covers are, and how much is piled on them: a filler cap, a fuel rail, a diesel's hard lines
-    this.lidtop=Math.max(...this.banks.map(B=>Math.max(...[1,-1].map(k=>this.P(B,k*hw*.80,deck+B.lid)[1]))));this.piled=D?d.head==='rail'?.050:.066:d.head==='flat'?.050:.020;
+    this.lidtop=Math.max(...this.banks.map(B=>Math.max(...[1,-1].map(k=>this.P(B,k*hw*.80,deck+B.lid)[1]))));this.piled=D?d.head==='rail'?.050:.066:d.head==='flat'||d.feed==='direct'?.050:.020;
     const lids=this.lidtop+this.piled+r+.012,all=I?U.every(u=>u.s===U[0].s):!two;
     // hose at each end, and one in the middle of a long straight
     const lay=(P,r1=r,r2=r,o={})=>{const L=A.way(P,bend),S=A.along(L),end=S[S.length-1];this.tube(m.alloy,L,(k,s)=>s<.05?lerp(r1,r,smooth(.02,.05,s)):end-s<.05?lerp(r2,r,smooth(.02,.05,end-s)):r,{name:'charge',group:'charge'});const n=L.length,a=A.unit(A.less(L[1],L[0])),b=A.unit(A.less(L[n-1],L[n-2]));this.joint(L[0],a,r1);if(!o.into)this.joint(L[n-1],b,r2);
       let far=0,at=0;for(let i=1;i<n;i++){const l=S[i]-S[i-1];if(l>far){far=l;at=i}}if(far>.36)this.joint(A.mid(L[at-1],L[at]),A.unit(A.less(L[at],L[at-1])),r)};
     // two of them blow into a lid with a hole in each side
-    if(two&&!cool&&!to.box){K.add(m.alloy,cyl(.045,.012,18),to.x,to.y+.002,to.z);K.add(m.alloy,chunk(.112,.066,.104,.015),to.x,to.y+.038,to.z);for(const x of[1,-1])for(const z of[1,-1])K.add(m.steel,cyl(.005,.010,6),to.x+x*.040,to.y+.072,to.z+z*.036);to={x:to.x,y:to.y+.038,z:to.z,r:.034,box:.056,deep:.052}}
+    if(two&&!cool&&!to.box){const h=Math.max(.038,I?lids-to.y:0);K.add(m.alloy,cyl(.045,h-.026,18),to.x,to.y+(h-.034)/2,to.z);K.add(m.alloy,chunk(.112,.066,.104,.015),to.x,to.y+h,to.z);for(const x of[1,-1])for(const z of[1,-1])K.add(m.steel,cyl(.005,.010,6),to.x+x*.040,to.y+h+.034,to.z+z*.036);to={x:to.x,y:to.y+h,z:to.z,r:.034,box:.056,deep:.052}}
     /* the last of it. In the side of a lid, or down through an elbow. from: which side it's coming from, 0 for the front, 2 for the back */
-    const land=from=>{if(!to.box){const y=Math.max(to.y+Math.max(.074,bend+.012),lids);return[[to.x,y,to.z],[to.x,to.y,to.z]]}const x=from===1||from===-1?from:0,z=x?0:from?-1:1,k=x?to.box:to.deep,P=q=>[to.x+x*q,to.y,to.z+z*q];return[...(lids>to.y+.03?[[P(k+.13)[0],lids,P(k+.13)[2]]]:[]),P(k+.026+bend*.9),P(k+.020)]},
+    const steep=to.box?.62:.22,land=from=>{if(!to.box){const y=Math.max(to.y+Math.max(.074,bend+.012),lids);return[[to.x,y,to.z],[to.x,to.y,to.z]]}const x=from===1||from===-1?from:0,z=x?0:from?-1:1,k=x?to.box:to.deep,P=q=>[to.x+x*q,to.y,to.z+z*q];return[...(lids>to.y+.004?[[P(k+.13)[0],lids,P(k+.13)[2]]]:[]),P(k+.026+bend*.9),P(k+.020)]},
       stub=from=>{if(!to.box)return;const x=from===1||from===-1?from:0,z=x?0:from?-1:1,k=x?to.box:to.deep;this.tube(m.alloy,[[to.x+x*(k-.004),to.y,to.z+z*(k-.004)],[to.x+x*(k+.022),to.y,to.z+z*(k+.022)]],to.r,{name:'stub',group:'charge'})};
     if(!cool){U.forEach((u,i)=>{// up and over
         const front=two&&all&&u.c[2]-to.z>(to.deep||0)+r*2+.03&&u.c[2]===Math.max(...U.map(q=>q.c[2])),pair=two&&!all&&I&&u.s>0,from=front?0:pair?2:u.s,L=land(from),aim=front?[to.x,L[0][1],u.c[2]]:L[0],mode=turbo?this.plan.mode:'top',hung=mode==='low'||mode==='behind',loops=V&&mode==='corner'&&d.header==='uneven';stub(from);
         // round behind the tall pipes of an uneven header, then in
-        const via=loops?[[u.s*this.girth(this.banks[0])*.72,L[0][1],u.c[2]]]:[],to_=via[0]||aim,y1=Math.max(this.leaning([u.c[0],0,u.c[2]],to_,r),loops?Math.max(lids,this.leaning(via[0],aim,r)):-9);
+        const via=loops?[[u.s*this.girth(this.banks[0])*.72,L[0][1],u.c[2]]]:[],to_=via[0]||aim,y1=Math.max(this.leaning([u.c[0],0,u.c[2]],to_,r,steep),loops?Math.max(lids,this.leaning(via[0],aim,r,steep)):-9);
         if(!hung&&!loops&&y1<u.c[1]+u.R){let D=A.unit([aim[0]-u.c[0],aim[1]-u.c[1],0]);for(let k=0;k<4;k++){const h=-Math.sign(D[0])||1,n=[D[1]*h*.94*u.R,-D[0]*h*.94*u.R];D=A.unit([aim[0]-u.c[0]-n[0],aim[1]-u.c[1]-n[1],0])}const e=this.squeezer(u,D,-Math.sign(D[0])||1,r);lay([e.p,A.plus(e.p,e.d,.045),...(front?[aim]:[]),...L],r,.034)}
-        else{const out=mode==='low',e=this.squeezer(u,[0,1],out?u.s:-u.s,r),top=Math.max(L[0][1],lids),x=out?u.s*Math.max(Math.abs(e.p[0]),this.beside(u.s,u.c[2],r,e.p[1],top)):e.p[0],dx=Math.abs(x-e.p[0]),y=Math.max(e.p[1]+bend+.012,hung?this.leaning([x,0,e.p[2]],aim,r):y1);
+        else{const out=mode==='low'||!turbo&&I&&u.s>0,e=this.squeezer(u,[0,1],out?u.s:-u.s,r),top=Math.max(L[0][1],lids),x=out?u.s*Math.max(Math.abs(e.p[0]),this.beside(u.s,u.c[2],r,e.p[1],top)):e.p[0],dx=Math.abs(x-e.p[0]),y=Math.max(e.p[1]+bend+.012,hung||out?this.leaning([x,0,e.p[2]],aim,r,steep):y1);
           lay([e.p,...(dx>.004?[[e.p[0],e.p[1]+.03,e.p[2]],[x,e.p[1]+.05+dx*1.2,e.p[2]]]:[]),[x,y,e.p[2]],...via.map(v=>[v[0],y,v[2]]),...(front?[aim]:[]),...L],r,.034)}});return}
     // down to the cooler, through it, and back up the other side
-    const C=this.cooler(cool,!all||two&&!I,r),down=U.map(u=>({u,e:this.squeezer(u,[0,-1],-u.s,r)})).sort((a,b)=>b.u.c[2]-a.u.c[2]),floor=Math.min(low-.40,-.62)+r+.06,yd=Math.max(floor,Math.min(C.y,...down.map(({e})=>e.p[1]-bend-(all&&two?.050:.006)))),k=down[down.length-1],i0=C.in(k.u.s),x0=k.e.p[0],zq=C.back-.06;
-    if(all&&two){const f=down[0],zj=f.e.p[2]+(f.e.p[1]-.020-yd),zk=Math.min(zj+.03,zq-.05);lay([k.e.p,[x0,yd,k.e.p[2]],[x0,yd,zk],[i0[0],C.y,zq],i0]);lay([f.e.p,[f.e.p[0],f.e.p[1]-.020,f.e.p[2]],[x0,yd,zj]],r,r,{into:1})}
+    const C=this.cooler(cool,!all||two&&!I,r,Math.max(...U.map(u=>u.c[2]))+(all&&two?.26:.23)),down=U.map(u=>({u,e:this.squeezer(u,[0,-1],-u.s,r)})).sort((a,b)=>b.u.c[2]-a.u.c[2]),floor=Math.min(low-.40,-.62)+r+.06,k=down[down.length-1],i0=C.in(k.u.s),zq=C.back-.06;let yd=Math.max(floor,Math.min(C.y,...down.map(({e})=>e.p[1]-bend-(all&&two?.050:.006))));
+    if(all&&two){// the back one steps out round the front one's downpipe, runs along under it, and picks up the other one on the way
+      const f=down[0],s=k.u.s,[xk,yk,zk0]=k.e.p,x0=s*Math.max(s*xk,this.beside(s,zk0,r,yd,yk-.03,zq,/compressor|turbine|oil|drain|port|charge|stub/)),dx=Math.abs(x0-xk);if(dx>.004)yd=Math.max(floor,Math.min(yd,yk-.034-dx*1.2-bend));
+      const fz=f.e.p[2],h=clamp(Math.min(f.e.p[1]-.020-yd,zq-.05-fz),.03,.10),zj=fz+h,zk=Math.max(zj+.004,Math.min(zj+.03,zq-.05));lay([k.e.p,...(dx>.004?[[xk,yk-.022,zk0],[x0,yk-.034-dx*1.2,zk0]]:[]),[x0,yd,zk0],[x0,yd,zk],[i0[0],C.y,zq],i0]);lay([f.e.p,[f.e.p[0],yd+h,fz],[x0,yd,zj]],r,r,{into:1})}
     else for(const{u,e}of down){const i=C.in(u.s);lay([e.p,[e.p[0],yd,e.p[2]],[i[0],C.y,zq],i])}
-    const s=all?-U[0].s:1,z=zf-.052-r,L=land(s),x_=s*Math.max(I?s>0?this.plenum.C[0]+this.plenum.pw+r+.022:d.head==='flat'?this.xr+r+.062:hw+r+.03:F?deck+this.banks[0].lid+r+.02:0,...(I?[]:this.banks.map(B=>this.girth(B)+r+.012)),this.beside(s,z,r,Math.min(C.y,yd),Math.max(L[0][1],lids))),o=C.out(s);stub(s);const run=to.box?to.box+.030+bend*1.9:bend*2,near=s*to.x+Math.sqrt(Math.max(0,run*run-(z-to.z)**2));
-    const x=s*Math.max(s*x_,near);lay([...o,[x,o[o.length-1][1],z],[x,this.leaning([x,0,z],L[0],r),z],...L],r,.034)},
+    const s=all?-U[0].s:1,z=zf-.052-r,L=land(s),x_=s*Math.max(I?s>0?this.plenum.C[0]+this.plenum.pw+r+.022:d.head==='flat'?this.xr+r+.062:hw+r+.03:F?deck+this.banks[0].lid+this.piled+r+.012:0,...(I?[]:this.banks.map(B=>this.girth(B)+r+.012)),this.beside(s,z,r,Math.min(C.y,yd),Math.max(L[0][1],lids))),o=C.out(s);stub(s);const run=to.box?to.box+.030+bend*1.9:bend*2,near=s*to.x+Math.sqrt(Math.max(0,run*run-(z-to.z)**2));
+    const x=s*Math.max(s*x_,near);lay([...o,[x,o[o.length-1][1],z],[x,this.leaning([x,0,z],L[0],r,steep),z],...L],r,.034)},
 
   /* a cooler, down low in front where nothing's in the way. Bars across, a tank on each end, and two legs off the stand. Gives back where its pipes go on */
-  cooler(size,both,r){const{K,m,low,zf}=this,big=size>1,w=big?.50:.34,h=big?.19:.13,t=big?.072:.058,z=zf+.20,y=Math.min(low-.055-h/2,-.30)-(both?.065:0),g=Math.min(low-.40,-.62)+.105,n=Math.round(h/.0185),back=z-t/2-.034,xt=w/2+.028;
+  cooler(size,both,r,z0){const{K,m,low,zf}=this,big=size>1,w=big?.50:.34,h=big?.19:.13,t=big?.072:.058,z=this.nose=Math.max(zf+.20,z0),y=Math.min(low-.055-h/2,-.30)-(both?.065:0),g=Math.min(low-.40,-.62)+.105,n=Math.round(h/.0185),back=z-t/2-.034,xt=w/2+.028;
     K.add(m.dark,chunk(w,h,t*.80,.002),0,y,z);for(let i=0;i<n;i++)K.add(m.alloy,chunk(w,.0062,t,.0012),0,y-h/2+h*(i+.5)/n,z);for(const s of[1,-1]){K.add(m.alloy,chunk(w+.02,.010,t*1.06,.002),0,y+s*(h/2+.004),z);
       // tanks, a bit fatter where the pipe goes on
       K.add(m.alloy,chunk(.056,h+.022,t*1.04,.012),s*xt,y,z);K.add(m.alloy,cyl(r*1.32,.030,14).rotateX(PI/2),s*xt,y,z-t/2+.002);this.tube(m.alloy,[[s*xt,y,z-t/2+.012],[s*xt,y,back]],r,{name:'port',group:'charge'});
