@@ -33,7 +33,7 @@ class World{
   surface(x,z){const i=clamp(Math.round((x+HALF)/CELL),0,GN),j=clamp(Math.round((z+HALF)/CELL),0,GN);return this.surf[i+j*GW]}
   level(){return this.water??-1e9} // how high the water stands at a spot
   isWater(x,z){return this.water!=null&&this.ground(x,z)<this.water}
-  treesNear(x,z,r){const o=[];for(let i=Math.floor((x-r)/8);i<=Math.floor((x+r)/8);i++)for(let j=Math.floor((z-r)/8);j<=Math.floor((z+r)/8);j++){const c=this.grid.get(i+','+j);if(c)for(const t of c)if(Math.hypot(t.x-x,t.z-z)<r)o.push(t)}return o}
+  treesNear(x,z,r){const o=[];for(let i=Math.floor((x-r)/8);i<=Math.floor((x+r)/8);i++)for(let j=Math.floor((z-r)/8);j<=Math.floor((z+r)/8);j++){const c=this.grid.get(i+','+j);if(c)for(const t of c)if(!t.down&&Math.hypot(t.x-x,t.z-z)<r)o.push(t)}return o}
 
   /* ---------- the long shape of the land, usable past the edge of the map for scenery ---------- */
   macro(x,z){const m=this.map,s=this.sum,wx=x+24*this.n(x*.0115,z*.0115+5)+6*this.n(x*.03,z*.03+5),wz=z+22*this.n(x*.0115+40,z*.0115)+6*this.n(x*.03+40,z*.03),d=Math.hypot((wx-s.x)*this.sx,wz-s.z),P=MAPS[m].peak,u=clamp(1-d/168,0,1),up=smooth(-92,-46,z+7*this.n(x*.03,3.3));

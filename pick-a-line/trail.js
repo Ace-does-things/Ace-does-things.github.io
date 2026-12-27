@@ -140,7 +140,7 @@ class Trail{
   /* ---------- shadows ----------
      What throws one onto the ground around you, and a bit past it. Asked for just before the land's shadow picture gets drawn again. Gives back how to undo it */
   casts(more){const p=this.mid,W=this.wood,undo=[],k=this.q.shade;this.ridges(p,[0,13,18][k]+more,undo);
-    if(W){for(const o of W.cast)o.count=0;this.crowns(p,(this.lit||15)+3.5+more,(o,t)=>{if(o.count<o.instanceMatrix.count)o.instanceMatrix.array.set(t.m,o.count++*16)});for(const o of W.cast)touch(o.instanceMatrix,0,o.count*16)}
+    if(W){for(const o of W.cast)o.count=0;this.crowns(p,(this.lit||15)+3.5+more,(o,t)=>{if(o.count<o.instanceMatrix.count)o.instanceMatrix.array.set(t.m,o.count++*16)});for(const f of this.felled||[]){const o=W.cast[f.k];if(Math.hypot(f.x-p[0],f.z-p[2])<(this.lit||15)+8&&o.count<o.instanceMatrix.count)o.instanceMatrix.array.set(f.m,o.count++*16)}for(const o of W.cast)touch(o.instanceMatrix,0,o.count*16)}
     for(const o of this.under){const n=o.count=k>1?this.plan.n[o.bed]:0;o.instanceMatrix.array.set(this.plan.m[o.bed].subarray(0,n*16));touch(o.instanceMatrix,0,n*16)}return()=>{for(const f of undo)f()}}
   // one square of ground, whole, for as long as it takes to draw its shadow
   whole(m,ix,undo){const g=m.geometry,v=m.visible,was=g.index;m.visible=m.castShadow=true;if(was!==ix)g.setIndex(ix);undo.push(()=>{m.visible=v;m.castShadow=false;if(was!==ix)g.setIndex(was)})}
@@ -148,10 +148,31 @@ class Trail{
   // trees whose shadow could land inside r metres, going by where the sun is
   crowns(p,r,put){for(const t of this.wood.all)if(this.over(t,p,r))put(this.wood.cast[t.k],t)}
   over(t,p,r){const L=this.light,dx=t.x-p[0],dy=t.y-p[1],dz=t.z-p[2],by=dx*L.y.x+dy*L.y.y+dz*L.y.z,bz=dx*L.z.x+dy*L.z.y+dz*L.z.z;return Math.abs(dx*L.x.x+dz*L.x.z)<r+t.h*.2&&by<r&&by+t.h*L.y.y>-r&&bz>-70&&bz<79}
+  /* ---------- trees you knocked down ----------
+     The trunk breaks near the ground, the butt gets shoved along with the bumper, and the rest goes over away from the side you hit it on, so it lands beside you and not on you.
+     They stay down until you start another drive. The newest forty of each kind get drawn */
+  pull(t){const l=this.wood.all,i=l.findIndex(q=>q.x===t.x&&q.z===t.z);return l.splice(i,1)[0]}
+  replant(l){this.wood.all.push(...l.map(f=>f.p))}
+  fell(t,{v=[0,0],out=[1,0],gap=.5,lie}={}){t.down=true;const W=this.wood,p=this.pull(t),s=Math.hypot(v[0],v[1])||1,dx=v[0]/s*.6+out[0]*.8,dz=v[1]/s*.6+out[1]*.8,l=Math.hypot(dx,dz)||1;
+    const f={t,p,k:p.k,h:t.h,x:t.x,z:t.z,dx:dx/l,dz:dz/l,vx:v[0]*.5+out[0]*gap*3.2,vz:v[1]*.5+out[1]*gap*3.2,a:.06,w:clamp(.5+s*.12,.7,1.9),live:true,m:new Float32Array(16)};if(lie){[f.x,f.z,f.dx,f.dz]=lie;f.a=9;f.live=false}
+    (this.felled??=[]).push(f);const D=W.down??=[],o=D[f.k]??=this.pile(W.close[f.k].geometry,W.close[f.k].material,40),i=o.n++%40;f.o=o;f.i=i;o.own[i]=f;o.count=Math.min(40,o.n);o.instanceColor.array.set(p.c,i*3);o.instanceColor.needsUpdate=true;this.tilt(f);
+    const S=W.stumps??=this.pile(stumpGeo(),matte('#ffffff',{vertexColors:true,side:T.DoubleSide,envMapIntensity:.5}),120),j=S.n++%120,q=t.h*(t.kind==='juniper'?.2:.1);S.count=Math.min(120,S.n);S.setMatrixAt(j,new T.Matrix4().compose(V3(t.x,t.y-.03,t.z),new T.Quaternion().setFromAxisAngle(V3(0,1,0),t.turn),V3(q,q*.7,q)));S.setColorAt(j,new T.Color(1,1,1));S.instanceMatrix.needsUpdate=S.instanceColor.needsUpdate=true;
+    W.at=null;SHADE.stale=Math.max(SHADE.stale,1);if(!lie)this.needles(t.x,t.y+t.h*.35,t.z,t.h*.14,16,v);return f}
+  pile(g,m,n){const o=new T.InstancedMesh(g,m,n);o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(n*3).fill(1),3);o.frustumCulled=false;o.receiveShadow=true;o.count=0;o.n=0;o.own=[];o.instanceMatrix.setUsage(T.DynamicDrawUsage);this.scene.add(o);return o}
+  // how far over it can go before the ground stops it. The limbs hold the trunk up a little
+  rest_(f){const w=this.w,y=w.ground(f.x,f.z),L=f.h*.8;return clamp(PI/2-Math.atan2(w.ground(f.x+f.dx*L,f.z+f.dz*L)-y,L)-.06,.5,2.5)}
+  tilt(f){const e=this.rest_(f);if(f.a>e)f.a=e;const M=this.tm??=new T.Matrix4(),N=this.tn??=new T.Matrix4();N.fromArray(f.p.m).setPosition(0,0,0);M.makeRotationAxis(V3(f.dz,0,-f.dx),f.a).multiply(N).setPosition(f.x,this.w.ground(f.x,f.z)+.012*f.h*Math.sin(f.a),f.z);f.m.set(M.elements);if(f.o.own[f.i]===f){f.o.instanceMatrix.array.set(f.m,f.i*16);f.o.instanceMatrix.needsUpdate=true}return e}
+  falling(dt){let any=false;for(const f of this.felled||[]){if(!f.live)continue;any=true;const k=Math.exp(-3.2*dt);f.x+=f.vx*dt;f.z+=f.vz*dt;f.vx*=k;f.vz*=k;f.w+=14.7/f.h*Math.sin(f.a)*dt;f.a+=f.w*dt;const down=f.a,e=this.tilt(f);
+      if(down>=e){const hard=f.w;f.w*=-.2;if(!f.hit){f.hit=true;for(const u of[.35,.7])this.needles(f.x+f.dx*f.h*u,this.w.ground(f.x+f.dx*f.h*u,f.z+f.dz*f.h*u)+.2,f.z+f.dz*f.h*u,.7,6);App.quake=Math.max(App.quake||0,.012*f.h)}if(hard<.5&&Math.hypot(f.vx,f.vz)<.08)f.live=false}}
+    if(any)SHADE.stale=Math.max(SHADE.stale,1)}
+  // needles and bits of bark
+  needles(x,y,z,r,n,v=[0,0]){const red=this.kind==='red';for(let i=0;i<n;i++){const a=Math.random()*TAU,q=r*Math.sqrt(Math.random()),c=i%4?red?[92,98,66]:[62,82,56]:[112,86,62],X=x+Math.cos(a)*q,Z=z+Math.sin(a)*q,Y=y+(Math.random()-.3)*r*2;if(this.C.length<170)this.C.push({x:X,y:Y,z:Z,vx:Math.cos(a)*1.4+v[0]*.35,vy:.6+Math.random()*2,vz:Math.sin(a)*1.4+v[1]*.35,s:.03+.05*Math.random(),t:0,l:1.5,c,r:Math.random()*6});if(i%3===0&&this.P.length<150)this.P.push({x:X,y:Y,z:Z,vx:Math.cos(a)*.7,vy:.3,vz:Math.sin(a)*.7,s:.35+.4*Math.random(),t:0,l:.8+.6*Math.random(),c:[118,116,92]})}}
+  // stand them all back up
+  regrow(){const l=this.felled;if(!l?.length)return;for(const f of l)f.t.down=false;this.replant(l);this.felled=[];const W=this.wood;for(const o of[...W.down||[],W.stumps])if(o){o.count=o.n=0;o.own.length=0}W.at=null;SHADE.stale=2}
   /* trees between the camera and the rig dissolve so you can always see it */
   see(cam,p,len){cam.updateMatrixWorld();const v=V3(p[0],p[1],p[2]).applyMatrix4(cam.matrixWorldInverse.copy(cam.matrixWorld).invert()),d=-v.z;this.hole.value.set(v.x/d,v.y/d,len>0?d-len*.55:-1,len*1.75/d)}
   /* same hill, new drive */
-  fresh(){for(const f of this.flag)f.m.color.set(f.s.id==='summit'?HUE.orange:HUE.amber);this.crushed.clear();this.at=null;this.sowing=null;this.last=[];this.P.length=this.C.length=0;this.ti=0;this.tr.geometry.setDrawRange(0,0)}
+  fresh(){this.regrow();for(const f of this.flag)f.m.color.set(f.s.id==='summit'?HUE.orange:HUE.amber);this.crushed.clear();this.at=null;this.sowing=null;this.last=[];this.P.length=this.C.length=0;this.ti=0;this.tr.geometry.setDrawRange(0,0)}
   /* grass, ferns, brush and loose stone only exist near you, always in the same spots. They're planted a little farther out than you can see them and grow in, so nothing pops */
   scatterKit(){const k=this.kind,B=BRUSH[k],R=this.reachR=27,mk=(g,m,n)=>{const o=new T.InstancedMesh(g,m,n);o.frustumCulled=false;o.receiveShadow=true;o.count=0;o.instanceMatrix.setUsage(T.DynamicDrawUsage);this.scene.add(o);return o},g=inShade(grassMat(R),this.tsun),l=inShade(nearMat(leafMat({},.05),R),this.tsun);
     const K=this.sc={tuft:mk(tuftGeo(15,1.05,B.tuft),g,3600),dry:mk(tuftGeo(11,1.15,B.dry,1.3),g,1500),bush:mk(bushGeo(B.bush,2,64),l,k==='red'?10:230),fern:mk(fernGeo(7),l,k==='red'?1:420),stone:mk(boulderGeo(7,B.rock,null,.7,1),inShade(nearMat(matte('#ffffff',{vertexColors:true,roughness:.95}),R),this.tsun),520)};this.at=null;
@@ -222,7 +243,7 @@ if(air[20].z>.01){vec2 rp=wq.xz*2.6,ri=floor(rp);float rr=0.;for(int b=0;b<2;b++
     const visit=(l,i,j)=>{const t=L[l][i+j*L[l][0].n];let mask=l?0:15;const w=1<<(l-1),n0=L[0][0].n;for(let q=0;q<4&&l;q++){const a=(i*2+(q&1))*w,b=(j*2+(q>>1))*w;let see=false,want=9;for(let v=0;v<w;v++)for(let u=0;u<w;u++){const s=L[0][a+u+(b+v)*n0];if(s.see){see=true;if(s.want<want)want=s.want}}if(!see)continue;if(want<l)visit(l-1,i*2+(q&1),j*2+(q>>1));else mask|=1<<q}for(let q=0;q<4;q++)if(mask&1<<q&&!F.intersectsBox(t.part[q]))mask&=~(1<<q);if(mask){t.m.visible=true;const ix=(l<FINE[this.q.land??2]?this.land.quarter:this.land.half)[mask];if(t.m.geometry.index!==ix)t.m.geometry.setIndex(ix)}};
     for(let j=0;j<2;j++)for(let i=0;i<2;i++)visit(3,i,j)}
 
-  update(dt,sim,view,cam){this.t+=dt;AIR[28]=this.t;{const L=this.L;AIR[80]+=clamp(L.wet-AIR[80],-dt/45,dt/12);AIR[81]+=clamp(L.white-AIR[81],-dt/45,dt/25)}this.soil(dt,sim);const p=App.eyes||sim.ch.x,c=cam.position,L=this.light;this.mid=[p[0],p[1],p[2]];this.pick(p,cam);
+  update(dt,sim,view,cam){this.t+=dt;AIR[28]=this.t;{const L=this.L;AIR[80]+=clamp(L.wet-AIR[80],-dt/45,dt/12);AIR[81]+=clamp(L.white-AIR[81],-dt/45,dt/25)}this.soil(dt,sim);const p=App.eyes||sim.ch.x,c=cam.position,L=this.light;this.mid=[p[0],p[1],p[2]];this.falling(dt);this.pick(p,cam);
     L.follow({x:p[0],y:p[1],z:p[2]});L.cast??=m=>this.casts(m);L.live=App.cart?[view.root,App.cart.root,this.clods]:[view.root,this.clods];this.sky.position.set(c.x,0,c.z);this.scatter(p[0],p[2]);this.show(p,cam);this.sortTrees(p,cam);
     const all=sim.cart?sim.wheels.concat(sim.cart.wheels):sim.wheels;all.forEach((w,i)=>{if(!w.air&&!(w.b.v[0]===0&&w.b.v[2]===0)){this.track(i,w);this.crush(w.c[0]-w.n[0]*w.ax.a.wheel.R,w.c[2]-w.n[2]*w.ax.a.wheel.R,.34)}});this.reek(dt,sim);this.spray(dt,sim,cam,all);for(const f of this.flag){f.c.rotation.y=.35*Math.sin(this.t*1.3+f.s.x)+.6;f.c.scale.x=1+.06*Math.sin(this.t*4+f.s.z)}
     const w=sim.winch;this.rope.visible=w.on;if(w.on){const A=[0,0,0];sim.ch.at(sim.P.fairlead,A);const d=V3(w.at[0]-A[0],w.at[1]-A[1],w.at[2]-A[2]),L=d.length();this.rope.position.set(...A);this.rope.quaternion.setFromUnitVectors(V3(0,1,0),d.divideScalar(L));this.rope.scale.set(1,L,1)}

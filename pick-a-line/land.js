@@ -238,7 +238,7 @@ class Country{
       // cedar and fir in the bottoms, pine where it's dry, thin spires up top, and a few dead ones everywhere
       let t=tone;if(age<.6)t=tone*.8;else if(damp>.4)t=tone*.62;else if(high>.72)t=.3+tone*.7;b.push({x,z,y,r:.07+.024*h,h,kind:'pine',tone:t,turn})}
     return b}
-  treesNear(x,z,r){const o=[];for(let i=Math.floor((x-r)/32);i<=Math.floor((x+r)/32);i++)for(let j=Math.floor((z-r)/32);j<=Math.floor((z+r)/32);j++)for(const t of this.block(i,j))if(Math.hypot(t.x-x,t.z-z)<r)o.push(t);if(this.posts)for(const t of this.posts)if(Math.hypot(t.x-x,t.z-z)<r)o.push(t);return o}
+  treesNear(x,z,r){const o=[];for(let i=Math.floor((x-r)/32);i<=Math.floor((x+r)/32);i++)for(let j=Math.floor((z-r)/32);j<=Math.floor((z+r)/32);j++)for(const t of this.block(i,j))if(!t.down&&Math.hypot(t.x-x,t.z-z)<r)o.push(t);if(this.posts)for(const t of this.posts)if(Math.hypot(t.x-x,t.z-z)<r)o.push(t);return o}
   // the exact height anywhere, the slow way
   height(x,z,q=.25){return this.shape(x,z,this.land.soft(x,z),q)}
 

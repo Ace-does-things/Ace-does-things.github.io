@@ -230,6 +230,7 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 - [x] Reset all progress, at the bottom of Settings. One copy of the old game stays on the phone and can be put back
 - [x] Low range with the tires spinning threw the motor to 100,000 rpm. A new ratio only ever meets the wheels through the clutch now, and low range picks a gear the motor can take or waits for the tires to slow down
 - [x] Automatics never left first gear. They do now
+- [x] Small trees go down when you hit them fast enough. Taller takes more speed, heavier rigs need less, and anything over 26 feet still stops you. They stay down until the next drive, and through closing the game partway through a job. `node dev/fell.mjs`
 - [ ] Over-revving, right after the engine builder. A money shift really hurts the motor, and what goes depends on what's in it
 - [ ] Radio stations in the rigs
 - [ ] Pick a rig before each later job: the last one, another you own, or a new build
