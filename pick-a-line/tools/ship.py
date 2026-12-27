@@ -11,6 +11,7 @@ HERE = pathlib.Path(__file__).resolve().parent.parent
 SITE = 'https://ace-does-things.github.io/pick-a-line/'
 SKIP = {'sw.js', 'index.html', 'page.html', 'worker.js'}          # worker.js and lib/vision-* are head tracking, which only runs inside Claude
 BIG = ('sound/', 'fonts/', 'icons/', 'lib/', 'voice/')               # these only download again when they change
+SHEETS = ('ui.css', 'layout.css')                                    # ui.css is how things look, layout.css is where they go
 WORDS = 'A wheeling game with real suspension and drivetrain physics. Pick a rig, pick a mountain, find your own line up it.'
 HEAD = f'''<script>window.LINE_APP=1;document.documentElement.classList.add('app')</script>
 <meta name="description" content="{WORDS}">
@@ -45,8 +46,8 @@ def main():
     big = {f: hashlib.sha256((HERE/f).read_bytes()).hexdigest()[:10] for f in files if f.startswith(BIG)}
     h.update(page.encode() + sw.encode()); v = h.hexdigest()[:10]
     page = re.sub(r'<script src="([\w./-]+\.js)">', lambda m: f'<script src="{m[1]}?v={v}">', page)
-    page = one(page, 'href="ui.css"', f'href="ui.css?v={v}"')
-    scripts = set(re.findall(r'<script src="([\w./-]+\.js)\?v=', page)) | {'ui.css'}
+    for c in SHEETS: page = one(page, f'href="{c}"', f'href="{c}?v={v}"')
+    scripts = set(re.findall(r'<script src="([\w./-]+\.js)\?v=', page)) | set(SHEETS)
     missing = scripts - set(files); assert not missing, f'the page loads files that are not here: {missing}'
     # mill.js runs on the sound thread, which fetches it itself
     unused = [f for f in files if f.endswith('.js') and f not in scripts and f != 'mill.js']; assert not unused, f'not loaded by the page: {unused}'

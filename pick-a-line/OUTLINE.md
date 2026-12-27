@@ -238,6 +238,7 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 - [x] Automatics never left first gear. They do now
 - [x] Small trees go down when you hit them fast enough. Taller takes more speed, heavier rigs need less, and anything over 26 feet still stops you. They stay down until the next drive, and through closing the game partway through a job. `node dev/fell.mjs`
 - [x] Over-revving. A money shift really hurts the motor, and what goes depends on what's in it
+- [x] A new layout: one screen, one job. Home goes to camp, where to, or the garage. Back is always top left and always goes up one step. In the garage the truck gets the whole screen, parts are in six groups down the left, a job goes job, truck, load, pause has the hour and the weather, and settings has tabs. Where things go is `layout.css` and `layout.js`. What they look like is still `ui.css`
 - [ ] Radio stations in the rigs
 - [x] Pick a rig before each later job: the last one, another you own, or a new build. `node dev/which.mjs`
 - [ ] Real interiors, a different one for every rig

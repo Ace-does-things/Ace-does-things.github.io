@@ -156,40 +156,6 @@ summary{font:650 16px/1.2 var(--head);font-stretch:80%;cursor:pointer;padding:8p
 #tray{right:var(--ir);pointer-events:auto;width:min(366px,calc(100% - var(--il) - var(--ir)));max-height:calc(100% - var(--it) - var(--ib));padding:12px 14px 14px;gap:8px;display:grid;overflow:auto;overscroll-behavior:contain;z-index:7;box-shadow:0 10px 34px #0a0d0eb0}.touch #tray{top:var(--it)}.keysin #tray{bottom:calc(var(--ib) + 54px)}#tray button{touch-action:manipulation}#tray h2{font-size:22px}
 
 /* ---------- 5. garage ---------- */
-/* Big square panels keep a 1px corner. A perfectly square, solid one over the 3D view makes some browsers think the view behind it is covered, and they skip drawing part of it */
-#garage{position:fixed;inset:0;display:grid;grid-template:auto minmax(0,1fr) auto/264px minmax(0,1fr) 352px;gap:14px;padding:max(16px,env(safe-area-inset-top)) max(16px,var(--sr)) max(16px,env(safe-area-inset-bottom)) max(16px,var(--sl));pointer-events:none}
-#garage>*{pointer-events:auto}
-#brand{grid-area:1/1;align-self:start;white-space:nowrap;width:max-content;min-width:100%;color:#fff;pointer-events:none!important;display:flex;align-items:center;justify-content:space-between;gap:12px}claude-share{pointer-events:auto;--claude-color:#e5d8bd;--claude-background:#394246;--claude-radius:3px;--claude-height:44px;--claude-font-family:Overpass,sans-serif}#cond{display:grid;gap:6px}:is(#gfxb,#bookg){pointer-events:auto;width:46px;padding:0;display:grid;place-items:center;background:var(--bg)}:is(#gfxb,#bookg) svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2}
-#back0{all:unset;cursor:pointer;pointer-events:auto;display:block;line-height:0}#back0 svg{height:25px;width:auto;overflow:visible;filter:drop-shadow(0 1px 1px #14181a99) drop-shadow(0 2px 10px #14181a80)}#back0:focus-visible{outline:2px solid #fff;outline-offset:6px}#appb{pointer-events:auto;font-size:15px;flex:none;background:var(--bg)}#appb.cta{background:var(--amber)}
-#rigs{grid-area:2/1/4/2;align-self:start;max-height:100%;display:flex;flex-direction:column;gap:4px;padding:6px;overflow:auto}
-#rigs .rig{display:grid;gap:3px;text-align:left;padding:9px 12px 8px;background:none;border-color:transparent;box-shadow:none;min-height:0;letter-spacing:0}@media(hover:hover){#rigs .rig:hover{background:#ffffff0a}}#rigs .rig:active{transform:none}#rigs .rig[aria-current=true]{background:var(--surf);border-color:var(--line);box-shadow:inset 3px 0 0 var(--amber)}
-#rigs b{font-size:18px;font-weight:650;display:flex;justify-content:space-between;gap:8px}#rigs small{font:500 14px/1.3 var(--body);color:var(--soft)}#rigs .rig[aria-current=true] small{color:#c4b9a2}#rigs i{font-style:normal;font-size:14px;color:var(--green);font-weight:650;white-space:nowrap}
-#bench{grid-area:1/3/4/4;display:flex;flex-direction:column;gap:14px;padding:0;overflow:hidden}
-#bhead{display:grid;gap:8px;padding:16px 16px 0}#bhead h2{font-size:28px;font-weight:700}#bhead p{color:#b9ae98;font-size:15px}
-#tabs-body{flex:1;overflow:auto;padding:4px 16px 16px;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
-#where{grid-area:3/2;justify-self:center;align-self:end;width:100%;max-width:640px;display:grid;gap:10px;padding:12px}
-#maps{display:grid;grid-template-columns:1.25fr repeat(4,minmax(0,1fr));gap:4px;background:var(--well);border:1px solid var(--line);border-radius:var(--r);padding:3px}#maps button{display:grid;align-content:start;gap:3px;text-align:left;padding:9px 11px 8px;font-size:15.5px;background:none;border:0;border-radius:2px;box-shadow:none;color:#c4b9a2}#maps button:active{transform:none}#maps small{font:500 13px/1.25 var(--body);letter-spacing:0;color:var(--soft)}#maps button[aria-pressed=true]{background:var(--surf);color:var(--ink);box-shadow:inset 0 2px 0 var(--amber)}
-#seedrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;align-items:end}#light{display:flex;align-items:center;gap:7px;padding-inline:11px}@media(max-width:1079px){#light span{display:none}#seedrow #light{padding:0;width:46px;justify-content:center}}#light svg{width:23px;height:23px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#seedrow label{font:600 13px/1.3 var(--body);color:var(--soft);display:grid;grid-template-columns:minmax(0,1fr);gap:4px;white-space:nowrap}#go{min-height:52px;padding-inline:30px;font-size:20px;letter-spacing:.06em;text-transform:uppercase}
-#new{margin-top:4px;background:none;color:var(--soft)}@media(hover:hover){#new:hover{background:#ffffff0a}}
-#sheet{display:contents}
-/* narrow windows: the rig on top, everything else in one sheet that scrolls, and the drive bar under it. Nothing overlaps. */
-@media(max-width:1079px){
- #garage{grid-template:max(34vh,170px) minmax(0,1fr) auto/minmax(0,1fr);gap:0;padding:0}
- #brand{grid-area:1/1;padding:max(14px,env(safe-area-inset-top)) 16px}
- #sheet{grid-area:2/1;display:flex;flex-direction:column;gap:4px;overflow:hidden auto;overscroll-behavior:contain;background:var(--bg);border-top:1px solid var(--edge);border-radius:1px;padding:8px 0 0;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
- #sheet>.panel{background:none;border:0}
- #rigs{flex:none;flex-flow:row wrap;align-self:stretch;max-height:none;padding:0 10px 6px;overflow:visible}#rigs .rig{flex:1 1 170px;border-color:var(--line)}#rigs #new{flex:1 1 170px;margin:0}
- #bench{flex:none;overflow:visible}#bhead{padding-top:10px}#tabs-body{overflow:visible}#tabs-body textarea{min-height:190px}#tabs-body #save:not([hidden]){display:flex;bottom:0;margin:0 0 -16px;padding:10px 0}#save input{flex:1 1 90px}#save .row{flex:none;flex-wrap:nowrap}
- #where{grid-area:3/1;justify-self:stretch;max-width:none;border-width:1px 0 0;border-radius:1px;padding:10px 12px max(12px,env(safe-area-inset-bottom))}#maps small{display:none}#maps button{text-align:center;padding:2px 6px 0;align-content:center;min-height:40px}
-}
-/* five places don't fit across a phone, so they slide */
-@media(max-width:599px){#maps{display:flex;overflow:auto hidden;scrollbar-width:none;scroll-padding:12px}#maps button{flex:0 0 auto;padding:2px 14px 0!important}}
-@media(max-width:560px){#back0 svg{height:21px}#brand{gap:8px}#brand .row{gap:6px;flex-wrap:nowrap}#appb{padding-inline:11px;font-size:14.5px}#rigs{flex-flow:row;overflow:auto hidden;scroll-snap-type:x proximity;scroll-padding:10px;scrollbar-width:none}#rigs>*{scroll-snap-align:start}#rigs .rig{flex:0 0 190px}#rigs #new{flex:0 0 auto}#maps button{font-size:14.5px;padding-inline:2px}#go{padding-inline:20px;font-size:18px}}
-/* short and wide, like a phone on its side: the sheet moves beside the rig */
-@media(max-width:1079px) and (min-width:600px) and (max-height:560px){
- #garage{grid-template:minmax(0,1fr) auto/minmax(0,1fr) min(400px,47vw)}
- #garage{grid-template-columns:minmax(0,1fr) calc(min(400px,47vw) + var(--sr))}#sheet{grid-area:1/2/3/3;border-top:0;border-left:1px solid var(--edge);padding:calc(8px + env(safe-area-inset-top)) var(--sr) 0 0}#where{grid-area:2/1;border-width:1px 0 0;padding-left:max(12px,var(--sl))}#brand{padding-left:max(16px,var(--sl))}
-}
 /* the spec sheet */
 .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0;font-size:15.5px}.kv>*{padding:6px 0 4px;border-bottom:1px solid var(--line)}.kv dt{padding-right:14px}.kv dt{color:var(--soft);white-space:nowrap}.kv dd{margin:0;font-family:var(--head);font-stretch:80%;font-weight:600;font-size:16px;text-align:right;font-variant-numeric:tabular-nums}
 .big{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}.big div{background:var(--well);border:1px solid var(--line);border-radius:var(--r);padding:9px 12px 8px}.big b{display:block;font:650 30px/1.05 var(--head);font-stretch:78%;font-variant-numeric:tabular-nums;color:var(--green)}.big span{font:650 12.5px/1.2 var(--head);font-stretch:82%;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
@@ -204,7 +170,6 @@ summary{font:650 16px/1.2 var(--head);font-stretch:80%;cursor:pointer;padding:8p
 textarea{font:500 13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;min-height:300px;resize:vertical;padding:10px 12px;white-space:pre;overflow:auto}
 .mend{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;background:#3d2c2a;border:1px solid var(--line);border-left:3px solid var(--red);border-radius:var(--r);padding:10px 10px 10px 12px;margin-bottom:12px;font-size:15px;line-height:1.35}
 .vs{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px;margin-bottom:16px;table-layout:fixed}.vs :is(th,td){padding:7px 0 4px;text-align:right;vertical-align:top;line-height:1.25;border-bottom:1px solid var(--line)}.vs :is(th,td):first-child{width:35%;text-align:left}.vs :is(th,td)+:is(th,td){padding-left:10px}.vs tbody th{font-weight:500;color:var(--soft)}.vs td{font-family:var(--head);font-stretch:80%;font-weight:650}.vs .same td{font-weight:500;color:var(--soft)}.vs thead b{display:block;font:650 16px/1.15 var(--head);font-stretch:78%}.vs thead small{font-weight:600;color:var(--soft)}
-#tobuild{min-height:48px;font-size:17px}
 
 /* ---------- 6. build ---------- */
 /* the rig up top, what you're changing down below, and every part one tap away */
