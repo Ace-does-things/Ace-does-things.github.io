@@ -171,7 +171,7 @@ class Sim{
     const ux=R[1],uy=R[4],uz=R[7];
     for(const s of this.springs){s.b.at(s.l,A);s.s=ux*(A[0]-ch.x[0])+uy*(A[1]-ch.x[1])+uz*(A[2]-ch.x[2])-s.y;s.b.vel(A,B);ch.vel(A,C);s.v=ux*(B[0]-C[0])+uy*(B[1]-C[1])+uz*(B[2]-C[2])}
     const ties=this.ties;if(ties)this.share(ties);
-    for(const a of this.axles){const l=a.sp[0],r=a.sp[1],bar=this.sway?a.a.susp.sway||0:0,mean=(l.s+r.s)/2;
+    for(const a of this.axles){if(a.shoved)a.shoved=Math.max(0,a.shoved-H*.02);const l=a.sp[0],r=a.sp[1],bar=this.sway?a.a.susp.sway||0:0,mean=(l.s+r.s)/2;
       for(const s of a.sp){const act=this.P.active?this.level[(a.a.z>0?0:2)+(s.side>0?0:1)]:0;
         const e=a.pair?(s.s*.35+a.pair.sp[s.side>0?0:1].s*.35+s.s*.3):ties?s.e:s.s;
         let F=Math.max(0,s.F0+act+(ties?s.tie:0)+s.k*e*(e>0?1+s.rise*e/s.up:1))+(s.v>0?s.cb:s.cr)*s.v+bar*(s.s-mean);
@@ -293,10 +293,11 @@ class Sim{
       Tp+=ta-FL*K.drive;w.Tg=FL*K.drive-rr*K.drive*Math.tanh((w.om-w.tv)/.25);if(w.ax.a.steer)this.knuckle(w,-(fx*ex+fy*ey+fz*ez))}
     w.tv=clamp(w.tv+Tp*H/K.I,-30,30);w.tip+=w.tv*H}
 
-  /* the springs push down on the tubes a foot in from the tires, so a hard enough landing bends the middle down and the ends up, and it stays that way. Both tires lean in at the top */
-  sags(a,k){const was=a.sag||0;a.sag=Math.min(.085,was+(k-1)*H*2.6);a.felt=(a.felt||0)+a.sag-was;if(a.felt>.011){a.felt=0;this.events.push(['sag',a])}}
+  /* the springs push down on the tubes a foot in from the tires, so a hard enough landing bends the middle down and the ends up, and it stays that way. Both tires lean in at the top.
+     A quick thump off the bump stops only flexes it. It has to be shoved past what it can take for a moment before any of it stays */
+  sags(a,k){a.shoved=(a.shoved||0)+(k-1)*H;if(a.shoved<.006)return;const was=a.sag||0;a.sag=Math.min(.085,was+(k-1)*H*3.4);a.felt=(a.felt||0)+a.sag-was;if(a.felt>.011){a.felt=0;this.events.push(['sag',a])}}
   // everything wrong with the axles themselves, put right
-  right(){for(const a of this.axles){a.strip=a.free=false;a.sag=a.chew=a.felt=0}}
+  right(){for(const a of this.axles){a.strip=a.free=false;a.sag=a.chew=a.felt=a.shoved=0}}
   // a wheel shoved back hard enough bends the tie rod, and from then on that tire points somewhere of its own
   knuckle(w,F){w.kp=(w.kp||0)+(F-(w.kp||0))*.05;const o=Math.abs(w.kp)/w.ax.a.tie-1;if(o<=0){w.give=Math.max(0,(w.give||0)-H*.5);return}w.give=(w.give||0)+o*H;if(w.give>.0035){w.give=-.12;const was=w.bent||0;w.bent=clamp(was-Math.sign(w.kp)*w.side*clamp(.035+.05*o,.035,.09),-.15,.15);if(Math.abs(w.bent-was)>.004)this.events.push(['bent',w])}}
   wheelAngle(w){return this.aimed(w)+(w.bent||0)}
