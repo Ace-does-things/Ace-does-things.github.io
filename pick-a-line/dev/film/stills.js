@@ -75,4 +75,12 @@ still('g-rain',sheet(14,'midday.rain'),road(0,.1,1));
 still('g-fog',sheet(22,'morning.fog'),road(0,.3,1),{set(){thick(2.2)}});
 still('g-snow',sheet(14,'midday.snow'),road(1,.62,1));
 still('g-smoke',sheet(9,'evening.smoke'),road(0,.4,1),{set(){thick(1.6)}});
+// the commonest days get three each, so a board with four jobs on it isn't the same road four times. spur: one of the roads that ends at a landing
+const spur=(n,k,dir,o)=>()=>{const r=App.world.roads.filter(r=>r.to==='landing')[n];return C.along(r,r.len*k,dir,{fov:46,rise:2,...o})};
+still('g-morning-2',sheet(22,'morning.clear'),road(1,.35,1),{grade:{ray:.3}});
+still('g-morning-3',sheet(22,'morning.clear'),spur(2,.85,1));
+still('g-midday-2',sheet(9,'midday.clear'),road(1,.4,-1));
+still('g-midday-3',sheet(22,'midday.clear'),road(1,.7,-1));
+still('g-overcast-2',sheet(22,'midday.overcast'),road(1,.5,1));
+still('g-overcast-3',sheet(9,'morning.overcast'),spur(0,.3,1));
 }

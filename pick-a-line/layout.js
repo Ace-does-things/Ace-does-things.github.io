@@ -27,8 +27,9 @@ const Lay={
     $('tripname').textContent=App.map==='yard'?'Test yard':placeName(App.map,App.seed);$('triptag').textContent=MAPS[App.map].tag;if(Shop.o){$('takingn').textContent=Shop.o.name;$('taking').firstElementChild.replaceWith(Photo.of(Shop.build()))}},
   /* pictures, in pics/. They're taken with the opening film's camera (node dev/film/stills.mjs). Try each one in turn, and if none of them can be had, draw something */
   pic(ids,draw){const i=el('img',{class:'pic',alt:'',draggable:false,decoding:'async'}),next=()=>{const id=ids.shift();if(id)i.src=`pics/${id}.webp`;else{const c=el('canvas',{'aria-hidden':'true'});i.replaceWith(c);draw(c)}};i.onerror=next;next();return i},
-  // the picture on a job. The big ones each have their own. Anything else gets the same road in the weather you'd have
-  shot(j){const[h,w]=j.hour.split('.'),sky={deep:'snow',clear:''}[w]??w;return this.pic([...(j.odd||j.survey?[]:['j-'+j.id]),'g-'+(h==='night'||!sky?{dawn:'morning',dusk:'evening'}[h]||h:sky)],c=>requestAnimationFrame(()=>paintScene(c,j)))},
+  // the picture on a job. The big ones each have their own. Anything else gets a road in the weather you'd have. The common days have three to go around, so the jobs on a board take turns
+  shot(j){const[h,w]=j.hour.split('.'),sky={deep:'snow',clear:''}[w]??w,g='g-'+(h==='night'||!sky?{dawn:'morning',dusk:'evening'}[h]||h:sky),own=!j.odd&&!j.survey,T=this.turn??={};if(!own)T[j.id]??=T[g]=((T[g]??-1)+1)%(/morning|midday|overcast/.test(g)?3:1);
+    return this.pic([...(own?['j-'+j.id]:T[j.id]?[`${g}-${T[j.id]+1}`]:[]),g],c=>requestAnimationFrame(()=>paintScene(c,j)))},
   // the hour and the weather, each with its little sign
   skies(n,l,now,set){return el('div',{class:'seg',role:'group','aria-label':n},Object.entries(l).map(([k,v])=>el('button',{type:'button','aria-pressed':now===k,on:{click:()=>set(k)}},Hands.svg(k==='clear'?'midday':k),el('span',{textContent:v.name}))))},
   // what stands in for a place's picture, out of the same colors the game lights it with

@@ -14,8 +14,11 @@ const Photo={W:324,H:196,shots:new Map(),line:[],
   at:k=>new URL(`shot/${hash(k).toString(36)}-${hash(k.length+k).toString(36)}`,document.baseURI).href,
   async kept(k){try{const r=await(await this.box)?.match(this.at(k));if(!r)return null;const p=await createImageBitmap(await r.blob()),c=this.copy(p);p.close?.();return c}catch{return null}},
   keep(k,c){this.box.then(x=>x&&c.toBlob(b=>b&&x.put(this.at(k),new Response(b)).catch(()=>{}),'image/webp',.92))},
-  // not while there's a finger down, a curtain up or a drive on, and never two in a row without a breath
-  soon(ms=260){clearTimeout(this.t);this.t=setTimeout(()=>{this.line=this.line.filter(q=>q.f.isConnected);if(!this.line.length)return this.ahead();if(!App.stage||!App.ready||App.busy?.()||!/garage|title/.test(App.mode)||document.body.classList.contains('loading'))return this.soon(700);
+  // not while there's a finger down, a curtain up, a film on, or you're out driving or in the middle of building something
+  held:false,
+  free(){return App.ready&&App.stage&&!this.held&&!Intro.on&&!Bench.on&&/garage|title/.test(App.mode)&&$('loading').classList.contains('gone')},
+  // and never two in a row without a breath
+  soon(ms=260){clearTimeout(this.t);this.t=setTimeout(()=>{this.line=this.line.filter(q=>q.f.isConnected);if(!this.line.length)return this.ahead();if(!this.free())return this.soon(700);
     // whatever's on the screen goes first. The ones off the edge can wait
     const seen=q=>{const r=q.f.getBoundingClientRect();return r.width&&r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight},now=this.line.find(seen),q=now||this.line.find(q=>!q.wait);if(!q)return this.ahead();let c=this.shots.get(q.k);if(!c)try{c=q.make();this.keep(q.k,c)}catch(e){console.error(e);for(const o of this.line)o.lost?.();this.line=[];return}
     this.done(q.k,c);this.soon(now?120:420)},ms)},
@@ -34,3 +37,5 @@ const Photo={W:324,H:196,shots:new Map(),line:[],
     gl.setRenderTarget(null);gl.setClearColor(c0,a0);gl.toneMappingExposure=ev;rt.dispose();v.free();floor.geometry.dispose();floor.material.dispose();SUN=was;AIR.set(air);SHADE.stale=2;SHADE.owner=null;
     const c=el('canvas',{width:W,height:H}),g=c.getContext('2d'),fade=g.createRadialGradient(0,0,0,0,0,1);[[0,1],[.45,.9],[.78,.35],[1,0]].forEach(([k,a])=>fade.addColorStop(k,`rgba(0,0,0,${a})`));g.imageSmoothingQuality='high';if(how){g.drawImage(own,0,0,W,H);return c}g.drawImage(all,0,0,W,H);g.globalCompositeOperation='destination-in';g.setTransform(W*.56,0,0,H*.46,W*.5,H*.74);g.fillStyle=fade;g.fillRect(-2,-3,4,6);g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.drawImage(own,0,0,W,H);return c}
 };
+for(const n of['pointerdown','touchstart'])addEventListener(n,()=>{Photo.held=true},{capture:true,passive:true});
+for(const n of['pointerup','touchend','touchcancel','blur'])addEventListener(n,e=>{Photo.held=!!e.touches?.length;Photo.soon(500)},{capture:true,passive:true});
