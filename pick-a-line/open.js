@@ -40,7 +40,7 @@ const Vault={open(){return this.db??=new Promise((ok,no)=>{const r=indexedDB.ope
 
 const Open={
   /* ---------- what you've got so far ---------- */
-  save(){if(Career.on)return Career.S;const S=Store.local('career');return S&&S.v===1?Career.grow(S):Career.fresh()},
+  save(){if(Career.on)return Career.S;const S=Career.saved();return S?Career.grow(S):Career.fresh()},
   has(p){return!p.after||Store.dev()||!!this.save().done[p.after]},
   // what a finished job opens
   by(job){return PLATFORMS.filter(p=>p.after===job)},

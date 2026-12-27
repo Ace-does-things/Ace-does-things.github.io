@@ -38,10 +38,17 @@ const Price={
 
 const Career={on:false,S:null,tab:'jobs',
   /* ---------- the save ---------- */
-  read(){this.S=Store.local('career');if(this.S&&this.S.v!==1)this.S=null;if(this.S)this.grow(this.S);return this.S},
+  // what's written down. If the device ran out of room, that's behind, and the real one's still in here
+  saved(){const S=this.on&&!this.ghost||this.stuck?this.S:Store.local('career');return S&&S.v===1?S:null},
+  // has anything happened in it yet
+  begun(S){return S.n>0||Object.keys(S.done).length>0||S.rigs.length>0||S.step!=='hired'},
+  same(a,b){const f=S=>JSON.stringify({...S,t:0});return f(a)===f(b)},
+  // one that came out of a file: everything has to be the kind of thing it should be. Nothing, if it isn't
+  fit(S){if(!S||S.v!==1)return null;const F=this.fresh(),t=v=>Array.isArray(v)?'list':v===null?'none':typeof v,q={...F,...S},id=s=>typeof s==='string'&&/^[\w-]{1,60}$/.test(s);for(const k in F)if(k!=='rig'&&t(q[k])!==t(F[k]))return null;if(!q.rigs.every(r=>r&&id(r.id)&&Array.isArray(r.versions)&&r.versions.length&&r.versions.every(v=>v?.build&&typeof v.build==='object')))return null;if(!q.rigs.some(r=>r.id===q.rig))q.rig=q.rigs[0]?.id??null;return this.begun(q)?q:null},
+  read(){this.S=this.saved();if(this.S)this.grow(this.S);return this.S},
   // a job you've done opens whatever it opens now, even if there wasn't as much to it back then
   grow(S){for(const id of['start',...Object.keys(S.done)])for(const k of SHELF[id]||[])if(!S.shelf.includes(k))S.shelf.push(k);for(const t of[1,2])if(S.shelf.includes('tier:'+t))S.tier=Math.max(S.tier,t);return S},
-  write(){if(this.ghost)return;this.S.t=Date.now();Store.local('career',this.S)},
+  write(){if(this.ghost)return;this.S.t=Date.now();this.stuck=!Store.put('career',()=>this.S,'This device is out of room, so the campaign isn’t saving. Before you close the game, go to Garage, Details, Build file and save a backup.')},
   fresh(){return{v:1,cash:0,day:58,ch:1,step:'hired',done:{},n:0,rigs:[],rig:null,gear:['tools','shovel','strap'],pack:{},shelf:[...SHELF.start],tier:0,stand:{},sheets:{},runs:[],log:[],mi:0}},
   get rec(){return this.S.rigs.find(r=>r.id===this.S.rig)},
   date(){const d=new Date(2026,0,1+this.S.day);return d.toLocaleDateString('en-US',{month:'short',day:'numeric'})},
@@ -49,7 +56,8 @@ const Career={on:false,S:null,tab:'jobs',
   scorched(no){const d=this.S?.done||{};return no===10?d.left?{burn:[{x:0,z:1,front:4000}]}:d.tank?{burn:W=>behind(W,10)}:null:no===38&&d.seven?{burn:W=>behind(W,-70,420)}:no===22&&d.calls?{burn:W=>behind(W,-40,620)}:no===25&&d.backburn?{burn:W=>{const m=ridgeOf(W);return[{x:m.n.x,z:m.n.z,u:m.o.u-700,s:m.o.s,front:696,tail:-700,curve:.00062}]}}:null},
   scars(no){return this.S?.sheets[no]?.scars},scar(no,h){const q=this.S.sheets[no]??={};(q.scars??=[]).push(h);this.write()},
   /* what the opening screen says under Campaign */
-  tag(){const S=Store.local('career');if(!S||S.v!==1)return'The North Line. Chapter one';const H=Keep.get(S);if(H)return`Back to “${H.title}”`;const n=JOBS.filter(j=>S.done[j.id]).length;return`Chapter ${S.ch}, ${n?plural(n,'job')+' done':'first day'}, $${n0(S.cash)}`},
+  tag(){const S=this.saved();if(!S)return'The North Line. Chapter one';const H=Keep.get(S);return H?`Back to “${H.title}”`:this.short(S)},
+  short(S){const n=JOBS.filter(j=>S.done[j.id]).length;return`Chapter ${S.ch}, ${n?plural(n,'job')+' done':'first day'}, $${n0(S.cash)}`},
 
   /* ---------- in and out ----------
      The garage's shelves get swapped for these while you're here, and swapped back when you go */
