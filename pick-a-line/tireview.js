@@ -184,7 +184,7 @@ class TireCut{
   settle(n=2){const f=(x,z)=>this.over(x,z),N=h=>Tire.press(this.t,this.k,h,f).N-this.load;while(n--){const a=N(this.h),s=(N(this.h-.0015)-a)/.0015;this.h+=clamp(a/Math.max(s,this.k*8),-.025,.025)}this.h=Math.max(this.h,this.C.fl*.92)}
   // how far in every bit of it's been pushed. A tread's stiff, so it can't follow a corner exactly. It makes a tent over it
   grid(){const{D,h,C}=this,{AN,AM,AK}=TireCut,lo=C.fl-.002,E=TireCut.E;for(let r=0;r<9;r++){const x=(r/8-.5)*this.w*.92,R=this.rr[r];for(let k=0;k<AN;k++){const a=k/AK-AM,c=Math.cos(a),s=Math.sin(a),i=r*AN+k;D[i]=0;if(h-R*c>=this.over(x,R*s))continue;let p=lo,q=R;for(let j=0;j<9;j++){const m=(p+q)/2;if(h-m*c<this.over(x,m*s))q=m;else p=m}D[i]=R-(p+q)/2}}
-    for(let n=0;n<2;n++){for(let r=0;r<9;r++)for(let k=0;k<AN;k++){const i=r*AN+k,a=k?D[i-1]:0,b=k<AN-1?D[i+1]:0,u=r?D[i-AN]:D[i],v=r<8?D[i+AN]:D[i];E[i]=(D[i]*4+(a+b)*2+u+v)/10}for(let i=0;i<D.length;i++)if(E[i]>D[i])D[i]=E[i]}}
+    for(let n=0;n<3;n++){for(let r=0;r<9;r++)for(let k=0;k<AN;k++){const i=r*AN+k,a=k?D[i-1]:0,b=k<AN-1?D[i+1]:0,u=r?D[i-AN]:D[i],v=r<8?D[i+AN]:D[i];E[i]=(D[i]*4+(a+b)*2+u+v)/10}for(let i=0;i<D.length;i++)if(E[i]>D[i])D[i]=E[i]}}
   // what it leaves behind in anything soft. Whatever it pushes down has to go somewhere
   mark(){const{H,hp,hc,nx,nq,X,QL,S,C,R,h,slide}=this,W=nx+1,hw=this.w/2,far=R*.46,q0=clamp(Math.ceil((QL-far-slide)/(2*QL)*nq),0,nq),q1=clamp(Math.floor((QL+far-slide)/(2*QL)*nq),0,nq),low=-.086*S;this.col??=Array.from({length:W},(_,i)=>{const x=lerp(-X,X,i/nx);return Math.abs(x)>hw?null:[x,C.at(C.V(x),0)[1],C.at(C.V(x),C.lug)[1]]});const L=this.col.findIndex(Boolean),M=nx-L,shoved=this.shoved??=new Float32Array(nq+5);shoved.fill(0);
     for(let j=q0;j<=q1;j++){const z=lerp(-QL,QL,j/nq)+slide,a=Math.asin(clamp(z/R,-.95,.95));let over=0;for(let i=L;i<=M;i++){const q=this.col[i],k=j*W+i,P=q[this.lugAt(q[0],a)?2:1]-this.deep(q[0],a),y=Math.max(low,h-Math.sqrt(Math.max(0,P*P-z*z)));if(y<H[k]){over+=H[k]-y;H[k]=y}}shoved[j+2]=Math.min(.03,over)}
@@ -217,7 +217,7 @@ class TireCut{
   /* where to stand for each page */
   see(id){const{R,w,S,C,h,rb,xh}=this,mid=(C.fl+C.Rb)/2;return({size:{at:[-.02*S,R*.93,0],r:R*.94+.03*S,w:R*.95,yaw:.62,pitch:.15},tread:{at:[0,R*1.02,R*.58],r:R*.60,w:w*.9,yaw:.36,pitch:.13},rubber:{at:[0,R*.60,R*.72],r:R*.36,w:w*.7,yaw:.42,pitch:.14},wall:{at:[w*.12,h-mid*.99,0],r:C.h*.60,w:w*.64,yaw:.30,pitch:.10},wheel:{at:[0,R*.99,0],r:R*.93,w:R*1.02,yaw:1.10,pitch:.10},bead:{at:[C.rw/2-.004,h-rb-.010,0],r:.060*C.k,w:.075*C.k,yaw:.46,pitch:.14},air:{at:[-.02*S,h*.56,0],r:R*.62,w:w*.95,yaw:.40,pitch:.14},spin:{at:[0,R*.50,0],r:R*.56,w:R*.9,yaw:.66,pitch:.16},drop:{at:[.02*S,h*.50,0],r:R*.50,w:w*.95,yaw:.40,pitch:.13},off:{at:[C.rw/2-.020*C.k,this.h-rb-.035*C.k,0],r:.125*C.k,w:.16*C.k,yaw:.42,pitch:.10},hit:{at:[.01,Math.max(.10,this.h-rb)*.62,0],r:R*.30,w:w*.75,yaw:.40,pitch:.12}})[id]}
 }
-Object.assign(TireCut,{AN:51,AM:100*DEG,AK:1/(4*DEG),E:new Float32Array(9*51),M:new T.Matrix4(),Q:new T.Quaternion(),E3:new T.Euler(),P:V3(),Z:V3()});
+Object.assign(TireCut,{AN:81,AM:100*DEG,AK:1/(2.5*DEG),E:new Float32Array(9*81),M:new T.Matrix4(),Q:new T.Quaternion(),E3:new T.Euler(),P:V3(),Z:V3()});
 
 /* The same tire on the truck, drawn with a lot fewer corners. The lugs stand up taller than they really do, because from across the clearing you'd never see them otherwise.
    R, wid, rim: how big the truck's drawing them. big: how much bigger each repeat of the pattern is */
