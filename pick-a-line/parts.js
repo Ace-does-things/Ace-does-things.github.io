@@ -137,7 +137,8 @@ const SWAP={
 /* ---------- what goes first ----------
    For each thing that can break: how hard the worst it'll see is, next to what it takes. Under one and it holds */
 function weakest(o,P){const servo=!!P.units[0].servo,W=o.weight,n=o.axles.length,l=[];if(o.engine.motors!=='per wheel')o.axles.forEach((a,i)=>{if(!a.driven)return;const need=Math.min(.46,1.15/n)*W*(a.diff!=='open'?1:.62)*o.tires.size/24*1.02*(servo?1.1:1.35),c=Axle.chain(a,i<n/2,a.steer?.57:0)[0],w={ring:'ring and pinion',diff:c[1].toLowerCase(),joint:a.design?'joints':'shafts'}[c[0]]||'shafts';l.push({what:n>2?`axle ${i+1} ${w}`:`${i<n/2?'front':'rear'} ${w}`,k:need/c[2],need,has:c[2]})});
-  P.axles.forEach((a,i)=>{if(a.steer)l.push({what:i<n/2?'tie rod':'rear tie rod',k:.55*W*LB*GRAV/a.tie})});return l.sort((p,q)=>q.k-p.k)[0]||{what:'nothing',k:0}}
+  P.axles.forEach((a,i)=>{if(a.steer)l.push({what:i<n/2?'tie rod':'rear tie rod',k:.55*W*LB*GRAV/a.tie})});// and everything ahead of the axles, if anybody's had it open
+  if(typeof Box!=='undefined'&&Box.open(o)&&Box.made(o))for(const[,name,has,need]of Box.chain(o,P))l.push({what:name.toLowerCase(),k:need/has,need,has});return l.sort((p,q)=>q.k-p.k)[0]||{what:'nothing',k:0}}
 const holds=k=>k>1.02?'will break':k>.8?'is close':'is fine';
 /* everything that changed between two builds, worst news and best news first. good: 1 better, -1 worse, 0 just different */
 function effects(a,b,PA=toPhysics(a),PB=toPhysics(b)){
