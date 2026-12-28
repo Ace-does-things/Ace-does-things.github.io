@@ -59,6 +59,19 @@ In code this is `HUE` in `art.js`, with the same names in the comments. Ground, 
 
 It should not look like *Over the Hill*: no bright cyan skies, no oversized black lettering, no exaggerated cartoon proportions, no bright orange or yellow grass, no flat poster scenes, no overly simple vehicles.
 
+## Inside a cab
+
+- Every rig gets its own, and you should know which truck you're in without looking out the window. The Cherokee has a square dash with a hooded cluster. The Willys has one round cluster in the middle of a flat piece of steel. The army truck has a tag on everything, because the army does. Midnight has screens. The gap year truck has books, a plant and a map that's mostly pencil.
+- Everything works. A gauge reads what the truck is really doing. The shifter's in the gear you're in, the pedals go down when you press them, the lamps mean what they say, and what's hanging off the mirror hangs the way you're leaning.
+- What a truck's been through shows up inside. One that's been built up gets a tilt gauge, a CB, switches and an extinguisher. Worn paint gets a worn seat and a sagging headliner.
+- A few things that tell you about whoever drives it, and then stop. A thermos and one glove say more than a pile of stuff.
+- Leave the windshield alone. Nothing sits in the middle of the view, and the hood stays where you can see it, because that's how you place a tire.
+- Colors come from the truck. The inside color you picked goes on the seats, and the rest leans that way.
+- At night the dials light up in that truck's own color and throw a little of it on the wheel, your side of the door and the seat. There's no extra lamp for it. It's worked out once, corner by corner, when the cab goes together (`Cabin.shines`).
+- No brand names and no logos in here either.
+
+How it's put together: a rough one with the big pieces is what you see from outside. The whole thing gets built while a drive loads, and it's only drawn when you're sitting in it, or when there's no roof to hide it. It has to stay under 26,000 triangles and nine draws.
+
 ## Where it lives in the code
 
 | What | Where |
@@ -68,6 +81,7 @@ It should not look like *Over the Hill*: no bright cyan skies, no oversized blac
 | Sky, clouds, mountains, sun, haze | `makeSky`, `hills`, `makeLight` in `art.js` |
 | Trees, brush, grass, rocks, logs | the `...Geo` functions in `art.js` |
 | Rigs, paint, dirt | `rigview.js` |
+| Cabs: the tools for making one, the furniture, and which truck gets what | `cabin.js`, `cabfit.js`, `cabs.js` |
 | The mountain, water, signs, flags | `trail.js` |
 | The garage, which doubles as the test scene for the look | `stage.js` |
 | The opening scene | `overlook.js`, and `MOODS.dusk` in it |

@@ -35,7 +35,7 @@ return{
 Object.assign(Cabin.prototype,{
   /* the wheel and what it's on. y, z: its middle, from the top and the middle of the dash. tilt: how far back it's laid. auto: gears on a stalk */
   helm(kind,{y=-.035,z=-.29,tilt=.45,r=.190,t=.0122,stalk=1,wiper=1,key=1,shroud=[.098,.088],reach=.24,auto=0}={}){const{v,c}=this,p=[this.x,this.b+y,this.z+z];c.grip??=c.black;c.hub??=c.trim;
-    if(!this.all){const g=v.sw=new T.Group();this.into(new Kit(-.32,.30),()=>HELMS[kind](this,r,t)).nooks(.032).fuse(g,v.fused,false);g.position.set(...p);g.rotation.set(tilt,0,0);v.body.add(g);v.rw=r}
+    if(!this.all){const g=v.sw=new T.Group();v.rw=r;this.into(new Kit(-.32,.30),()=>HELMS[kind](this,r,t)).nooks(.032).fuse(g,v.fused,false);g.position.set(...p);g.rotation.set(tilt,0,0);v.body.add(g);v.rw=r}
     return this.at(p,[tilt,0,0],()=>{this.rod(c.iron,[[0,0,.03],[0,0,reach+.10]],.017,8);if(!shroud)return;const[w,h]=shroud;this.box(c.trim,w,h,reach-.085,0,-.006,.075+(reach-.085)/2,.014);
       this.fine(()=>{this.box(c.black,w+.001,.0022,reach-.10,0,-.012,.075+(reach-.085)/2,.0005);const tip=(x,y,z)=>this.add(c.trim,blob(.0085,0),x,y,z);if(stalk){this.rod(c.trim,[[w*.40,.012,.105],[w*.9,.020,.092],[w*.5+.105,.030,.070]],.0055,6);tip(w*.5+.107,.0304,.069)}
         if(auto)this.move([-w*.40,.016,.125],null,(n,q)=>{const u=n.u;return u?u.reverse?.34:u.neutral?.17:n.park&&n.mph<1?.52:0:0},(L,a)=>L.makeRotationZ(a),()=>{this.rod(c.black,[[0,0,0],[-.060,.022,-.012],[-.165,.052,-.030]],[.0068,.0058,.0052],6);this.box(c.trim,.040,.017,.015,-.178,.056,-.032,.004,0,0,-.3)},{ease:.07});

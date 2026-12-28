@@ -244,7 +244,7 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 - [ ] Radio stations in the rigs
 - [x] Pick a rig before each later job: the last one, another you own, or a new build. `node dev/which.mjs`
 - [x] Anything that's a number going up or down is a slider: tire size, air, transfer case and axle gears, shaft splines. A group of choices whose names are all numbers in order turns into one by itself (`Shop.rungs`), so new parts get it for free. Corin asked for this Dec 27
-- [ ] Real interiors, a different one for every rig
+- [x] Real interiors, a different one for every rig: its own dash with gauges that read what the truck's doing, a wheel, levers and pedals that move when you use them, seats, doors, a ceiling, and whatever people leave in a truck. The rules are in `ART.md` under Inside a cab. `node dev/cab.mjs`
 - [ ] Get out and fell a tree with your own cuts
 - [ ] Firewood, brush, rock fire rings, campfires
 - [ ] Land that keeps going, for free roam

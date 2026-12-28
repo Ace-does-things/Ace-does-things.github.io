@@ -47,7 +47,7 @@ return(v,{arms=false,color='#54524e',hands=1.35}={})=>{const c=v.chair,e=v.eye;i
     // the head's on its own, so it can look where it's going
     const h=v.head_=new T.Group(),Q=[];stack(HEAD,(x,y,z)=>V(x,y,z),Q,[0,-.092,0],[0,.127,-.004]);mesh(Q,2,h);h.position.copy(up(0,.772,.022));h.scale.setScalar(k*1.08);g.add(h)}
   /* the arms. Each frame they reach for wherever the wheel has gone */
-  const w=v.sw,tilt=w?w.rotation.x:0,Rw=.175,arm=st=>{const L=[];for(const s of[1,-1]){let P,ax,out,near,on;
+  const w=v.sw,tilt=w?w.rotation.x:0,Rw=v.rw||.175,arm=st=>{const L=[];for(const s of[1,-1]){let P,ax,out,near,on;
       // what's in the hand: where, which way it runs, which way is out, and which way is back at the driver
       if(v.grips){const[t,b]=v.grips[s>0?0:1];ax=V(...t).sub(V(...b)).normalize();P=V(...t).addScaledVector(ax,-.045);out=square(V(s,0,0),ax);near=ax.clone().cross(out).multiplyScalar(-s);on=d=>[P.clone().addScaledVector(ax,d),out]}
       else{const f=s*hands+1.05*Math.tanh(st*5.5/1.05),t=tilt;P=V(w.position.x+Rw*sin(f),w.position.y+Rw*cos(f)*cos(t),w.position.z+Rw*cos(f)*sin(t));ax=V(cos(f),-sin(f)*cos(t),-sin(f)*sin(t)).multiplyScalar(-s);out=V(sin(f),cos(f)*cos(t),cos(f)*sin(t));near=V(0,sin(t),-cos(t));on=d=>{const o=out.clone().multiplyScalar(cos(d/Rw)).addScaledVector(ax,sin(d/Rw));return[P.clone().addScaledVector(out,-Rw).addScaledVector(o,Rw),o]}}

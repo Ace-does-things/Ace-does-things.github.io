@@ -56,10 +56,6 @@ class RigView{
   seats(z,y,n=2){this.den={...this.den,seat:{z,y,n}};if(!this.chair){this.chair=[n===1?0:this.sx??this.W*.44,y+.125,z+.05];this.foot=this.fy}}
   // one that goes all the way across, behind them. w: how wide, floor: what it stands on
   bench(z,y,w,floor){(this.den??={}).rears=[...this.den.rears||[],{z,y,w,floor}];this.den.rear??=this.den.rears[0]}
-  // a wheel to steer with, square to its column. t: how far back it's laid. L: how far forward the column runs
-  helm(x,y,z,t,L,r=.175){const{K,m}=this,g=this.sw=new T.Group(),k=new Kit(-.3,.3);k.add(m.black,pipe(Array.from({length:14},(_,i)=>[Math.cos(i/14*TAU)*r,Math.sin(i/14*TAU)*r,0]),.014,6,true));for(const a of[0,2.3,-2.3])k.add(m.iron,pipe([[0,0,.012],[Math.sin(a)*(r-.004),-Math.cos(a)*(r-.004),0]],.011,5));k.add(m.black,put(cyl(.035,.03,8),0,0,0,PI/2),0,0,.01);k.fuse(g,this.fused,false);g.position.set(x,y,z);g.rotation.set(t,0,0);this.body.add(g);K.add(m.iron,pipe([[x,y,z],[x,y-Math.tan(t)*L,z+L]],.018,6))}
-  // gear levers coming up out of rubber boots
-  levers(z,y,l){const{K,m}=this,f=this.humpAt?this.humpAt(z):Math.min(y,this.fy??1e9);for(const[x,h]of l){K.add(m.steel,pipe([[x,f+.02,z],[x+.01,y+h,z-.08]],.009,5));K.add(m.black,blob(.024,0),x+.01,y+h+.01,z-.08);K.add(m.black,put(cyl(.036,.08,7,.014),0,0,0),x,f+.034,z+.003)}}
 
   // the panel between the hood and the glass, cut to the hood's own curve so neither one pokes through the other. y, z: the back edge of the hood
   cowl(xs,up,y,z,yb){const{K,m,W}=this;K.add(m.trim,sheet([[.08,-.024],[-.004,-.011],[-.040],[-.075]].map(([d,k])=>xs.map((x,j)=>[x*W*(k?.995:.965),k?y+up[j]+k:yb+.012,z+d]))));K.add(m.trim,chunk(W*1.86,.05,.09,.01),0,yb-.013,z-.085)}
