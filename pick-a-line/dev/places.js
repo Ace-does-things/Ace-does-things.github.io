@@ -27,7 +27,7 @@ window.SPOTS={
   bench:{say:'the engine bench, motor cut open',at:async()=>{await SPOTS.garage.at();Bench.open('engine');await nap(200);Room.open();await nap(400);App.draw(.016)},move:idle},
   title:{say:'the opening screen',at:async()=>{await SPOTS.garage.at();await App.toTitle();await nap(80);App.draw(.016)},move:idle}};
 // let the land, the trees and the grass finish arriving: frames until two in a row ask for the same thing
-window.settle=(max=160)=>{let last=-1,same=0;for(let i=0;i<max&&same<3;i++){if(App.mode==='drive')App.step(1/60,still);Meter.reset();App.draw(1/60);const t=Meter.tris[0]+Meter.draws[0]*1e7;same=t===last&&!App.trail?.sowing&&!App.trail?.owed?same+1:0;last=t}return same>=3};
+window.calm=(max=160)=>{let last=-1,same=0;for(let i=0;i<max&&same<3;i++){if(App.mode==='drive')App.step(1/60,still);Meter.reset();App.draw(1/60);const t=Meter.tris[0]+Meter.draws[0]*1e7;same=t===last&&!App.trail?.sowing&&!App.trail?.owed?same+1:0;last=t}return same>=3};
 // one frame, and what it asked for. shadows: 'rig' draws the small picture again, 'land' the big one
 window.asked=shadows=>{if(shadows==='rig')SHADE.owner=null;if(shadows==='land')SHADE.stale=2;if(App.mode==='drive')App.step(1/60,still);Meter.reset();App.draw(1/60);const M=Meter;return{draws:M.draws.slice(),tris:M.tris.map(Math.round),n:M.n,progs:M.progs,unis:M.unis,passes:M.passes,up:M.up,ups:M.ups}};
 // what's on the screen, a line for each kind of thing: how many draws, how many triangles
