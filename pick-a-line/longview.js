@@ -1,0 +1,131 @@
+/* Rigs on two long tracks, drawn: the belts, the wheels they run on, the sprockets that turn them, and what holds it all up.
+   It asks the physics where every wheel is (Sim.lane, at the end of physics.js), so nothing here can drift away from how the rig works. The bodies that go on top are in longcats.js.
+   Builds on RigView, same rules: x across (left is plus), y up from the middle of the weight, z forward. */
+"use strict";
+/* ---------- the loop a belt makes ----------
+   Around the sprocket, along to every wheel in turn, and back to where it started. It gets worked out again every frame, because the wheels under it move. The way around is the way the belt goes when you're
+   rolling forward: back along the ground, up, and forward along the top. Everything's measured from the sprocket, so a tooth always lands between the same two bars.
+   W: the wheels, front to back, as {z, y, r}. cog: which one's the sprocket, 0 or the last. e: how far it is from a wheel out to the middle of the belt. tops: wheels that hold up the top of it, back to front */
+class BeltLoop{
+  constructor(W,cog,e,tops=[]){const n=W.length,l=W.map((w,j)=>({...w,j,end:!j||j===n-1})),up=tops.map(w=>({...w,j:-1})),R=cog?[l[n-1],...up,...l.slice(0,n-1)]:[...l,...up],N=R.length,f=()=>new Float64Array(N);
+    this.R=R;this.n=N;this.r=Float64Array.from(R,w=>w.r+e);this.y=f();this.a=f();this.l=f();this.arc=f();this.ref=cog?PI/2:PI*1.5;this.seg=new Float64Array((N+1)*2*8);this.i=0;this.o={z:0,y:0,nz:0,ny:0};
+    // the runs along the top are the ones that hang a little
+    this.hang=R.map((w,k)=>{const q=R[(k+1)%N];return(w.j<0||w.j===n-1)&&(q.j<0||q.j===0)})}
+  put(len,kind,p,q,u,v,s){if(len<1e-5)return;const o=this.m*8,g=this.seg;g[o]=this.L;g[o+1]=len;g[o+2]=kind;g[o+3]=p;g[o+4]=q;g[o+5]=u;g[o+6]=v;g[o+7]=s;this.L+=len;this.m++}
+  // how much of a run goes missing at a wheel that's been pushed up past the ones beside it. The two runs meet a little early there
+  cut(k){k%=this.n;const c=this.arc[k];return c<0?this.r[k]*Math.tan(Math.min(1,-c/2)):0}
+  run(k,sag){const c=this.cut(k),a=this.a[k],s=Math.sin(a),q=Math.cos(a),r=this.r[k];this.put(this.l[k]-c-this.cut(k+1),0,this.R[k].z-r*s-q*c,this.y[k]-r*q+s*c,q,s,this.hang[k]?sag*this.l[k]:0)}
+  /* up: how far each wheel's moved. sag: how much the top hangs, for each metre of it. An angle of 0 is straight down, and it goes up from there the way the belt does: back, up, forward */
+  lay(up,sag=0){const{R,n,r,y,a,l,arc}=this;for(let k=0;k<n;k++)y[k]=R[k].y+(R[k].j>=0?up[R[k].j]:0);
+    for(let k=0;k<n;k++){const i=(k+1)%n,dz=R[i].z-R[k].z,dy=y[i]-y[k],d=Math.sqrt(dz*dz+dy*dy),q=r[k]-r[i];a[k]=Math.atan2(dy,-dz)+Math.asin(clamp(q/d,-1,1));l[k]=Math.sqrt(Math.max(0,d*d-q*q))}
+    for(let k=0;k<n;k++){let c=a[k]-a[(k+n-1)%n];c-=TAU*Math.round(c/TAU);if(R[k].end&&c<0)c+=TAU;arc[k]=c}
+    this.m=0;this.L=0;this.i=0;const out=((a[0]-this.ref)%TAU+TAU)%TAU;this.put(out*r[0],1,R[0].z,y[0],r[0],this.ref,0);this.run(0,sag);for(let k=1;k<n;k++){if(arc[k]>0)this.put(arc[k]*r[k],1,R[k].z,y[k],r[k],a[k-1],0);this.run(k,sag)}this.put((arc[0]-out)*r[0],1,R[0].z,y[0],r[0],a[n-1],0);return this}
+  // the spot q metres along from the sprocket: where it is, and which way is out. Ask for them in order, it's quicker
+  spot(q){const{seg,o}=this;let i=this.i;if(q<seg[i*8])i=0;while(i<this.m-1&&q>=seg[i*8+8])i++;this.i=i;const k=i*8,d=q-seg[k];if(seg[k+2]){const a=seg[k+6]+d/seg[k+5];o.nz=-Math.sin(a);o.ny=-Math.cos(a);o.z=seg[k+3]+seg[k+5]*o.nz;o.y=seg[k+4]+seg[k+5]*o.ny}
+    else{const c=seg[k+5],s=seg[k+6],h=seg[k+7];o.z=seg[k+3]-c*d;o.y=seg[k+4]+s*d;o.nz=-s;o.ny=-c;if(h){const u=d/seg[k+1],t=-4*h*(1-2*u)/seg[k+1];o.y-=4*h*u*(1-u);o.nz+=t*c;o.ny-=t*s}}return o}
+}
+{
+/* one of a crowd: number i, riding on body b at [x, y, z] of its own space, turned around its axle. c, s: how far, as a cosine and a sine. f: -1 to face the other way */
+const stand_=(o,i,b,x,y,z,c,s,f=1)=>{const m=o.instanceMatrix.array,k=i*16,R=b.R,p=b.x,ux=R[1],uy=R[4],uz=R[7],fx=R[2],fy=R[5],fz=R[8];m[k]=R[0]*f;m[k+1]=R[3]*f;m[k+2]=R[6]*f;m[k+3]=0;m[k+4]=ux*c+fx*s;m[k+5]=uy*c+fy*s;m[k+6]=uz*c+fz*s;m[k+7]=0;m[k+8]=(fx*c-ux*s)*f;m[k+9]=(fy*c-uy*s)*f;m[k+10]=(fz*c-uz*s)*f;m[k+11]=0;
+  m[k+12]=p[0]+R[0]*x+ux*y+fx*z;m[k+13]=p[1]+R[3]*x+uy*y+fy*z;m[k+14]=p[2]+R[6]*x+uz*y+fz*z;m[k+15]=1};
+// lying on its side, so what was up points out to the left
+const side_=g=>{g.rotateZ(-PI/2);return g},quads=(l)=>{const p=[];for(const[a,b,c,d]of l)p.push(...a,...b,...c,...a,...c,...d);return tri3(p)};
+// a strip with nothing on its ends, for things that carry on into the next one
+const strip_=(w,h,d)=>{const X=w/2,Y=h/2,Z=d/2;return quads([[[-X,Y,-Z],[-X,Y,Z],[X,Y,Z],[X,Y,-Z]],[[-X,-Y,-Z],[X,-Y,-Z],[X,-Y,Z],[-X,-Y,Z]],[[X,-Y,-Z],[X,Y,-Z],[X,Y,Z],[X,-Y,Z]],[[-X,-Y,-Z],[-X,-Y,Z],[-X,Y,Z],[-X,Y,-Z]]])};
+// a bar that's narrower at the top. a, b: how much of its length and its width are left up there. It sits on something, so it has no bottom
+const ridge_=(w,h,d,a,b)=>{const X=w/2,Z=d/2,v=(x,y,z)=>[x*X*(y?a:1),y*h,z*Z*(y?b:1)];return quads([[v(-1,1,-1),v(-1,1,1),v(1,1,1),v(1,1,-1)],[v(1,0,-1),v(1,1,-1),v(1,1,1),v(1,0,1)],[v(-1,0,1),v(-1,1,1),v(-1,1,-1),v(-1,0,-1)],[v(-1,0,1),v(1,0,1),v(1,1,1),v(-1,1,1)],[v(1,0,-1),v(-1,0,-1),v(-1,1,-1),v(1,1,-1)]])};
+/* a plate with teeth, standing on edge. r0, r1: the hole and the bottom of the teeth. tip: how far out they go. a, b: how wide a tooth is at the bottom and the top, as a share of the room it has */
+const cogs_=(r0,r1,tip,n,t,a=.46,b=.22)=>{const l=[],X=t/2,at=(q,r,x)=>[x,-Math.cos(q)*r,-Math.sin(q)*r],w=TAU/n;for(let i=0;i<n;i++){const c=(i+.5)*w,q=[c-w/2,c-w*a/2,c+w*a/2,c+w/2],u=[c-w*b/2,c+w*b/2];
+    for(const s of[1,-1]){const x=s*X,f=(...p)=>l.push(s>0?p:p.reverse());f(at(q[0],r0,x),at(q[3],r0,x),at(q[2],r1,x),at(q[1],r1,x));f(at(q[0],r0,x),at(q[1],r1,x),at(q[0],r1,x),at(q[0],r1,x));f(at(q[3],r0,x),at(q[3],r1,x),at(q[2],r1,x),at(q[2],r1,x));f(at(q[1],r1,x),at(q[2],r1,x),at(u[1],tip,x),at(u[0],tip,x))}
+    for(const[p,r,e,g]of[[q[0],r1,q[1],r1],[q[1],r1,u[0],tip],[u[0],tip,u[1],tip],[u[1],tip,q[2],r1],[q[2],r1,q[3],r1]])l.push([at(p,r,-X),at(e,g,-X),at(e,g,X),at(p,r,X)])}return quads(l)};
+
+Object.assign(RigView.prototype,{
+  // what's on these that isn't on anything else
+  shoes(){const m=this.m,d={low:-.6,high:.5};m.belt??=weather(std('#3b3937',.95,{envMapIntensity:.25}),{...d,hold:.7});m.bar??=weather(std('#7d7a75',.52,{metalness:.35}),{...d,hold:.75});m.tyre??=weather(std('#45423f',.93,{envMapIntensity:.3}),{...d,hold:.9});m.rag??=weather(std('#26272a',.96),{...d,hold:.8});return m},
+  /* a lot of the same thing, in one draw. make puts one of them in a kit */
+  crowd(n,lo,hi,make,shade=.03){const K=new Kit(lo,hi),g=new T.Group();make(K);if(shade)K.nooks(shade);K.fuse(g,this.fused);const o=new T.InstancedMesh(g.userData.fused.geometry,this.fused,n);o.frustumCulled=false;o.castShadow=o.receiveShadow=true;o.instanceMatrix.setUsage(T.DynamicDrawUsage);this.root.add(o);return o},
+
+  /* ---------- the pieces ---------- */
+  /* one bar of a snowcat's belt. Strips of rubber with gaps between them for the sprocket, a steel grouser bolted across the outside, and two horns on the inside that keep the tires from walking off.
+     p: how far to the next one. e: the middle of the belt is this far out from the wheels */
+  grouser(K,L,p,e){const m=this.shoes(),W=L.wid,l=p*1.03,y0=-e,y1=y0+.012,top=L.t-e,a=.145,b=W/2-.012,n=b-a>.27?2:1,w=(b-a-(n-1)*.045)/n,on=(x,q)=>{K.add(m.belt,strip_(q,y1-y0,l),x,(y0+y1)/2,0);K.add(m.steel,ridge_(.022,.006,.022,.7,.7),x,y1+.004,.017);K.add(m.iron,chunk(Math.min(q*.7,.05),.005,.036,.001),x,y0-.002,0)};
+    on(0,.15);for(const s of[1,-1])for(let i=0;i<n;i++)on(s*(a+w/2+i*(w+.045)),w);K.add(m.bar,ridge_(W*.985,.005,.046,.996,.9),0,y1,-.004);K.add(m.bar,ridge_(W*.975,top-y1-.005,.013,.975,.55),0,y1+.005,-.008);
+    for(const s of[1,-1])K.add(m.bar,put(ridge_(.010,.050,.054,1,.5),0,0,0,PI),s*.090,y0+.001,0)},
+  /* a small tire on a steel wheel. R, w: how big around and how wide. r: the rim. The dish faces the way it's going to be looked at from */
+  dolly(K,R,w,r,n=18){const m=this.shoes(),h=w/2,L=(M,p)=>K.add(M,side_(wheelOf(p,n)));L(m.tyre,[[r-.004,-h*.80],[lerp(r,R,.45),-h*1.02],[R-.014,-h*.92],[R,-h*.56],[R,h*.56],[R-.014,h*.92],[lerp(r,R,.45),h*1.02],[r-.004,h*.80]]);
+    L(m.accent,[[r+.004,h*.74],[r-.004,h*.90],[r*.90,h*.80],[r*.84,h*.34],[r*.52,h*.02],[r*.44,h*.20],[.02,h*.20]]);L(m.accent,[[.02,-h*.14],[r*.80,-h*.10],[r*.90,-h*.76],[r+.002,-h*.84]]);
+    K.add(m.steel,put(cyl(r*.25,h*.62,8,r*.20),0,0,0,0,0,-PI/2),h*.42,0,0);for(let i=0;i<5;i++){const a=i/5*TAU;K.add(m.steel,put(cyl(.0085,.016,5),0,0,0,0,0,PI/2),h*.10+.004,Math.sin(a)*r*.60,Math.cos(a)*r*.60);const q=a+TAU/10;K.add(m.black,put(cyl(r*.10,.004,7),0,0,0,0,0,PI/2),h*.18,Math.sin(q)*r*.68,Math.cos(q)*r*.68)}},
+  // two toothed plates on a drum, and the hub that turns them
+  sprocket(K,L,x=.112){const m=this.shoes(),R=L.drive,e=R-L.wheels[L.cog?L.wheels.length-1:0].r,n=12;for(const s of[1,-1]){K.add(m.bar,cogs_(R*.40,R-e-.004,R+.005,n,.015),s*x,0,0);for(let i=0;i<6;i++){const a=i/6*TAU;K.add(m.steel,put(cyl(.0095,.030,6),0,0,0,0,0,PI/2),s*x,Math.sin(a)*R*.54,Math.cos(a)*R*.54)}}
+    K.add(m.iron,side_(wheelOf([[.03,-x-.05],[R*.40,-x-.04],[R*.44,-x-.008],[R*.62,-x-.008],[R*.62,-x+.010],[R*.36,-x+.03],[R*.36,x-.03],[R*.62,x-.010],[R*.62,x+.008],[R*.44,x+.008],[R*.40,x+.05],[R*.30,x+.075],[.02,x+.080]],14)));K.add(m.steel,put(cyl(R*.10,.02,6),0,0,0,0,0,PI/2),x+.088,0,0)},
+
+  /* ---------- putting it together ----------
+     The rest of the game counts wheels, so each belt is two of them, one for each end. They don't have anything in them to draw. All of that's in the crowds */
+  tracks(){const{P}=this,L=P.lanes,G=L.beam,W=L.wheels,n=W.length,o=G?[G.y,G.z]:[0,0],c=L.cog?n-1:0,e=L.drive-W[c].r,near=W.map(w=>({...w,y:w.y-o[0],z:w.z-o[1]})),row=near.map((w,j)=>j).filter(j=>W[j].road),pitch=TAU*L.drive/12;
+    if(G)for(const q of[1,-1]){const g=new T.Group(),K=new Kit(-.25,.25);this.root.add(g);this.cars.push(g);this.girder(K,q,near);K.nooks(.05);K.fuse(g,this.fused)}
+    const tops=G?this.top_(near,e):[],loops=[0,1].map(()=>new BeltLoop(near,L.cog,e,tops)),N=Math.round(loops[0].lay(new Float64Array(n)).L/pitch),far=near[L.cog?0:n-1],T_=this.trk={loops,N,e,row,tops,idle:far,cog:near[c]};
+    T_.pads=this.crowd(N*2,-.05,.04,K=>this[G?'cleat':'grouser'](K,L,pitch,e),0);T_.road=this.crowd(row.length*2,-W[1].r,W[1].r*1.6,K=>this[G?'pair':'bogie'](K,L,W[1].r));T_.end=this.crowd(2,-far.r,far.r*1.6,K=>this[G?'pair':'idler'](K,L,far.r,1));T_.teeth=this.crowd(2,-L.drive,L.drive*1.4,K=>this.sprocket(K,L,G?.150:.112));if(tops.length)T_.roll=this.crowd(tops.length*2,-.1,.16,K=>this.pair(K,L,tops[0].r,2));
+    P.axles.forEach((a,i)=>{for(const side of[1,-1]){const hub=new T.Group(),spin=new T.Group(),tire=new T.Mesh(),at=()=>({value:V3()});tire.visible=false;spin.add(tire);hub.add(spin);this.root.add(hub);this.wheels.push({hub,spin,side,tire,mat:{transparent:false,opacity:1,userData:{u:{h:at(),n:at(),a:at(),d:{value:1e3}}}},belt:a.wheel.belt,lane:side>0?0:1,end:i})}})},
+  // a road wheel on a snowcat, with the spindle it turns on and the eye of its spring
+  bogie(K,L,R){const m=this.m;this.dolly(K,R,.135,.152);K.add(m.steel,put(cyl(.021,.20,8),0,0,0,0,0,PI/2),-.155,0,0);K.add(m.frame,put(cyl(.036,.084,9),0,0,0,0,0,PI/2),-.213,0,0);K.add(m.steel,put(cyl(.026,.020,6),0,0,0,0,0,PI/2),-.268,0,0)},
+  idler(K,L,R){const m=this.m;this.dolly(K,R,.115,.108,16);K.add(m.steel,put(cyl(.022,.24,8),0,0,0,0,0,PI/2),-.17,0,0)},
+
+  /* ---------- the two-track's frame ----------
+     Two box rails down the middle, with the motor and the gears in between. Out past them, inside the loop each belt makes, a square tube carries the springs. Tubes run across from one to the other, over the
+     bottom of the belt and under the top of it, because that's the only way in */
+  ladder_(){const{K,m,P,rx}=this,L=P.lanes,W=L.wheels,n=W.length,F=m.frame,y=this.rb,[z0,z1]=this.rz,I=W[0],C=W[n-1],yb=P.belly,yt=yb+.038,X=.50,row=W.filter(w=>w.road);K.deep=true;
+    for(const s of[1,-1]){K.add(F,chunk(.055,.125,z1-z0,.006),s*rx,y,(z0+z1)/2);
+      // the tube the wheels hang from, capped on both ends
+      K.add(F,chunk(.076,.076,I.z-.10-C.z+.16,.006),s*X,yt,(I.z-.10+C.z-.16)/2);
+      for(const w of row){const z=w.z+.42;K.add(F,chunk(.205,.022,.17,.004),s*.585,yb-.011,z);K.add(F,panel([[z-.06,yb],[z+.06,yb],[z+.035,yt+.02],[z-.035,yt+.02]],.010),s*.545,0,0);for(const e of[.045,-.045]){K.add(m.steel,pipe([[s*.60-.041,yb+.012,z+e],[s*.60-.041,yb-.082,z+e],[s*.60+.041,yb-.082,z+e],[s*.60+.041,yb+.012,z+e]],.0065,4));for(const q of[-.041,.041])K.add(m.steel,cyl(.011,.012,6),s*.60+q,yb+.006,z+e)}K.add(F,chunk(.10,.010,.12,.002),s*.60,yb-.080,z)}
+      // the front wheel slides on the end of it. Turn the big screw and the belt gets tight
+      K.add(F,chunk(.040,.112,.30,.004),s*(X+.052),I.y,I.z-.05);K.add(m.iron,chunk(.056,.080,.085,.008),s*(X+.075),I.y,I.z);K.add(F,chunk(.056,.080,.018,.003),s*(X+.075),I.y,I.z-.185);K.add(m.steel,put(cyl(.0115,.21,8),0,0,0,PI/2),s*(X+.082),I.y,I.z-.135);for(const q of[-.165,-.205])K.add(m.steel,put(cyl(.021,.016,6),0,0,0,PI/2),s*(X+.082),I.y,I.z+q)}
+    for(const w of row)this.beam_(X,yt,w.z+.42,.062);for(const z of[z1-.08,.40,-.36,-1.06,z0+.09])K.add(F,chunk(rx*2,.10,.05,.006),0,y,z);
+    // legs from the rails down to the tubes that go across, so it's all one piece
+    for(const w of row)for(const s of[1,-1])K.add(F,chunk(.046,y-yt-.05,.07,.004),s*rx,(y+yt)/2-.015,w.z+.42);
+    // the pan it slides on, with its nose turned up
+    const zp=[[C.z+.36,0],[I.z+.20,0],[z1-.02,.15]];for(const[i,t]of[0,.008].entries())K.add(m.plate,sheet(zp.map(([z,u])=>[-1,-.86,.86,1].map(q=>[q*(rx+.02),yb+t+u+(Math.abs(q)>.9?.05:0),z]))));
+    for(const s of[1,-1])K.add(F,panel([[C.z+.36,yb+.05],[C.z+.36,y-.05],[z1-.02,y-.05],[z1-.02,yb+.20],[I.z+.20,yb+.05]],.006),s*(rx+.020),0,0);
+    this.guts_(y,C);K.deep=false},
+  // a tube across, from x on one side to x on the other
+  beam_(x,y,z,h){this.K.add(this.m.frame,chunk(x*2,h,h,.005),0,y,z)},
+  /* motor, automatic, shaft, and the big differential in back that does the steering. It's bolted down, so nothing back there moves but what's turning */
+  guts_(y,C){const{K,m,P,rx}=this,o=this.o,E=o.engine,F=m.frame,y0=P.belly+.135,e=clamp(P.nose-.90,.6,1.4),K0=this.K,k=this.K=new Kit(K0.lo,K0.hi);k.deep=true;const back=this.motor(y0,e),room=P.hood-.12,big=clamp(Math.sqrt(E.torque/(E.cylinders||8)/36),.82,1.22),f=!E.cylinders?1:clamp((room-y0)/(.03+.56*big),.4,1),B=this.block={x:0,x0:9,x1:-9,top:-9,z0:9,z1:-9};this.K=K0;
+    for(const[M,gs]of k.b)for(const g of gs){put(g,0,y0*(1-f),0,0,0,0,[1,f,1]);g.computeBoundingBox();const b=g.boundingBox;B.x0=Math.min(B.x0,b.min.x);B.x1=Math.max(B.x1,b.max.x);B.x=Math.max(B.x1,-B.x0);B.top=Math.max(B.top,b.max.y);B.z0=Math.min(B.z0,b.min.z);B.z1=Math.max(B.z1,b.max.z);K0.b.has(M)||K0.b.set(M,[]);K0.b.get(M).push(g)}
+    for(const s of[1,-1]){K.add(F,bar([s*(rx-.02),y,e],[s*.075,y0+.09,e],.05,.06));K.add(m.black,chunk(.05,.05,.07,.01),s*.18,lerp(y,y0+.09,.6),e)}
+    // the gearbox gets thinner the farther back it goes
+    const a=y0+.10,t=back-.72,tail=[0,y0+.06,t];if(o.transmission.kind!=='none'){K.add(m.steel,put(cyl(.125,.17,12,.185),0,0,0,PI/2),0,a,back-.075);K.add(m.steel,bar([0,a-.01,back-.15],[0,a-.02,back-.50],.24,.22));K.add(m.iron,chunk(.25,.05,.30,.02),0,a-.125,back-.34);for(let i=0;i<3;i++)K.add(m.steel,chunk(.256,.236,.014,.006),0,a-.012,back-.20-.12*i);K.add(m.steel,put(cyl(.052,.20,10,.085),0,0,0,PI/2),0,y0+.065,back-.60);K.add(F,chunk(rx*2,.045,.06,.006),0,a-.165,back-.58);K.add(m.black,chunk(.12,.04,.06,.008),0,a-.125,back-.58)}
+    this.tail_=tail;
+    /* a round case across the middle with a bolted cover, where the bands are. The levers pull on the two arms on top */
+    const c=C.y,z=C.z,R=.142,turn=(r,l,M,x,n=14,r2=r)=>K.add(M,put(cyl(r,l,n,r2),0,0,0,0,0,-PI/2),x,c,z);turn(R,.30,m.iron,0);for(const s of[1,-1]){turn(s>0?.155:.062,.06,m.iron,s*.18,14,s>0?.062:.155);turn(.165,.018,m.iron,s*.152);turn(.047,.42,m.iron,s*.39,10);turn(.088,.018,m.iron,s*.602,12);turn(.034,.09,m.steel,s*.64,10);for(let i=0;i<8;i++){const q=(i+.5)/8*TAU;K.add(m.steel,put(cyl(.009,.016,6),0,0,0,0,0,PI/2),s*.167,c+Math.sin(q)*.148,z+Math.cos(q)*.148);if(i%2)K.add(m.steel,put(cyl(.008,.014,6),0,0,0,0,0,PI/2),s*.590,c+Math.sin(q)*.070,z+Math.cos(q)*.070)}
+      K.add(F,chunk(.09,.030,.13,.004),s*rx,c+.052,z);for(const q of[.052,-.052])K.add(m.steel,pipe([[s*rx-.05,c+.075,z+q],[s*rx-.05,c-.02,z+q],[s*rx-.025,c-.052,z+q],[s*rx+.025,c-.052,z+q],[s*rx+.05,c-.02,z+q],[s*rx+.05,c+.075,z+q]],.0065,4));
+      K.add(m.steel,bar([s*.075,c+.13,z+.03],[s*.075,c+.235,z+.055],.022,.014));K.add(m.steel,pipe([[s*.075,c+.225,z+.05],[s*.10,y+.085,z+.40],[s*.12,y+.085,.45]],.006,5))}
+    K.add(m.iron,chunk(.24,.05,.24,.012),0,c+.125,z);K.add(m.black,cyl(.018,.03,8),.06,c+.165,z-.06);K.add(m.iron,put(cyl(.058,.15,10,.095),0,0,0,PI/2),0,c,z+.19);this.pinion_=[0,c,z+.265]},
+
+  /* ---------- what moves between the frame and the wheels ---------- */
+  unit_(k,make){return this.strutG[k]??=(()=>{const K=new Kit(-1,2);make(K);const g=new T.Group();K.fuse(g,this.fused);return g.userData.fused.geometry})()},
+  springs_(sim){this.struts=[];this.rubber_=[];const{P,S,proto:q,m}=this,L=P.lanes,ch=sim.ch,no={mA:0,mB:0};if(L.beam)return this.slings_(sim);
+    // half a leaf spring for every wheel. The fat end's bolted down and the wheel's on the thin end, so the long leaf is on the bottom
+    q.quart??=this.unit_('quart',K=>{for(let i=0;i<5;i++){const l=1-i*.185,h=.0096*i;K.add(i%2?m.frame:m.iron,panel([[-.40,h-.0044],[l,h-.0044],[l,h+.0008],[l-.03,h+.0044],[-.40,h+.0044]],.064))}});
+    this.at_=[0,'susp'];L.wheels.forEach((w,j)=>{if(w.road)for(const h of[0,1]){const s=h?-1:1,l=sim.lanes[h];S(q.quart,k=>ch.at([s*.60,P.belly-.070,w.z+.355],k),k=>ch.at([s*.60,w.y+l.s[j],w.z],k),{flat:1,...no})}});
+    if(this.tail_){this.at_=[1,'shaft'];const i=L.cog?2:0,A=k=>ch.at(this.tail_,k),B=k=>ch.at(this.pinion_,k),o={...no,spin:i,rate:-(P.axles[L.cog?1:0].gear||6)};S(q.shaft,A,B,o);S(q.yoke,A,B,{...o,cap:.085});S(q.yoke,B,A,{...o,cap:.085,back:1})}this.at_=null},
+  // nothing to work out. Everything these hang from is drawn where it goes
+  bolts_(){this.tabs=[]},
+  // where the rails are. The bodies ask, so what goes on top knows where to sit
+  beams_(){const P=this.P,L=P.lanes,C=L.wheels[L.cog?L.wheels.length-1:0];this.rx=L.beam?.24:.29;this.rz=[-(P.tail-.05),P.nose-.09];this.rb=L.beam?P.belly+.11:C.y+.121;this.kick=[0,0];this.ry=()=>this.rb;this.rs=[this.rz[1],this.rz[0]];this.xm=[]},
+  chassis_(){return this.P.lanes.beam?this.keel_():this.ladder_()},
+
+  // where everything is right now
+  roll_(){const s=this.sim,L=this.P.lanes,{loops,N,e,row,tops,idle,cog,pads,road,end,teeth,roll}=this.trk,n=row.length;
+    for(let h=0;h<2;h++){const l=s.lanes[h],b=l.b,x=l.x,f=h?-1:1,q=loops[h],a=l.ws[0].roll,u=l.s;
+      // when it's pulling hard the top goes slack, and when it's holding you back that's the side that's tight. A sprocket in front does it the other way around
+      const pull=clamp((l.pull||0)/9e3,-1,1)*(L.cog?1:-1);q.lay(u,tops.length?.012:.008+.006*pull);const d=q.L/N,at=a/TAU*12,t=(at-Math.floor(at))*d;for(let i=0;i<N;i++){const o=q.spot(i*d+t);stand_(pads,h*N+i,b,x,o.y,o.z,o.ny,o.nz)}
+      const go=a*L.drive,turn=(o,i,w,y=0)=>{const c=go/(w.r+e);stand_(o,i,b,x,w.y+y,w.z,Math.cos(c),Math.sin(c),f)};for(let i=0;i<n;i++)turn(road,h*n+i,l.Q[row[i]],u[row[i]]);turn(end,h,idle);stand_(teeth,h,b,x,cog.y,cog.z,Math.cos(a),Math.sin(a),f);for(let i=0;i<tops.length;i++)turn(roll,h*tops.length+i,tops[i])}
+    for(const o of[pads,road,end,teeth,roll])if(o)o.instanceMatrix.needsUpdate=true}
+});
+
+/* ---------- where it hooks in ----------
+   Anything that would've drawn axles and tires draws tracks instead, if that's what's under there */
+for(const[k,mine]of Object.entries({rails:'beams_',frame:'chassis_',string:'springs_',bolt:'bolts_',gear:'tracks'})){const f=RigView.prototype[k];RigView.prototype[k]=function(...a){return this.P.lanes?this[mine](...a):f.apply(this,a)}}
+{const f=RigView.prototype.runBelt;RigView.prototype.runBelt=function(v,w){if(v.lane==null)return f.call(this,v,w);if(!v.lane&&!v.end)this.roll_()}}
+}
