@@ -174,11 +174,11 @@ class Driver{
     /* out in the open they throw a shadow, and it's cut out once, the way they first sat down. A moving one has to be sorted out all over again every frame, and nobody's going to check the elbows. Nothing of it draws except the shadow, and it's got a hat on even when you're looking out from under it */
     if(!v.roofed&&!arms){const s=new T.BufferGeometry(),q=this.ghost=new T.Mesh(s,UNSEEN??=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}));s.setAttribute('position',new T.BufferAttribute(this.p.array.slice(),3));if(G.index)s.setIndex(G.index.clone());s.setDrawRange(0,0);q.castShadow=true;v.body.add(q)}this.sit(!!v.seated)}
   // looking out of their eyes, or at them
-  sit(on){this.seated=on;this.mesh.geometry.setDrawRange(on?this.hid:0,on?this.all-this.hid:this.all)}
+  sit(on){if(this.seated===on)return;this.seated=on;this.mesh.geometry.setDrawRange(on?this.hid:0,on?this.all-this.hid:this.all);this.q.back=on?this.seen:this.back;this.pose();this.lay()}
   on(is){if(this.mesh.visible!==is){this.mesh.visible=is;if(this.ghost)this.ghost.visible=is}}
   /* ---------- driving ----------
-     Every frame. What the wheel, the pedals and the levers are doing is already decided. This is just somebody doing it */
-  tick(s){if(!this.mesh.visible)return;const v=this.v,on=!!v.seated;if(on!==this.seated)this.sit(on);const first=this.t==null;let dt=s.time-(first?s.time:this.t);if(!first&&dt<=0||!on&&(this.nap=!this.nap)&&!first)return;this.t=s.time;dt=min(dt,.06);
+     Every frame, or every other one from outside. What the wheel, the pedals and the levers are doing is already decided. This is just somebody doing it */
+  tick(s){if(!this.mesh.visible)return;const v=this.v,on=!!v.seated;this.sit(on);const first=this.t==null;let dt=s.time-(first?s.time:this.t);if(!first&&dt<=0||!on&&!this.eager&&(this.nap=!this.nap)&&!first)return;this.t=s.time;dt=min(dt,.06);
     const q=this.q,z=this.z??={side:0,back:0,bob:0,x:0,y:0,z:0},c=s.ch,R=c.R,H=Hands.ctl,u=s.units[0],m=this.now??={},ease=(k,to,t)=>{q[k]+=(to-q[k])*(1-exp(-dt/t))},give=(k,to,K,D)=>{for(let i=0;i<3;i++){z[k]+=((to-q[k])*K-z[k]*D)*dt/3;q[k]+=z[k]*dt/3}};
     const W=v.sw?-v.sw.rotation.z:0,spin=dt?clamp((W-this.at)/dt,-9,9):0,turn=clamp(s.steer/(s.P.steerMax||1),-1,1);this.at=W;this.steer=s.steer;m.s=s;m.u=u;m.dt=dt;m.low=u?.range||0;m.two=!!s.two;m.cutting=H.cut||0;m.park=!!H.park;m.mph=abs(c.v[0]*R[2]+c.v[1]*R[5]+c.v[2]*R[8])*2.237;m.brake=H.brake||0;
     // feet
