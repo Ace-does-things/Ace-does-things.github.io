@@ -10,21 +10,21 @@ for(const n of['pointerdown','keydown'])addEventListener(n,()=>touched=true,{cap
 
 /* ---------- the one button up top: a new version if there is one, otherwise the home screen ---------- */
 const show=()=>{const t=next?'Update':alone()?'':ask||ios?'Add to home screen':'';for(const b of B){b.hidden=!t;b.textContent=t;b.classList.toggle('cta',!!next)}};
-for(const b of B)b.onclick=async()=>{if(next){if(Shop.draft){App.warn('Save your changes or undo them first, then update.');return}swap(true);return}
+for(const b of B)b.onclick=async()=>{if(next){if(Shop.draft&&(Bench.on||!Shop.kept)){App.warn('Save your changes or undo them first, then update.');return}swap(true);return}
   if(ask){const a=ask;ask=null;a.prompt();await a.userChoice.catch(()=>{});show();return}guide()};
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;show()});addEventListener('appinstalled',()=>{ask=null;show()});
 
 // iPhones won't let a page add itself, so say exactly where to tap
 const SHARE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 6.5L12 2.8l4 3.7M7 10H5.5v10.5h13V10H17"/></svg>',DOTS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.6"/></svg>';
 const step=(...k)=>el('li',{},el('span',{},...k)),icon=h=>{const s=el('span');s.innerHTML=h;return s.firstChild},b=t=>el('b',{textContent:t});
-const guide=()=>{const made=Store.backup(),some=made.rigs.length+made.runs.length,say=el('p',{class:'say',role:'status'}),tell=t=>say.textContent=t,from=document.activeElement,shut=()=>{box.remove();from?.focus?.()};
+const guide=()=>{const made=Store.backup(),some=made.rigs.length+made.runs.length+(made.more.career?1:0),say=el('p',{class:'say',role:'status'}),tell=t=>say.textContent=t,from=document.activeElement,shut=()=>{box.remove();from?.focus?.()};
   const box=el('div',{class:'veil',on:{click:e=>{if(e.target===box)shut()},keydown:e=>{if(e.key==='Escape')shut()}}},el('section',{class:'panel',role:'dialog','aria-labelledby':'apph'},el('h2',{id:'apph',textContent:'Put it on your home screen'}),el('p',{class:'say',textContent:'Then it opens full screen and runs with no signal.'}),
     el('ol',{class:'steps'},step('Tap Share ',icon(SHARE),'. In newer Safari it’s behind the ',icon(DOTS),' button.'),step('Scroll down and tap ',b('Add to Home Screen'),'.'),step('Leave ',b('Open as Web App'),' on and tap Add.')),
     el('p',{class:'say',textContent:some?'The app keeps its own garage, apart from this page. Save a backup here, then load it there from the Build file tab.':'Do it before you build anything. The app keeps its own garage, apart from this page.'}),say,
     el('div',{class:'row',style:'justify-content:flex-end'},some?el('button',{textContent:'Save a backup',on:{click:()=>Shop.keep(tell)}}):null,el('button',{class:'cta',textContent:'Got it',on:{click:shut}}))));document.body.append(box);box.querySelector('.cta').focus()};
 
 /* ---------- on the phone for good ---------- */
-const SW=navigator.serviceWorker,idle=()=>App.ready&&(App.mode==='garage'||App.mode==='title')&&!Shop.draft&&$('maker').hidden,mine=document.querySelector('script[src*="game.js"]')?.src.match(/v=(\w+)/)?.[1]||'',
+const SW=navigator.serviceWorker,idle=()=>App.ready&&(App.mode==='garage'||App.mode==='title')&&!(Shop.draft&&(Bench.on||!Shop.kept))&&$('maker').hidden,mine=document.querySelector('script[src*="game.js"]')?.src.match(/v=(\w+)/)?.[1]||'',
   // the old version is supposed to let go right away, but it can hang on for minutes. Leaving the page makes it, so if it hasn't, leave. Once, or a bad update would go around in circles
   swap=asked=>{going=true;next.postMessage('go');let tried='';try{tried=sessionStorage.getItem('line-from');sessionStorage.setItem('line-from',mine)}catch{}if(asked||tried!==mine)setTimeout(()=>location.reload(),3500)};
 if(SW){SW.addEventListener('controllerchange',()=>{if(going)location.reload()});
