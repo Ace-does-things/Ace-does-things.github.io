@@ -99,7 +99,7 @@ class Cutaway{
     for(let i=0;i<4;i++)K.add(m.cover,at(B,chunk(cx*(T4?.30:.95),.006,-L*.9,.002),T4?(i%2?1:-1)*cx*.47+(i<2?-1:1)*cx*.12:(i-1.5)*cx*.30,deck+hh+ch+.004,B.z+L*.52));for(let i=0;i<3;i++)for(const s of[1,-1])K.add(m.steel,at(B,cyl(.0055,.007,6),s*(cx+.007),deck+hh+.004,B.z+L*(.1+.4*i)));
     if(B.k===0)K.add(m.black,at(B,cyl(.021,.016,10),0,deck+hh+ch+.012,B.z+L*.70));
     // plugs, or whatever lights it
-    if(!D)for(let i=0;i<W.per;i++){const z=B.z-i*this.pitch;if(T4){if(i)K.add(m.black,at(B,chunk(.034,.02,.05,.005),0,deck+hh+ch*.8+.012,z))}else{const g=pipe([[0,0,0],[0,.03,0],[0,.052,0]],[.0085,.0075,.005],6);K.add(m.steel,at(B,d.layout==='F'?put(g,q*hw,b*.12,0,0,0,e*.5):put(g,e*hw,b*.12,0,0,0,-e*2.0),0,deck,z-b*.5))}}
+    const u=clamp(b/.088,.74,1);if(!D)for(let i=0;i<W.per;i++){const z=B.z-i*this.pitch;if(T4){if(i)K.add(m.black,at(B,chunk(.034,.02,.05,.005),0,deck+hh+ch*.8+.012,z))}else{const g=pipe([[0,0,0],[0,.03*u,0],[0,.052*u,0]],[.0085*u,.0075*u,.005*u],6);K.add(m.steel,at(B,d.layout==='F'?put(g,q*hw,b*.12,0,0,0,e*.5):put(g,e*hw,b*.12,0,0,0,-e*2.0),0,deck,z-b*.5))}}
     if(D){const y=hh+ch;for(let i=0;i<W.per;i++){const z=B.z-i*this.pitch;if(i)K.add(m.steel,at(B,pipe([[0,0,0],[0,.03,0]],.007,6),0,deck+y,z))}}
     this.valves(B,I,E,hh,tilt,T4,ohc)}
 
