@@ -70,8 +70,10 @@ class Rutwork{
   // the square of land that has this corner, if it's been built
   land(L,a,b){if(this.big)return this.T.tile(L,a,b,false)?.g;const l=this.T.land.level[L],n=GN/64>>L,i=a+n/2,j=b+n/2;return i<0||j<0||i>=n||j>=n?null:l[i+j*n]?.m?.geometry}
   poke(L,a,b,p,q,y){const g=this.land(L,a,b);if(!g)return;const t=g.attributes.position,k=(p+q*65)*3+1;if(t.array[k]===y)return;t.array[k]=y;const r=t.updateRanges;if(r.length>20){t.clearUpdateRanges();t.addUpdateRange(0,t.array.length)}else{const e=r[r.length-1];if(e&&k>=e.start&&k-e.start<800)e.count=Math.max(e.count,k-e.start+1);else t.addUpdateRange(k,1)}t.needsUpdate=true}
-  // a square of land that was just built, before anybody's seen it: take what's been done to it out of it
+  // a square of land, before anybody's seen it: take what's been done to it out of it
   dress(L,a,b){if(L>1)return;const s=16<<L,x=a*s/8,z=b*s/8,n=s/8;for(let j=z;j<z+n;j++)for(let i=x;i<x+n;i++){const q=this.R.sq(i,j);if(q)this.sag(q)}}
+  // the big maps build theirs as you go, and build over them. Whoever did it, its paint is new, and how far apart its corners are says which one it is
+  built(l){for(const t of l){if(t.dug===t.cb.version)continue;t.dug=t.cb.version;const P=t.g.attributes.position.array,m=t.m.position,s=Math.round((P[192]-P[0])/16);if(s<3)this.dress(s>>1,Math.round((m.x+P[0])/s/16),Math.round((m.z+P[2])/s/16))}}
   // the same for everything in one 8 metre square
   sag(q){for(let j=q.b*32;j<=q.b*32+32;j++)for(let i=q.a*32;i<=q.a*32+32;i++)if(this.dip(i,j)||this.under(i,j))this.low(i,j)}
 
@@ -98,7 +100,7 @@ class Rutwork{
   over(){for(const K of[...this.marked.keys()])this.clean(K);const all=new Set([...this.R.hit,...[...this.live.values()].map(o=>o.q)]);for(const o of this.live.values()){o.m.visible=false;this.pool.push(o)}this.live.clear();this.todo.length=this.short.length=0;for(const q of all)for(let j=q.b*32;j<=q.b*32+32;j++)for(let i=q.a*32;i<=q.a*32+32;i++)this.low(i,j);for(const q of this.R.m.values()){this.sag(q);this.stain(q)}this.R.hit.clear();this.at=null}
   // all of it at once: when a map opens with ruts already in it
   all(){const R=this.R;R.close();for(const q of R.m.values()){this.sag(q);this.stain(q)}R.hit.clear();R.fresh=false;this.wrote=R.n;if(this.blur)this.mip()}
-  tick(dt,p,cam){const R=this.R,c=cam.position,far=SHARP[this.T.q.land??2],gap=(a,b)=>{const x=a*8+4,z=b*8+4;return Math.min(Math.max(Math.abs(x-p[0]),Math.abs(z-p[2])),Math.max(Math.abs(x-c.x),Math.abs(z-c.z)))};if(R.fresh){R.fresh=false;this.over()}if(this.wet.length&&!this.w.job)this.dry()
+  tick(dt,p,cam){const R=this.R,c=cam.position,far=SHARP[this.T.q.land??2],gap=(a,b)=>{const x=a*8+4,z=b*8+4;return Math.min(Math.max(Math.abs(x-p[0]),Math.abs(z-p[2])),Math.max(Math.abs(x-c.x),Math.abs(z-c.z)))};if(this.T.shown)this.built(this.T.shown);if(R.fresh){R.fresh=false;this.over()}if(this.wet.length&&!this.w.job)this.dry()
     // plants go under as the snow comes up, and come back when it melts
     if(Math.abs(R.deep-(this.sown||0))>.12){this.sown=R.deep;if(this.T.at)this.T.at=[1e9,1e9]}
     if(R.hit.size){const D=this.dirty;D.clear();for(const q of R.hit){if(q.x1<q.x0)continue;const x0=q.a*8+(q.x0-2>>3),x1=q.a*8+(q.x1+2>>3),z0=q.b*8+(q.z0-2>>3),z1=q.b*8+(q.z1+2>>3);q.x0=q.z0=64;q.x1=q.z1=-1;for(let j=z0;j<=z1;j++)for(let i=x0;i<=x1;i++)D.add((i+WAY)*WAY*2+j+WAY)}R.hit.clear();
