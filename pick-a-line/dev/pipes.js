@@ -7,7 +7,7 @@ for(const k of Object.getOwnPropertyNames(Cutaway.prototype)){const f=Cutaway.pr
 Q.build=d=>{view?.free();list=[];stack.length=0;mine=null;try{view=new Cutaway(typeof d==='string'?Forge.from({name:d,mods:[]}):d)}finally{Q.parts=list;list=null}Q.view=view;return view};
 
 // the space around an engine, in boxes: small ones to see what touches what, bigger ones to find the metal near a pipe
-const X0=-.8,Y0=-.85,Z0=-2.3,V=.006,NX=267,NY=317,NZ=517,one=new Int16Array(NX*NY*NZ),two=new Int16Array(NX*NY*NZ),C=.03,MX=54,MY=64,MZ=104;let used=[];
+const X0=-.8,Y0=-.85,Z0=-2.3,V=.006,NX=267,NY=317,NZ=535,one=new Int16Array(NX*NY*NZ),two=new Int16Array(NX*NY*NZ),C=.03,MX=54,MY=64,MZ=107;let used=[];
 const small=(x,y,z)=>{const i=Math.floor((x-X0)/V),j=Math.floor((y-Y0)/V),k=Math.floor((z-Z0)/V);return i<1||j<1||k<1||i>=NX-1||j>=NY-1||k>=NZ-1?-1:i+NX*(j+NY*k)};
 // how far a point is from a triangle
 const reach=(px,py,pz,a,i)=>{const ax=a[i],ay=a[i+1],az=a[i+2],ux=a[i+3]-ax,uy=a[i+4]-ay,uz=a[i+5]-az,vx=a[i+6]-ax,vy=a[i+7]-ay,vz=a[i+8]-az,to=(s,t)=>Math.hypot(px-ax-ux*s-vx*t,py-ay-uy*s-vy*t,pz-az-uz*s-vz*t),wx=px-ax,wy=py-ay,wz=pz-az,d1=ux*wx+uy*wy+uz*wz,d2=vx*wx+vy*wy+vz*wz;if(d1<=0&&d2<=0)return to(0,0);
