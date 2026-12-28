@@ -1,6 +1,7 @@
 /* Whoever's driving. Corin picked the look from a picture of a low poly figure: a person cut out of flat triangles, no face. Then asked for some down south cowboy clothes on them, so that's what they've got on.
    They sit in the seat that's really in there, at the height you see out from, with their hands on whatever steers it and their feet on the pedals it came with. Nothing here is typed in for any one truck. The cab says where it put things (chairs, sw, pads, levers, grips) and they work it out.
-   It's all one shape. Every corner is pinned to a frame, which is a place on somebody: a ring around the forearm, a knuckle, the hat. pose() moves the frames and the corners go along. That's a draw and a few thousand sums, and there's nothing in here that makes garbage while you drive.
+   It's all one shape. Every corner is pinned to a frame, which is a place on somebody: a ring around the forearm, a knuckle, the hat. pose() moves the frames and lay() takes the corners along.
+   They're supposed to be close to free. The steering wheel goes in the same shape as the hands on it, so having somebody in the truck isn't one more draw. An arm or a leg only gets sent to the graphics chip again once it's gone most of a dot on your screen. And there's next to no garbage while you drive. dev/driver.mjs checks all of that
    From their own eyes you get everything but the head and the hat, because those would be in the way.
    Driver.board(view) seats one, and view.update() moves them from there. They get out when you do. In x, plus is their left; y is up; z is ahead */
 "use strict";
@@ -8,9 +9,9 @@ const Driver=(()=>{
 const{sin,cos,sqrt,hypot,atan2,abs,min,max,exp}=Math;
 /* ---------- three numbers at a time ----------
    Each one writes into something that's already there */
-const V=()=>[0,0,0],set=(o,x,y,z)=>{o[0]=x;o[1]=y;o[2]=z;return o},dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],gap=(a,b)=>hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),
-  mad=(o,a,b,k)=>set(o,a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k),mix=(o,a,b,k)=>set(o,a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k),cross=(o,a,b)=>set(o,a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]),
-  unit=o=>{const l=hypot(o[0],o[1],o[2])||1;o[0]/=l;o[1]/=l;o[2]/=l;return o},
+const V=()=>[0,0,0],set=(o,x,y,z)=>{o[0]=x;o[1]=y;o[2]=z;return o},dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],long=(x,y,z)=>sqrt(x*x+y*y+z*z),gap=(a,b)=>long(a[0]-b[0],a[1]-b[1],a[2]-b[2]),
+  as=(o,a)=>set(o,a[0],a[1],a[2]),mad=(o,a,b,k)=>set(o,a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k),mix=(o,a,b,k)=>set(o,a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k),cross=(o,a,b)=>set(o,a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]),
+  unit=o=>{const l=long(o[0],o[1],o[2])||1;o[0]/=l;o[1]/=l;o[2]/=l;return o},
   // u, with whatever part of it runs along d taken out
   square=(o,u,d)=>unit(mad(o,u,d,-dot(u,d))),
   // what faces across, up and ahead once somebody's turned w to their left, leaned s to their left and laid a back
@@ -19,8 +20,12 @@ const V=()=>[0,0,0],set=(o,x,y,z)=>{o[0]=x;o[1]=y;o[2]=z;return o},dot=(a,b)=>a[
   pin=(F,i,p,x,y,z,k)=>{i*=12;for(let c=0;c<3;c++){F[i+c]=x[c]*k;F[i+3+c]=y[c]*k;F[i+6+c]=z[c]*k;F[i+9+c]=p[c]}},
   spot=(o,F,i,x,y,z)=>{i*=12;return set(o,F[i]*x+F[i+3]*y+F[i+6]*z+F[i+9],F[i+1]*x+F[i+4]*y+F[i+7]*z+F[i+10],F[i+2]*x+F[i+5]*y+F[i+8]*z+F[i+11])};
 const a_=V(),b_=V(),c_=V(),d_=V(),e_=V(),u_=V(),v_=V(),w_=V(),X_=V(),Y_=V(),Z_=V(),M_=V(),N_=V(),P_=V(),Q_=V(),S_=V(),W_=V(),up_=V(),wx_=V(),wy_=V(),wz_=V();
+// a over there, getting closer to where it's going. t: about how long that takes, in seconds
+const drift=(a,to,t,dt)=>a+(to-a)*(1-exp(-dt/t));
+// a spring. z[i]: how far it is, z[i+3]: how fast it's going. K: how stiff, D: how soon it settles
+const give=(z,i,to,K,D,dt)=>{for(let j=0;j<3;j++){z[i+3]+=((to-z[i])*K-z[i+3]*D)*dt/3;z[i]+=z[i+3]*dt/3}};
 // two bones of a given length from S toward B. pole: which way the joint in the middle goes. Writes the joint into E and as far as they got into W
-const reach=(S,B,p,q,pole,E,W)=>{const d=set(d_,B[0]-S[0],B[1]-S[1],B[2]-S[2]),l=min(hypot(...d),(p+q)*.988),n=unit(d),x=(l*l+p*p-q*q)/(2*l),y=sqrt(max(0,p*p-x*x)),o=square(e_,pole,n);mad(E,mad(E,S,n,x),o,y);mad(W,S,n,l)};
+const reach=(S,B,p,q,pole,E,W)=>{const d=set(d_,B[0]-S[0],B[1]-S[1],B[2]-S[2]),l=min(long(d[0],d[1],d[2]),(p+q)*.988),n=unit(d),x=(l*l+p*p-q*q)/(2*l),y=sqrt(max(0,p*p-x*x)),o=square(e_,pole,n);mad(E,mad(E,S,n,x),o,y);mad(W,S,n,l)};
 
 /* ---------- the pattern ----------
    Half of each ring, front to back, in meters: across, up from the hip, ahead. Five corners start and end on the middle line, four go either side of it, and that's where the long uneven triangles come from */
@@ -47,7 +52,9 @@ HEAD=[
 SLEEVE=[[-.15,.026,.036],[.01,.053,.060],[.17,.063,.068],[.42,.060,.066],[.70,.052,.059],[.93,.051,.057],[1.08,.049,.054],[1.30,.051,.052],[1.56,.045,.044],[1.82,.033,.031]],CUFF=[[1.74,.0420,.0390],[1.96,.0405,.0365]],
 PANT=[[-.10,.068,.078],[.10,.092,.094],[.40,.082,.086],[.74,.069,.073],[.95,.061,.069],[1.08,.058,.064],[1.32,.056,.062,-.006],[1.64,.054,.060],[1.92,.064,.074]],SHAFT=[[1.80,.050,.057],[1.955,.046,.052]],
 // how far up from the hip each ring of the trunk is
-RISE=[-.072,.012,.088,.110,.166,.256,.348,.436,.526,.590],THIN=[.92,.80,.68,.60],NS=RISE.length,ARMS=NS+2,AN=SLEEVE.length+CUFF.length+10,LEGS=ARMS+AN*2,LN=PANT.length+SHAFT.length+1,FRAMES=LEGS+LN*2,
+RISE=[-.072,.012,.088,.110,.166,.256,.348,.436,.526,.590],THIN=[.92,.80,.68,.60],NS=RISE.length,ARMS=NS+2,AN=SLEEVE.length+CUFF.length+10,LEGS=ARMS+AN*2,LN=PANT.length+SHAFT.length+1,HELM=LEGS+LN*2,FRAMES=HELM+1,
+// only how far along each ring is, and how far it's pushed off, for when they're moving
+ALONG=[SLEEVE,CUFF,PANT,SHAFT].map(l=>Float64Array.from(l.flatMap(r=>[r[0],r[3]||0]))),
 // a hand, around whatever's in it. How far around each joint is, starting from the side that faces you and going around the outside, and how far off the middle. Then the same with it open
 GRIP=[[.92,.0410],[2.02,.0265],[2.98,.0165],[3.86,.0110]],OPEN=[[.92,.0440],[1.50,.0580],[1.86,.0760],[2.12,.0900]],
 FINGERS=[[.0305,.0186,0],[.0102,.0192,.0035],[-.0100,.0184,.0015],[-.0290,.0162,-.0045]],
@@ -57,12 +64,23 @@ const loop=h=>{const m=p=>[-p[0],p[1],p[2]];return h.length===5?[...h,m(h[3]),m(
 /* ---------- what they've got on ---------- */
 const CLOTHES=()=>({hat:[X(HUE.bone,HUE.straw,.34),.90],band:[X(HUE.umber,HUE.coal,.45),.74],shirt:[X(HUE.brick,HUE.rust,.26),.92],yoke:[X(HUE.bone,HUE.sand,.16),.92],pearl:['#f1ebdf',.30],denim:[X(HUE.navy,HUE.slate,.34),.95],belt:[X(HUE.umber,HUE.coal,.30),.66],buckle:['#cfbd92',.36,.45],boot:[shadeHex(X(HUE.earth,HUE.rust,.34),.80),.62],sole:[X(HUE.coal,HUE.umber,.35),.85],skin:[X(X(HUE.tan,HUE.earth,.46),HUE.rust,.16),.80],hair:[X(HUE.umber,HUE.coal,.42),.95]});
 
-let UNSEEN;
+// where a joint of the fingers is, j of them out from the palm. Leaves what faces off of whatever they're holding in Z_, and which way the finger's going in Y_
+const joint=(h,j,m,o)=>{const e=h.open,g=GRIP[j],w=OPEN[j],a=lerp(g[0],w[0],e),r=lerp(g[1],w[1],e)*m+h.rt*lerp(j?1:.7,.5,e),c=cos(a),n=sin(a),N=h.near,O=h.out;mad(o,h.P,N,c*r);mad(o,o,O,n*r);set(Z_,N[0]*c+O[0]*n,N[1]*c+O[1]*n,N[2]*c+O[2]*n);set(Y_,O[0]*c-N[0]*n,O[1]*c-N[1]*n,O[2]*c-N[2]*n)},
+  // the back of a hand, and a thumb that lies along whatever it is
+  flat=(F,i,p,ax,d,m)=>{square(X_,ax,d);square(Z_,up_,d);square(Z_,Z_,X_);pin(F,i,p,X_,d,Z_,m)},
+  lies=(o,h,m,t,a,b)=>{mad(o,h.P,h.ax,t*m);mad(o,o,h.near,(a+h.open*.018)*m+h.rt);mad(o,o,h.out,b*m)},
+  thumb=(F,i,p,q,r,out,m)=>{unit(set(Y_,q[0]-p[0],q[1]-p[1],q[2]-p[2]));square(X_,out,Y_);cross(Z_,Y_,X_);pin(F,i,r,X_,Y_,Z_,m)};
+// where the ankle goes, for a heel on the floor or the ball of a foot on a pedal, tipped by a
+const heel=(f,x,y,z,a,k)=>{f.tip=a;return set(f.P,x,y+(.094*cos(a)+.050*sin(a))*k,z+(.050*cos(a)-.094*sin(a))*k)},ball=(o,x,y,z,a,k)=>set(o,x,y-(-.086*cos(a)+.125*sin(a))*k,z-(.125*cos(a)+.086*sin(a))*k);
+// what to do once it's gone to the graphics chip, and once they're done for. Out here, so they don't hang on to all the scraps from cutting somebody out
+const gone=l=>()=>{for(const q of l)q.sent=true},toss=(...l)=>()=>{for(const g of l)g.dispose()};
+let desk=new Float32Array(0);
+
 class Driver{
-  // all of the cab, and somebody to drive it. The next frame puts away whatever you can't see from where you are
-  static board(v){v.sit(true);return v.driver=new Driver(v)}
+  // somebody to drive it. all: put the rest of the cab in too, ahead of time. The next frame puts away whatever you can't see from where you are
+  static board(v,all){if(all)v.sit(true);return v.driver=new Driver(v)}
   /* hold: how far down from the top of the wheel each hand goes, in radians. arms: only those, which is all the film wants when it looks out through somebody's eyes */
-  constructor(v,{hold=1.22,arms=false}={}){this.v=v;this.F=new Float32Array(FRAMES*12);this.hold=hold;this.hands=[1,-1].map(s=>({s,P:V(),ax:V(),out:V(),near:V(),P0:V(),ax0:V(),near0:V(),E:V(),W:V(),pole:V(),rt:.012,rt0:.012,t:1,dur:.2,g:s*hold,on:'wheel',open:0}));this.feet=[1,-1].map(s=>({s,P:V(),K:V(),A:V(),tip:.6,yaw:s*.10,pole:V()}));
+  constructor(v,{hold=1.22,arms=false}={}){this.v=v;this.F=new Float32Array(FRAMES*12);this.hold=hold;this.hands=[1,-1].map(s=>({s,P:V(),ax:V(),out:V(),near:V(),P0:V(),ax0:V(),near0:V(),E:V(),W:V(),pole:V(),rt:.012,rt0:.012,t:1,dur:.2,g:s*hold,on:'wheel',open:0}));this.now={s:null,u:null,dt:0,low:0,two:false,cutting:0,park:false,mph:0,brake:0};this.sway=new Float64Array(6);this.last=V();this.busy=0;this.still=0;this.rest=.03;this.lax=1;this.feet=[1,-1].map(s=>({s,P:V(),K:V(),A:V(),tip:.6,yaw:s*.10,pole:V()}));
     this.q={turn:0,side:0,back:0,sit:0,bob:0,yaw:0,nod:0,roll:0,gas:0,brake:0,clutch:0};this.hip=V();this.fit();if(!arms&&this.mind())this.fit();this.pose();this.build(arms);this.turn(0)}
 
   /* ---------- getting comfortable ----------
@@ -92,49 +110,60 @@ class Driver{
 
   /* ---------- what's in their hands ---------- */
   // where on the wheel: f, around from the top, plus is left. Or whichever lever's on that side
-  rim(h,f){const v=this.v,w=v.sw,s=h.s;if(v.grips&&!w){const[t,b]=v.grips[s>0?0:1],a=Cabin.tiller(this.steer||0,this.q.brake,s),y=t[1]-b[1],z=t[2]-b[2];set(P_,t[0],b[1]+y*cos(a)-z*sin(a),b[2]+y*sin(a)+z*cos(a));unit(set(h.ax,P_[0]-b[0],P_[1]-b[1],P_[2]-b[2]));mad(h.P,P_,h.ax,-.030);square(h.out,set(a_,s,0,0),h.ax);cross(h.near,h.ax,h.out);if(s<0)set(h.near,-h.near[0],-h.near[1],-h.near[2]);h.rt=.017;return}
+  rim(h,f){const v=this.v,w=v.sw,s=h.s;if(v.grips&&!w){const G=v.grips[s>0?0:1],t=G[0],b=G[1],a=Cabin.tiller(this.steer||0,this.q.brake,s),y=t[1]-b[1],z=t[2]-b[2];set(P_,t[0],b[1]+y*cos(a)-z*sin(a),b[2]+y*sin(a)+z*cos(a));unit(set(h.ax,P_[0]-b[0],P_[1]-b[1],P_[2]-b[2]));mad(h.P,P_,h.ax,-.030);square(h.out,set(a_,s,0,0),h.ax);cross(h.near,h.ax,h.out);if(s<0)set(h.near,-h.near[0],-h.near[1],-h.near[2]);h.rt=.017;return}
     const t=w?w.rotation.x:.5,R=v.rw||.175,p=w?w.position:null,c=cos(f),n=sin(f),x=p?p.x:v.den.x,y=p?p.y:v.den.top-.03,z=p?p.z:v.den.z-.28;set(h.P,x+R*n,y+R*c*cos(t),z+R*c*sin(t));set(h.ax,-c*s,n*cos(t)*s,n*sin(t)*s);set(h.out,n,c*cos(t),c*sin(t));set(h.near,0,sin(t),-cos(t));h.rt=v.rt||.0122}
   // a knob, from above
-  knob(h,L,m){const q=L.q,[x,y,z]=L.top,A=L.at;if(L.rule===Cabin.shift){L.rule(m,q);const a=(q.b||0)*.17,b=-(q.a||0)*.13,y1=x*sin(b)+y*cos(b),x1=x*cos(b)-y*sin(b);set(h.P,A[0]+x1,A[1]+y1*cos(a)-z*sin(a),A[2]+y1*sin(a)+z*cos(a))}
+  knob(h,L,m){const q=L.q,o=L.top,x=o[0],y=o[1],z=o[2],A=L.at;if(L.rule===Cabin.shift){L.rule(m,q);const a=(q.b||0)*.17,b=-(q.a||0)*.13,y1=x*sin(b)+y*cos(b),x1=x*cos(b)-y*sin(b);set(h.P,A[0]+x1,A[1]+y1*cos(a)-z*sin(a),A[2]+y1*sin(a)+z*cos(a))}
     else{const to=L.rule?L.rule(m,q)||0:0;L.a+=(to-L.a)*(1-exp(-m.dt/(L.ease||.09)));const a=L.a;set(h.P,A[0]+x,A[1]+y*cos(a)-z*sin(a),A[2]+y*sin(a)+z*cos(a))}
     set(h.ax,-h.s,0,0);unit(set(h.near,0,.80,-.60));cross(h.out,h.near,h.ax);if(h.s<0)set(h.out,-h.out[0],-h.out[1],-h.out[2]);h.rt=.021}
   wheel(){for(const h of this.hands)this.rim(h,h.g+(this.at||0))}
 
   /* ---------- what's under their feet ---------- */
-  steps(){const p=this.v.pads,q=this.q,k=this.k,hip=this.hip,[L,R]=this.feet,heel=(f,x,y,z,a)=>{f.tip=a;return set(f.P,x,y+(.094*cos(a)+.050*sin(a))*k,z+(.050*cos(a)-.094*sin(a))*k)},ball=(o,x,y,z,a)=>set(o,x,y-(-.086*cos(a)+.125*sin(a))*k,z-(.125*cos(a)+.086*sin(a))*k);
-    if(!p){const f=this.v.foot??this.v.den.f;for(const o of[L,R])heel(o,hip[0]+o.s*.115*k,f,hip[2]+.47*k-(this.slid||0)*.5,.10);return}
+  steps(){const p=this.v.pads,q=this.q,k=this.k,hip=this.hip,L=this.feet[0],R=this.feet[1];
+    if(!p){const f=this.v.foot??this.v.den.f;for(let i=0;i<2;i++){const o=this.feet[i];heel(o,hip[0]+o.s*.115*k,f,hip[2]+.47*k-(this.slid||0)*.5,.10,k)}return}
     // the right one's on the gas until it's on the brake. The left one's off to the side until it's needed
-    const{x,z,f}=p,on=smooth(.02,.22,q.brake),y=.175*lerp(1,p.big,.3);heel(R,x-.110,f,z-.062,.92-.17*q.gas);const a=.74-.10*q.brake;ball(a_,x+(p.n>2?.004:.026),f+y-.030*q.brake,z-.006+.036*q.brake,a);mix(R.P,R.P,a_,on);R.P[1]+=.030*sin(PI*on);R.tip=lerp(R.tip,a,on);R.yaw=lerp(-.12,-.02,on);
-    const c=p.n>2?smooth(.02,.30,q.clutch):0;heel(L,x+.205,f,z-.105,.62);if(c>0){const b=.74-.12*q.clutch;ball(a_,x+.118,f+y-.040*q.clutch,z-.006+.046*q.clutch,b);mix(L.P,L.P,a_,c);L.P[1]+=.030*sin(PI*c);L.tip=lerp(L.tip,b,c)}}
+    const x=p.x,z=p.z,f=p.f,on=smooth(.02,.22,q.brake),y=.175*lerp(1,p.big,.3);heel(R,x-.110,f,z-.062,.92-.17*q.gas,k);const a=.74-.10*q.brake;ball(a_,x+(p.n>2?.004:.026),f+y-.030*q.brake,z-.006+.036*q.brake,a,k);mix(R.P,R.P,a_,on);R.P[1]+=.030*sin(PI*on);R.tip=lerp(R.tip,a,on);R.yaw=lerp(-.12,-.02,on);
+    const c=p.n>2?smooth(.02,.30,q.clutch):0;heel(L,x+.205,f,z-.105,.62,k);if(c>0){const b=.74-.12*q.clutch;ball(a_,x+.118,f+y-.040*q.clutch,z-.006+.046*q.clutch,b,k);mix(L.P,L.P,a_,c);L.P[1]+=.030*sin(PI*c);L.tip=lerp(L.tip,b,c)}}
 
   /* ---------- put every ring where it goes ---------- */
-  pose(){const{F,k,hip,q}=this;let u0=0;set(c_,hip[0],hip[1]+q.bob,hip[2]);set(b_,...c_);
-    for(let i=0;i<NS;i++){const u=RISE[i],m=(u+u0)/2,t=clamp(u/.56,0,1),n=clamp(m/.56,0,1),L=u=>lerp(q.sit,q.back,smooth(-.02,.22,u));turned(q.turn*n,q.side*n,L(m),X_,M_,Z_);turned(q.turn*t,q.side*t,L(u),X_,Y_,Z_);if(u<0)mad(P_,b_,Y_,u*k);else{mad(c_,c_,M_,(u-u0)*k);u0=u;set(P_,...c_)}pin(F,i,P_,X_,Y_,Z_,k);/* you don't see much of your own chest unless you go looking for it, and never the hole your neck comes out of */if(this.seated&&i>3){const f=THIN[min(i-4,3)],m=i===NS-1?-.085*k:0;for(let c=0;c<3;c++){F[i*12+6+c]*=f;F[i*12+9+c]+=Z_[c]*m+Y_[c]*m*.25}}}
+  pose(){const{F,k,hip,q,seated}=this;let u0=0;set(c_,hip[0],hip[1]+q.bob,hip[2]);as(b_,c_);
+    for(let i=0;i<NS;i++){const u=RISE[i],n=clamp((u+u0)/1.12,0,1),t=clamp(u/.56,0,1);turned(q.turn*n,q.side*n,lerp(q.sit,q.back,smooth(-.02,.22,(u+u0)/2)),X_,M_,Z_);turned(q.turn*t,q.side*t,lerp(q.sit,q.back,smooth(-.02,.22,u)),X_,Y_,Z_);if(u<0)mad(P_,b_,Y_,u*k);else{mad(c_,c_,M_,(u-u0)*k);u0=u;as(P_,c_)}pin(F,i,P_,X_,Y_,Z_,k);/* you don't see much of your own chest unless you go looking for it, and never the hole your neck comes out of */if(seated&&i>3){const f=THIN[min(i-4,3)],m=i===NS-1?-.085*k:0;for(let c=0;c<3;c++){F[i*12+6+c]*=f;F[i*12+9+c]+=Z_[c]*m+Y_[c]*m*.25}}}
     // the neck gives a little each way, and the head goes where it's looking
-    mad(N_,c_,Y_,.050*k);turned(q.turn+q.yaw,q.roll,-q.nod,wx_,wy_,wz_);unit(mad(M_,Y_,wy_,1));mad(P_,N_,M_,.042*k);square(a_,mad(a_,X_,wx_,1),M_);cross(b_,a_,M_);pin(F,NS,P_,a_,M_,b_,k);mad(P_,mad(P_,N_,wy_,.110*k),wz_,.022*k);pin(F,NS+1,P_,wx_,wy_,wz_,k*1.08);
-    for(let i=0;i<2;i++){this.arm(i);this.leg(i)}}
+    if(!seated){mad(N_,c_,Y_,.050*k);turned(q.turn+q.yaw,q.roll,-q.nod,wx_,wy_,wz_);unit(mad(M_,Y_,wy_,1));mad(P_,N_,M_,.042*k);square(a_,mad(a_,X_,wx_,1),M_);cross(b_,a_,M_);pin(F,NS,P_,a_,M_,b_,k);mad(P_,mad(P_,N_,wy_,.110*k),wz_,.022*k);pin(F,NS+1,P_,wx_,wy_,wz_,k*1.08)}
+    for(let i=0;i<2;i++){this.arm(i);this.leg(i)}
+    // and the wheel, if it's in with them
+    if(this.helm){const w=this.v.sw;w.updateMatrix();const e=w.matrix.elements,i=HELM*12;for(let c=0;c<3;c++){F[i+c]=e[c];F[i+3+c]=e[4+c];F[i+6+c]=e[8+c];F[i+9+c]=e[12+c]}}}
   // rings along two bones, A to B to C
-  limb(i,A,B,C,hinge,rows,end){const F=this.F,k=this.k;set(u_,B[0]-A[0],B[1]-A[1],B[2]-A[2]);set(v_,C[0]-B[0],C[1]-B[1],C[2]-B[2]);unit(set(wx_,...u_));unit(set(wy_,...v_));unit(mad(wz_,wx_,wy_,1));for(const[t,a,b,o=0]of rows){t<=1?mad(P_,A,u_,t):mad(P_,B,v_,t-1);const d=abs(t-1)<.08?wz_:t<1?wx_:wy_;square(X_,hinge,d);if(end&&t>1){square(a_,end,d);if(dot(a_,X_)<0)set(a_,-a_[0],-a_[1],-a_[2]);unit(mix(X_,X_,a_,t-1));square(X_,X_,d)}cross(Z_,d,X_);if(o)mad(P_,P_,Z_,o*k);pin(F,i++,P_,X_,d,Z_,k)}return i}
-  arm(n){const F=this.F,h=this.hands[n],s=h.s,k=this.k,m=this.hk,{P,ax,out,near,E,W}=h,rt=h.rt;
+  limb(i,A,B,C,hinge,rows,end){const F=this.F,k=this.k;set(u_,B[0]-A[0],B[1]-A[1],B[2]-A[2]);set(v_,C[0]-B[0],C[1]-B[1],C[2]-B[2]);unit(as(wx_,u_));unit(as(wy_,v_));unit(mad(wz_,wx_,wy_,1));for(let j=0;j<rows.length;j+=2){const t=rows[j],o=rows[j+1];if(t<=1)mad(P_,A,u_,t);else mad(P_,B,v_,t-1);const d=abs(t-1)<.08?wz_:t<1?wx_:wy_;square(X_,hinge,d);if(end&&t>1){square(a_,end,d);if(dot(a_,X_)<0)set(a_,-a_[0],-a_[1],-a_[2]);unit(mix(X_,X_,a_,t-1));square(X_,X_,d)}cross(Z_,d,X_);if(o)mad(P_,P_,Z_,o*k);pin(F,i++,P_,X_,d,Z_,k)}return i}
+  arm(n){const F=this.F,h=this.hands[n],s=h.s,k=this.k,m=this.hk,P=h.P,ax=h.ax,out=h.out,near=h.near,E=h.E,W=h.W,rt=h.rt;
     // reaching a long way brings the shoulder with it
     spot(w_,F,NS-2,s*.187,-.046,-.006);const far=gap(w_,P);mix(S_,w_,P,clamp((far-.60*k)/far,0,.09));
     // the wrist stops a hand short, on the side the arm comes from
     for(let j=0;j<2;j++){unit(set(a_,E[0]-P[0],E[1]-P[1],E[2]-P[2]));const u=clamp(dot(a_,ax),-.75,.75),o=dot(a_,out);mad(W_,P,near,.080*m+rt);mad(W_,W_,out,(.020+.030*o)*m);mad(W_,W_,ax,u*.054*m);reach(S_,W_,.292*k,.262*k,h.pole,E,W)}
-    set(u_,E[0]-S_[0],E[1]-S_[1],E[2]-S_[2]);set(v_,W[0]-E[0],W[1]-E[1],W[2]-E[2]);unit(cross(w_,u_,v_));let i=ARMS+AN*n;i=this.limb(i,S_,E,W,w_,SLEEVE,ax);i=this.limb(i,S_,E,W,w_,CUFF,ax);
+    set(u_,E[0]-S_[0],E[1]-S_[1],E[2]-S_[2]);set(v_,W[0]-E[0],W[1]-E[1],W[2]-E[2]);unit(cross(w_,u_,v_));let i=ARMS+AN*n;i=this.limb(i,S_,E,W,w_,ALONG[0],ax);i=this.limb(i,S_,E,W,w_,ALONG[1],ax);
     // four joints around whatever it is. All four fingers bend together
-    const e=h.open,J=(j,o)=>{const a=lerp(GRIP[j][0],OPEN[j][0],e),r=(lerp(GRIP[j][1],OPEN[j][1],e))*m+rt*lerp(j?1:.7,.5,e),c=cos(a),n=sin(a);mad(o,P,near,c*r);mad(o,o,out,n*r);set(Z_,near[0]*c+out[0]*n,near[1]*c+out[1]*n,near[2]*c+out[2]*n);set(Y_,out[0]*c-near[0]*n,out[1]*c-near[1]*n,out[2]*c-near[2]*n)};
-    J(0,Q_);set(up_,...Z_);unit(set(M_,Q_[0]-W[0],Q_[1]-W[1],Q_[2]-W[2]));set(wx_,...v_);unit(wx_);
-    const flat=(p,d)=>{square(X_,ax,d);square(Z_,up_,d);square(Z_,Z_,X_);pin(F,i++,p,X_,d,Z_,m)};mad(P_,W,wx_,-.050*k);flat(P_,wx_);flat(W,unit(mad(N_,wx_,M_,1)));mix(P_,W,Q_,.46);mad(P_,P_,up_,.004*m);flat(P_,M_);
-    J(0,Q_);unit(mad(N_,Y_,M_,.7));square(Z_,Z_,N_);pin(F,i++,Q_,ax,N_,Z_,m);for(let j=1;j<4;j++){J(j,Q_);pin(F,i++,Q_,ax,Y_,Z_,m)}
-    // the thumb lies along it
-    const T_=(o,t,a,b)=>{mad(o,P,ax,t*m);mad(o,o,near,(a+e*.018)*m+rt);mad(o,o,out,b*m)};T_(a_,.022,.044,.020);T_(b_,.052,.0225,.005);T_(c_,.076,.0130,-.004);const thumb=(p,q,r)=>{unit(set(Y_,q[0]-p[0],q[1]-p[1],q[2]-p[2]));square(X_,out,Y_);cross(Z_,Y_,X_);pin(F,i++,r,X_,Y_,Z_,m)};thumb(a_,b_,a_);thumb(a_,c_,b_);thumb(b_,c_,c_)}
-  leg(n){const F=this.F,f=this.feet[n],k=this.k,{P,K,A}=f;spot(S_,F,1,f.s*.088,-.016,0);reach(S_,P,.415*k,.405*k,f.pole,K,A);set(u_,K[0]-S_[0],K[1]-S_[1],K[2]-S_[2]);set(v_,A[0]-K[0],A[1]-K[1],A[2]-K[2]);unit(cross(w_,u_,v_));if(w_[0]<0)set(w_,-w_[0],-w_[1],-w_[2]);let i=LEGS+LN*n;i=this.limb(i,S_,K,A,w_,PANT);i=this.limb(i,S_,K,A,w_,SHAFT);turned(f.yaw,0,f.tip,X_,Y_,Z_);pin(F,i,A,X_,Y_,Z_,k)}
-  // and the corners go with them
-  lay(){const F=this.F,L=this.pins,p=this.p.array;for(let i=0,j=0;j<p.length;i+=4,j+=3){const f=L[i]*12,x=L[i+1],y=L[i+2],z=L[i+3];p[j]=F[f]*x+F[f+3]*y+F[f+6]*z+F[f+9];p[j+1]=F[f+1]*x+F[f+4]*y+F[f+7]*z+F[f+10];p[j+2]=F[f+2]*x+F[f+5]*y+F[f+8]*z+F[f+11]}this.p.needsUpdate=true}
+    joint(h,0,m,Q_);as(up_,Z_);unit(set(M_,Q_[0]-W[0],Q_[1]-W[1],Q_[2]-W[2]));unit(as(wx_,v_));
+    mad(P_,W,wx_,-.050*k);flat(F,i++,P_,ax,wx_,m);flat(F,i++,W,ax,unit(mad(N_,wx_,M_,1)),m);mix(P_,W,Q_,.46);mad(P_,P_,up_,.004*m);flat(F,i++,P_,ax,M_,m);
+    joint(h,0,m,Q_);unit(mad(N_,Y_,M_,.7));square(Z_,Z_,N_);pin(F,i++,Q_,ax,N_,Z_,m);for(let j=1;j<4;j++){joint(h,j,m,Q_);pin(F,i++,Q_,ax,Y_,Z_,m)}
+    lies(a_,h,m,.022,.044,.020);lies(b_,h,m,.052,.0225,.005);lies(c_,h,m,.076,.0130,-.004);thumb(F,i++,a_,b_,a_,out,m);thumb(F,i++,a_,c_,b_,out,m);thumb(F,i++,b_,c_,c_,out,m)}
+  leg(n){const F=this.F,f=this.feet[n],k=this.k,P=f.P,K=f.K,A=f.A;spot(S_,F,1,f.s*.088,-.016,0);reach(S_,P,.415*k,.405*k,f.pole,K,A);set(u_,K[0]-S_[0],K[1]-S_[1],K[2]-S_[2]);set(v_,A[0]-K[0],A[1]-K[1],A[2]-K[2]);unit(cross(w_,u_,v_));if(w_[0]<0)set(w_,-w_[0],-w_[1],-w_[2]);let i=LEGS+LN*n;i=this.limb(i,S_,K,A,w_,ALONG[2]);i=this.limb(i,S_,K,A,w_,ALONG[3]);turned(f.yaw,0,f.tip,X_,Y_,Z_);pin(F,i,A,X_,Y_,Z_,k)}
+  /* and the corners go with them. near: leave a part of somebody where it is until something on it has gone this far, in meters. Without it, everything gets put where it goes */
+  lay(near){const F=this.F,a=this.p.array,l=this.parts;let any=false;
+    for(let n=0;n<l.length;n++){const q=l[n],L=q.was,f0=q.f*12;const slack=q.leg?near*this.lax:near;if(q.hat&&this.seated)continue;
+      // a frame that's turned shows the most at the far end of what's pinned to it
+      if(near){let far=0;for(let i=0,j=f0;i<L.length&&far<slack;i+=12,j+=12){let t=0;for(let c=0;c<9;c++){const d=abs(F[j+c]-L[i+c]);if(d>t)t=d}far=t*q.r+max(abs(F[j+9]-L[i+9]),abs(F[j+10]-L[i+10]),abs(F[j+11]-L[i+11]))}if(far<slack)continue}
+      for(let i=0;i<L.length;i++)L[i]=F[f0+i];
+      // each spot once, and then to every corner that's on it
+      const S=q.spots,W=q.who;if(desk.length<S.length)desk=new Float32Array(S.length);for(let i=0,j=0;i<S.length;i+=4,j+=3){const f=S[i]*12,x=S[i+1],y=S[i+2],z=S[i+3];desk[j]=F[f]*x+F[f+3]*y+F[f+6]*z+F[f+9];desk[j+1]=F[f+1]*x+F[f+4]*y+F[f+7]*z+F[f+10];desk[j+2]=F[f+2]*x+F[f+5]*y+F[f+8]*z+F[f+11]}
+      for(let i=0,j=q.c*3;i<W.length;i++,j+=3){const s=W[i]*3;a[j]=desk[s];a[j+1]=desk[s+1];a[j+2]=desk[s+2]}q.sent=false;any=true}
+    if(!any)return;
+    // only the parts that haven't gone to the graphics chip yet. Neighbors go together
+    const R=this.p.updateRanges;R.length=0;for(let n=0,r=null;n<l.length;n++){const q=l[n],k=q.who.length*3;if(q.sent)r=null;else if(r)r.count+=k;else{r=q.ask;r.start=q.c*3;r.count=k;R.push(r)}}this.p.needsUpdate=true}
 
   /* ---------- cut it out and sew it together ----------
-     Every corner is [frame, across, up, ahead] in that frame. Once it's all been put where it goes, it gets its shade and its colors, and the frames stay pinned to it */
-  build(arms){const{v,F}=this,wear=CLOTHES(),body=new Map(),top=new Map(),lid=new Map(),H=NS+1;let to=body;
+     Every corner is [frame, across, up, ahead] in that frame. Once it's all been put where it goes, it gets its shade and its colors, and the frames stay pinned to it.
+   It comes in parts, each one with its corners side by side, so one can move without the others: the legs, the trunk, the arms, the wheel they're holding, and last the head and the hat, because from their own eyes those get left off the end */
+  build(arms){const{v,F}=this,wear=CLOTHES(),trunk_=new Map(),legs=[new Map(),new Map()],sleeves=[new Map(),new Map()],top=new Map(),lid=new Map(),H=NS+1;let to=trunk_;
     const at=c=>spot(V(),F,...c),mid=l=>{const o=V();for(const c of l){const p=at(c);mad(o,o,p,1/l.length)}return o},
       // o: a spot inside of it, so the front of it faces out
       tri=(m,a,b,c,o,k=1)=>{const A=at(a),B=at(b),C=at(c);cross(X_,set(u_,B[0]-A[0],B[1]-A[1],B[2]-A[2]),set(v_,C[0]-A[0],C[1]-A[1],C[2]-A[2]));if(o&&X_[0]*((A[0]+B[0]+C[0])/3-o[0])+X_[1]*((A[1]+B[1]+C[1])/3-o[1])+X_[2]*((A[2]+B[2]+C[2])/3-o[2])<0){[b,c]=[c,b]}const l=to.get(m)||to.set(m,{pin:[],k:[]}).get(m);l.pin.push(...a,...b,...c);l.k.push(k)},
@@ -148,7 +177,7 @@ class Driver{
       cap('denim',J[0],[0,0,-.010,-.02],mid(J[1]));band('denim',J[0],J[1],0);band('denim',J[1],J[2],1);
       band('shirt',S[0],S[1],0);band('shirt',S[1],S[2],1);band('shirt',S[2],S[3],0);
       // the yoke comes to points across the front, and lower down on the back
-      band('shirt',S[3],S[4],1,1,(i,up)=>!up&&(i===3||i===4)?'yoke':0);band('yoke',S[4],S[5],0,1,(i,up)=>up&&(i<2||i>5)?'shirt':0);band('yoke',S[5],S[6],1);to=lid;cap('shirt',S[6],[NS-1,0,.004,-.01],mid(S[4]),.62);to=body;
+      band('shirt',S[3],S[4],1,1,(i,up)=>!up&&(i===3||i===4)?'yoke':0);band('yoke',S[4],S[5],0,1,(i,up)=>up&&(i<2||i>5)?'shirt':0);band('yoke',S[5],S[6],1);to=lid;cap('shirt',S[6],[NS-1,0,.004,-.01],mid(S[4]),.62);to=trunk_;
       // a collar with long points
       {const up=[[0,.648,-.072],[.050,.644,-.056],[.073,.630,-.010],[.055,.604,.037],[.021,.572,.064]],lo=[[0,.596,-.098],[.069,.600,-.076],[.103,.595,-.016],[.091,.560,.050],[.062,.500,.112]],o=mid(S[6]),c=(p,s)=>[NS-1,p[0]*s,p[1]-RISE[NS-1],p[2]];for(const s of[1,-1])for(let i=1;i<5;i++){tri('shirt',c(up[i-1],s),c(lo[i-1],s),c(lo[i],s),o,1.06);tri('shirt',c(up[i-1],s),c(up[i],s),c(lo[i],s),o,1.06)}}
       // the belt, and what holds it shut
@@ -156,12 +185,12 @@ class Driver{
       // down the front: a strip with snaps on it
       const line=[[6+3,.556,.058],[5+3,.504,.097],[4+3,.416,.131],[4+3,.397,.135],[3+3,.334,.149],[2+3,.250,.130],[1+3,.158,.134],[3,.108,.117]],edge=q=>[1,-1].map(x=>[q[0],x*.0125,q[1]-RISE[q[0]],q[2]+.0042]);for(let i=1;i<line.length;i++){const A=edge(line[i-1]),B=edge(line[i]),m=i<4?'yoke':'shirt';tri(m,A[0],A[1],B[0],in_,.93);tri(m,B[0],B[1],A[1],in_,.93)}
       for(const y of[.140,.204,.278,.358,.440,.522]){let i=1;while(line[i][1]>y)i++;const a=line[i-1],b=line[i],t=(a[1]-y)/(a[1]-b[1]),q=t<.5?a:b,z=lerp(a[2],b[2],t)+.0052,Y=y-RISE[q[0]];cap('pearl',Array.from({length:6},(_,j)=>[q[0],sin(j/6*TAU)*.0066,Y+cos(j/6*TAU)*.0066,z]),[q[0],0,Y,z+.0042],in_)}
-      for(let n=0;n<2;n++){const f0=LEGS+LN*n,P=PANT.map((r,j)=>ring(f0+j,r[1],r[2],j,7)),ft=f0+LN-1,s=n?-1:1;cap('denim',P[0],[f0,0,0,0],mid(P[1]));for(let j=1;j<P.length;j++)band('denim',P[j-1],P[j],(j-1)&1,j>2&&j<6?1.10:1);{const l=P.at(-1);cap('denim',l,[l[0][0],0,-.03,0],null,.34)}
+      for(let n=0;n<2;n++){to=legs[n];const f0=LEGS+LN*n,P=PANT.map((r,j)=>ring(f0+j,r[1],r[2],j,7)),ft=f0+LN-1,s=n?-1:1;cap('denim',P[0],[f0,0,0,0],mid(P[1]));for(let j=1;j<P.length;j++)band('denim',P[j-1],P[j],(j-1)&1,j>2&&j<6?1.10:1);{const l=P.at(-1);cap('denim',l,[l[0][0],0,-.03,0],null,.34)}
         // boots: the shaft goes up under the jeans. Then the instep, the ball of the foot, and a toe you could put through a chain link fence
         const B=SHAFT.map((r,j)=>ring(f0+PANT.length+j,r[1],r[2],j,7,.03)),foot=(y,z,a,b,vy,vz,j)=>Array.from({length:7},(_,i)=>{const t=(i+(j&1)/2)/7*TAU,q=sin(t)*b;return[ft,cos(t)*a,y+q*vy,z+q*vz]}),R=[...B,foot(-.022,.003,.038,.070,.541,.841,2),foot(-.038,.098,.042,.032,1,0,3),foot(-.054,.152,.042,.022,1,0,4),foot(-.063,.206,.025,.012,1,0,5)];for(let j=1;j<R.length;j++)band('boot',R[j-1],R[j],(j-1)&1);cap('boot',R.at(-1),[ft,0,-.066,.236],mid(R.at(-2)));
         const half=[[.027,-.018,0],[.026,.036,0],[.045,.108,-.002],[.041,.158,0],[.024,.212,.006]],out=[...half,[0,.241,.010],...half.slice().reverse().map(([x,z,y])=>[-x,z,y])],A=out.map(([x,z,y])=>[ft,x,-.069+y,z]),C=out.map(([x,z,y])=>[ft,x*.98,-.079+y,z]);band('sole',A,C,0);cap('sole',C,[ft,0,-.080,.09],mid(A));
         const hl=(w,a,b,y)=>[[ft,w,y,a],[ft,w,y,b],[ft,-w,y,b],[ft,-w,y,a]],h1=hl(.033,-.076,-.012,-.052),h0=hl(.028,-.068,-.018,-.094);band('sole',h1,h0,0);cap('sole',h0,[ft,0,-.094,-.043],mid(h1))}}
-    for(let n=0;n<2;n++){const f0=ARMS+AN*n,s=n?-1:1,A=SLEEVE.map((r,j)=>ring(f0+j,r[1],r[2],j,7)),c0=f0+SLEEVE.length,w0=c0+2;cap('shirt',A[0],[f0,0,0,0],mid(A[1]));for(let j=1;j<A.length;j++)band('shirt',A[j-1],A[j],(j-1)&1);
+    for(let n=0;n<2;n++){to=sleeves[n];const f0=ARMS+AN*n,s=n?-1:1,A=SLEEVE.map((r,j)=>ring(f0+j,r[1],r[2],j,7)),c0=f0+SLEEVE.length,w0=c0+2;cap('shirt',A[0],[f0,0,0,0],mid(A[1]));for(let j=1;j<A.length;j++)band('shirt',A[j-1],A[j],(j-1)&1);
       const C=CUFF.map((r,j)=>ring(c0+j,r[1],r[2],0,8,0));band('yoke',grow(C[0],.93,0),C[0],0);band('yoke',C[0],C[1],0);band('yoke',C[1],grow(C[1],.86,0),0,.62);
       // three snaps on the outside of each cuff
       {const o=mid(C[0]),h=this.hands[n];let b=0,far=-9;for(let i=0;i<8;i++){const p=at(C[1][i]),q=at(C[1][(i+1)%8]),d=((p[0]+q[0])/2-o[0])*(h.out[0]*.6+h.near[0]*.8)+((p[1]+q[1])/2-o[1])*(h.out[1]*.6+h.near[1]*.8)+((p[2]+q[2])/2-o[2])*(h.out[2]*.6+h.near[2]*.8);if(d>far){far=d;b=i}}const t=(b+.5)/8*TAU,ct=cos(t),st=sin(t);for(const u of[.25,.72]){const f=u<.5?c0:c0+1,r=CUFF[u<.5?0:1],y=u<.5?.014:-.016,x=ct*r[1]*.93,z=st*r[2]*.93,tx=-st,tz=ct;cap('pearl',Array.from({length:6},(_,j)=>{const a=j/6*TAU,p=cos(a)*.0062,q=sin(a)*.0062;return[f,x+tx*p+ct*.0012,y+q,z+tz*p+st*.0012]}),[f,x+ct*.0052,y,z+st*.0052],o)}}
@@ -179,40 +208,56 @@ class Driver{
       const r0=grow(C[0],1.030,.006),r1=grow(C[1],1.034,-.021);band('band',r0,r1,0);band('band',r1,grow(r1,.965,.001),0);{const x=.0905;cap('buckle',Array.from({length:6},(_,j)=>[H,x,.0705+cos(j/6*TAU)*.0115,-.006+sin(j/6*TAU)*.0135]),[H,x+.0055,.0705,-.006],o)}}
     /* every triangle's a little different, and lighter the more it faces up and to the side, so you can still count them in the shade behind a windshield */
     const K=new Kit(-1,1.2),make=(l,m)=>{const g=new T.BufferGeometry(),n=l.pin.length/4,P=new Float32Array(n*3),W=Float32Array.from(l.pin);for(let i=0;i<n;i++){spot(a_,F,W[i*4],W[i*4+1],W[i*4+2],W[i*4+3]);P.set(a_,i*3)}g.setAttribute('position',new T.BufferAttribute(P,3));K.add(m,g);const c=g.attributes.color.array;for(let t=0;t<n/3;t++){const i=t*9,x=P[i+3]-P[i],y=P[i+4]-P[i+1],z=P[i+5]-P[i+2],a=P[i+6]-P[i],b=P[i+7]-P[i+1],d=P[i+8]-P[i+2],nx=y*d-z*b,ny=z*a-x*d,nz=x*b-y*a,f=(nx*.36+ny*.80+nz*.48)/(hypot(nx,ny,nz)||1),r=l.k[t]*(.91+.18*h2(t,n,5))*(.92+(f>0?.24:.14)*f),w=.03*(h2(t,n,8)-.5);for(let j=0;j<9;j+=3){c[i+j]*=r*(1+w);c[i+j+1]*=r;c[i+j+2]*=r*(1-w)}}g.setAttribute('pin',new T.BufferAttribute(W,4));return n/3};
-    const cloth=k=>{const[c,r,q]=wear[k];return weather(std(c,r,q?{metalness:q}:{}),{hold:.10,top:1})},all=l=>{let n=0;for(const[k,q]of l)n+=make(q,cloth(k));return n*3};K.dry=v.roofed;this.hid=all(top);this.all=this.hid+all(body);
-    K.nooks(.05);this.all+=all(lid);K.shine=v.inn?.lamplight?.();const g=new T.Group();K.fuse(g,v.skin,false);const m=this.mesh=g.userData.fused,G=m.geometry;this.pins=G.attributes.pin.array;G.deleteAttribute('pin');this.p=G.attributes.position;this.p.setUsage(T.DynamicDrawUsage);m.frustumCulled=false;v.body.add(m);
-    /* out in the open they throw a shadow, and it's cut out once, the way they first sat down. A moving one has to be sorted out all over again every frame, and nobody's going to check the elbows. Nothing of it draws except the shadow, and it's got a hat on even when you're looking out from under it */
-    if(!v.roofed&&!arms){const s=new T.BufferGeometry(),q=this.ghost=new T.Mesh(s,UNSEEN??=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}));s.setAttribute('position',new T.BufferAttribute(this.p.array.slice(),3));if(G.index)s.setIndex(G.index.clone());s.setDrawRange(0,0);q.castShadow=true;v.body.add(q)}this.sit(!!v.seated)}
+    const cloth=k=>{const[c,r,q]=wear[k];return weather(std(c,r,q?{metalness:q}:{}),{hold:.10,top:1})},cut=[];let sewn=0;const all=l=>{const c=sewn;for(const[k,q]of l)sewn+=make(q,cloth(k))*3;if(sewn>c)cut.push([c,sewn])};K.dry=v.roofed;for(const l of[...legs,trunk_,...sleeves,top])all(l);
+    K.nooks(.05);const hat=arms?null:cut.pop();if(!arms){all(lid);/* next to the rest of the trunk */cut.splice(3,0,cut.pop())}K.shine=v.inn?.lamplight?.();const g=new T.Group();K.fuse(g,v.skin,false);
+    /* the wheel goes in with them, since that's who's turning it. The one in the truck stays put away until they get out */
+    const G=loosen(g.userData.fused.geometry),w=this.helm=!arms&&v.sw?.userData.fused||null,wg=w?.geometry,wn=wg?wg.attributes.position.count:0,wp=new Float32Array(wn*4);for(let i=0;i<wn;i++){const a=wg.attributes.position.array;wp[i*4]=HELM;for(let c=0;c<3;c++)wp[i*4+1+c]=a[i*3+c]}
+    const lots=[...cut.map(c=>[G,...c]),...(w?[[wg,0,wn]]:[]),...(hat?[[G,...hat]]:[])],n=lots.reduce((n,[,a,b])=>n+b-a,0),m=new T.BufferGeometry(),ix=[];let pins;
+    for(const[name,a]of Object.entries(G.attributes)){const z=a.itemSize,o=new a.array.constructor(n*z);let c=0;for(const[q,i,j]of lots){o.set((name==='pin'&&q===wg?wp:q.attributes[name].array).subarray(i*z,j*z),c*z);c+=j-i}if(name==='pin')pins=o;else m.setAttribute(name,new T.BufferAttribute(o,z,a.normalized))}
+    /* the same spot on somebody is a corner of five or six triangles. It only has to be worked out once */
+    this.parts=[];{let c=0;for(const[q,i,j]of lots){const h=q===G&&hat&&i===hat[0],e=new T.BufferGeometry();if(h)this.bare=ix.length;if(q===wg)this.rimmed=ix.length;if(q===wg)for(const k of wg.index.array)ix.push(c+k);else for(let k=0;k<j-i;k++)ix.push(c+k);e.setAttribute('position',new T.BufferAttribute(pins.slice(c*4,(c+j-i)*4),4));weld(e);const S=e.attributes.position.array;let f=1e9,g=0,r=0;for(let k=0;k<S.length;k+=4){f=min(f,S[k]);g=max(g,S[k]+1);r=max(r,abs(S[k+1])+abs(S[k+2])+abs(S[k+3]))}this.parts.push({hat:h,leg:f>=LEGS&&f<HELM,f,r,c,spots:S,who:e.index.array,/* its frames, the last time its corners went along */was:new Float32Array((g-f)*12),sent:false,ask:{start:0,count:0}});c+=j-i}}
+    this.all=ix.length;this.bare??=this.all;this.rimmed??=this.bare;m.setIndex(new T.BufferAttribute(Uint16Array.from(ix),1));this.p=m.attributes.position;this.p.setUsage(T.DynamicDrawUsage);this.p.onUpload(gone(this.parts));
+    // they're never far from the seat, so there's no need to go looking for how big they are
+    m.boundingSphere=new T.Sphere(V3(this.hip[0],this.hip[1]+.30,this.hip[2]+.15),1.35);const k=this.mesh=new T.Mesh(m,v.skin);k.receiveShadow=true;k.matrixAutoUpdate=false;v.body.add(k);this.lay();
+    /* out in the open they throw a shadow. It goes in with the truck's, so that's not another draw either, and it's cut out once, the way they first sat down. Nobody's going to check the elbows, and it's got a hat on even when you're looking out from under it */
+    if(!v.roofed&&!arms){const c=v.body.userData.fused.geometry,out=thin(c),mine=new T.BufferGeometry(),P=out.attributes.position,both=new T.BufferGeometry();mine.setAttribute('position',this.p);mine.setIndex(new T.BufferAttribute(m.index.array.filter((_,i)=>i<this.rimmed||i>=this.bare),1));const t=thin(mine),q=new Float32Array(P.array.length+t.attributes.position.array.length),j=[...out.index.array];q.set(P.array);q.set(t.attributes.position.array,P.array.length);for(const i of t.index.array)j.push(i+P.count);both.setAttribute('position',new T.BufferAttribute(q,3));both.setIndex(j);both.boundingSphere=out.boundingSphere;this.shade={of:thinned.get(c),in:both,out};m.addEventListener('dispose',toss(both,out))}
+    this.aboard(true);this.sit(!!v.seated)}
+  // in it, or out. When they're out, the wheel's just a wheel again
+  aboard(is){this.is=is;this.mesh.visible=is;if(this.helm)this.helm.visible=!is;const q=this.shade;if(q){q.of.g=is?q.in:q.out;SHADE.owner=null}}
+  on(is){if(this.is!==is)this.aboard(is)}
   // looking out of their eyes, or at them
-  sit(on){if(this.seated===on)return;this.seated=on;this.mesh.geometry.setDrawRange(on?this.hid:0,on?this.all-this.hid:this.all);this.q.back=on?this.seen:this.back;this.pose();this.lay()}
-  on(is){if(this.mesh.visible!==is){this.mesh.visible=is;if(this.ghost)this.ghost.visible=is}}
+  sit(on){if(this.seated===on)return;this.seated=on;this.mesh.geometry.setDrawRange(0,on?this.bare:this.all);this.q.back=on?this.seen:this.back;this.pose();this.lay()}
   /* ---------- driving ----------
-     Every frame, or every other one from outside. What the wheel, the pedals and the levers are doing is already decided. This is just somebody doing it */
-  tick(s){/* on foot, that's you standing out there */this.on(!App.walking);if(!this.mesh.visible)return;const v=this.v,on=!!v.seated;this.sit(on);const first=this.t==null;let dt=s.time-(first?s.time:this.t);if(!first&&dt<=0||!on&&!this.eager&&(this.nap=!this.nap)&&!first)return;this.t=s.time;dt=min(dt,.06);
-    const q=this.q,z=this.z??={side:0,back:0,bob:0,x:0,y:0,z:0},c=s.ch,R=c.R,H=Hands.ctl,u=s.units[0],m=this.now??={},ease=(k,to,t)=>{q[k]+=(to-q[k])*(1-exp(-dt/t))},give=(k,to,K,D)=>{for(let i=0;i<3;i++){z[k]+=((to-q[k])*K-z[k]*D)*dt/3;q[k]+=z[k]*dt/3}};
-    const W=v.sw?-v.sw.rotation.z:0,spin=dt?clamp((W-this.at)/dt,-9,9):0,turn=clamp(s.steer/(s.P.steerMax||1),-1,1);this.at=W;this.steer=s.steer;m.s=s;m.u=u;m.dt=dt;m.low=u?.range||0;m.two=!!s.two;m.cutting=H.cut||0;m.park=!!H.park;m.mph=abs(c.v[0]*R[2]+c.v[1]*R[5]+c.v[2]*R[8])*2.237;m.brake=H.brake||0;
+     What the wheel, the pedals and the levers are doing is already decided. This is just somebody doing it */
+  tick(s){/* on foot, that's you standing out there */this.on(!App.walking);if(!this.is)return;const v=this.v,on=!!v.seated;this.sit(on);const first=this.t==null,W=v.sw?-v.sw.rotation.z:0,near=this.dot(on,s.ch.x);let dt=first?0:s.time-this.t;
+    // when you're in there with them, hands that are busy get every frame. Breathing room for the rest of it: twenty times a second is plenty
+    if(!first&&(dt<=0||!this.eager&&dt<this.rest&&!(on&&(this.hands[0].t<1||this.hands[1].t<1||(v.sw?abs(W-this.at)*.2:abs(s.steer-this.steer)*.3)>near))))return;this.t=s.time;dt=min(dt,.06);
+    const q=this.q,z=this.sway,l=this.last,c=s.ch,x=c.v,R=c.R,H=Hands.ctl,u=s.units[0],m=this.now,spin=dt?clamp((W-this.at)/dt,-9,9):0,turn=clamp(s.steer/(s.P.steerMax||1),-1,1);this.at=W;this.steer=s.steer;m.s=s;m.u=u;m.dt=dt;m.low=u?.range||0;m.two=!!s.two;m.cutting=H.cut||0;m.park=!!H.park;m.mph=abs(x[0]*R[2]+x[1]*R[5]+x[2]*R[8])*2.237;m.brake=H.brake||0;
     // feet
-    ease('gas',s.dead?0:H.throttle||0,.07);ease('brake',H.brake||0,.07);const stick=u&&!u.u.fluid&&!u.u.servo;ease('clutch',stick&&(u.shiftT>0||u.neutral)?1:0,.05);
-    /* the truck throws them around some, and they lean to stay up straight. From their own eyes there's less of it, because what you're looking out of is bolted to the truck */
-    const h=1/max(dt,.008),ax=dt?clamp((c.v[0]-z.x)*h,-16,16):0,ay=dt?clamp((c.v[1]-z.y)*h,-16,16):0,az=dt?clamp((c.v[2]-z.z)*h,-16,16):0,bx=R[0]*ax+R[3]*ay+R[6]*az,by=R[1]*ax+R[4]*ay+R[7]*az,bz=R[2]*ax+R[5]*ay+R[8]*az,lx=atan2(R[3],max(.25,R[4])),lz=atan2(R[5],max(.25,R[4])),k=on?.30:1,base=on?this.seen:this.back;z.x=c.v[0];z.y=c.v[1];z.z=c.v[2];
-    give('side',clamp(.40*lx-.012*bx,-.26,.26)*k,90,11);give('back',base+clamp(-.30*lz+.011*bz,-.30,.07)*k,90,12);give('bob',clamp(-by*.0016,-.020,.014)*k,240,14);
+    const stick=u&&!u.u.fluid&&!u.u.servo;q.gas=drift(q.gas,s.dead?0:H.throttle||0,.07,dt);q.brake=drift(q.brake,H.brake||0,.07,dt);q.clutch=drift(q.clutch,stick&&(u.shiftT>0||u.neutral)?1:0,.05,dt);
+    /* the truck throws them around some, and they lean to stay up straight. From their own eyes there's less of it, because what you're looking out of is bolted to the truck, and none of the up and down */
+    const h=1/max(dt,.008),ax=dt?clamp((x[0]-l[0])*h,-16,16):0,ay=dt?clamp((x[1]-l[1])*h,-16,16):0,az=dt?clamp((x[2]-l[2])*h,-16,16):0,bx=R[0]*ax+R[3]*ay+R[6]*az,by=R[1]*ax+R[4]*ay+R[7]*az,bz=R[2]*ax+R[5]*ay+R[8]*az,lx=atan2(R[3],max(.25,R[4])),lz=atan2(R[5],max(.25,R[4])),k=on?.20:1;as(l,x);
+    z[0]=q.side;z[1]=q.back;z[2]=q.bob;give(z,0,clamp(.40*lx-.012*bx,-.26,.26)*k,90,11,dt);give(z,1,(on?this.seen:this.back)+clamp(-.30*lz+.011*bz,-.30,.07)*k,90,12,dt);give(z,2,on?0:clamp(-by*.0016,-.020,.014),240,14,dt);q.side=z[0];q.back=z[1];q.bob=z[2];
     // where they're looking: into the turn, back over their shoulder in reverse, and now and then at a mirror or down past a tire
-    const mid=v.den.x<0?1:-1,back=u?.reverse&&(m.mph>.4||H.throttle>.05)?1:0,g=this.look??={n:0,yaw:0,nod:0,till:0},slow=m.mph<9;if(s.time>g.till){g.n++;const r=h2(g.n,3,7),w=h2(g.n,5,2);[g.yaw,g.nod]=r<.42?[0,slow?.12:.02]:r<.60?[-mid*.62,.10]:slow&&r<.76?[-mid*.44,.36]:slow&&r<.90?[mid*.36,.28]:[mid*.58,-.04];g.till=s.time+(r<.42?1.6+2.6*w:.5+.8*w)}
-    ease('turn',(back?mid*.46:.10*turn)*(on?.2:1),.22);ease('yaw',back?mid*1.02:clamp(.55*turn+g.yaw*(1-abs(turn)*.7),-1.15,1.15),.13);ease('roll',.72*lx,.16);ease('nod',clamp((back?-.04:.04+g.nod)+.42*lz,-.5,.6),.15);
-    this.work(dt,W,spin,m,H,stick);this.steps();this.pose();this.lay()}
+    const mid=v.den.x<0?1:-1,back=u?.reverse&&(m.mph>.4||H.throttle>.05)?1:0,g=this.look??={n:0,yaw:.01,nod:.01,till:0},slow=m.mph<9;if(s.time>g.till){g.n++;const r=h2(g.n,3,7),w=h2(g.n,5,2),to=r<.42?[0,slow?.12:.02]:r<.60?[-mid*.62,.10]:slow&&r<.76?[-mid*.44,.36]:slow&&r<.90?[mid*.36,.28]:[mid*.58,-.04];g.yaw=to[0];g.nod=to[1];g.till=s.time+(r<.42?1.6+2.6*w:.5+.8*w)}
+    q.turn=drift(q.turn,(back?mid*.46:.10*turn)*(on?.2:1),.22,dt);q.yaw=drift(q.yaw,back?mid*1.02:clamp(.55*turn+g.yaw*(1-abs(turn)*.7),-1.15,1.15),.13,dt);q.roll=drift(q.roll,.72*lx,.16,dt);q.nod=drift(q.nod,clamp((back?-.04:.04+g.nod)+.42*lz,-.5,.6),.15,dt);
+    this.work(dt,W,spin,m,stick);this.steps();this.pose();this.lay(this.eager?0:near)}
+  // about a dot on your screen, in meters, from where you're looking. The farther off that is, the less often they need to move (rest, in seconds). Legs can wait longer (lax), since from out there a door's in the way
+  dot(on,x){const c=App.cam,g=App.gl;if(!c||!g){this.rest=.03;return 1e-4}const p=c.position,d=on?.40:max(.5,long(p.x-x[0],p.y-x[1],p.z-x[2])-1);this.rest=on||d>4?d<24?.045:d<60?.09:.2:.03;this.lax=!on&&d>4?4:1;return (on||d<4?1.5:2.2)*d*Math.tan(c.fov*PI/360)/g.domElement.height}
   // let go of one thing and take hold of another
-  go(h,on,dur){set(h.P0,...h.P);set(h.ax0,...h.ax);set(h.near0,...h.near);h.rt0=h.rt;h.t=0;h.dur=dur;h.on=on}
-  work(dt,W,spin,m,H,stick){const v=this.v,L=this.levers,u=m.u,o=this.hands[this.inner],w=this.was??={r:m.low,t:m.two,b:u?.reverse};
+  go(h,on,dur){as(h.P0,h.P);as(h.ax0,h.ax);as(h.near0,h.near);h.rt0=h.rt;h.t=0;h.dur=dur;h.on=on}
+  want(k,t){if(this.levers[k]){this.busy=max(t,this.what===k?this.busy:0);this.what=k}}
+  work(dt,W,spin,m,stick){const v=this.v,L=this.levers,u=m.u,o=this.hands[this.inner],rev=!!u?.reverse,sh=stick&&u.shiftT>0,w=this.was??={s:sh,r:m.low,t:m.two,b:rev};
     // the hand by the shifter does the shifting, and the transfer case, and the cutting brakes
-    this.busy=max(0,(this.busy||0)-dt);const want=(k,t)=>{if(L[k]){this.what=k;this.busy=max(t,this.what===k?this.busy:0)}};if(stick&&u.shiftT>0&&!w.s||!!u?.reverse!==!!w.b)want(L.shift?'shift':'auto',.62);if(m.low!==w.r||m.two!==w.t)want('case',1.15);if(m.cutting>.05)want('cut',.30);w.s=stick&&u.shiftT>0;w.b=u?.reverse;w.r=m.low;w.t=m.two;
-    this.still=abs(spin)<.25?(this.still||0)+dt:0;if(v.sw)for(let i=0;i<2;i++){const h=this.hands[i],a=this.hands[1-i],free=h.t>=1&&a.t>=1&&a.on==='wheel';
+    this.busy=max(0,this.busy-dt);if(sh&&!w.s||rev!==w.b)this.want(L.shift?'shift':'auto',.62);if(m.low!==w.r||m.two!==w.t)this.want('case',1.15);if(m.cutting>.05)this.want('cut',.30);w.s=sh;w.b=rev;w.r=m.low;w.t=m.two;
+    this.still=abs(spin)<.25?this.still+dt:0;if(v.sw)for(let i=0;i<2;i++){const h=this.hands[i],a=this.hands[1-i],free=h.t>=1&&a.t>=1&&a.on==='wheel';
       if(h===o){if(this.busy>0){if(h.on!==this.what&&a.t>=1)this.go(h,this.what,h.on==='wheel'?.24:.18)}else if(h.on!=='wheel'){h.g=h.s*this.hold-W-spin*.26;this.go(h,'wheel',.28)}}
       if(h.on!=='wheel'||h.t<1||v.yoke)continue;const f=h.s*(h.g+W),far=f<.08||f>2.32;
       // out of arm: take a new hold up the other way, one hand at a time. When it's been quiet, both go home
       if(free&&far){const t=.23,to=abs(spin)>.6?f<.08?1.95:.42:this.hold;h.g=h.s*to-W-spin*t;this.go(h,'wheel',t)}else if(free&&this.still>.45&&abs(f-this.hold)>.32){h.g=h.s*this.hold-W;this.go(h,'wheel',.36);this.still=.15}
       // and if the other one's busy, let it slide
       else if(f<-.75)h.g=-h.s*.75-W;else if(f>2.75)h.g=h.s*2.75-W}
-    for(const h of this.hands){h.on==='wheel'?this.rim(h,h.g+W):this.knob(h,L[h.on],m);if(h.t<1){h.t=min(1,h.t+dt/h.dur);const e=smooth(0,1,h.t),l=sin(PI*h.t);mix(h.P,h.P0,h.P,e);unit(mix(h.ax,h.ax0,h.ax,e));square(h.near,mix(a_,h.near0,h.near,e),h.ax);cross(h.out,h.near,h.ax);if(h.s<0)set(h.out,-h.out[0],-h.out[1],-h.out[2]);mad(h.P,h.P,h.near,.042*l);h.rt=lerp(h.rt0,h.rt,e);h.open=.95*l**.7}else h.open+=((h.on==='wheel'?0:.10)-h.open)*(1-exp(-dt/.05))}}
+    for(let i=0;i<2;i++){const h=this.hands[i];if(h.on==='wheel')this.rim(h,h.g+W);else this.knob(h,L[h.on],m);if(h.t<1){h.t=min(1,h.t+dt/h.dur);const e=smooth(0,1,h.t),l=sin(PI*h.t);mix(h.P,h.P0,h.P,e);unit(mix(h.ax,h.ax0,h.ax,e));square(h.near,mix(a_,h.near0,h.near,e),h.ax);cross(h.out,h.near,h.ax);if(h.s<0)set(h.out,-h.out[0],-h.out[1],-h.out[2]);mad(h.P,h.P,h.near,.042*l);h.rt=lerp(h.rt0,h.rt,e);h.open=.95*l**.7}else h.open+=((h.on==='wheel'?0:.10)-h.open)*(1-exp(-dt/.05))}}
   /* hold still with the wheel turned this far, for pictures */
   turn(st){const q=this.q;this.steer=st;this.at=st*(this.v.ratio||5.5);for(const h of this.hands){h.g=h.s*this.hold+1.05*Math.tanh(this.at/1.05)-this.at;h.open=0}q.back=this.seated?this.seen:this.back;this.wheel();this.steps();this.pose();this.lay()}
 }

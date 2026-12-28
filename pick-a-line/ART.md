@@ -72,6 +72,14 @@ It should not look like *Over the Hill*: no bright cyan skies, no oversized blac
 
 How it's put together: a rough one with the big pieces is what you see from outside. The whole thing gets built while a drive loads, and it's only drawn when you're sitting in it, or when there's no roof to hide it. It has to stay under 26,000 triangles and nine draws.
 
+## Whoever's driving
+
+- A person cut out of flat triangles, with no face. The triangles are long and uneven, and each one's a shade off from its neighbors, so you can still count them behind a windshield.
+- Down south cowboy clothes. A straw hat rolled up at the sides, a brick red pearl snap shirt with a bone yoke and long collar points, jeans, a buckle you could eat off of, and boots.
+- They fit the truck. Nothing about where they sit is typed in for any one rig. The cab says where it put the seat, the wheel, the pedals and the levers, and they work it out from there, hat and all.
+- Leave the view alone. From their own eyes there's no head, no hat and not much of a chest, and nothing of theirs is ever in front of the windshield.
+- They have to stay close to free. The steering wheel is drawn as part of them and their shadow is part of the truck's, so a driver takes no more draws than an empty seat. A part of them only gets sent to the graphics chip when it's moved enough to see.
+
 ## Where it lives in the code
 
 | What | Where |
@@ -82,6 +90,7 @@ How it's put together: a rough one with the big pieces is what you see from outs
 | Trees, brush, grass, rocks, logs | the `...Geo` functions in `art.js` |
 | Rigs, paint, dirt | `rigview.js` |
 | Cabs: the tools for making one, the furniture, and which truck gets what | `cabin.js`, `cabfit.js`, `cabs.js` |
+| Whoever's driving: what they're cut from, what they've got on, how they sit and steer | `driver.js` |
 | The mountain, water, signs, flags | `trail.js` |
 | The garage, which doubles as the test scene for the look | `stage.js` |
 | The opening scene | `overlook.js`, and `MOODS.dusk` in it |
