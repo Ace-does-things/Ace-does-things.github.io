@@ -98,6 +98,8 @@ class Rutwork{
   // all of it at once: when a map opens with ruts already in it
   all(){const R=this.R;for(const K of[...R.m.keys(),...R.far.keys()]){const q=R.sq((K/4096|0)-2048,K%4096-2048);if(q){this.sag(q);this.stain(q)}}R.hit.clear();if(this.blur)this.mip()}
   tick(dt,p,cam){const R=this.R,c=cam.position,far=SHARP[this.T.q.land??2],gap=(a,b)=>{const x=a*8+4,z=b*8+4;return Math.min(Math.max(Math.abs(x-p[0]),Math.abs(z-p[2])),Math.max(Math.abs(x-c.x),Math.abs(z-c.z)))};if(R.fresh){R.fresh=false;this.over()}if(this.wet.length&&!this.w.job)this.dry()
+    // plants go under as the snow comes up, and come back when it melts
+    if(Math.abs(R.deep-(this.sown||0))>.12){this.sown=R.deep;if(this.T.at)this.T.at=[1e9,1e9]}
     if(R.hit.size){const D=this.dirty;D.clear();for(const q of R.hit){if(q.x1<q.x0)continue;const x0=q.a*8+(q.x0-2>>3),x1=q.a*8+(q.x1+2>>3),z0=q.b*8+(q.z0-2>>3),z1=q.b*8+(q.z1+2>>3);q.x0=q.z0=64;q.x1=q.z1=-1;for(let j=z0;j<=z1;j++)for(let i=x0;i<=x1;i++)D.add((i+32768)*65536+j+32768)}R.hit.clear();
       for(const k of D){const a=Math.floor(k/65536)-32768,b=k%65536-32768,q=R.sq(a>>3,b>>3),i=a&7|(b&7)<<3;if(!q)continue;if(this.live.has(q.K)||gap(q.a,q.b)<far){const on=this.live.get(q.K);if(on&&on.slot[i]>=0||this.cutIn(q,i)){if(!on)this.clean(q.K);this.piece(q,i)}}else{this.tuck(a,b);if(!this.later?.has(q.K))(this.later??=new Set()).add(q.K)}}
       if(this.later?.size){for(const K of this.later){const q=R.m.get(K);if(q&&!this.live.has(K)){this.clean(K);this.stain(q)}}this.later.clear()}}

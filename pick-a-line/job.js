@@ -63,7 +63,7 @@ class Job{
   spawn(it,own){this.fx++;this.side??=[];this.side.push({it,wait:null,id:own?-1:++this.ids})}
   *weather(mood,secs=9){this.hour=mood;yield*App.shift(mood,secs);this.sim.amb=this.warmth()}
   // how warm it is out, in Celsius
-  warmth(){const L=this.T.L,dry=this.def.ch===2||this.def.dry;return this.def.amb??(dry?{rain:15,fog:14,smoke:29}[L.sky]??(L.hour==='night'?17:33):{rain:8,fog:4,snow:-4,deep:-9,smoke:24}[L.sky]??(L.hour==='night'?2:16))}
+  warmth(){const L=this.T.L,dry=this.def.ch===2||this.def.dry;return this.def.amb??(dry?{rain:15,fog:14,smoke:29}[L.sky]??(L.hour==='night'?17:33):{rain:8,fog:4,snow:-4,deep:-9,mud:7,smoke:24}[L.sky]??(L.hour==='night'?2:16))}
   // the creek comes up: metres, over this many seconds
   *flood(m,secs){const a=this.W.rise,t0=this.run.time;yield()=>{const k=clamp((this.run.time-t0)/secs,0,1);this.W.rise=a+(m-a)*k*k*(3-2*k);return k>=1}}
 
