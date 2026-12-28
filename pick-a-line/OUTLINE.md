@@ -37,6 +37,21 @@ After this list there's a studio pass, to make it feel like a well-designed phon
 - [ ] "Add better looking clouds"
 - [ ] "Also, add more realistic tire deformation at low pressures"
 
+## Being built right now, and where (Dec 28, 2026)
+
+Several chats work on this at once. Before starting something, look here and at the branches on GitHub. These are close to done in one chat, on their own branches, and go on main as each one passes its tests. Please don't start a second one of any of them.
+
+| What | Branch | Its own files |
+|---|---|---|
+| Chapter three, The high side: all six jobs, a mine, slabs, odd jobs in the fall | `high-side` | `high.js`, `bore.js`, `crags.js`, `dev/high.mjs` |
+| Getting out on foot, and felling a tree with your own cuts | `felling` | `foot.js`, `saw.js`, `sawview.js`, `timber.js`, `dev/foot.mjs`, `dev/tree.mjs` |
+| Firewood, brush, rock fire rings, campfires | `campfire` | `wood.js`, `ember.js`, `flame.js`, `camp.js`, `dev/camp.mjs` |
+| Free roam land that keeps going | `open-country` | `atlas.js`, `folio.js`, `frontier.js`, `tract.js`, `survey.js`, `wilds.js`, `places.js`, `dev/country.mjs` |
+| Speed on every phone down to an iPhone SE 2, and a level above High | `speed` | `joined.js`, `dev/fast.mjs`, `dev/quick.mjs` |
+| Models of trailers, loads, bolt-ons and track kits | `tow-models` | `carts.js`, `freight.js`, `hardware.js`, `hitch.js`, `dev/towed.mjs` |
+| Models on the benches, and the opening camp | `bench-models` | `jig.js`, `outfit.js`, `dev/shop.mjs` |
+| Every other model gone over, body shapes, the test yard, new sounds. Everything above lands here first | `model-pass` | `works.js`, `yard.js`, `things.js`, `shapes.js` |
+
 ## Rules for working on it
 
 1. One step at a time. Each one goes live when it works, then gets ticked off here.
@@ -161,7 +176,7 @@ Its own mode on the opening screen, with its own save. The whole plot and every 
 - [x] Corin's Suno take of it is the one in the game: `dev/sound/in/northline-suno.m4a`, put on the cuts by `dev/sound/bring_northline.py`. The paper, the pencil and the lake ice are ElevenLabs (`dev/sound/in/film`), and every engine is the one that rig really has
 - [x] Every rig bolted together properly, in the game as well as the film (`bolts.js`). Frame rails and crossmembers, brackets on both ends of every arm, link, spring and shock, engines and gearboxes on mounts, seats and tanks and bars held by something, wheel wells, bearings on the cat's shafts. Tie rods, drag links and steering racks move when you steer. The trailers got the same
 - [x] The truck bugs from the December 27 list. You can see out of the Samurai camper, and the engine bay is closed off from every driver's seat. No more slots in pickup beds beside the wheels, square flaps hanging out past the front bumper, ragged corners on the pickups' hoods, or two side markers on one corner of a wagon. Both campers' boxes sit on their trucks instead of in them, and the snowcat's step clears its tracks. Shackles, coils and driveshaft joints don't turn around their own length when the truck turns
-- [ ] A driver in the seat. The film has one, cut out of flat triangles the way Corin wanted (`dev/film/driver.js`): hands on the wheel, arms that follow it, head that looks where he's going. The game doesn't yet
+- [x] A driver in the seat, in the game as well as the film (`driver.js`). Cut out of flat triangles the way Corin wanted, in down south cowboy clothes: straw hat, pearl snap shirt, jeans, big buckle, boots. They sit in whatever seat the rig's really got, sized to fit under its roof, with their hands on the wheel and their feet on the pedals. One hand does the shifting. They look into a turn, and over their shoulder backing up. From their own eyes you see arms and knees and never the hat. They take the same number of draws as an empty seat, and they get out when you do. `dev/driver.mjs` checks all of that in every rig
 
 - [x] Hired: Long Draw Field Company, Harlow, Idaho. A company truck, forty blank sheets from 1986, and a first job
 - [x] Chapter one, "Thaw": six jobs you can play start to finish. Every one of them changes on you partway through: a hillside goes, a pipe blows out, a bridge knows what you weigh, trees come down at night, somebody's hurt, the creek takes the bridges
