@@ -12,12 +12,16 @@
    Foot.hands is what you're carrying: {kind,n,kg}, and down(at) if it wants telling when it's been put down. Heavy things slow you down.
    Foot.rig is a group that rides with your eyes, x left, y up, z ahead, for whatever's in your hands.
    Foot.solid(id,f) and Foot.floor(id,f) add things to walk around and things to stand on. Foot.wake() if you're about to do something to the truck.
+   first: this one gets the button whatever else is around.
+   Foot.lead: a job that wants you in one spot, like standing at a tree with a saw. It's f(dt,ahead,left) with what your walking thumb's doing, it moves p itself, and handing back
+   false lets go of you. Foot.look(id,f) gets called with the camera every picture that's drawn while you're out. That's the place to put things in your hands.
    yaw 0 looks down +z and grows to the left. pitch is up. p is where your eyes are. */
 "use strict";
 const Foot={on:false,p:[0,0,0],yaw:0,pitch:0,hands:null,why:'',tall:1.66,r:.26,v:[0,0],far:0,by:false,duck:0,reel:0,rig:null,
-  keys:new Set(),stick:[0,0],offers:new Map(),solids:new Map(),floors:new Map(),list:[],o:null,held:0,down:false,
+  keys:new Set(),stick:[0,0],lead:null,looks:new Map(),offers:new Map(),solids:new Map(),floors:new Map(),list:[],o:null,held:0,down:false,
 
   offer(id,f){f?this.offers.set(id,f):this.offers.delete(id)},
+  look(id,f){f?this.looks.set(id,f):this.looks.delete(id)},
   // f(q,r,y): q is [x,z] of somebody r wide whose feet are at y. Move q out of whatever it's in
   solid(id,f){f?this.solids.set(id,f):this.solids.delete(id)},
   // f(x,z,y): how high something you can stand on is there, for feet that are at y now. Nothing there: don't give anything back
@@ -45,7 +49,7 @@ const Foot={on:false,p:[0,0,0],yaw:0,pitch:0,hands:null,why:'',tall:1.66,r:.26,v
   in_(any){if(!this.on)return false;if(!any&&!this.by){Hands.say?.('Walk back to the truck first.');return false}const S=App.sim,C=App.C;this.let();this.empty();if(App.roam===this.p){App.roam=null;App.homing?.()}this.end();
     if(S){for(const u of S.units)u.neutral=false;C.tx=null;C.arm.on=false;Hands.held=true;Hands.sync();Sound.play('door',{vol:.5,bus:'ui'})}return true},
   // the drive's over, or you're back in: nothing of this is left on the screen or in anybody's ears
-  end(){const was=this.on;this.on=false;this.by=false;this.o=null;this.down=false;this.reel=0;this.keys.clear();this.ptr?.clear();this.stick[0]=this.stick[1]=0;if(App.walking===this)App.walking=App.eyes=null;if(App.roam===this.p)App.roam=null;this.asleep=false;
+  end(){const was=this.on;this.on=false;this.lead=null;this.by=false;this.o=null;this.down=false;this.reel=0;this.keys.clear();this.ptr?.clear();this.stick[0]=this.stick[1]=0;if(App.walking===this)App.walking=App.eyes=null;if(App.roam===this.p)App.roam=null;this.asleep=false;
     if(this.rig){this.rig.visible=false;this.rig.removeFromParent()}this.show(false);this.ears(false);if(was&&!App.walking)this.hands=null},
   // the game's stopping for a minute. Whatever your thumbs were doing, they aren't any more
   rest(){if(!this.ui)return;this.let();this.ptr.clear();this.keys.clear();this.stick[0]=this.stick[1]=0;this.thumb=null;this.pad()},
@@ -82,6 +86,7 @@ const Foot={on:false,p:[0,0,0],yaw:0,pitch:0,hands:null,why:'',tall:1.66,r:.26,v
     this.yaw+=((k('ArrowLeft')?1:0)-(k('ArrowRight')?1:0)-ax(2))*1.9*dt;this.pitch=clamp(this.pitch-ax(3)*1.5*dt,-1.45,1.45);
     if(g){const hit=i=>{const d=(g.buttons[i]?.value||0)>.5,w=this.pads[i];this.pads[i]=d;return d!==!!w?d?1:-1:0},a=hit(0);if(a>0)this.press();else if(a<0)this.let();if(hit(1)>0)this.in_();if(hit(9)>0)App.act.menu()}
     {const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}}
+    if(this.lead){if(this.lead(dt,mz,mx)===false)this.lead=null;else{mx=mz=0;this.v[0]=this.v[1]=0}}
     // how fast: an easy jog flat out. Slower backing up, loaded, climbing, wading, or in snow
     const sy=Math.sin(this.yaw),cy=Math.cos(this.yaw),gy=this.gy,deep=this.wet(p[0],p[2],gy),snow=(App.trail.L.deep||0)*AIR[81],load=1/(1+(this.hands?.kg||0)/38);
     let tx=(sy*mz*(mz<0?.6:1)+cy*mx*.8)*2.9,tz=(cy*mz*(mz<0?.6:1)-sy*mx*.8)*2.9;{const l=Math.hypot(tx,tz);if(l>.01){const e=p[1]-.6,up=(this.under(p[0]+tx/l*.6,p[2]+tz/l*.6,e)-gy)/.6,q=load*(1-.62*smooth(.08,.75,deep))*(1-.6*smooth(0,.7,snow))/(1+2.6*Math.max(0,up)+1.2*Math.max(0,-up-.3))*(W.surface(p[0],p[2])===MUD?.8:1);tx*=q;tz*=q}}
@@ -90,7 +95,7 @@ const Foot={on:false,p:[0,0,0],yaw:0,pitch:0,hands:null,why:'',tall:1.66,r:.26,v
     if(v[0]||v[1]){const q=[p[0]+v[0]*dt,p[2]+v[1]*dt];this.shove(q,gy);let ok=this.goes(p[0],p[2],q[0],q[1]);if(!ok){const a=[q[0],p[2]],b=[p[0],q[1]];if(Math.abs(v[0])>.05&&this.goes(p[0],p[2],a[0],a[1])){q[1]=p[2];v[1]*=.5;ok=true}else if(Math.abs(v[1])>.05&&this.goes(p[0],p[2],b[0],b[1])){q[0]=p[0];v[0]*=.5;ok=true}}
       if(ok){const d=Math.hypot(q[0]-p[0],q[1]-p[2]);p[0]=q[0];p[2]=q[1];this.step_(d,dt)}else v[0]=v[1]=0}
     // even standing still, something can come at you. Nobody gets run over: you get out of its way
-    {const q=[p[0],p[2]];if(this.shove(q,gy)&&this.goes(p[0],p[2],q[0],q[1])){p[0]=q[0];p[2]=q[1]}}
+    if(!this.lead){const q=[p[0],p[2]];if(this.shove(q,gy)&&this.goes(p[0],p[2],q[0],q[1])){p[0]=q[0];p[2]=q[1]}}
     // eyes ride over the ground without the bumps: a ledge is a step, not a jolt
     this.gy=this.under(p[0],p[2],p[1]-.6);this.low+=(this.duck-this.low)*(1-Math.exp(-dt*7));{const y=this.gy+this.tall-this.low,d=y-p[1];p[1]+=Math.abs(d)>2.5?d:d*(1-Math.exp(-dt*(d<0?12:10)))}
     App.eyes[0]=p[0];App.eyes[1]=this.gy;App.eyes[2]=p[2];
@@ -112,9 +117,9 @@ const Foot={on:false,p:[0,0,0],yaw:0,pitch:0,hands:null,why:'',tall:1.66,r:.26,v
   /* ---------- what you see ---------- */
   see(cam,W,H){const p=this.p,still=this.calmer??=matchMedia('(prefers-reduced-motion:reduce)').matches,sp=Math.hypot(this.v[0],this.v[1]),k=still?0:clamp(sp/1.6,0,1),s=Math.sin(this.sway)*k,sy=Math.sin(this.yaw),cy=Math.cos(this.yaw),cp=Math.cos(this.pitch),sn=Math.sin(this.pitch),lx=cy*s*.011,lz=-sy*s*.011;
     // a slight sway from one foot to the other. Nothing goes up and down, so there's nothing to see bobbing
-    cam.up.set(cy*s*.0035,1,-sy*s*.0035);cam.position.set(p[0]+lx,p[1],p[2]+lz);cam.lookAt(p[0]+lx+sy*cp,p[1]+sn,p[2]+lz+cy*cp);cam.fov=W<H?66:56;cam.near=this.rig?.children.length?.05:.1;cam.aspect=W/H;cam.clearViewOffset();cam.updateProjectionMatrix();
+    cam.up.set(cy*s*.0035,1,-sy*s*.0035);cam.position.set(p[0]+lx,p[1],p[2]+lz);cam.lookAt(p[0]+lx+sy*cp,p[1]+sn,p[2]+lz+cy*cp);cam.fov=W<H?66:56;cam.near=this.rig?.children.length||this.hands||this.lead?.05:.1;cam.aspect=W/H;cam.clearViewOffset();cam.updateProjectionMatrix();
     const g=App.view?.m?.glass;if(g)g.opacity=App.view.clear||.3;
-    if(this.rig){const M=this.rig.matrix,L=[cy,0,-sy],D=[sy*cp,sn,cy*cp],U=[D[1]*L[2]-D[2]*L[1],D[2]*L[0]-D[0]*L[2],D[0]*L[1]-D[1]*L[0]];this.rig.matrixAutoUpdate=false;M.set(L[0],U[0],D[0],p[0]+lx,L[1],U[1],D[1],p[1],L[2],U[2],D[2],p[2]+lz,0,0,0,1);this.rig.matrixWorldNeedsUpdate=true}
+    if(this.rig){const M=this.rig.matrix,L=[cy,0,-sy],D=[sy*cp,sn,cy*cp],U=[D[1]*L[2]-D[2]*L[1],D[2]*L[0]-D[0]*L[2],D[0]*L[1]-D[1]*L[0]];this.rig.matrixAutoUpdate=false;M.set(L[0],U[0],D[0],p[0]+lx,L[1],U[1],D[1],p[1],L[2],U[2],D[2],p[2]+lz,0,0,0,1);this.rig.matrixWorldNeedsUpdate=true;for(const f of this.looks.values())f(cam,W,H)}
     this.mark(cam,W,H)},
   // a small ring on whatever the button's about
   mark(cam,W,H){const m=this.ui?.mark,o=this.o;if(!m)return;let on=false;if(o?.at&&!o.quiet){const v=(this.v3??=new T.Vector3()).set(o.at[0],o.at[1],o.at[2]).project(cam);if(v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1){on=true;m.style.transform=`translate(${((v.x*.5+.5)*W).toFixed(1)}px,${((.5-v.y*.5)*H).toFixed(1)}px)`}}if(m.hidden===on)m.hidden=!on},
@@ -135,12 +140,12 @@ const Foot={on:false,p:[0,0,0],yaw:0,pitch:0,hands:null,why:'',tall:1.66,r:.26,v
   // ask everybody what they've got, about ten times a second, and give the button to the nearest one you're facing
   pick(dt){const o=this.o;if(o&&this.down){if(o.during){if(o.during(dt)===false)this.let()}else if(o.go&&o.hold>0&&!this.fired){this.held+=dt;if(this.held>=o.hold){this.fired=true;this.held=0;Hands.tick?.();o.go()}}}
     if((this.ask-=dt)>0){this.draw();return}this.ask=.1;const p=this.p,sy=Math.sin(this.yaw),cy=Math.cos(this.yaw),l=[];for(const[id,f]of this.offers){let r;try{r=f()}catch(e){console.error(e)}if(!r)continue;for(const q of Array.isArray(r)?r:[r])if(q?.at){q.id=id;l.push(q)}}
-    let best=null;for(const q of l){const dx=q.at[0]-p[0],dz=q.at[2]-p[2],d=Math.hypot(dx,dz),c=d>.01?(dx*sy+dz*cy)/d:1;if(d>(q.near??2)||Math.abs(q.at[1]-this.gy-.9)>2.6||c<.3&&d>.7)continue;q.s=d+(1-c)*1.4-(this.o&&q.id===this.o.id&&(q.key??q.label)===(this.o.key??this.o.label)?.25:0);if(!best||q.s<best.s)best=q}
+    let best=null;for(const q of l){const dx=q.at[0]-p[0],dz=q.at[2]-p[2],d=Math.hypot(dx,dz),c=d>.01?(dx*sy+dz*cy)/d:1;if(d>(q.near??2)||Math.abs(q.at[1]-this.gy-.9)>2.6||!q.first&&c<.3&&d>.7)continue;q.s=q.first?-9:d+(1-c)*1.4-(this.o&&q.id===this.o.id&&(q.key??q.label)===(this.o.key??this.o.label)?.25:0);if(!best||q.s<best.s)best=q}
     this.list=l;if(this.down&&o){const same=l.find(q=>q.id===o.id&&(q.key??q.label)===(o.key??o.label));if(same){o.label=same.label;o.say=same.say}else if(!o.during)this.let()}else this.o=best;this.draw()},
   press(){const o=this.o;if(!this.on||this.down||!o)return;if(!o.go&&!o.during){Sound.tap('no');return}this.down=true;this.held=0;this.fired=false;Hands.tick?.();if(!o.during&&!(o.hold>0)){this.fired=true;o.go()}this.draw()},
   let(){if(!this.down)return;this.down=false;this.held=0;const o=this.o;if(o?.during)o.up?.();this.draw()},
-  draw(){const U=this.ui;if(!U)return;const o=this.o,B=U.go,t=o?.label||'',s=o?typeof o.say==='function'?o.say():o.say||'':'',off=!!o&&!o.go&&!o.during,k=!o||!this.down||o.during||!(o.hold>0)?0:this.fired?1:clamp(this.held/o.hold,0,1),key=`${t}|${s}|${off}|${this.down}|${k.toFixed(2)}|${this.by}`;if(key===this.drawn)return;this.drawn=key;
-    B.hidden=!o;U.label.textContent=t;U.say.textContent=s;U.say.hidden=!s;B.classList.toggle('off',off);B.classList.toggle('down',this.down&&!!o);B.style.setProperty('--p',k.toFixed(2));U.back.hidden=!this.by},
+  draw(){const U=this.ui;if(!U)return;const o=this.o,B=U.go,t=o?.label||'',s=o?typeof o.say==='function'?o.say():o.say||'':'',off=!!o&&!o.go&&!o.during,k=!o||!this.down||o.during||!(o.hold>0)?0:this.fired?1:clamp(this.held/o.hold,0,1),key=`${t}|${s}|${off}|${this.down}|${k.toFixed(2)}|${this.by}|${!!this.lead}`;if(key===this.drawn)return;this.drawn=key;
+    B.hidden=!o;U.label.textContent=t;U.say.textContent=s;U.say.hidden=!s;B.classList.toggle('off',off);B.classList.toggle('down',this.down&&!!o);B.style.setProperty('--p',k.toFixed(2));U.back.hidden=!this.by||!!this.lead},
 
   /* ---------- thumbs and keys ---------- */
   show(on){const U=this.ui;if(!U)return;U.box.hidden=!on;$('hud').classList.toggle('afoot',on);this.drawn=null;if(on){U.go.hidden=true;U.say.hidden=true;U.mark.hidden=true;U.back.hidden=false;this.pad()}},

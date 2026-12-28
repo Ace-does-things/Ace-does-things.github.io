@@ -374,3 +374,8 @@ body:has(#chart:not([hidden])) #pause{visibility:hidden}
 .plist{margin:0;display:grid;gap:0}.plist dt{font:650 17px/1.2 var(--head);font-stretch:80%;padding-top:10px}.plist dd{margin:0;color:#b9ae98;padding:2px 0 9px;border-bottom:1px solid #e5d8bd1a;line-height:1.35}.also{margin-top:6px}.also button{min-height:42px;font-size:15.5px}
 @media(max-width:640px){.page{grid-template-columns:minmax(0,1fr);gap:16px}.fig{position:static}#bookt{flex-wrap:wrap}#bookt h2{order:5;flex:1 0 100%;font-size:23px;padding-top:4px}#bookt button:nth-last-child(3){margin-left:auto}#bookt h2:first-child{order:0;flex:1 1 auto}.toc{columns:1}}
 
+/* the saw (saw.js): a couple of sliders and a short row of buttons, low in the middle, clear of both thumbs */
+#fsaw{left:50%;bottom:calc(var(--ib) + 14px);transform:translateX(-50%);width:min(330px,40vw);display:grid;gap:8px}#fsaw[hidden]{display:none}#fsaw>.rows{display:grid;gap:2px;padding:7px 12px 3px;border-radius:4px;background:#14181ab8;pointer-events:auto}#fsaw>.rows:empty{display:none}
+#fsaw .f{margin:0;font-size:14px}#fsaw .f input{height:34px}#fsaw .f output{color:#f3cf97}#fsaw .read{padding:2px 0 6px;text-align:center;font:650 17px/1.2 var(--head);font-stretch:84%;font-variant-numeric:tabular-nums;color:#f3cf97}
+#fsaw .btns{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}#fsaw .btns .act{pointer-events:auto;height:44px;padding:0 13px;font-size:13px;white-space:nowrap}
+@media (orientation:portrait){#fsaw{bottom:calc(var(--ib) + var(--lift) + 200px);width:min(330px,86vw)}}
