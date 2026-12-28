@@ -1,13 +1,6 @@
 /* What you're building between the motor and the axles, on a stand with the near side sawn off it. Everything comes from the same choices the physics gets: how many teeth are on each gear, how far apart
    the shafts are, how wide the chain is, how big the joints are. Metres. The shafts run along x, with the motor off to the left and the back of the truck to the right. */
 "use strict";
-Object.assign(Cog,{
-  // teeth that lean, the way they do in a box you'd want to ride in. lean: how far around one end of a tooth is from the other. gone: teeth that broke off. only: just these ones
-  lean(N,r,x0,x1,{lean=0,at=Cog.X,deep=.52,gone,only,web=.80}={}){const p=[],q=(A,B,C,D)=>p.push(...A,...B,...C,...A,...C,...D),d=TAU/N,h=deep*TAU*r/N*.5,F=[-.5,-.28,-.14,.14,.28],G=[-1,-1,1,1,-1],v=(c,t,x)=>at(x,r+(G[c]>0&&gone?.(t)?-.92+.5*h2(t+c*7,3):G[c])*h,(t+F[c])*d+lean*((x-x0)/(x1-x0)-.5));
-    for(let t=0;t<N;t++)if(!only||only(t))for(let c=0;c<5;c++){const e=c<4?[c+1,t]:[0,t+1];q(v(c,t,x0),v(e[0],e[1],x0),v(e[0],e[1],x1),v(c,t,x1));for(const x of[x0,x1]){const u=lean*((x-x0)/(x1-x0)-.5);q(v(c,t,x),v(e[0],e[1],x),at(x,r*web,(e[1]+F[e[0]])*d+u),at(x,r*web,(t+F[c])*d+u))}}return tri3(p)},
-  // teeth on the inside of a ring. out: how thick the ring is
-  inner(N,r,x0,x1,out,a0=0,a1=TAU){const p=[],q=(A,B,C,D)=>p.push(...A,...B,...C,...A,...C,...D),d=TAU/N,h=.5*TAU*r/N*.5,F=[-.5,-.28,-.14,.14,.28],G=[1,1,-1,-1,1],n0=Math.ceil(a0/d),n1=Math.floor(a1/d),X=Cog.X,v=(c,t,x)=>X(x,r+G[c]*h,(t+F[c])*d);for(let t=n0;t<n1;t++)for(let c=0;c<5;c++){const e=c<4?[c+1,t]:[0,t+1],a=(t+F[c])*d,b=(e[1]+F[e[0]])*d;q(v(c,t,x0),v(e[0],e[1],x0),v(e[0],e[1],x1),v(c,t,x1));for(const x of[x0,x1])q(v(c,t,x),v(e[0],e[1],x),X(x,r+out,b),X(x,r+out,a));q(X(x0,r+out,a),X(x0,r+out,b),X(x1,r+out,b),X(x1,r+out,a))}return tri3(p)}});
-
 /* o: the truck. d: its design, cleaned up */
 // how big the caps are on each size of joint, and how wide it is across them
 const JOINT_={1310:[.0135,.082],1330:[.0135,.092],1350:[.0151,.092],1410:[.0151,.106],1480:[.0175,.106],1550:[.0178,.126]};

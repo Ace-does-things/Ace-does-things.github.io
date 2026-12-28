@@ -220,9 +220,6 @@ class BrakeCut{
   see(id){const{xf,xr,Rm,R,yP,ground}=this,cor=k=>{const C=this[k],x=C.g.position.x,r=R[k],dr=C.e.kind==='drum';return{at:[x,dr?0:.012,-.035],r:r*.94,w:r*1.02,yaw:(dr?.22:.60)*C.way,pitch:dr?.09:.17}},close=k=>{const C=this[k],x=C.g.position.x,L=C.L;if(!L){const r=C.R;return{at:[x,r*.60,C.zc],r:r*.44,w:r*.64,yaw:.16*C.way,pitch:.12}}const a=PI/2-L.off,q=L.rm+.004;return{at:[x+C.way*Math.cos(a)*q,Math.sin(a)*q,C.zc-.010],r:.047+.007*(L.N-1),w:.060+.009*(L.N-1),yaw:.80*C.way,pitch:.66}},both={at:[(xf+xr)/2,.022,-.03],r:Rm*.92,w:((xr-xf)/2+Math.max(R.f,R.r))*.94,yaw:.05,pitch:.12},all={at:[(xf+xr)/2,(yP+.10-Rm)/2,-.03],r:(yP+.10+Rm)/2+.02,w:(xr-xf)/2+Math.max(R.f,R.r)+.02,yaw:.05,pitch:.11};
     return({front:cor('f'),rear:cor('r'),pads:close('f'),lining:close('r'),pedal:{at:[.020,yP-.030,0],r:.150,w:.205,yaw:.16,pitch:.13},line:{at:[.045,yP-.085,0],r:.15,w:.19,yaw:.12,pitch:.08},both,all})[id]||all}
 }
-// a pipe with its corners rounded off
-const smoothly_=(l,n=5)=>{const c=new T.CatmullRomCurve3(l.map(p=>V3(...p)),false,'centripetal');return c.getPoints((l.length-1)*n).map(p=>[p.x,p.y,p.z])};
-
 /* what shows through the wheels: the same size they'd be on the stand, and painted if you painted them. i: which axle. s: which side. x: where the wheel bolts on. False if this truck stops some other way */
 const truckBrake=(K,m,o,i,s,x)=>{if(!Brake.open(o))return false;const d=Brake.tidy(o.stops,o),front=i<o.axles.length/2,e=front?d.f:d.r,R=e.size/2*IN,turn=(r,w,n)=>put(cyl(r,w,n),0,0,0,0,0,PI/2),coat=d.coat&&(m.stops??=std(AXPAINT[d.coat][0],.62));
   if(e.kind==='drum'){const w=Math.max(.040,e.wide*IN);K.add(coat||m.frame,turn(R+.009,w,20),x-s*(w/2-.006),0,0);K.add(m.frame,turn(R+.015,.011,20),x-s*(w-.008),0,0);K.add(m.steel,turn(.052,.016,12),x+s*.010,0,0);return true}

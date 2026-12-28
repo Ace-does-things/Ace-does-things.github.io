@@ -2,20 +2,6 @@
    simulator gets: bore, stroke, rod, bank angle, firing order, cam. So the pistons, valves and gas are where they'd really be, and air only moves when a valve lets it.
    Metres. The crank runs along z with the front of the engine at +z, and the middle of the crank is the origin. */
 "use strict";
-const Slice=(()=>{
-  const V2=a=>a.map(p=>new T.Vector2(p[0],p[1])),SU=T.ShapeUtils;
-  // a flat shape with holes in it, facing the front
-  const face=(o,holes=[],z=0)=>{const c=V2(o),H=holes.map(V2);if(SU.isClockWise(c))c.reverse();for(const h of H)if(!SU.isClockWise(h))h.reverse();const a=[...c,...H.flat()],p=[];for(const[i,j,k]of SU.triangulateShape(c,H))for(const q of[i,j,k])p.push(a[q].x,a[q].y,z);return tri3(p)};
-  // the side of a shape, run from z0 back to z1
-  const side=(o,z0,z1,shut=true)=>{const p=[],n=o.length;for(let i=0;i<(shut?n:n-1);i++){const a=o[i],b=o[(i+1)%n];p.push(a[0],a[1],z0,a[0],a[1],z1,b[0],b[1],z1,a[0],a[1],z0,b[0],b[1],z1,b[0],b[1],z0)}return tri3(p)};
-  // a line pushed sideways, corners and all
-  const off=(l,t)=>l.map((p,i)=>{const a=l[Math.max(0,i-1)],b=l[Math.min(l.length-1,i+1)],d1=[p[0]-a[0],p[1]-a[1]],d2=[b[0]-p[0],b[1]-p[1]],u=d=>{const h=Math.hypot(...d);return h>1e-9?[d[0]/h,d[1]/h]:null},x=u(d1),y=u(d2),q=x&&y?u([x[0]+y[0],x[1]+y[1]])||x:x||y||[1,0],k=x&&y?1/Math.max(.45,Math.sqrt(Math.max(0,(1+x[0]*y[0]+x[1]*y[1])/2))):1,w=typeof t==='function'?t(i/(l.length-1)):t;return[p[0]-q[1]*w*k,p[1]+q[0]*w*k]});
-  const curve=(a,b,c,d,n=9)=>Array.from({length:n+1},(_,i)=>{const t=i/n,u=1-t;return[0,1].map(k=>u*u*u*a[k]+3*u*u*t*b[k]+3*u*t*t*c[k]+t*t*t*d[k])}),arc=(x,y,r,a0,a1,n)=>Array.from({length:n+1},(_,i)=>{const a=a0+(a1-a0)*i/n;return[x+r*Math.cos(a),y+r*Math.sin(a)]}),ring=(x,y,r,n=20)=>arc(x,y,r,0,TAU,n).slice(0,-1);
-  const solid=(o,z0,z1,holes=[])=>T.mergeGeometries([face(o,holes,z0),face(o,holes,z1),side(o,z0,z1),...holes.map(h=>side(h,z0,z1))]);
-  // a coil spring standing on the origin, one tall, stretched to fit wherever it goes
-  const coil=(r,w,turns=4.5)=>{const l=[];for(let i=0;i<=turns*9;i++){const a=i/9*TAU;l.push([Math.cos(a)*r,i/(turns*9),Math.sin(a)*r])}return pipe(l,w,4)};
-  return{face,side,off,curve,arc,ring,solid,coil}})();
-
 /* where every piston is. Angles in degrees of crank. at(j) is how far past its own firing cylinder j is */
 class Works{
   constructor(d){const s=this.s=Forge.spec(d),n=s.cyl;this.d=d;this.n=n;this.r=d.stroke/2000;this.rod=s.rod/1000;this.fire=[];const V=d.layout!=='I',per=V?n/2:n,o=s.order||Array.from({length:n},(_,i)=>i+1);
@@ -178,7 +164,5 @@ class Cutaway{
         const o=D?[704,748]:[430,520],q=f.cy>=o[0]?f.cy:f.cy+720,u=(q-o[0])/(o[1]-o[0]);if(straight&&u>=0&&u<=1&&B.tip){const t=clamp(u*1.5-p.z*.45,0,1),an=D?p.a*1.12:(-B.e*-1.05)+p.a*.32,len=b*(D?.36:.62)*t,g=this.P(B,B.tip[0]+Math.sin(an)*len,B.tip[1]-Math.cos(an)*len*(D?.32:.8));x=g[0];y=g[1];z=B.z+.004+b*.05*p.z;r=an+PI+B.th;k=t>0&&t<1?1-t*.6:0;c=hue.spray}}
       if(!Number.isFinite(x+y+z))k=0;P.set(x,y,z);Q.setFromAxisAngle(Z,-r);const h=Math.max(0,k)*(p.k===2?.8:1);S.set(h,h,h);dots.setMatrixAt(i,M.compose(P,Q,S));dots.setColorAt(i,c)});dots.instanceMatrix.needsUpdate=true;if(dots.instanceColor)dots.instanceColor.needsUpdate=true}
 }
-// a piece that moves on its own never goes through a Kit, so it needs its colour given to it. Without one it comes out black
-const bare=g=>withColor(g,()=>[1,1,1]);
 const tmpC=(e,a,b,k)=>(e.tmp.F??=new T.Color()).copy(a).lerp(b,clamp(k*1.15,0,1));
 if(typeof module!=='undefined')module.exports={Works};

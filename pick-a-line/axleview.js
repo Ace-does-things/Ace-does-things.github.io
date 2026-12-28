@@ -1,36 +1,12 @@
 /* The axle you're building, on a pair of stands with the top cut off the middle and a slot down each tube, so you can see what's turning. Everything comes from the same choices
    the physics gets: ring gear size, tooth counts, shaft size, what's in the diff, what's at the ends. Metres. The axle runs along x and the cover faces +z. */
 "use strict";
-const Cog=(()=>{
-  // a spot on something round. Around x: angle 0 faces the cover (+z), a quarter turn is up. Around z: angle 0 is +x, a quarter turn is up
-  const X=(a,r,q)=>[a,r*Math.sin(q),r*Math.cos(q)],Z=(a,r,q)=>[r*Math.cos(q),r*Math.sin(q),a];
-  /* spin a closed outline [along, radius] part of the way around. skin: what you'd paint. cut: the two faces a saw left */
-  const turn=(poly,a0=0,a1=TAU,n=28,at=X,bend)=>{const p=[],k=poly.length,full=Math.abs(a1-a0-TAU)<1e-6,m=Math.max(3,Math.ceil(n*(a1-a0)/TAU)),v=(i,j)=>{const[a,r]=poly[i%k],q=a0+(a1-a0)*j/m;return bend?at(...bend(a,r,q,i%k),q):at(a,r,q)};
-    for(let i=0;i<k;i++)for(let j=0;j<m;j++){const A=v(i,j),B=v(i+1,j),C=v(i+1,j+1),D=v(i,j+1);p.push(...A,...B,...C,...A,...C,...D)}const skin=tri3(p),c=[];
-    if(!full)for(const j of[0,m]){const V=poly.map(q=>new T.Vector2(q[0],q[1])),cw=T.ShapeUtils.isClockWise(V),o=cw?V.slice().reverse():V,ix=cw?i=>k-1-i:i=>i;for(const t of T.ShapeUtils.triangulateShape(o,[]))for(const q of t)c.push(...v(ix(q),j))}return{skin,cut:c.length?tri3(c):null}};
-  const ring=(x0,x1,r0,r1,n=24,at=X)=>turn([[x0,r0],[x0,r1],[x1,r1],[x1,r0]],0,TAU,n,at).skin;
-  /* teeth on a cone. N of them. a, b: the inner and outer pitch radius, k: how far along the axis the pitch line runs for each bit of radius, twist: how much they curl.
-     gone: teeth that aren't there anymore. only: just these ones */
-  const cone=(N,a,b,k,{twist=0,hand=1,deep=.62,st=4,at=X,fat=.17,gone,only,mid=(a+b)/2}={})=>{const p=[],q=(A,B,C,D)=>p.push(...A,...B,...C,...A,...C,...D),d=TAU/N,F=[-.5,-.31,-fat,fat,.31],G=[-1,-1,1,1,-1],w=Math.sqrt(1+k*k),nr=k/w,na=-1/w,S=[];
-    for(let j=0;j<=st;j++){const r=lerp(a,b,j/st),h=deep*TAU*r/N*.5,o=hand*twist*Math.log(r/mid);S.push((c,t,g)=>{const tall=!gone?.(t)?1:h2(t,71)<.3&&(h2(t,72)<.5?j>st*.6:j<st*.4)?.15-.5*h2(t+c,j):-.99+.13*h2(t*7+c,j+3),y=(g??(G[c]>0?tall:-1))*h;return at(k*r+na*y,r+nr*y,(t+F[c])*d+o)})}
-    for(let t=0;t<N;t++)if(!only||only(t))for(let c=0;c<5;c++){const e=c<4?[c+1,t]:[0,t+1];for(let j=0;j<st;j++)q(S[j](c,t),S[j](e[0],e[1]),S[j+1](e[0],e[1]),S[j+1](c,t));for(const j of[0,st])q(S[j](c,t),S[j](e[0],e[1]),S[j](e[0],e[1],-1.7),S[j](c,t,-1.7))}return tri3(p)};
-  // straight teeth around the edge of a plain round gear
-  const spur=(N,r,x0,x1,{at=X,deep=.5,gone}={})=>{const p=[],q=(A,B,C,D)=>p.push(...A,...B,...C,...A,...C,...D),d=TAU/N,h=deep*TAU*r/N*.5,F=[-.5,-.29,-.15,.15,.29],G=[-1,-1,1,1,-1],v=(c,t,x)=>at(x,r+(G[c]>0&&gone?.(t)?-.6:G[c])*h,(t+F[c])*d);for(let t=0;t<N;t++)for(let c=0;c<5;c++){const e=c<4?[c+1,t]:[0,t+1],o=[at(x0,r*.7,(t+F[c])*d),at(x1,r*.7,(t+F[c])*d)];q(v(c,t,x0),v(e[0],e[1],x0),v(e[0],e[1],x1),v(c,t,x1));for(const x of[x0,x1])q(v(c,t,x),v(e[0],e[1],x),at(x,r*.7,(e[1]+F[e[0]])*d),at(x,r*.7,(t+F[c])*d))}return tri3(p)};
-  // the splines on the end of a shaft, as many as it really has
-  const splines=(n,r,x0,x1,at=X)=>{const o=[];for(let i=0;i<n*4;i++)o.push(i%4<2?r:r*.915);const p=[],m=n*4,v=(i,x)=>at(x,o[(i+m)%m],(i+.5)/m*TAU);for(let i=0;i<m;i++){const A=v(i,x0),B=v(i+1,x0),C=v(i+1,x1),D=v(i,x1);p.push(...A,...B,...C,...A,...C,...D);for(const[x,E,F]of[[x0,A,B],[x1,D,C]])p.push(...at(x,0,0),...E,...F)}return tri3(p)};
-  return{X,Z,turn,ring,cone,spur,splines}})();
-
 /* a: the axle as the rig has it. front: which end of the truck. o: { over: how far the middle sits to one side, portal, turned } in metres */
-class AxleCut{
-  constructor(a,front,o={}){this.a=a;this.front=front;this.root=new T.Group();this.H=Axle.house(a);this.d=Axle.tidy(a.design,a);this.steers=Axle.turns(a);this.t=a.track*IN;this.dx=o.over||0;this.up=(a.portal||0)*IN;this.th=0;this.sl=this.sr=0;this.turned=o.turned||0;this.mode='go';this.spinT=0;this.twist=0;
-    const m=(c,r,o={})=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:0,flatShading:true,vertexColors:true,side:T.DoubleSide,envMapIntensity:.5,...o}),bright={metalness:.35,envMapIntensity:.8},paint=AXPAINT[this.d.coat]?.[0]||AXPAINT.black[0],S={stock:'#96918a',cro:'#5a6166',m300:'#8d7850'}[this.d.steel];
-    this.m={cut:m('#b2503f',.72),cast:m(paint,.7),plate:m(shadeHex(paint,1.12),.6),cover:m(shadeHex(paint,1.3),.45,{envMapIntensity:.8}),steel:m('#a7adb0',.34,bright),dark:m('#5d6265',.5,bright),black:m('#25282a',.7),brass:m('#b28d4f',.42,bright),gear:m('#8b8a80',.4,{metalness:.3,envMapIntensity:.85}),case_:m('#6d7174',.55,{metalness:.2,envMapIntensity:.7}),shaft:m(S,this.d.steel==='stock'?.55:.4,bright),rotor:m('#9a9da0',.4,bright),iron:m('#6b6259',.8),oil:m('#9a6a2c',.3,{transparent:true,opacity:.8}),stripe:m('#e3a13c',.55,{envMapIntensity:.2}),lock:m('#d89a4e',.45,bright),weld:m('#7c6a72',.35,bright),stand:m('#3a4043',.7),raw:m('#d9dcdb',.45,bright)};
+class AxleCut extends Cutout{
+  constructor(a,front,o={}){super();this.a=a;this.front=front;this.H=Axle.house(a);this.d=Axle.tidy(a.design,a);this.steers=Axle.turns(a);this.t=a.track*IN;this.dx=o.over||0;this.up=(a.portal||0)*IN;this.th=0;this.sl=this.sr=0;this.turned=o.turned||0;this.mode='go';this.spinT=0;this.twist=0;
+    const paint=AXPAINT[this.d.coat]?.[0]||AXPAINT.black[0],S={stock:'#96918a',cro:'#5a6166',m300:'#8d7850'}[this.d.steel],{mat,BRIGHT}=Jig;
+    this.paints({cast:mat(paint,.7),plate:mat(shadeHex(paint,1.12),.6),cover:mat(shadeHex(paint,1.3),.45,{envMapIntensity:.8}),case_:mat('#6d7174',.55,{metalness:.2,envMapIntensity:.7}),shaft:mat(S,this.d.steel==='stock'?.55:.4,BRIGHT),lock:mat('#d89a4e',.45,BRIGHT)});
     this.build()}
-  free(){const seen=new Set();this.root.traverse(o=>{o.geometry?.dispose();o.isInstancedMesh&&o.dispose()});for(const k in this.m)if(!seen.has(this.m[k])){seen.add(this.m[k]);this.m[k].dispose()}}
-  // one lump of parts that moves together
-  bit(fn,into=this.root){const g=new T.Group(),K=new Kit(-.25,.25);fn(K,g);K.nooks(.03);K.into(g);into.add(g);return g}
-  // something spun around the axle, cut faces and all
-  spun(K,mat,poly,a0,a1,n,at,bend,cut){const q=Cog.turn(poly,a0,a1,n,at,bend);K.add(mat,q.skin);if(q.cut)K.add(cut||this.m.cut,q.cut)}
 
   build(){const{H,d,m,a,t}=this,R=this.R=H.ring*IN/2,[od,wt]=H.tube,big=clamp(R/.108,.8,1.35);this.big=big;this.rt=(od/2+(d.tubes==='heavy'?.16:0))*IN;this.wt=(d.tubes==='heavy'?Math.max(.5,wt*1.5):wt)*IN;this.rs=SPLINES[d.spl].d/2*IN;this.n=SPLINES[d.spl].n;
     const ends=H.ends[this.steers?0:1];this.ends=ends;this.box=ends==='box';this.hw=R*.95;this.off=H.build==='top'?0:(Axle.pinion(a)*IN);this.xk=t/2-(ends==='ball'?.168:ends==='box'?.150:.178)*lerp(1,big,.5);this.xe=this.steers||this.box?this.xk-(ends==='ball'||this.box?0:.075*big):t/2-(ends==='semi'?.085:.185);
@@ -50,33 +26,26 @@ class AxleCut{
       // the third member: a flange with nuts around it, and ribs running down to the pinion
       else{const z=-Rm*.62,r=Math.sqrt(Math.max(.001,(Rm*1.04)**2-z*z)),half=(r0,r1,z0,z1,mt)=>{const p=Slice.solid([...Slice.arc(0,0,r1,PI,TAU,18),...Slice.arc(0,0,r0,TAU,PI,18)],z0,z1);K.add(mt,p,dx)};half(r*.90,r*1.16,z+.008,z-.004,m.cast);half(r*.70,r*1.15,z-.0045,z-.014,m.case_);for(let j=0;j<6;j++){const q=PI+(j+.5)/6*PI;K.add(m.steel,put(cyl(.008,.012,6),0,0,0,PI/2),dx+Math.cos(q)*r*1.07,Math.sin(q)*r*1.07,z-.018)}for(let j=0;j<5;j++){const q=PI+(j+.5)/5*PI;K.add(m.case_,bar([Math.cos(q)*r*.98,Math.sin(q)*r*.98,z-.012],[Math.cos(q)*R*.50,e+Math.sin(q)*R*.46,z-R*.52],.008,.022),dx)}}
       // saddles: what holds the carrier up
-      for(const s of[1,-1]){const x=s*hw*.70,ri=R*.40,ro=pr(.70)-wall*.6;const q=Cog.turn([[x-.011*big,ri],[x-.011*big,ro],[x+.011*big,ro],[x+.011*big,ri]],PI,TAU,24,Cog.X,(x,r,q)=>[x,r>ri*1.1?shape(x,r,q)-.002:r]);K.add(drop?m.case_:m.cast,q.skin,dx);K.add(m.cut,q.cut,dx);this.bearing(K,x+dx,ri*.72,ri,.020*big,s,PI,TAU)}
+      for(const s of[1,-1]){const x=s*hw*.70,ri=R*.40,ro=pr(.70+.012*big/hw)-wall*.75;const q=Cog.turn([[x-.011*big,ri],[x-.011*big,ro],[x+.011*big,ro],[x+.011*big,ri]],PI,TAU,24,Cog.X,(x,r,q)=>[x,r>ri*1.1?shape(x,r,q)-.001:r]);K.add(drop?m.case_:m.cast,q.skin,dx);K.add(m.cut,q.cut,dx);Jig.cup(K,x,R*.28,ri,.020*big,{taper:-s,a0:PI,a1:TAU,p:[dx,0,0]})}
       // the snout the pinion runs in, cut level with the pinion
       const z0=-Rm*(drop?.72:.90),L=this.L=z0-R*1.18,r1=R*.60,r2=R*.40,b1=R*.42,b2=R*.31,poly2=[[z0,r1*1.12],[lerp(z0,L,.25),r1],[lerp(z0,L,.62),r2*1.06],[L,r2],[L,b2*.78],[L+.012*big,b2*.78],[L+.012*big,b2],[L+.034*big,b2],[L+.036*big,b2*.86],[lerp(z0,L,.34),b1*.84],[lerp(z0,L,.32),b1],[z0+.001,b1]];
-      const w=Cog.turn(poly2,PI,TAU,30,Cog.Z);K.add(drop?m.case_:m.cast,w.skin,dx,e);K.add(m.cut,w.cut,dx,e);this.zb1=lerp(z0,L,.20);this.zb2=L+.022*big;this.bearZ(K,this.zb1,b1*.60,b1,.024*big,e);this.bearZ(K,this.zb2,b2*.58,b2,.019*big,e);K.add(m.black,Cog.ring(L+.001,L+.010*big,b2*.50,b2*.80,22,Cog.Z),dx,e);
+      const w=Cog.turn(poly2,PI,TAU,30,Cog.Z);K.add(drop?m.case_:m.cast,w.skin,dx,e);K.add(m.cut,w.cut,dx,e);this.zb1=lerp(z0,L,.20);this.zb2=L+.022*big;const rs=this.rp=Math.min(R*.235,rb*1.02),o={a0:PI,a1:TAU,at:Cog.Z,p:[dx,e,0]};Jig.cup(K,this.zb1,rs,b1,.024*big,{...o,taper:1});Jig.cup(K,this.zb2,rs*.74,b2,.019*big,{...o,taper:-1});this.ry=b2*.46;Jig.seal(K,L+.0065*big,this.ry,b2*.78,.0095*big,o);
       // gear oil, up to where the plug is
       {const y=-R*.46,zz=[],x1=hw*.62;for(let j=0;j<=12;j++){const s=lerp(-.96,.96,j/12),r=pr(s*.8)-wall-.002,h=Math.sqrt(Math.max(0,r*r-y*y));zz.push([s*x1,h])}const p=[];for(let j=0;j<12;j++){const[A,B]=[zz[j],zz[j+1]];p.push(A[0],y,A[1]*(drop?.9:1),B[0],y,B[1]*(drop?.9:1),B[0],y,-B[1],A[0],y,A[1]*(drop?.9:1),B[0],y,-B[1],A[0],y,-A[1])}K.add(m.oil,tri3(p),dx)}});
     this.gears()}
-  // a tapered bearing: a cup in the housing, rollers, and a cone on the shaft
-  bearing(K,x,r0,r1,w,s,a0=0,a1=TAU){const{m}=this,q=Cog.turn([[x-w/2,r1*.86],[x-w/2,r1],[x+w/2,r1],[x+w/2,r1*.90]],a0,a1,24);K.add(m.raw,q.skin);if(q.cut)K.add(m.cut,q.cut)}
-  bearZ(K,z,r0,r1,w,e,x=this.dx){const{m}=this,q=Cog.turn([[z-w/2,r1*.87],[z-w/2,r1],[z+w/2,r1],[z+w/2,r1*.92]],PI,TAU,24,Cog.Z);K.add(m.raw,q.skin,x,e);K.add(m.cut,q.cut,x,e)}
-  // the part of a bearing that goes around
-  rollers(K,at,c,r0,r1,w,dir=1){const{m}=this,n=Math.max(9,Math.round(TAU*(r0+r1)/2/((r1-r0)*.62))),rr=(r1-r0)*.23,rm=(r0+r1)/2;K.add(m.steel,Cog.ring(c-w*.55,c+w*.55,r0,r0+(r1-r0)*.32,22,at));for(let i=0;i<n;i++){const q=i/n*TAU,p=at(c,rm,q),g=at===Cog.X?put(cyl(rr,w*.86,7),0,0,0,0,0,PI/2):put(cyl(rr,w*.86,7),0,0,0,PI/2);K.add(m.raw,g,...p)}}
-
   /* the ring, the pinion, and what's bolted to the ring. gone: teeth that broke off */
   gears(gone){const{R,hw,dx,m,big,off:e,i,Nr,Np,d,a}=this,A=R*.70,tw=.74,k=1/i,mid=(A+R)/2,th=R*.17;for(const g of[this.car,this.pin])if(g){this.root.remove(g);g.traverse(o=>o.geometry?.dispose())}
     // where they touch: the pinion's off to one side of center, so it meets the ring a bit past the middle
     const zc=-Math.sqrt(mid*mid-e*e),qc=Math.atan2(e,zc),p0=qc*Nr/TAU;this.lag=(p0+.5)*TAU/Np;
-    this.car=this.bit((K,g)=>{const x0=k*R,xb=x0+th;K.add(m.gear,Cog.cone(Nr,A,R,k,{twist:tw,hand:1,only:gone&&(t=>!gone(t))}));if(gone)K.add(m.fresh??=std('#d9dcdb',.35,.25),Cog.cone(Nr,A,R,k,{twist:tw,hand:1,gone,only:gone}));K.add(m.gear,Cog.turn([[k*A+.004,A*.985],[k*R+.004,R*.985],[x0+.006,R*.99],[xb,R*.95],[xb,A*.80],[k*A+.004,A*.80]],0,TAU,Nr).skin);const nb=R>.12?12:10;for(let j=0;j<nb;j++){const q=j/nb*TAU;K.add(m.dark,put(cyl(.0075*big,.012*big,6),0,0,0,0,0,PI/2),...Cog.X(xb+.018*big,A*.90,q))}
-      this.carrier(K,g,xb);for(const s of[1,-1])this.rollers(K,Cog.X,s*hw*.70,R*.40*.70,R*.40*.90,.020*big)});this.car.position.x=dx;
+    this.car=this.bit((K,g)=>{const x0=k*R,xb=x0+th;K.add(m.gear,Cog.cone(Nr,A,R,k,{twist:tw,hand:1,only:gone&&(t=>!gone(t))}));if(gone)K.add(m.fresh??=std('#d9dcdb',.35,.25),Cog.cone(Nr,A,R,k,{twist:tw,hand:1,gone,only:gone}));K.add(m.gear,Cog.turn([[k*A+.004,A*.985],[k*R+.004,R*.985],[x0+.006,R*.99],[xb,R*.95],[xb,A*.80],[k*A+.004,A*.80]],0,TAU,Nr).skin);const nb=R>.12?12:10;Jig.bolts(K,nb,[xb+.0118*big,0,0],A*.90,'x',.0088*big,{m:m.dark});
+      this.carrier(K,g,xb);for(const s of[1,-1])Jig.race(K,s*hw*.70,R*.28,R*.40,.020*big,{taper:-s})});this.car.position.x=dx;
     this.pin=this.bit(K=>{const z=r=>-Math.sqrt(Math.max(0,r*r-e*e)),f=(ax,r,q)=>Cog.Z(-ax,r,q),ra=k*A,rb=k*R,za=z(A),zb=z(R),st=5,P=[];
       // its cone follows the ring's teeth exactly, so where they meet they roll together
       {const N=Np,D=TAU/N,F=[-.5,-.30,-.16,0,.16,.30],G=[-1,-1,.92,1,.92,-1],S=[];for(let j=0;j<=st;j++){const r=lerp(A,R,j/st),rp=k*r,h=.62*TAU*r/Nr*.5,o=tw*Math.log(r/mid)*i,zz=z(r);S.push((c,t,g)=>{const y=(g??G[c])*h;return Cog.Z(zz-y*k*.6,rp+y,(t+F[c])*D+o)})}const q=(A,B,C,D)=>P.push(...A,...B,...C,...A,...C,...D);for(let t=0;t<N;t++)for(let c=0;c<6;c++){const e=c<5?[c+1,t]:[0,t+1];for(let j=0;j<st;j++)q(S[j](c,t),S[j](e[0],e[1]),S[j+1](e[0],e[1]),S[j+1](c,t));for(const j of[0,st]){const c0=[0,0,z(j?R:A)];P.push(...S[j](c,t),...S[j](e[0],e[1]),...c0)}}}
-      K.add(m.gear,tri3(P));const rs=Math.min(R*.235,rb*1.02),z1=this.zb1,z2=this.zb2,L=this.L,r1=R*.42,r2=R*.31;K.add(m.gear,Cog.turn([[zb+.002,0],[zb+.002,rb*.92],[z1+.014*big,Math.max(rs,rb*.86)],[z1+.012*big,rs],[z1-.018*big,rs],[lerp(z1,z2,.45),rs*.94],[z2,rs*.74],[L-.035*big,rs*.70],[L-.035*big,0]],0,TAU,18,Cog.Z).skin);if(this.H.bear>1&&this.H.build==='drop')K.add(m.steel,Cog.ring(za+.002,za+.022,0,ra*.62,14,Cog.Z));
-      this.rollers(K,Cog.Z,z1,rs,r1*.86,.022*big);this.rollers(K,Cog.Z,z2,rs*.74,r2*.86,.018*big);K.add(m.steel,Cog.ring(lerp(z1,z2,.80),lerp(z1,z2,.22),rs*.95,rs*1.12,16,Cog.Z));this.yoke(K,L,big)});this.pin.position.set(dx,e,0)}
-  // where the driveshaft bolts on
-  yoke(K,L,k){const{m}=this,z=L-.006*k;K.add(m.dark,Cog.turn([[z,0],[z,.030*k],[z-.030*k,.036*k],[z-.034*k,.050*k],[z-.044*k,.050*k],[z-.046*k,.022*k],[z-.046*k,0]],0,TAU,16,Cog.Z).skin);for(const s of[1,-1]){K.add(m.dark,chunk(.017*k,.034*k,.052*k,.004),s*.045*k,0,z-.066*k);K.add(m.dark,put(cyl(.022*k,.016*k,12),0,0,0,0,0,PI/2),s*.045*k,0,z-.090*k);K.add(m.steel,put(cyl(.0135*k,.012*k,10),0,0,0,0,0,PI/2),s*.053*k,0,z-.090*k);K.add(m.dark,chunk(.034*k,.016*k,.040*k,.004),0,s*.044*k,z-.112*k);K.add(m.steel,put(cyl(.0135*k,.012*k,10)),0,s*.050*k,z-.090*k)}
-    K.add(m.steel,put(cyl(.0095*k,.090*k,9),0,0,0,0,0,PI/2),0,0,z-.090*k);K.add(m.steel,cyl(.0095*k,.090*k,9),0,0,z-.090*k);K.add(m.steel,blob(.019*k,1),0,0,z-.090*k);const p=Cog.turn([[z-.120*k,.0],[z-.120*k,.034*k],[z-.150*k,.0385*k],[z-.235*k,.0385*k],[z-.235*k,.0335*k],[z-.150*k,.0335*k],[z-.146*k,.0]],0,TAU,18,Cog.Z);K.add(m.dark,p.skin);K.add(m.cut,Cog.ring(z-.2352*k,z-.2362*k,.0335*k,.0385*k,18,Cog.Z))}
+      K.add(m.gear,tri3(P));const rs=this.rp,z1=this.zb1,z2=this.zb2,L=this.L,r1=R*.42,r2=R*.31;K.add(m.gear,Cog.turn([[zb+.002,0],[zb+.002,rb*.92],[z1+.014*big,Math.max(rs,rb*.86)],[z1+.012*big,rs],[z1-.018*big,rs],[lerp(z1,z2,.45),rs*.94],[z2,rs*.74],[L-.035*big,rs*.70],[L-.035*big,0]],0,TAU,18,Cog.Z).skin);if(this.H.bear>1&&this.H.build==='drop')K.add(m.steel,Cog.ring(za+.002,za+.022,0,ra*.62,14,Cog.Z));
+      Jig.race(K,z1,rs,r1,.024*big,{taper:1,at:Cog.Z});Jig.race(K,z2,rs*.74,r2,.019*big,{taper:-1,at:Cog.Z});K.add(m.steel,Cog.ring(lerp(z1,z2,.80),lerp(z1,z2,.22),rs*.95,rs*1.12,16,Cog.Z));this.yoke(K,L,big)});this.pin.position.set(dx,e,0)}
+  // where the driveshaft bolts on, and enough of the driveshaft to see that it does
+  yoke(K,L,k){const{m}=this,rc=.0135*k,wd=.082*k,r=this.ry||.024*k;K.add(m.dark,Cog.ring(L-.010*k,L+.024*k,r*.5,r,18,Cog.Z));Jig.aimed(K,[0,0,L-.006*k-rc*3-.022],'-z',Q=>Jig.ujoint(Q,rc,wd,{r:.030*k,t:.0022,l:.105}))}
 
   /* what's in the diff. Half its case is cut off so you can see what kind it is */
   carrier(K,g,xb){const{R,hw,m,big,a,n,rs}=this,k=a.diff,rc=R*.56,x0=-R*.44,x1=Math.min(xb+.004,R*.62),rn=R*.28,wall=.010*big,half=PI*.74;
