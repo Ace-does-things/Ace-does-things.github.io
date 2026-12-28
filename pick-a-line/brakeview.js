@@ -222,3 +222,10 @@ class BrakeCut{
 }
 // a pipe with its corners rounded off
 const smoothly_=(l,n=5)=>{const c=new T.CatmullRomCurve3(l.map(p=>V3(...p)),false,'centripetal');return c.getPoints((l.length-1)*n).map(p=>[p.x,p.y,p.z])};
+
+/* what shows through the wheels: the same size they'd be on the stand, and painted if you painted them. i: which axle. s: which side. x: where the wheel bolts on. False if this truck stops some other way */
+const truckBrake=(K,m,o,i,s,x)=>{if(!Brake.open(o))return false;const d=Brake.tidy(o.stops,o),front=i<o.axles.length/2,e=front?d.f:d.r,R=e.size/2*IN,turn=(r,w,n)=>put(cyl(r,w,n),0,0,0,0,0,PI/2),coat=d.coat&&(m.stops??=std(AXPAINT[d.coat][0],.62));
+  if(e.kind==='drum'){const w=Math.max(.040,e.wide*IN);K.add(coat||m.frame,turn(R+.009,w,20),x-s*(w/2-.006),0,0);K.add(m.frame,turn(R+.015,.011,20),x-s*(w-.008),0,0);K.add(m.steel,turn(.052,.016,12),x+s*.010,0,0);return true}
+  const th=ROTORS[e.rotor].thick*IN,xr=x-s*.022,U=CALIPERS[e.cal],q=front?PI-.42:.42,r=R-.016,k=U.even?1.15:e.cal==='twin'?1.1:.92;K.add(m.steel,turn(R,th,24),xr,0,0);K.add(m.frame,turn(Math.max(.050,R-.064),.036,16),xr+s*.012,0,0);K.add(coat||(U.even?m.rim:m.dark),put(chunk(.078+th*.6,.120*k,.054,.012),0,0,0,-q),xr,Math.sin(q)*r,Math.cos(q)*r);if(!U.even)K.add(coat||m.dark,put(cyl(.032*k,.040,12),0,0,0,0,0,PI/2),xr-s*.052,Math.sin(q)*(r-.008),Math.cos(q)*(r-.008));return true};
+// hot enough to see. A ring just outside the rotor, only there while it's glowing. s: which side of the truck
+const glowing=(v,o,i,s,t)=>{const k=clamp((t-470)/420,0,1);if(!k){if(v.ember)v.ember.visible=false;return}if(!v.ember){const d=Brake.tidy(o.stops,o),e=i<o.axles.length/2?d.f:d.r,R=e.size/2*IN,g=raw(new T.RingGeometry(e.kind==='drum'?R*.80:R*.58,R*1.004,30,1));v.ember=new T.Mesh(g,new T.MeshBasicMaterial({transparent:true,depthWrite:false,side:T.DoubleSide}));v.ember.renderOrder=2;v.ember.rotation.y=PI/2;v.ember.position.x=v.disc+s*(e.kind==='drum'?.009:-.003);v.hub.add(v.ember)}v.ember.visible=true;v.ember.material.color.setRGB(.22+.70*k,.015+.19*k*k,.010+.02*k*k);v.ember.material.opacity=Math.min(.96,k*4)};

@@ -1,6 +1,6 @@
 # The vehicle creator
 
-This is what Corin asked for on Dec 25, 2026, word for word, and the plan. **Engines, axles, frames, gearboxes, transfer cases, tires and wheels are built, and you can start a truck from two bare rails** (what they do is at the bottom). Brakes, cooling and steering come next.
+This is what Corin asked for on Dec 25, 2026, word for word, and the plan. **Engines, axles, frames, gearboxes, transfer cases, tires, wheels and brakes are built, and you can start a truck from two bare rails** (what they do is at the bottom). Brakes, cooling and steering come next.
 
 ## What he asked for
 
@@ -48,9 +48,10 @@ So the order is: the creator, then every 3D model, then sound.
 5. ~~Starting a truck from a bare frame~~ done
 6. ~~Gearbox and transfer case~~ done
 7. ~~Tires and wheels~~ done
-8. Brakes, cooling, steering and the rest
-9. Every 3D model, looked at side by side and brought into line with each other
-10. Sound
+8. ~~Brakes~~ done
+9. Cooling, steering and the rest
+10. Every 3D model, looked at side by side and brought into line with each other
+11. Sound
 
 What things cost and what opens them in the campaign goes in with each one, not at the end.
 
@@ -192,3 +193,26 @@ Tap a tire, then **Build your own**. One wheel comes off the truck and goes on a
 What each choice does to grip is a guess with some rules behind it: soft rubber matters most on rock and pavement, depth and open space matter most in mud and snow, and studs are for ice. The base numbers for each tread are the ones the game already had.
 
 Files: `tire.js` (what you can choose and what it comes to), `tireview.js` (the drawing, the seven patterns, and the ones on the trucks), `tireroom.js` (the page and the two tests), `dev/tire.mjs` (tests; `ONLY=paper`, `room` or `camp` for one part of it). What goes wrong is in `physics.js`, `game.js` and `trouble.js`, with everything else that does.
+
+## The brake bench, as built
+
+Tap Steering, then **Build your own brakes**. All of it goes on one stand, the way a shop class would have it: a front corner on the left, a back corner on the right, the pedal and what helps it up in the middle, and the lines that join them. The near side's sawn off anything with something going on inside. It rolls along, and every few seconds somebody steps on it.
+
+| Page | What you pick |
+| --- | --- |
+| Front, Rear | Discs or drums, how big, five calipers, three rotors. A drum has a width too |
+| Pads | Stock, ceramic, semi-metallic or race, front and back |
+| Pedal | Nothing helping, a vacuum booster, hydroboost or air. How much goes to the back. Rubber or braided hoses |
+| Paint | Calipers and backing plates. You can see it through open wheels |
+
+- **Pushing on it does what it says.** The pedal moves two pistons in the master cylinder, the lines light up as hard as they're being pushed on, and the pads close on the rotor. A sliding caliper slides. A drum's cylinder shoves the shoes out. With air, the can turns the S.
+- **One chart is how far it takes to stop from 60** on six kinds of ground, and which end lets go first. Red's the back. The dark part of each bar is all the tires could have done. **Stop it** does one.
+- **The other is how hot they get** with your foot on it for five miles at ten percent, which is about Teton Pass. High gear or low. **Ride it down** does it in nine seconds. They smoke, they glow, and past what the pads can take they let go.
+- **The bench and the sim agree.** Same squeeze, same heat, same tires. A test rides one down a hill in both and they stay within a few percent.
+- **The balance matters when it really would.** Too much in back and two-wheel drive comes around on you. In four-wheel drive the transfer case ties both ends together and holds it straight.
+- **It's on the truck.** Every truck shows the brakes it's got. Wheels with spokes are open now, so you can see them. Hot ones smoke, glow at night, and warn you before they quit.
+- **Ones nobody's touched are exactly what they were.** They don't heat up, and they stop the same.
+
+A brake is worked out from how hard the fluid pushes, how much piston there is, how much the pad grabs, and how far out it is. The factory's balance is the most it can send back without the back ones locking first. How fast they cool, how much a pad has left when it's hot, and what a booster's worth are fair guesses.
+
+Files: `brake.js` (what you can choose and what it comes to), `brakeview.js` (the drawing, and what's on the trucks), `brakeroom.js` (the page and the two tests), `dev/brake.mjs` (tests; `ONLY=paper`, `room` or `camp` for one part of it). Heat is in `physics.js` (`stoke`), the warnings are in `game.js`, and the smoke's in `trail.js`.
