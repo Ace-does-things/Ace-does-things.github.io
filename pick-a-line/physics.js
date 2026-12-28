@@ -155,7 +155,7 @@ class Sim{
   // engine heat, the tank, and wet brakes: things that change slowly, so they're worked out a few dozen times a second
   warm(dt){this._n=0;if(this.hs)this.helming(dt);if(this.deep)this.wade(dt);{const W=this.world;let w=false;if(W.water!=null)for(const q of this.wheels)if(q.c[1]-q.ax.a.wheel.R*.3<(W.level?W.level(q.c[0],q.c[2]):W.water)&&W.isWater(q.c[0],q.c[2])){w=true;break}this.soaked=w?1:this.soaked*Math.exp(-dt*(.02+.075*Math.min(1,Math.hypot(this.ch.v[0],this.ch.v[2])/4)));this.stop=1-(1-(this.P.soak??1))*this.soaked}
     if(this.P.stops)this.stoke(dt);const used=(this.burn-this._b)/dt;this._b=this.burn;let full=0,rev=0;for(const u of this.units){full+=u.u.Pmax/(u.u.gain||.26);rev=Math.max(rev,u.we/u.u.wR)}const v=this.ch.v,x=clamp(used/full,0,1.3),air=Math.pow(clamp(.10+.32*clamp(rev,0,1)*(this.dead?0:1)+Math.hypot(v[0],v[2])/15,0,1),.6),open=clamp((this.temp-80)/11,.06,1),rad=this.P.rad;
-    if(rad)this.simmer(rad,dt,x,clamp(rev,0,1),Math.hypot(v[0],v[2]));else this.temp+=(1.12*(this.P.heat||1)*x-.0136*(this.P.cooling||1)*(this.P.fans?Math.max(air,.52):air)*open*(.06+.94*this.cool)*(this.temp-this.amb))*dt;if(this.temp<this.amb)this.temp=this.amb;const t=this.temp;this.hot=1-.7*clamp((t-120)/16,0,1);const top=rad?rad.boil:121;if(t>top&&!this.boil){this.boil=true;this.events.push(['boil'])}else if(t<top-17)this.boil=false;
+    if(rad)this.simmer(rad,dt,x,clamp(rev,0,1),Math.hypot(v[0],v[2]));else this.temp+=(1.12*(this.P.heat||1)*x-.0136*(this.P.cooling||1)*(this.P.fans?Math.max(air,.52):air)*open*(.06+.94*this.cool)*(this.temp-this.amb))*dt;if(this.temp<this.amb)this.temp=this.amb;const t=this.temp;this.hot=1-.7*clamp((t-120)/16,0,1);if(this.lv)this.stew(dt);const top=rad?rad.boil:121;if(t>top&&!this.boil){this.boil=true;this.events.push(['boil'])}else if(t<top-17)this.boil=false;
     if(this.burn>=this.had&&!this.dry){this.dry=true;this.dead=true;this.events.push(['dry'])}}
   /* steering somebody picked a piece at a time (steer.js). How fast the tires come around depends on the pump and the motor, and they only come around if there's more push than they're holding back.
      A tire that isn't rolling holds on a lot harder. One that's shoved back by a rock tries to turn itself, and if you can't hold it, it does.
@@ -502,7 +502,7 @@ class Drive{
 const LN=132,lN=new Float64Array(LN),lP=new Float64Array(LN*3),lT=new Float64Array(LN*3),lB=new Float64Array(LN*3),lM=new Float64Array(LN*3),lF=new Float64Array(LN),lX=new Float64Array(LN),lJ=new Int8Array(LN),lZ=new Int8Array(LN);
 const ZN=12,zAll=new Float64Array(ZN*14),[zN,zC,zL,zB,zR,zS,zQ,zX,zP,zMx,zMy,zMz,zD,zTop]=Array.from({length:14},(_,i)=>zAll.subarray(i*ZN,i*ZN+ZN)),zSf=new Int8Array(ZN);
 Object.assign(Sim.prototype,{
-  lay(P){const K=P.lanes,G=K.beam,on=[],last=P.axles.length-1;
+  lay(P){const K=P.lanes,G=K.beam,on=[],last=P.axles.length-1;if(P.levers)this.lv={u:0,J:0,t:62};
     if(P.rear){this.cart=new Sim(P.rear,this.world);this.cart.after=this;this.ball.on=true;for(const a of this.cart.axles)a.own=this.cart}
     for(const q of[1,-1]){if(!G){on.push(this.ch);continue}const b=new Body(G.m,G.I),l=[];b.home=[q*K.x,G.y,G.z];b.axle=P.axles[0];this.cars.push(b);on.push(b);
       for(const p of G.links){const A0=[q*p.A[0],p.A[1],p.A[2]],B0=[q*p.B[0],p.B[1],p.B[2]];l.push({A:A0,b,B:B0,L:Math.hypot(b.home[0]+B0[0]-A0[0],b.home[1]+B0[1]-A0[1],b.home[2]+B0[2]-A0[2]),k:p.k,c:0,F:0,ax:0,slack:0,soft:0})}this.links.push(...l);this.settleLinks(b,l)}
@@ -564,9 +564,13 @@ Object.assign(Sim.prototype,{
 
   /* Two levers and a differential that can't quite let go. Pull one and a band grabs a drum in there, and that side has to turn slower than the other by the same share, whatever the speed. The slow side
      never stops, both of them keep pulling, and it won't turn standing still. Whatever one side loses the other gets, through the gears, so the motor feels it.
+     Pull it all the way and the drum stops, and it's all gears. Hold it part way and the drum's still going around in there with a band dragging on it, and that turns into heat in the oil.
      split: how much slower, and how much faster. With neither one pulled it's an open diff */
-  levers(){const a=this.cog,[l,r]=a.w,P=this.P,K=P.lanes,st=this.steer/P.steerMax,e=this.lv??={u:0};a.pull=0;if(Math.abs(st)<.02||l.broke||r.broke){e.u=0;return}
-    const g=2*P.levers*st,I=l.ax.a.wheel.I,T=slip(e,l.om-r.om+g*(l.om+r.om)/2,6400*I,.25*I/H,P.total*GRAV*.62*K.drive*Math.min(1,.25+Math.abs(st)));l.om-=T*H/I;r.om+=T*H/I;a.pull=g*T},
+  levers(){const a=this.cog,[l,r]=a.w,P=this.P,K=P.lanes,st=this.steer/P.steerMax,e=this.lv;a.pull=0;if(Math.abs(st)<.02||l.broke||r.broke){e.u=0;return}
+    const I=l.ax.a.wheel.I,W=(l.om+r.om)/2,T=slip(e,l.om-r.om+2*P.levers*st*W,6400*I,.25*I/H,P.total*GRAV*.62*K.drive*Math.min(1,.25+Math.abs(st))),q=2*P.levers*Math.abs(T);l.om-=T*H/I;r.om+=T*H/I;a.pull=q*Math.tanh(W*2);e.J+=q*Math.abs(W)*(1-Math.sign(T*st*W)*Math.abs(st))*H},
+  /* how hot that oil is, in celsius. The bands are what stop it too, so the brakes go in there as well, and so does what the gears waste. It's about 80 kilos of iron and oil's worth of heat to warm up, and only the wind cools it.
+     Sixty five or so is about right. Past eighty you ought to let it rest */
+  stew(dt){const e=this.lv,u=this.units[0],v=this.ch.v;let J=e.J;e.J=0;for(const w of this.cog.w)J+=Math.abs(this.kBrake*w.brake.u*this.relSpin(w))*dt;if(u&&!this.dead)J+=.035*Math.abs((u.T||0)*u.we)*dt;e.t+=(J-(14+2*Math.hypot(v[0],v[2]))*(e.t-this.amb)*dt)/82000},
 
   /* The joint in the middle. A pair of rams swing the back half around and that's all the steering there is. They only push as hard as the oil lets them, so a back half that's wedged against a stump
      stays wedged, and the pump's slower at an idle. It's free to nod and to roll, up to the stops, so all four tracks can stay down on ground that isn't flat */

@@ -82,13 +82,16 @@ Object.assign(RigView.prototype,{
       for(const w of row){const z=w.z+.42;K.add(F,chunk(.205,.022,.17,.004),s*.585,yb-.011,z);K.add(F,panel([[z-.06,yb],[z+.06,yb],[z+.035,yt+.02],[z-.035,yt+.02]],.010),s*.545,0,0);for(const e of[.045,-.045]){K.add(m.steel,pipe([[s*.60-.041,yb+.012,z+e],[s*.60-.041,yb-.082,z+e],[s*.60+.041,yb-.082,z+e],[s*.60+.041,yb+.012,z+e]],.0065,4));for(const q of[-.041,.041])K.add(m.steel,cyl(.011,.012,6),s*.60+q,yb+.006,z+e)}K.add(F,chunk(.10,.010,.12,.002),s*.60,yb-.080,z)}
       // the front wheel slides on the end of it. Turn the big screw and the belt gets tight
       K.add(F,chunk(.040,.112,.30,.004),s*(X+.052),I.y,I.z-.05);K.add(m.iron,chunk(.056,.080,.085,.008),s*(X+.075),I.y,I.z);K.add(F,chunk(.056,.080,.018,.003),s*(X+.075),I.y,I.z-.185);K.add(m.steel,put(cyl(.0115,.21,8),0,0,0,PI/2),s*(X+.082),I.y,I.z-.135);for(const q of[-.165,-.205])K.add(m.steel,put(cyl(.021,.016,6),0,0,0,PI/2),s*(X+.082),I.y,I.z+q)}
-    for(const w of row)this.beam_(X,yt,w.z+.42,.062);for(const z of[z1-.08,.40,-.36,-1.06,z0+.09])K.add(F,chunk(rx*2,.10,.05,.006),0,y,z);
+    for(const w of row)this.beam_(X,yt,w.z+.42,.062);for(const z of[z1-.08,.40,-1.06,z0+.09])K.add(F,chunk(rx*2,.10,.05,.006),0,y,z);
     // legs from the rails down to the tubes that go across, so it's all one piece
     for(const w of row)for(const s of[1,-1])K.add(F,chunk(.046,y-yt-.05,.07,.004),s*rx,(y+yt)/2-.015,w.z+.42);
     // the pan it slides on, with its nose turned up
     const zp=[[C.z+.36,0],[I.z+.20,0],[z1-.02,.15]];for(const[i,t]of[0,.008].entries())K.add(m.plate,sheet(zp.map(([z,u])=>[-1,-.86,.86,1].map(q=>[q*(rx+.02),yb+t+u+(Math.abs(q)>.9?.05:0),z]))));
     for(const s of[1,-1])K.add(F,panel([[C.z+.36,yb+.05],[C.z+.36,y-.05],[z1-.02,y-.05],[z1-.02,yb+.20],[I.z+.20,yb+.05]],.006),s*(rx+.020),0,0);
-    this.guts_(y,C);K.deep=false},
+    this.guts_(y,C);
+    // and one that dips under the driveshaft. If a joint lets go, that's what keeps it off the ground
+    {const t=this.tail_,q=this.pinion_,z=-.36,h=t?lerp(t[1],q[1],(z-t[2])/(q[2]-t[2]))-.092:y;K.add(F,pipe([[-rx,y,z],[-.150,y,z],[-.100,h,z],[.100,h,z],[.150,y,z],[rx,y,z]],.024,6));for(const s of[1,-1])K.add(F,chunk(.012,.11,.09,.003),s*(rx-.034),y,z)}
+    K.deep=false},
   // a tube across, from x on one side to x on the other
   beam_(x,y,z,h){this.K.add(this.m.frame,chunk(x*2,h,h,.005),0,y,z)},
   /* motor, automatic, shaft, and the big differential in back that does the steering. It's bolted down, so nothing back there moves but what's turning */
