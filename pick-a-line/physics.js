@@ -54,12 +54,25 @@ const BELT={mu:[.90,1.04,1.34,1.14,1.62,1.78,.98,1.02,.96,1.7],rr:[.042,.045,.05
 /* ---------- ground that gives ----------
    Some ground won't hold a truck up, so down it goes until enough of it is pushing back. How deep that is comes from how much weight is on how much rubber. Everything else follows from how deep:
    what it takes to push through it, how little there is to pull against, and when the frame sits down on it and the tires quit carrying anything.
-   MIRE is mud. MAT is muskeg, a mat of roots floating on peat soup: it sags and it carries you, until it tears. DRIFT is snow and LOOSE is sand. What it's like at any one spot, and what you've done to it since, is Ruts in terrain.js */
-const FIRM=0,MIRE=1,MAT=2,DRIFT=3,LOOSE=4,SOUP=18;
-// how hard it pushes back z metres down, in kilopascals. p: how strong it is, deep: how far down it goes
-const give=(k,p,deep,z)=>{if(z<=0)return 0;if(k===MIRE){const u=Math.min(1,z/.06);return p*u*(2-u)*(1+z/.8)}if(k===MAT)return 300*z+400*z*z;const r=Math.min(.96,z/deep);return(k===DRIFT?26:60)*r/(1-r)};
+   MIRE is mud. MAT is muskeg, a mat of roots floating on peat soup: it sags and it carries you, until it tears. DRIFT is snow and LOOSE is sand. What it's like at any one spot, and what you've done to it since, is Ruts in terrain.js.
+   The mud's set so eight trucks on five strengths of it sink, drag and pull what the published formulas say they should, give or take a seventh: rut depth from forest machines on soft ground, drag and pull from Wismer and Luth.
+   The snow is the Army's cold lab's: how far it packs for the weight on it, and the work of packing it is the drag */
+const FIRM=0,MIRE=1,MAT=2,DRIFT=3,LOOSE=4,SOUP=18,GOO=.3;
+// how hard it pushes back z metres down, in kilopascals. p: how strong it is, deep: how far down it goes. Mud gives its all once you're a foot in, and its own weight helps
+const give=(k,p,deep,z)=>{if(z<=0)return 0;if(k===MIRE){const u=z<GOO?z/GOO:1;return p*(u*(2-u)+.4*z)+17*z}if(k===MAT)return 300*z+400*z*z;const r=Math.min(.96,z/deep);return p*r/(1-r)};
 // and what it takes to shove a square metre of it down that far, in kilojoules. Going forward is doing that to fresh ground the whole way, which is why mud is work
-const toil=(k,p,deep,z)=>{if(z<=0)return 0;if(k===MIRE){const u=Math.min(1,z/.06);return z<.06?p*.06*(u*u-u*u*u/3):p*(z-.02+z*z/1.6)}if(k===MAT)return 150*z*z+133*z*z*z;const r=Math.min(.96,z/deep);return(k===DRIFT?26:60)*deep*(-r-Math.log(1-r))};
+const toil=(k,p,deep,z)=>{if(z<=0)return 0;if(k===MIRE){const u=z<GOO?z/GOO:1;return p*((z<GOO?GOO*(u*u-u*u*u/3):z-GOO/3)+.2*z*z)+8.5*z*z}if(k===MAT)return 150*z*z+133*z*z*z;const r=Math.min(.96,z/deep);return p*deep*(-r-Math.log(1-r))};
+// half the length of a wheel that's below a line h up from the bottom of it
+const chord=(R,h)=>{if(h>R)h=R;return h>0?Math.sqrt(h*(2*R-h)):0};
+/* the tread that's standing on something, in square metres, z down in it where it's pushing back q. fl: how far the tire would squash on something hard, firm: how hard it takes to squash it.
+   A tire that's softer than the mud goes flat on the bottom and stands on that. One that's harder than the mud goes in round. That's what airing down is for */
+const tread=(o,z,q,fl,firm)=>{if(o.belt)return o.wid*o.belt.len*.92;const d=fl*(q<firm?q/firm:1);return o.wid*(1.11*chord(o.R,z+d)+Math.sqrt(2*o.R*d))};
+// what it'll hold up from down there, in kilonewtons. ease: 1, or less when you're pulling hard on it. lift: how much it helps to be moving
+const bears=(k,p,deep,o,z,fl,firm,ease,lift)=>{const q=give(k,p,deep,z);if(k===MIRE)return tread(o,z,q,fl,firm)*(q*ease+lift*Math.min(1,z/.1));if(o.belt)return o.wid*o.belt.len*.92*q;
+  // snow's hard at the bottom of the wheel and does nothing at the top of it, so add it up around the front
+  const d=fl*(q<firm?q/firm:1),r=Math.max(1e-4,Math.min(.96,z/deep)),s=Math.sqrt(r*(1-r));return o.wid*(q*2*Math.sqrt(2*o.R*d)+p*chord(o.R,z+d)*(Math.atan(r/s)/s-1))};
+// so how far down N kilonewtons goes. All the way to the bottom of it, if that's what it takes
+const goes=(k,p,deep,o,N,fl,firm,ease,lift)=>{let lo=0,hi=Math.min(deep,1.6);if(bears(k,p,deep,o,hi,fl,firm,ease,lift)<N)return hi;for(let i=0;i<11;i++){const m=(lo+hi)/2;if(bears(k,p,deep,o,m,fl,firm,ease,lift)<N)lo=m;else hi=m}return hi};
 // how much of the ground each hard part covers, in square metres, for sitting in something soft
 const SITS={frame:.16,'skid plate':.12,slider:.115,'front bumper':.08,'rear bumper':.08,diff:.04,'axle tube':.045,fender:.12,door:.25,roof:.25,'bed corner':.12};
 
@@ -126,40 +139,44 @@ class Sim{
     for(const w of this.wheels){const o=w.ax.a.wheel,p=w.flat?q?.limp||0:psi;if(o.belt){w.kL=3e5*o.wid/.38;w.kB=2.4e5*o.wid/.38;continue}const F=4500*(o.wid/.318)*(o.R/.47);let v=seen.get(o.R*1e3+p+o.wid);
       if(!v){const kv=8500*(p+carc)*(o.wid/.318)*Math.sqrt(o.R/.47)*stiff,d=Math.min(F/kv,o.R*.25);let S=0;for(let i=0;i<RAYS;i++){const e=o.R-(o.R-d)/RC[i];if(RC[i]>.3&&e>0)S+=3*e/RC[i]}v={k:F/S,kv};seen.set(o.R*1e3+p+o.wid,v)}
       w.k=v.k;w.cN=v.k*.0055;w.kL=2.3e5*(o.wid/.318)*(.75+.25*Math.min(1,p/25));w.kB=1.6e5*(o.wid/.318)*(.55+.45*Math.min(1,p/25))*(q?q.side:1)}if(q)q.hold=q.bead(psi);
-    const soft=clamp((22-(psi+carc-5))/18,-.5,1);const wk=i=>(1+(WET[i]-1)*this.damp)*(1+(WHITE[i]-1)*this.white);this.grip=SURF.map((s,i)=>wk(i)*(this.chains?CHAIN[i]:1)*s.mu*TREAD[this.P.tread][i]*(q?q.g[i]:1)*(1+(i===0||i===8?.13:i===2||i===5||i===4?.3:.17)*soft));
+    this.firm=6.9*(psi+carc);const soft=clamp((22-(psi+carc-5))/18,-.5,1);const wk=i=>(1+(WET[i]-1)*this.damp)*(1+(WHITE[i]-1)*this.white);this.grip=SURF.map((s,i)=>wk(i)*(this.chains?CHAIN[i]:1)*s.mu*TREAD[this.P.tread][i]*(q?q.g[i]:1)*(1+(i===0||i===8?.13:i===2||i===5||i===4?.3:.17)*soft));
     this.gripB=SURF.map((s,i)=>Math.pow(wk(i),.6)*s.mu*(BELT.mu[i]??1));this.dragB=SURF.map((s,i)=>(BELT.rr[i]??.045)+(i===5?0:.008*this.white));
     this.drag=SURF.map((s,i)=>(1+(WETRR[i]-1)*this.damp)*(s.rr+(i===5?0:.022*this.white))*(q?q.drag:1)*(i===2||i===5||i===4?1-.45*soft:1+.35*Math.max(0,soft)))}
 
   // the weather's grip on things: 0 dry to 1 soaked, 0 bare to 1 white. deep: metres of loose snow. mire: 0 to 1, how far the frost's come out of the ground
   weather(damp,white,deep=0,mire=0){this.damp=damp;this.white=white;this.deep=deep;this.mire=mire;const W=this.world;if(W.ruts){const all=[this,...this.cart?[this.cart]:[]],at=s=>s.wheels.map(w=>W.ground(w.c[0],w.c[2])),was=all.map(at);if(W.ruts.sky(damp,deep,mire))/* the ground's a different height than it was. Come up with it, don't get thrown */all.forEach((s,i)=>{const h=at(s);s.hang=Math.max(0,...h.map((v,j)=>s.wheels[j].air>.05?0:v-was[i][j]))})}this.setPsi(this.psi)}
+  // set down somewhere soft, it starts out about as far in as it's going to go, with the tracks behind it that it'd have left getting there. Anything else would be dropping it in
+  sit(){const G=this.world.ruts;if(!G)return;const N=this.P.total*9.81e-3/this.wheels.length,R=this.ch.R,il=1/(Math.hypot(R[2],R[8])||1),dx=-R[2]*il,dz=-R[8]*il,long=this.P.axles[0].z-this.P.axles.at(-1).z;let by=1e9;for(const w of this.wheels){const c=w.b.at(w.l,w.c),s=G.soil(c[0],c[2],w.on??={}),o=w.ax.a.wheel,cut=G.cut(c[0],c[2]);w.load=N*1e3;w.z=s.d>.012&&s.k!==MAT?goes(s.k,s.p,s.d,o,N,0,this.firm,1,0):0;by=Math.min(by,Math.max(0,w.z-Math.max(0,cut)));if(w.z>.03&&w.ax.i===0&&cut<.02)G.came(c[0],c[2],dx,dz,long+7,o.wid,w.z,s)}
+    if(by>.01)for(const b of[this.ch,...this.cars])b.x[1]-=by;this.wade(1/60)}
   /* everything that's standing in something soft: how far each tire's gone down, what it's doing to the ground there, and what the ground's doing to it. Worked out 60 times a second. The tires feel the answer every step */
   wade(dt){const G=this.world.ruts;if(!G)return;if(this.hang)this.hang=Math.max(0,this.hang-dt*.3);for(const w of this.wheels)this.bog(w,G,dt);this.world.eye=this.span?this.ch.x[1]:1e9;this.wallow(G)}
   bog(w,G,dt){const o=w.ax.a.wheel,K=o.belt,b=w.b,c=w.c,a=w.a,R=o.R,wid=o.wid,il=1/(Math.hypot(a[0],a[2])||1),lx=a[0]*il,lz=a[2]*il,fx=-lz,fz=lx;b.vel(c,C);const v=Math.hypot(C[0],C[2]),run=C[0]*fx+C[2]*fz,dir=run<0?-1:1,half=K?K.len/2:R,up=w.air>.05,s=w.on??={},s1=w.next??={},go=v*dt;this.world.eye=this.span?this.from(c[1],c[0],c[2]):1e9;
     G.soil(c[0],c[2],s);G.soil(c[0]+fx*dir*(half+.2),c[2]+fz*dir*(half+.2),s1);
     // how fast the tread's going by, and which way. Positive throws it out behind
-    const whirl=(w.om*(K?K.drive:R)-run)*(up?0:1),claw=TREAD[this.P.tread][4]*(this.chains?1.25:1);
+    const whirl=(w.om*(K?K.drive:R)-run)*(up?0:1),claw=TREAD[this.P.tread][4]*(this.chains?1.25:1)*(this.P.rubber?.g[4]||1);
     if(s.d<.012&&s1.d<.012&&!(w.z>.004)){w.bed=null;w.z=w.zm=w.sink=w.plowF=w.plowB=w.wall=0;w.hold=w.ease=1;/* firm ground doesn't sink, but it'll still dig */if(s.r&&Math.abs(whirl)>.6&&w.slip>.6)G.dig(c,fx,fz,lx,lz,wid,half*.45,whirl,s.r*claw*dt,s.low);return}
-    let q=w.bed;const first=!q;if(first){q=w.bed=w.pad??=G.bed();q.clear(w.mine);w.z??=0;w.zm??=0}
-    const fl=w.defl,sr=K?0:Math.sqrt(2*R*fl),sf=z=>{const h=Math.min(R,z+fl);return Math.sqrt(2*R*h-h*h)},patch=z=>K?wid*K.len*.92:wid*(sf(z)+sr),N=w.load/1e3,S=w.sink=first||up?0:Math.max(0,q.fresh(c[0],c[2])-(c[1]-R+fl));
+    let q=w.bed;const first=!q,mine=w.mine;if(first){q=w.bed=w.pad??=G.bed();q.clear(mine);w.z??=0;w.zm??=0}
+    const fl=K?0:w.defl,N=w.load/1e3,S=w.sink=first||up?0:Math.max(0,q.fresh(c[0],c[2])-(c[1]-R+fl)),arc=K?half*.95:chord(R,S+fl);
     // what's pushed down stays down, and some of it comes up along the sides
-    if(!first&&!up){q.press(c,fx*dir,fz*dir,lx,lz,a[1]*il,R,wid,K?half*.95:0,Math.min(R*.95,sf(S)+.05),go,S);if(s.r&&Math.abs(whirl)>.5&&w.slip>.5)q.dig(c,fx,fz,lx,lz,wid,K?half*.9:Math.max(.12,sf(S)*.6),whirl,s.r*claw*dt,s.low)}
-    let to=0,bot=1,kind=s.k,p=s.p,tear=0;const deep=s.d;
-    if(kind===MAT){tear=q.torn(c,fx,fz,lx,lz,wid,.25);const L=sf(w.zm)+sr,E=K?K.len*.92:Math.max(.2,L),D=2*wid*E/(wid+E),P=N/(wid*E),m=240/D;
-      if(tear<.5){/* it hangs you up by its edges, so what counts is how much weight there is for each foot around the outside of the tire. Every pass uses some of it up, sitting still lets it creep, and spinning cuts it */
+    if(!first&&!up){q.press(c,fx*dir,fz*dir,lx,lz,a[1]*il,R,wid,K?half*.95:0,Math.min(R*.95,arc+.05),go,S);if(s.r&&Math.abs(whirl)>.5&&w.slip>.5)q.dig(c,fx,fz,lx,lz,wid,K?half*.9:Math.max(.12,arc*.6),whirl,s.r*claw*dt,s.low)}
+    let to=0,bot=1,kind=s.k,p=s.p;const deep=s.d;
+    if(kind===MAT){const L=chord(R,w.zm+fl)+Math.sqrt(2*R*fl),E=K?K.len*.92:Math.max(.2,L),D=2*wid*E/(wid+E),P=N/(wid*E),m=240/D;
+      if(q.torn(c,fx,fz,lx,lz,wid,.25)<.5){/* it hangs you up by its edges, so what counts is how much weight there is for each foot around the outside of the tire. Every pass uses some of it up, sitting still lets it creep, and spinning cuts it */
         w.zm+=((up?0:(Math.sqrt(9e4+4*m*P)-300)/(2*m))-w.zm)*(1-Math.exp(-dt*(7+3*v)));w.z=w.zm;const r=N/(2*(wid+E))/p;if(!up)q.wear(c,fx,fz,lx,lz,wid,E/2,(Math.pow(r,5.5)*(v/E+.05)+Math.max(0,w.slip-.4)*.35*claw)*dt)}
       else{kind=MIRE;p=SOUP}}
-    if(kind!==MAT){w.zm=0;const lift=.3*v*v,most=Math.min(deep,1.6);
-      if(N>.02&&!up)if(kind===MIRE){/* pulling hard on it shears it out from under you, so it holds up less */const ic=Math.max(.5,(1-.637*Math.atan(Math.abs(w.fL||0)/(N*1e3)))**2),holds=z=>{const u=Math.min(1,z/.06);return patch(z)*(p*u*(2-u)*(1+.84*z)*ic+lift*Math.min(1,z/.1))};let lo=0,hi=most;const all=holds(hi);if(all<N){to=hi;bot=1-all/N}else{bot=0;for(let i=0;i<12;i++){const m=(lo+hi)/2;if(holds(m)<N)lo=m;else hi=m}to=hi}}
-        else{const P=N/(K?wid*K.len*.92:wid*Math.min(R*1.5,2*Math.sqrt(2*R*(fl+.012+S*.45))));to=deep*Math.min(.96,P/(P+(kind===DRIFT?26:60)))}
+    if(kind!==MAT){w.zm=0;const firm=this.firm;
+      // pulling hard on mud shears it out from under you, so it holds up less
+      if(N>.02&&!up&&deep>.004){const ease=kind===MIRE?clamp(1.15-.75*Math.abs(w.fL||0)/(N*1e3),.55,1):1,lift=.3*v*v;to=goes(kind,p,deep,o,N,fl,firm,ease,lift);bot=to<deep?0:clamp(1-bears(kind,p,deep,o,to,fl,firm,ease,lift)/N,0,1)}
       w.z+=(to-w.z)*(1-Math.exp(-dt*(up?8:s.k===MAT?1.4+2*v:6+3*v)))}
-    const h=Math.min(15,Math.ceil((half+.08+go*.6)*8)+1),h0=(first?this.world:q).ground(c[0],c[2]);q.move(Math.round((c[0]+C[0]*dt/2)*8),Math.round((c[2]+C[2]*dt/2)*8),h);q.rest(w.z,w.zm);q.lag=h0-q.ground(c[0],c[2]);w.mine=false;
-    // what there is to pull against: how well the mud sticks together over the whole patch, and whatever's under it if you got that far
-    const t=s.t,g=K?this.gripB:this.grip;if(kind===MIRE){const f=N*g[s.s],pull=p/5.14*patch(to)*claw*(this.P.rubber?.g[4]||1)*(K?1.3:1)+N*bot*g[4];w.hold=lerp(1,f>.05?clamp(pull/f,.05,1.25):1,t);w.ease=lerp(1,.32,t)}else if(kind===MAT){w.hold=.8;w.ease=1}else{w.hold=1-t*(K?.14:.42)*Math.min(1,S/.4);w.ease=1}
+    const h=Math.min(15,Math.ceil((half+.08+go*.6)*8)+1),h0=(first?this.world:q).ground(c[0],c[2]);q.move(Math.round((c[0]+C[0]*dt/2)*8),Math.round((c[2]+C[2]*dt/2)*8),h);q.rest(w.z,w.zm);q.lag=mine?0:h0-q.ground(c[0],c[2]);w.mine=false;
+    // what there is to pull against: how well the mud sticks together over all the tread that's in it, and whatever's under it if you got that far
+    const t=s.t,g=K?this.gripB:this.grip;if(kind===MIRE){const T=claw*((K?3.9:3)*p/5.65*tread(o,S,give(MIRE,p,deep,S),fl,this.firm)/Math.max(.05,N)+.25);w.hold=lerp(1,clamp((.92*(1-Math.exp(-T/.75))*(1-bot)+bot*g[4])/g[s.s],.05,1.8),t);w.ease=lerp(1,.35,t)}else{/* dig far enough down through snow and there's the ground again */w.hold=kind===MAT?.8:kind===DRIFT?lerp(1,g[s.g]/g[s.s],smooth(.8,.97,S/deep)*t):1;w.ease=1}
     // and what's in the way. Ground somebody's already pushed down doesn't have to be pushed down again, so it's easier in a rut, and easiest going back the way you came
-    const L=K?half*.95:sf(S),ahead=d=>G.cut(c[0]+fx*d*(L+.2),c[2]+fz*d*(L+.2)),f=ahead(1),r=ahead(-1);
-    if(kind===DRIFT){const F=6.4e4*wid*S*S*t;w.plowF=F*(1-.66*clamp(f/(S+.01),0,1));w.plowB=F*(1-.66*clamp(r/(S+.01),0,1));w.wall=F*.5}
-    else if(kind===LOOSE)w.plowF=w.plowB=w.wall=0;
-    else{const W=toil(kind,p,deep,S),F=x=>Math.max(0,W-toil(kind,p,deep,Math.min(S,Math.max(0,x)))),L2=K?K.len:2*Math.sqrt(Math.max(0,2*R*S-S*S)),e=kind===MAT?0:2*.667*L2*S*p/5.14*.35+.42*v*v*wid*S;w.plowF=1e3*t*(wid*F(f)+e);w.plowB=1e3*t*(wid*F(r)+e);w.wall=1e3*t*L2*(kind===MAT?6*S:.39*p*S+8.5*S*S)}}
+    if(kind===LOOSE)w.plowF=w.plowB=w.wall=0;
+    else{/* what's ahead only has to go down as far as the tire sinks. Any deeper hole than that is a wall, and the tire can feel it */const Z=Math.min(S,w.z),W=toil(kind,p,deep,Z),x=K?half*.95:chord(R,S),f=G.cut(c[0]+fx*(x+.2),c[2]+fz*(x+.2)),r=G.cut(c[0]-fx*(x+.2),c[2]-fz*(x+.2)),L2=K?K.len:2*chord(R,S),mud=kind===MIRE;
+      // past a point the tire quits going over it and starts shoving it along
+      const push=1e3*t*wid*(mud?1.57:kind===DRIFT&&!K?1+.25*smooth(.5,1.1,Z/R):1),drag=mud?1e3*t*(.2*L2*S*p/5.65+.42*v*v*wid*S):0;
+      w.plowF=push*Math.max(0,W-toil(kind,p,deep,Math.min(Z,f)))+drag;w.plowB=push*Math.max(0,W-toil(kind,p,deep,Math.min(Z,r)))+drag;w.wall=kind===DRIFT?.5*push*W:1e3*t*L2*(mud?.39*p*S+8.5*S*S:6*S)}}
   // what the ground does back to a tire that's down in it: a push against the way it's rolling, and a harder one against going sideways
   shove(w){const a=w.a,il=1/(Math.hypot(a[0],a[2])||1),lx=a[0]*il,lz=a[2]*il,c=w.c;w.b.vel(c,C);const f=C[2]*lx-C[0]*lz,s=C[0]*lx+C[2]*lz,F=slip(w.sF??={u:0},f,2e5,2200,f>0?w.plowF:w.plowB),S=slip(w.sS??={u:0},s,2e5,2200,w.wall);w.b.push(lz*F-lx*S,0,-lx*F-lz*S,c)}
   /* the frame, the belly and the axles once they're down in it too. They're flat and there's a lot of them, so they float the truck, and then it's the truck's whole weight you're dragging and the tires have nothing left to pull with */
@@ -190,7 +207,7 @@ class Sim{
     for(const c2 of this.cars){c2.q=[...q];c2.frame();c2.v=[0,0,0];c2.w=[0,0,0];b.at(c2.home,c2.x)}
     for(const w of this.wheels){w.om=0;w.uL=w.uB=0;w.brake.u=0;w.bed=null;w.z=w.zm=w.sink=0;w.mine=true;if(w.tip!=null){w.tip=undefined;w.tv=0}}for(const a of this.axles){a.twist=0;a.cu.u=0}for(const u of this.units)u.reset();this.winch.on=false;this.winch.T=0;this.steer=0;if(this.hs)Object.assign(this.hs,{want:0,shove:0,off:0,amp:0,stuck:0});this.dead=false;this.drown=0;this.level.fill(0);
     this.scrape=0;if(this.cart&&this.ball.on&&settle){const t=this.cart,h=this.P.hitch,l=h[2]-t.P.coupler[2];t.place(x+s*l,z+c*l,yaw,0);this.latch()}
-    const hold={throttle:0,brake:1,steer:0,park:true};for(let i=0;i<settle*HZ;i++)this.step(hold);this.events.length=0;this.bang=0;if(this.cart)this.cart.events.length=0;return this}
+    this.sit();const hold={throttle:0,brake:1,steer:0,park:true};for(let i=0;i<settle*HZ;i++)this.step(hold);this.events.length=0;this.bang=0;if(this.cart)this.cart.events.length=0;return this}
 
   /* ---------- one step ---------- */
   /* How warm it runs, in celsius. The coolant soaks up about as much heat as the engine sends to the wheels. At a crawl the fan does all the work, moving air helps,

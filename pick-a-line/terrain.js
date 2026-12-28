@@ -23,19 +23,19 @@ const WORDS=['Cedar','Tamarack','Granite','Lookout','Copper','Hemlock','Badger',
 const DIGS=[0,.0015,.012,.004,.008,.010,0,.0018,0,0,.002],DOWN=[0,.14,.55,.28,.3,.3,0,.12,0,0,.18],THAW=[0,.34,0,.17,.46,0,0,.06,0,0,.25],BEARS=[0,26,0,34,19,0,0,46,0,0,32];
 // how much of what gets squeezed out from under a tire comes up beside it, and how steep the sides of a rut will stand
 const BULGE=[0,.40,0,.14,.42],STAND=[2,2.2,1.6,3,.65];
-// ground that's been pushed down once already gives again, but not as much. Go over it eight times and it's twice as deep
-const again=(was,z)=>{if(was<=0)return Math.max(0,z+.35*was);const hi=was>z?was:z,lo=was>z?z:was;return hi?hi+.26*lo*lo*lo/(hi*hi):0};
+// ground that's been pushed down once already gives again, but not as much. Go over mud eight times and it's twice as deep. Snow packs, and then it mostly holds
+const MORE=[0,.26,0,.07,.12],again=(was,z,k)=>{if(was<=0)return Math.max(0,z+.35*was);const hi=was>z?was:z,lo=was>z?z:was;return hi?hi+MORE[k]*lo*lo*lo/(hi*hi):0};
 class Ruts{
   constructor(W){this.W=W;this.m=new Map();this.far=new Map();this.snowed=null;this.v=1;this.deep=this.mire=this.damp=0;this.a=this.b=1e9;this.q=null;this.hit=new Set()}
   bed(){return new Bed(this)}
   /* what's under a spot, the way it is before anybody's been there. k: what kind of soft it is, if it is. d: how deep that goes. p: how strong it is. t: 0 when it's only deep enough to leave a mark, 1 when it's deep enough to matter.
-     s: what a tire grips it like. r and low: how it digs */
-  soil(x,z,o){const W=this.W,s=o.s=W.surface(x,z);o.k=FIRM;o.d=o.p=o.t=0;o.r=DIGS[s];o.low=DOWN[s];if(s===WOODS)return o;if(W.logged?.(x,z)){o.r=0;return o}
-    if(this.deep>.02){o.k=DRIFT;o.d=this.deep*clamp(.72+.85*(W.n(x*.055+40,z*.055)+.4*W.n(x*.19,z*.19+9)),.12,1.45);o.t=1;o.r=.014;o.low=o.d;return o}
+     s: what a tire grips it like. g: what's under it. r and low: how it digs */
+  soil(x,z,o){const W=this.W,s=o.s=o.g=W.surface(x,z);o.k=FIRM;o.d=o.p=o.t=0;o.r=DIGS[s];o.low=DOWN[s];if(s===WOODS)return o;if(W.logged?.(x,z)){o.r=0;return o}
+    if(this.deep>.02){o.k=DRIFT;o.d=this.deep*clamp(.72+.85*(W.n(x*.055+40,z*.055)+.4*W.n(x*.19,z*.19+9)),.12,1.45);o.p=26;o.t=1;o.r=.014;o.low=o.d;if(o.d>.2)o.s=SNOW;return o}
     if(W.bog?.(x,z,o))return o;const wet=s===MUD,thaw=this.mire>.02&&THAW[s]>0,rain=s===DIRT&&this.damp>.25;if(wet||thaw||rain){const a=W.n(x*.07+17,z*.07+3),b=W.n(x*.31,z*.31+60),k=clamp(1+1.1*a+.4*b,.3,1.9);let d=wet?.15*Math.min(1.4,k)*(1+.3*this.damp):rain?.055*this.damp*Math.min(1.4,k):0,p=wet?14:30;
       if(thaw){const g=Math.hypot(W.ground(x+1,z)-W.ground(x-1,z),W.ground(x,z+1)-W.ground(x,z-1))/2,e=this.mire*THAW[s]*k*(1-.7*smooth(.12,.42,g));if(e>d){d=e;p=BEARS[s]*(1+.35*b)}}
       if(d>.012){o.k=MIRE;o.d=d;o.p=p;o.t=smooth(.06,.14,d);o.r=lerp(o.r,.009,o.t);o.low=Math.max(o.low,d+.1);if(d>.07)o.s=MUD}return o}
-    if(s===SAND){o.k=LOOSE;o.d=.10}else if(s===SNOW){o.k=DRIFT;o.d=o.low=.16}return o}
+    if(s===SAND){o.k=LOOSE;o.d=.10;o.p=60}else if(s===SNOW){o.k=DRIFT;o.d=o.low=.16;o.p=60}return o}
 
   /* ---------- the squares ---------- */
   sq(a,b,make){const K=(a+2048)*4096+b+2048,q=this.m.get(K);if(q)return q;const z=this.far.get(K);if(!z&&!make)return null;const n={K,a,b,c:new Float32Array(4096),t:null,x0:64,x1:-1,z0:64,z1:-1};if(z){this.far.delete(K);Ruts.open(z,n)}this.m.set(K,n);return n}
@@ -77,6 +77,8 @@ class Ruts{
     for(let j=Math.ceil((c[2]-R)*8);j<=(c[2]+R)*8;j++)for(let i=Math.ceil((c[0]-R)*8);i<=(c[0]+R)*8;i++){const x=i/8-c[0],z=j/8-c[2],s=(x*fx+z*fz)/L,t=Math.abs(x*lx+z*lz);if(s*s>=1||t>hw+.08||!DIGS[W.surface(i/8,j/8)])continue;const was=this.at(i,j),d=amt*(1-s*s)*(1-smooth(hw-.05,hw+.08,t))*(was>low?0:1);if(d<1e-6)continue;this.put(i,j,was+d);out+=d;q?.took(i,j,d)}
     if(!out)return;const b=whirl>0?-1:1,X=c[0]+fx*b*(L+.30),Z=c[2]+fz*b*(L+.30),r=.36,l=[];let sum=0;for(let j=Math.ceil((Z-r)*8);j<=(Z+r)*8;j++)for(let i=Math.ceil((X-r)*8);i<=(X+r)*8;i++){const d=((i/8-X)**2+(j/8-Z)**2)/r/r,w=(1-d)*(.5+h_(i,j));if(d<1&&W.surface(i/8,j/8)!==WOODS){l.push(i,j,w);sum+=w}}
     for(let k=0;k<l.length;k+=3){const was=this.at(l[k],l[k+1]);if(was>-.17)this.put(l[k],l[k+1],Math.max(-.17,was-.5*out*l[k+2]/sum))}}
+  // the track you'd have left getting here: back from (x, z) the way (dx, dz) says, d deep where the soil's like s
+  came(x,z,dx,dz,far,wid,d,s){const o=SOIL_,n=wid/2+.16,x1=x+dx*far,z1=z+dz*far,k=s.k;for(let j=Math.ceil((Math.min(z,z1)-n)*8);j<=(Math.max(z,z1)+n)*8;j++)for(let i=Math.ceil((Math.min(x,x1)-n)*8);i<=(Math.max(x,x1)+n)*8;i++){const a=i/8-x,b=j/8-z,u=a*dx+b*dz,m=Math.abs(a*dz-b*dx);if(u<0||u>far||m>=n||this.at(i,j)>0)continue;this.soil(i/8,j/8,o);if(o.k===k&&o.t){const v=d*Math.min(1,o.d/s.d)*(1-smooth(wid/2-.05,n,m))*(1-smooth(far*.6,far,u));if(v>.004)this.put(i,j,v)}}}
   // something hard dragged through it. down: how far it was in
   scoop(x,z,r,down){const e=r+.09;for(let j=Math.ceil((z-e)*8);j<=(z+e)*8;j++)for(let i=Math.ceil((x-e)*8);i<=(x+e)*8;i++){const d=Math.hypot(i/8-x,j/8-z);if(d<e){const was=this.at(i,j),v=down*.9*(1-smooth(r-.04,e,d));if(v>.004&&this.W.surface(i/8,j/8)!==WOODS)this.put(i,j,Math.max(was,Math.max(0,was)+v))}}}
 }
@@ -91,7 +93,7 @@ class Bed{
     for(let j=jc-h;j<=jc+h;j++)for(let i=ic-h;i<=ic+h;i++){const K=i&31|(j&31)<<5,T=(i+20000)*65536+j+20000,on=tag[K]===T;if(on&&!sky)continue;const x=i/8,z=j/8;G.soil(x,z,o);this.k[K]=o.k;this.d[K]=o.d;this.s[K]=o.s;if(on)continue;tag[K]=T;const c=G.at(i,j);this.y[K]=W.ground(x,z)+c;this.was[K]=this.own?Math.min(0,c):c;this.dug[K]=0;this.seen[K]=c}this.own=false}
   // work out where it gives to, now that the tire sinks z into mud or snow and the mat sags zm
   rest(z,zm){const{G,y,e,was,dug,seen,d,k}=this;for(let j=this.j0;j<=this.j1;j++)for(let i=this.i0;i<=this.i1;i++){const K=i&31|(j&31)<<5,c=G.at(i,j),q=k[K];if(c!==seen[K]){/* some other tire's been here */if(c>seen[K]+.002){was[K]=c;dug[K]=0}seen[K]=c}
-      let g=c;if(q===MAT&&G.worn(i,j)<1){const v=Math.max(0,was[K])+zm;if(v>g)g=v}else if(q!==FIRM){let v=again(was[K],z)+dug[K];if(v>d[K])v=d[K];if(v>g)g=v;if(q===DRIFT&&g>d[K])g=d[K]}e[K]=y[K]-g}}
+      let g=c;if(q===MAT&&G.worn(i,j)<1){const v=Math.max(0,was[K])+zm;if(v>g)g=v}else if(q!==FIRM){let v=again(was[K],z,q)+dug[K];if(v>d[K])v=d[K];if(v>g)g=v;if(q===DRIFT&&g>d[K])g=d[K]}e[K]=y[K]-g}}
   ground(x,z){const u=x*8,v=z*8,i=Math.floor(u),j=Math.floor(v);if(i<this.i0||j<this.j0||i>=this.i1||j>=this.j1){const W=this.G.W,h=W.ground(x,z);this.gx=W.gx;this.gz=W.gz;return h}
     const a=u-i,b=v-j,e=this.e,r0=(j&31)<<5,r1=(j+1&31)<<5,c0=i&31,c1=i+1&31,h0=e[c0|r0],h2=e[c0|r1],p=e[c1|r0]-h0,q=e[c1|r1]-h2,l=h0+p*a,m=h2+q*a;this.gx=(p+(q-p)*b)*8;this.gz=(m-l)*8;return l+(m-l)*b}
   surface(x,z){const i=Math.round(x*8),j=Math.round(z*8);if(i<this.i0||j<this.j0||i>this.i1||j>this.j1)return this.G.W.surface(x,z);const K=i&31|(j&31)<<5,s=this.s[K];return this.k[K]===MAT?this.G.worn(i,j)<1?GRASS:MUD:s}
