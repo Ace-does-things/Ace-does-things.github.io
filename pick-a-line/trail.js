@@ -33,8 +33,6 @@ const ONEMAP=`uniform sampler2D gcol,gnrm,gsun;
 #define COLA(p) texture2D(gcol,UVA(p))
 #define NRMA(p) texture2D(gnrm,UVA(p))
 #define SUNS(p) texture2D(gsun,((p)+128.)/256.)
-#define COLL(p) textureLod(gcol,UVA(p),1.)
-#define NRML(p) textureLod(gnrm,UVA(p),1.5)
 ivec2 cell(vec2 c){return clamp(ivec2(((c-500.)/1.42+128.)*4.+.5),ivec2(0),ivec2(1024));}
 #define COLC(c) texelFetch(gcol,cell(c),0)
 #define NRMC(c) texelFetch(gnrm,cell(c),0)`,
@@ -42,9 +40,6 @@ BIGMAP=`uniform sampler2D g0c,g0n,g1c,g1n,g2c,g2n,gsun,gtree;uniform vec4 gbox[2
 #define PICK(a,b,c,p) (lv==0?textureGrad(a,(p)/256.+.5/1024.,dq.xy/256.,dq.zw/256.):lv==1?textureGrad(b,(p)/512.+.5/512.,dq.xy/512.,dq.zw/512.):textureGrad(c,(p)/2048.+.5/512.,dq.xy/2048.,dq.zw/2048.))
 #define COLA(p) PICK(g0c,g1c,g2c,p)
 #define NRMA(p) PICK(g0n,g1n,g2n,p)
-#define PICL(a,b,c,p,l) (lv==0?textureLod(a,(p)/256.+.5/1024.,l):lv==1?textureLod(b,(p)/512.+.5/512.,0.):textureLod(c,(p)/2048.+.5/512.,0.))
-#define COLL(p) PICL(g0c,g1c,g2c,p,1.)
-#define NRML(p) PICL(g0n,g1n,g2n,p,1.5)
 ivec2 cell(vec2 c){vec2 w=(c-500.)/1.42;return lv==0?ivec2(floor(w*4.+.5))&1023:lv==1?ivec2(floor(w+.5))&511:ivec2(floor(w*.25+.5))&511;}
 #define COLC(c) (lv==0?texelFetch(g0c,cell(c),0):lv==1?texelFetch(g1c,cell(c),0):texelFetch(g2c,cell(c),0))
 #define NRMC(c) (lv==0?texelFetch(g0n,cell(c),0):lv==1?texelFetch(g1n,cell(c),0):texelFetch(g2n,cell(c),0))
@@ -53,30 +48,29 @@ BIGPICK=`
 void level(vec2 p){dq=vec4(dFdx(p),dFdy(p));float m=2.+5.*hq(floor(p*1.9));vec4 a=gbox[0],b=gbox[1];lv=p.x>a.x+m&&p.y>a.y+m&&p.x<a.z-m&&p.y<a.w-m?0:p.x>b.x+m&&p.y>b.y+m&&p.x<b.z-m&&p.y<b.w-m?1:2;}`;
 const groundCloth=(U,red,big='')=>{
     const band=h=>`vec3(${lin(h).map(v=>v.toFixed(3))})`,mat=matte('#ffffff',{vertexColors:true,roughness:.97});mat.defines={...mat.defines,SUNLIT:'gSun',DRY:''};mat.customProgramCacheKey=()=>'ground'+red+big;mat.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
-      s.vertexShader=s.vertexShader.replace('#include <color_pars_vertex>','attribute float rock;flat varying vec3 vColor;flat varying float vRock;varying vec4 vEven;').replace('#include <color_vertex>','vColor=pow(color,vec3(2.2));vRock=rock;vEven=vec4(vColor,rock);');
-      s.fragmentShader=s.fragmentShader.replace('#include <color_pars_fragment>',`flat varying vec3 vColor;flat varying float vRock;varying vec4 vEven;${big?BIGMAP:ONEMAP}
+      s.vertexShader=s.vertexShader.replace('#include <color_pars_vertex>','attribute float rock;flat varying vec3 vColor;flat varying float vRock;varying float vEven;').replace('#include <color_vertex>','vColor=pow(color,vec3(2.2));vRock=vEven=rock;');
+      s.fragmentShader=s.fragmentShader.replace('#include <color_pars_fragment>',`flat varying vec3 vColor;flat varying float vRock;varying float vEven;${big?BIGMAP:ONEMAP}
 float hq(vec2 p){p=fract(p*vec2(.1031,.1137));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+vec2 hh(vec2 p){vec3 q=fract(p.xyx*vec3(.1031,.1137,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
 float nq(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hq(i),hq(i+vec2(1,0)),f.x),mix(hq(i+vec2(0,1)),hq(i+vec2(1,1)),f.x),f.y);}${big?BIGPICK:''}`).replace('#include <fog_pars_fragment>','#include <fog_pars_fragment>\n'+T.ShaderChunk.rigshade).replace('#include <color_fragment>',`
 vec3 wq=HERE;vec2 gp=wq.xz*1.42+500.;float px=max(length(dFdx(gp)),length(dFdy(gp))),far=smoothstep(.3,1.05,px),two=0.;
 ${big?'level(wq.xz);':''}vec3 fn=normalize(cross(dFdx(vRay),dFdy(vRay)));if(fn.y<0.)fn=-fn;
-vec4 ft=COLA(wq.xz),a1=ft;vec3 sn=vec3(0.,1.,0.),vc=vColor;float t1=.5,wall=0.,hard=step(.75,vRock),side=length(fn.xz);vec2 along,out2;if(far>0.||side>.75||air[20].x>.01)sn=normalize(NRMA(wq.xz).xyz*2.-1.);vec3 cn=sn;
-if(side>.75){float l=length(sn.xz);wall=smoothstep(.75,.90,side)*smoothstep(.12,.3,l)*(1.-far);if(wall>0.){bool x=abs(sn.x)>abs(sn.z);gp=(x?wq.zy:wq.xy)*1.42+500.;along=vec2(-sn.z,sn.x)/(x?sn.x:-sn.z);hard=step(mix(.75,.42,wall),mix(vRock,vEven.a,wall));out2=sn.xz/l*(hard>.5?-.35:.35);}}
+vec4 ft=COLA(wq.xz),a1=ft;vec3 sn=vec3(0.,1.,0.),vc=vColor;float t1=.5,hard=step(.75,vRock),spot=1.;bool wall=fn.y<.56&&far<.999;if(far>0.||wall||air[20].x>.01)sn=normalize(NRMA(wq.xz).xyz*2.-1.);vec3 cn=sn;
+vec2 flatly=gp,along,lip;if(wall){float l=length(sn.xz);wall=l>.2;if(wall){bool x=abs(sn.x)>abs(sn.z);gp=(x?wq.zy:wq.xy)*1.42+500.;along=vec2(-sn.z,sn.x)/(x?sn.x:-sn.z);hard=step(.42,vEven);lip=sn.xz/l*(.5-hard);}}
 if(far<.999){vec2 gi=floor(gp),c1=gi,c2=gi,sd=step(.5,gp-gi)*2.-1.,ot=.62+abs(gp-gi-.5);float d1=9.,d2=9.;ot*=ot;
-#define SPOT(i,j) {vec2 q=gi+vec2(i,j),c=q+.12+.76*vec2(hq(q),hq(q+57.)),e=c-gp;float d=dot(e,e);if(d<d1){d2=d1;c2=c1;d1=d;c1=c;}else if(d<d2){d2=d;c2=c;}}
+#define SPOT(i,j) {vec2 q=gi+vec2(i,j),c=q+.12+.76*hh(q),e=c-gp;float d=dot(e,e);if(d<d1){d2=d1;c2=c1;d1=d;c1=c;}else if(d<d2){d2=d;c2=c;}}
 SPOT(0.,0.)SPOT(sd.x,0.)SPOT(0.,sd.y)SPOT(sd.x,sd.y)
 if(ot.x<d2){SPOT(-sd.x,0.)SPOT(-sd.x,sd.y)}if(ot.y<d2){SPOT(0.,-sd.y)SPOT(sd.x,-sd.y)}if(ot.x+ot.y<d2)SPOT(-sd.x,-sd.y)
 two=.5-.5*smoothstep(0.,max(px,.015),dot(.5*(c1+c2)-gp,normalize(c2-c1+1e-5)));t1=hq(floor(c1*7.));
-#define FACE(c) wq.xz+along*(c.x-gp.x)/1.42
-if(wall>0.){vec3 e=NRML(FACE(c1)).xyz*2.-1.,k=COLL(FACE(c1)+out2).rgb;float u=hq(floor(c1*5.)+9.);if(two>.004){e=mix(e,NRML(FACE(c2)).xyz*2.-1.,two);k=mix(k,COLL(FACE(c2)+out2).rgb,two);t1=mix(t1,hq(floor(c2*7.)),two);u=mix(u,hq(floor(c2*5.)+9.),two);}
-vec2 o=e.xz/max(length(e.xz),.01);float a=(t1-.5)*.44;e=normalize(vec3(o.x-a*o.y,.06+.36*u,o.y+a*o.x));cn=normalize(mix(cn,e,wall));fn=normalize(mix(fn,e,wall));vc=mix(vc,mix(pow(k,vec3(2.2))*mix(.72,1.,smoothstep(.35,.8,vEven.a)),vEven.rgb,.35*step(.99,vEven.a)),wall);}
-else{a1=COLC(c1);cn=NRMC(c1).xyz*2.-1.;if(two>.004){vec4 a2=COLC(c2);a1.rgb=mix(a1.rgb,a2.rgb,two);cn=mix(cn,NRMC(c2).xyz*2.-1.,two);t1=mix(t1,hq(floor(c2*7.)),two);}cn=normalize(cn);}}
+if(wall){vec2 f=flatly+along*(c1.x-gp.x),o=NRMC(f).xz*2.-1.;float u=hq(floor(c1*5.)+9.);if(two>.004){t1=mix(t1,hq(floor(c2*7.)),two);u=mix(u,hq(floor(c2*5.)+9.),two);}
+float a=(t1-.5)*.44;o/=max(length(o),.01);fn=cn=normalize(vec3(o.x-a*o.y,.06+.36*u,o.y+a*o.x));a1=COLC(f+lip);if(abs(step(.75,a1.a)-hard)>.5)a1=COLC(flatly+lip);if(vEven>.99)a1.rgb=mix(a1.rgb,ft.rgb,.35);vc=pow(a1.rgb,vec3(2.2))*mix(.72,1.,smoothstep(.35,.8,vEven));}
+else{a1=COLC(c1);cn=NRMC(c1).xyz*2.-1.;if(two>.004){vec4 a2=COLC(c2);a1.rgb=mix(a1.rgb,a2.rgb,two);cn=mix(cn,NRMC(c2).xyz*2.-1.,two);t1=mix(t1,hq(floor(c2*7.)),two);}cn=normalize(cn);}spot=mix(.95+.10*t1+.05*nq(wq.xz*2.3+wq.y*1.7),1.,far);}
 float same=(hard>.5?.8*smoothstep(.55,.88,dot(fn,cn)):smoothstep(.45,.80,dot(fn,cn))),wet=1.-smoothstep(.07,.18,ft.a);
-vec3 gc=wall<.5&&vRock<.4&&a1.a<.4?pow(a1.rgb,vec3(2.2)):vc;gc=mix(gc,pow(ft.rgb,vec3(2.2)),far);
+vec3 gc=!wall&&vRock<.4&&a1.a<.4?pow(a1.rgb,vec3(2.2)):vc;gc=mix(gc,pow(ft.rgb,vec3(2.2)),far);
 ${red?`if(hard>.5){float b=wq.y*1.02+2.6*nq(wq.xz*.045)+.5*nq(wq.xz*.21),k=floor(b),q=hq(vec2(k,3.)),e=fract(b),w=clamp(fwidth(b)*1.5,.02,1.),up=mix(fn.y,cn.y,same);vec3 c=q<.3?${band(X(X(HUE.rust,HUE.umber,.36),HUE.taupe,.22))}:q<.56?${band(X(X(HUE.rust,HUE.earth,.22),HUE.taupe,.30))}:q<.8?${band(X(X(HUE.brick,HUE.umber,.50),HUE.taupe,.10))}:${band(X(X(HUE.khaki,HUE.rust,.36),HUE.stone,.34))};c*=1.-.24*(1.-smoothstep(0.,.09+w,e))*(1.-.7*w);gc=mix(c,${band(X(X(HUE.khaki,HUE.rust,.46),HUE.stone,.36))}*(.9+.2*q),.6*smoothstep(.80,.97,up))*(.66+.34*vc.r/.36);}`:''}
-gc*=.95+.10*t1*(1.-far)+.05*nq(wq.xz*2.3+wq.y*1.7)*(1.-far)+.05*far;
+gc*=spot;
 vec4 sh=SUNS(wq.xz);float gSun=sh.r,brook=0.;
-${big?`{float s=(sg.g*255.-128.)*8./127.,f=max(fwidth(s),.02),w=sg.a*5.;brook=clamp((min(s+.5*f,w)-max(s-.5*f,-w))/f,0.,1.)*smoothstep(.5,.62,sg.b)*smoothstep(gone.x*.7,gone.x,min(length(vRay),distance(wq.xz,air[3].xz)));}
-gc=mix(gc,${band(X(X(HUE.teal,HUE.grey,.3),HUE.coal,.16))}*.7,brook);wet=max(wet*(1.-brook),brook);`:''}
+${big?`{float s=(sg.g*255.-128.)*8./127.,f=max(fwidth(s),.02),w=sg.a*5.;if(sg.b>.5){brook=clamp((min(s+.5*f,w)-max(s-.5*f,-w))/f,0.,1.)*smoothstep(.5,.62,sg.b)*smoothstep(gone.x*.7,gone.x,min(length(vRay),distance(wq.xz,air[3].xz)));gc=mix(gc,${band(X(X(HUE.teal,HUE.grey,.3),HUE.coal,.16))}*.7,brook);wet=max(wet*(1.-brook),brook);}}`:''}
 #ifdef USE_SHADOWMAP
 gSun*=mix(1.,sh.g,smoothstep(.41,.495,shadeRim(vDirectionalShadowCoord[0].xy/vDirectionalShadowCoord[0].w)));
 #else
