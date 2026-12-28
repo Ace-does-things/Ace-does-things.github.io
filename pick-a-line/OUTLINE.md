@@ -29,6 +29,14 @@ After this list there's a studio pass, to make it feel like a well-designed phon
 - "if you complete everything that we've talked about, you should go ahead and figure out what the game needs and continue adding things."
 - The look of every screen: `UI.md`. The story: `STORY.md`.
 
+## Added Dec 28, in Corin's words
+
+- [ ] "Make sure there is a campaign reason for every technology to exist."
+- [ ] "Add deep realistic snow physics"
+- [ ] "Add better water physics"
+- [ ] "Add better looking clouds"
+- [ ] "Also, add more realistic tire deformation at low pressures"
+
 ## Rules for working on it
 
 1. One step at a time. Each one goes live when it works, then gets ticked off here.

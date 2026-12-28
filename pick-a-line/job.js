@@ -137,7 +137,8 @@ class Job{
 
   /* ---------- how it ends ---------- */
   pay(name,usd){this.fx++;this.bill.push([name,Math.round(usd)])}
-  done(){if(this.over)return;this.goal('');const paper=this.T.paper,map=paper?Math.max(0,paper.ink-this.mapped0):0;this.over={ok:true,time:Math.round((this.run.time-this.t0)/60),mapped:map,broke:[...new Set(this.run.broke)],dents:this.run.dents||0};Career.finish(this)}
+  // done with somebody still in the back, or a calf: how was the ride?
+  done(){if(this.over)return;if(this.soft?.fine)this.settle('Rough ride down','Easy ride down');this.goal('');const paper=this.T.paper,map=paper?Math.max(0,paper.ink-this.mapped0):0;this.over={ok:true,time:Math.round((this.run.time-this.t0)/60),mapped:map,broke:[...new Set(this.run.broke)],dents:this.run.dents||0};Career.finish(this)}
   fail(why){if(this.over)return;this.lines.length=0;Voice.stop();if(this.line)this.hush();this.over={ok:false,why,time:Math.round((this.run.time-this.t0)/60),mapped:0,broke:[...new Set(this.run.broke)]};Career.finish(this)}
   // how far off the edge of the closest road you are
   get offRoad(){const q=this.W.roadHere(this.x[0],this.x[2]);if(q)return this.W.decks.some(d=>{const a=this.x[0]-d.x,b=this.x[2]-d.z,t=a*d.ux+b*d.uz;return Math.abs(t)<d.l&&this.x[1]<d.y+d.g*t-.4&&Math.abs(a*d.uz-b*d.ux)<d.w+8})?9:q[0]-ROADS[q[4].kind].w;return 9}
