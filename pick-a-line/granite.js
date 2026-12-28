@@ -3,7 +3,7 @@
    All of it's still only numbers. A sheet says what's on it (brief.wild), and the ground gets worked out from that the way it always has.
    Everything here hangs off the one piece of country that asked for it, so every other map runs exactly the code it ran before. */
 "use strict";
-const UNDER={band:1.15,wall:6.5};
+const BORE_={band:1.15,wall:6.5};
 /* ---------- a mine ----------
    The hill stays whole on top. Under it there's a floor, two walls and a roof, and which one you get depends on how high up you're asking from, the same way a bridge works (see Feel).
    pts: the middle of the floor from one mouth to the other. w: half its width between the posts. h: floor to the bottom of a cap. y: how high the floor is at each mouth.
@@ -13,13 +13,13 @@ class Bore{
     this.len=s;this.bays=pts.slice(1,-1).map((p,i)=>({x:p[0],z:p[1],r:bay,s:this.segs[i+1].s}));
     // a frame at the mouth, then one every so often. None where it opens out, there's nothing there to stand them on
     this.caps=[];for(const g of this.segs){const a=g.first?.14:bay+.3,b=g.last?g.l-.14:g.l-bay-.3,n=Math.max(1,Math.round((b-a)/gap));for(let i=0;i<=n;i++){const t=lerp(a,b,i/n);this.caps.push({g,t,s:g.s+t,h,x:g.x+g.ux*t,z:g.z+g.uz*t})}}
-    this.lids=this.segs.map(g=>{const a=g.first?0:-bay,b=g.l+(g.last?0:Math.max(bay,stub)),m=(a+b)/2,k=(this.y1-this.y0)/s;return{bore:this,x:g.x+g.ux*m,z:g.z+g.uz*m,ux:g.ux,uz:g.uz,l:(b-a)/2,w:Math.max(w+UNDER.band-.2,bay+.6),y:this.y0+k*(g.s+m)+h+1.6,g:k}})}
+    this.lids=this.segs.map(g=>{const a=g.first?0:-bay,b=g.l+(g.last?0:Math.max(bay,stub)),m=(a+b)/2,k=(this.y1-this.y0)/s;return{bore:this,x:g.x+g.ux*m,z:g.z+g.uz*m,ux:g.ux,uz:g.uz,l:(b-a)/2,w:Math.max(w+BORE_.band-.2,bay+.6),y:this.y0+k*(g.s+m)+h+1.6,g:k}})}
   /* how far outside the open part a spot is, less than nothing if it's inside. Leaves how far along it is in s, how far off the middle in v, and out if it's past a mouth */
   look(x,z){let d=1e9;this.out=false;for(let i=0;i<this.segs.length;i++){const g=this.segs[i],a=x-g.x,b=z-g.z,t=a*g.ux+b*g.uz,v=a*g.uz-b*g.ux,u=Math.abs(v)-this.w,e=Math.max(g.first?-1e9:-t,g.last?-1e9:t-g.l-this.stub),c=u>0&&e>0?Math.sqrt(u*u+e*e):u>e?u:e;if(c<d){d=c;this.s=g.s+(t<0?0:t>g.l?g.l:t);this.v=v;this.k=i;this.t=t;this.out=g.first&&t<0||g.last&&t>g.l}}
     for(const c of this.bays){const e=Math.hypot(x-c.x,z-c.z)-c.r;if(e<d){d=e;this.s=c.s;this.k=-1;this.out=false}}return d}
   floor(s){let y=this.y0+(this.y1-this.y0)*s/this.len;for(const q of this.digs){const e=Math.abs(s-q.s);if(e<q.b)y-=q.a*(1-smooth(q.b*.55,q.b,e))}return y}
   // the floor, or the wall if you're over one. Nothing if there's only rock there
-  under(C,x,z){const d=this.look(x,z);if(this.out||d>UNDER.band)return null;const y=this.floor(this.s)+.035*C.n(x*1.3,z*1.3)+.02*C.n(x*3.1+7,z*3.1);return d>0?y+Math.min(6.2,d*UNDER.wall):y}
+  under(C,x,z){const d=this.look(x,z);if(this.out||d>BORE_.band)return null;const y=this.floor(this.s)+.035*C.n(x*1.3,z*1.3)+.02*C.n(x*3.1+7,z*3.1);return d>0?y+Math.min(6.2,d*BORE_.wall):y}
   /* how far something at this spot is up into a cap or the rock over it. Leaves which way it gets pushed. Just over a cap's edge it's stopped, square on. Barely over, it scrapes under */
   over(x,y,z){const d=this.look(x,z);if(this.out||d>.5)return 0;const f=this.floor(this.s);if(y<f+this.h-.45)return 0;this.nx=this.nz=0;this.ny=-1;if(this.k>=0){const g=this.segs[this.k];let c=null,e=.14;for(const q of this.caps){if(q.g!==g)continue;const u=Math.abs(this.t-q.t);if(u<e){e=u;c=q}}
       if(c){const up=y-(f+c.h);if(up>0){const in_=.14-e;if(up<in_*1.25)return up;const m=this.t<c.t?-1:1;this.nx=g.ux*m;this.nz=g.uz*m;this.ny=0;return in_}return 0}}
