@@ -15,12 +15,12 @@ class Works{
   lift(j,a){const c=this.at(j,a),f=(m,w)=>{const x=Math.abs(((c-m)%720+1080)%720-360)/(w/2);return x>=1?0:Math.cos(x*PI/2)**1.6};return[f(this.cam.ci,this.cam.in),f(this.cam.ce,this.cam.ex)]}
 }
 
-class Cutaway{
-  constructor(design,o={}){const d=this.d=Forge.tidy(design),W=this.W=new Works(d);this.root=new T.Group();this.crank=0;this.gas=[];this.flows=[];this.boosted=!!AIRS_[d.air].kind;
-    const m=(c,r,o={})=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:0,flatShading:true,vertexColors:true,side:T.DoubleSide,envMapIntensity:.5,...o}),coat=ENAMEL[d.coat]?.[0]||(d.block==='alloy'?'#a9adaa':ENAMEL.paint[0]),bright={metalness:.35,envMapIntensity:.8};
-    this.m={cut:m('#b2503f',.72),block:m(coat,.62),head:m(d.head==='port'||d.head==='dohc'||d.head==='sohc'?'#b0b3ae':shadeHex(coat,.92),.55),cover:m(o.accent||'#26292b',.42,{envMapIntensity:.8}),alloy:m('#b7bab5',.5,{envMapIntensity:.7}),steel:m('#a7adb0',.34,bright),dark:m('#54595c',.5,bright),iron:m('#6b6259',.8),black:m('#25282a',.7),brass:m('#b28d4f',.42,bright),bore:m('#c3c8c9',.3,{metalness:.3,envMapIntensity:.9}),water:m('#3f7f86',.6),air:m('#6f93a6',.8),burnt:m('#59483f',.9),oil:m('#9a6a2c',.3,{transparent:true,opacity:.82}),pan:m('#303437',.6),pist:m('#cdd0cc',.38,{metalness:.25,envMapIntensity:.9}),hose:m('#2b2e30',.8),wire:m('#1f2224',.7),amber:m('#d89a4e',.5),pipe:m('#8f8a84',.45,bright)};
+class Cutaway extends Cutout{
+  constructor(design,o={}){super();const d=this.d=Forge.tidy(design),W=this.W=new Works(d);this.crank=0;this.gas=[];this.flows=[];this.boosted=!!AIRS_[d.air].kind;
+    const{mat:m,BRIGHT:bright}=Jig,coat=ENAMEL[d.coat]?.[0]||(d.block==='alloy'?'#a9adaa':ENAMEL.paint[0]);
+    this.paints({block:m(coat,.62),head:m(d.head==='port'||d.head==='dohc'||d.head==='sohc'?'#b0b3ae':shadeHex(coat,.92),.55),cover:m(o.accent||'#26292b',.42,{envMapIntensity:.8}),bore:m('#c3c8c9',.3,{metalness:.3,envMapIntensity:.9}),water:m('#'+Jig.warmth(88,new T.Color()).getHexString(),.6),air:m('#6f93a6',.8),burnt:m('#59483f',.9),pan:m('#303437',.6),pist:m('#cdd0cc',.38,{metalness:.25,envMapIntensity:.9}),hose:m('#2b2e30',.8),wire:m('#1f2224',.7),pipe:m('#8f8a84',.45,bright)});
     this.build()}
-  free(){this.root.traverse(o=>{o.geometry?.dispose();o.isInstancedMesh&&o.dispose()});for(const k in this.m)this.m[k].dispose();this.fog?.dispose();this.dots?.material.dispose()}
+  free(){super.free();this.fog?.dispose();this.dots?.material.dispose()}
 
   build(){const{d,W,m}=this,b=d.bore/1000,r=W.r,S=Slice,D=d.fuel==='diesel',h=Forge.head(d),K=this.K=new Kit(-.2,.5);this.b=b;
     const ch=.36*b,deck=this.deck=r+W.rod+ch,pitch=this.pitch=b*(D?1.22:1.17),V=d.layout!=='I',per=W.per,off=V?b*.24:0,len=per*pitch,zf=this.zf=len/2,za=zf+0;
@@ -117,10 +117,11 @@ class Cutaway{
     B.in={...I,pts:I.pts.map(([u,v])=>[u,v-deck])};B.deep=true;B.ex={pts:tight?[[ue,.12*b],[ue,.02*b]]:[[ue,0],[ue,-.16*b],[ue,-.32*b]],r:()=>b*.125,end:I_?[q*out,-.94*b]:[B.e*hw,-.50*b]};B.I={u:ui,h:0,a:0,r:ri,ax:[0,1]};B.E={u:ue,h:0,a:0,r:re,ax:[0,1]};B.dep=b*.4;B.flat=true;
     const G=new T.Group();G.position.z=B.z;G.rotation.z=-B.th;this.root.add(G);B.G=G;B.cams=[];B.v=[[ui,ri],[ue,re]].map(([u,r],k)=>{const g=new T.Group();g.position.set(u,deck,k?B.tight?-b*.44:.001:-b*.02);g.rotation.z=PI;G.add(g);const v=new T.Group();g.add(v);const J=new Kit(-.05,.2),len=b*1.02;J.add(k?m.dark:m.steel,wheelOf([[0,-.012*b],[r,-.012*b],[r,.012*b],[r*.62,.055*b],[r*.30,.12*b],[.0042,.20*b],[.0042,len]].map(p=>[Math.max(.0001,p[0]),p[1]]),16));J.add(m.steel,cyl(b*.10,.007,12),0,len-.012,0);J.into(v);const c=new T.Mesh(bare(S.coil(b*.085,.003)),m.brass),base=b*.62;c.position.y=base;g.add(c);return{g,v,c,s:{u,h:0,a:0},len,base,free:len-.016-base,lift:Math.min(.011,b*.09)}})}
 
-  /* what it's sitting on: a bell housing bolted to a rolling stand */
-  stand(z1){const{K,m,d,b,low,bell:R}=this,z=z1-.012;K.add(m.dark,put(cyl(R*.98,.016,26),0,0,0,PI/2),0,0,z);K.add(m.steel,put(cyl(R*.99,.008,40),0,0,0,PI/2),0,0,z-.009);for(let i=0;i<6;i++){const a=i/6*TAU;K.add(m.steel,put(cyl(.007,.02,6),0,0,0,PI/2),Math.cos(a)*R*.72,Math.sin(a)*R*.72,z-.014)}
-    const zp=z-.10,g=this.ground=Math.min(low-.40,-.62);for(const[x,y]of[[1,1],[-1,1],[1,-1],[-1,-1]])K.add(m.black,bar([x*R*.62,y*R*.55,z-.01],[x*.05,y*.05,zp],.020,.020));K.add(m.black,put(cyl(.058,.05,14),0,0,0,PI/2),0,0,zp-.02);K.add(m.black,chunk(.07,-g+.03,.07,.008),0,g/2+.02,zp-.055);
-    const zn=this.nose||this.zf+.20,fr=[[0,g+.075,zp-.055],[0,g+.075,zn+.04]];K.add(m.black,bar(fr[0],fr[1],.07,.06));for(const[q,w]of[[zn,.30],[zp-.06,.42]]){K.add(m.black,bar([-w,g+.075,q],[w,g+.075,q],.06,.06));for(const s of[1,-1]){K.add(m.steel,cyl(.012,.02,8),s*w,g+.052,q);K.add(m.dark,put(cyl(.036,.026,14),0,0,0,0,0,PI/2),s*w,g+.036,q)}}K.add(m.black,bar([0,g+.10,zp+.16],[0,-.16,zp-.03],.045,.045))}
+  /* what it's sitting on: the back of it's bolted to a head that turns, on the same stand as everything else, in three inch */
+  stand(z1){const{K,m,low,bell:R}=this,z=z1-.012,w=.076,g=this.ground=Math.min(low-.40,-.62),zp=z-.150,zn=this.nose||this.zf+.20,x=.24;K.add(m.dark,put(cyl(R*.98,.016,26),0,0,0,PI/2),0,0,z);K.add(m.steel,put(cyl(R*.99,.008,40),0,0,0,PI/2),0,0,z-.009);
+    // four arms out to the bell housing's bolts
+    for(let i=0;i<4;i++){const a=(i+.5)/4*TAU,c=Math.cos(a),s=Math.sin(a),r=R*.74;K.add(m.stand,put(cyl(.017,.030,12),0,0,0,PI/2),c*r,s*r,z-.027);Jig.bolt(K,[c*r,s*r,z-.042],'-z',.0110,{washer:1});K.add(m.stand,bar([c*r,s*r,z-.034],[c*.030,s*.030,z-.060],.026,.014))}
+    K.add(m.stand,put(cyl(.052,.014,20),0,0,0,PI/2),0,0,z-.062);K.add(m.steel,put(cyl(.034,.050,18),0,0,0,PI/2),0,0,z-.090);K.add(m.stand,put(cyl(.047,.100,20),0,0,0,PI/2),0,0,zp);const y=Jig.sled(K,{way:'z',a0:zp-.115,a1:zn+.060,b0:-x,b1:x,g,w,cross:[zp]});Jig.post(K,0,zp,y,-.034,{w,on:['x','-x'],s:.12});Jig.bolt(K,[0,.044,zp],'y',.0110,{h:.014})}
 
   /* ---------- what moves ---------- */
   moving(){const{d,b,m,W,deck}=this,S=Slice,D=d.fuel==='diesel';this.front=this.banks.map(B=>{const G=B.G,p=new T.Group(),K=new Kit(-.06,.02),R=b*.487,sk=b*.30,up=b*.36;
