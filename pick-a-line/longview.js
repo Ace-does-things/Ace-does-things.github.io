@@ -86,7 +86,7 @@ Object.assign(RigView.prototype,{
     for(const s of[1,-1]){K.add(m.tyre,put(ridge_(.016,.048,.058,.62,.45),0,0,0,PI),s*.052,y0,0);K.add(m.black,hole(s*.185,p*.5-.011,.012));K.add(m.black,hole(s*.185,-p*.5+.011,.012))}},
   /* two wheels, side by side. Aluminum, with rubber around the outside. kind: 1 for the pair in back that pulls the belt tight, 2 for the little ones that hold the top of it up */
   pair(K,L,R,kind){const m=this.shoes(),top=kind===2,x=top?.098:.115,h=top?.022:.040,n=top?12:18,T_=top?.012:.026,F=(M,p,s)=>K.add(M,side_(wheelOf(p.map(([r,y])=>[r,y*s]),n)),s*x,0,0);
-    for(const s of[1,-1]){F(m.tyre,[[R-T_,-h],[R,-h*.72],[R,h*.72],[R-T_,h]],s);if(top){F(m.steel,[[R-T_,h*.8],[R*.5,h*.3],[.012,h*.3]],s);continue}
+    for(const s of[1,-1]){F(m.tyre,[[R-T_,-h],[R,-h*.72],[R,h*.72],[R-T_,h]],s);if(top){F(m.iron,[[R-T_,h*.8],[R*.5,h*.3],[.012,h*.3]],s);continue}
       F(m.accent,[[R-T_+.002,h*.80],[R*.76,h*.62],[R*.68,-h*.10],[R*.36,-h*.02],[R*.30,h*.62],[R*.13,h*.82],[.001,h*.82]],s);F(m.accent,[[R-T_+.002,-h*.72],[R*.74,-h*.60],[R*.68,-h*.12]],s);
       // holes, to let the snow out
       for(let i=0;i<6;i++){const a=(i+.5)/6*TAU;for(const q of[1,-1])K.add(m.black,put(spot_(R*.115,8,q*s),0,0,0,0,0,0),s*(x-h*.06+q*.0022),Math.sin(a)*R*.52,Math.cos(a)*R*.52);if(!kind)K.add(m.steel,stud_(.010,.010,s,6),s*(x+h*.10),Math.sin(a+TAU/12)*R*.40,Math.cos(a+TAU/12)*R*.40)}

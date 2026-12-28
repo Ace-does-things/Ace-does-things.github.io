@@ -8,8 +8,10 @@ const rivets_=(l,a,s,r=.0062,h=.0032)=>{const p=[],e=(P,i,v)=>{const q=[...P];q[
 const along_=(A,B,d=.075)=>{const n=Math.max(1,Math.round(Math.hypot(B[0]-A[0],B[1]-A[1],B[2]-A[2])/d));return Array.from({length:n+1},(_,i)=>[0,1,2].map(k=>lerp(A[k],B[k],i/n)))};
 // a lamp in a can: the can, the ring that holds the glass, and the glass. Faces forward, or back if d is -1
 const can_=(V,x,y,z,r,M,d=1,deep=.07)=>{const{K,m}=V,f=g=>put(g,0,0,0,d*PI/2);K.add(m.trim,f(wheelOf([[.001,-deep],[r*.62,-deep*.92],[r*1.02,-deep*.30],[r*1.02,.004]],18)),x,y,z);K.add(m.steel,f(wheelOf([[r*.96,-.004],[r*1.10,-.004],[r*1.13,.004],[r*1.06,.014],[r*.95,.012]],18)),x,y,z);K.add(M,f(wheelOf([[r*.97,.008],[r*.80,.015],[r*.45,.022],[.001,.025]],18)),x,y,z)};
-// four corners with some thickness. t: how thick, and which way it goes from there
-const slab_=(a,b,c,d,t)=>cutOut([a,b,c,d],t);
+// how far out the carrier's sides are, down low
+const X0_=.905;
+// a flat shape with some thickness, right side out whichever way around it's given. t: how thick, and which way it goes from there
+const solid_=(l,t)=>{let d=0;l.forEach((a,i)=>{const b=l[(i+1)%l.length];d+=(a[1]*b[2]-a[2]*b[1])*t[0]+(a[2]*b[0]-a[0]*b[2])*t[1]+(a[0]*b[1]-a[1]*b[0])*t[2]});return cutOut(d>0?[l[0],...l.slice(1).reverse()]:l,t)},slab_=(a,b,c,d,t)=>solid_([a,b,c,d],t);
 
 Object.assign(RigView.prototype,{
   /* ---------- the two-track ----------
@@ -91,8 +93,137 @@ Object.assign(RigView.prototype,{
     this.sx=.50;this.floor(F-.13,B+.03,y0+.012,x0-.036,m.dark,0);this.wheelAndDash(F-.235,this.fy,yb+.030);this.toes(F-.150,x0-.045,null,x0-.045);this.seats(F-.985,this.fy+.27);this.doghouse(m.plate,B+.10);Object.assign(this.den,{doors:[[zd1-.01,zd0+.012]],back:B+.03,x1:x0-.045});
     this.mirror(x0-.030,yb+.22,F-.215);
     this.fit({nose:[P.rock-.178,this.zN],grille:[g0-.05,g1+.04,F+.03],gw:.52,roof:[yt,F-.34,B+.10,x1],tail:[yd-.10,T_-.02],belt:yb,sill:y0,door:[yf+.195,(zd1+zd0)/2],doorW:.62,doorX:x0+.016,post:[-x0-.09,yd-.02,B-.085]});if(this.has('light bar'))this.bar50(0,yt+.085,F-.36,x1*1.5,yt-.014)},
-  jointed(){this.sx=.5;this.floor(.8,-1.4,-.1,.8,this.m.dark,0)},
-  jointedRear(){this.floor(1.4,-1.6,-.25,.8,this.m.dark,0)},
+  /* ---------- the carrier ----------
+     Both halves are the same kind of box: fiberglass, laid up in one piece, so every edge is rolled over and there isn't a flat seam on it. A narrow tub hangs down between the tracks to carry the floor, and
+     that's what floats it. This makes the skin. It's one sheet that goes up the front, over the top and down the back, then one for each side.
+     rows: [y, z, up, ahead], a spot along the middle and which way it's facing there. y1: where the sides start to lean in. xm: how far out the windows in the ends go. holes: which rows have one after them */
+  skin_(rows,y1,xm,holes){const{K,m}=this,X0=.905,X=this.lean_=y=>y<=y1?X0:lerp(X0,.845,(y-y1)/(1.145-y1)),R=.14,C=[[X0,R],[.880,.060],[.815,.012],[xm,0],[0,-.008],[-xm,0],[-.815,.012],[-.880,.060],[-X0,R]],at=([y,z,u,a],[x,d])=>[x*X(y-R*u)/X0,y-d*u,z-d*a],p=[];
+    for(let i=0;i<rows.length-1;i++)for(let j=0;j<8;j++){const h=holes[i];if(h&&j>=h&&j<8-h)continue;const[a,b,c,d]=[at(rows[i],C[j]),at(rows[i],C[j+1]),at(rows[i+1],C[j+1]),at(rows[i+1],C[j])];p.push(...a,...b,...c,...a,...c,...d)}const g=tri3(p);g.thin=1;K.add(m.paint,g);return{X,at,C}},
+  /* a flat piece of a side, leaning the way the side leans. l: corners as [z, y]. o: how far it stands out. t: how thick */
+  flat_(M,l,o=0,t=.026,S=[1,-1]){for(const s of S)this.K.add(M,solid_(l.map(([z,y])=>[s*(this.lean_(y)+o),y,z]),[-s*t,0,0]))},
+  /* one side window: rubber all the way around with the corners filled in, and two panes that slide past each other. a, b: its front edge at the bottom and at the top. c: its back edge */
+  slide_(a,b,c,y0,y1,S=[1,-1]){const{K,m}=this,X=this.lean_,w=.020,mid=(lerp(a,b,.5)+c)/2;for(const s of S){const P=(z,y,o=-.004)=>[s*(X(y)+o),y,z],rod=(p,q,u=w,h=.022)=>K.add(m.black,bar(P(...p),P(...q),h,u));rod([a,y0],[c,y0]);rod([b,y1],[c,y1]);rod([a,y0],[b,y1]);rod([c,y0],[c,y1]);
+      for(const[z,y,dz,dy]of[[a,y0,-.055,.055],[b,y1,-.055,-.055],[c,y0,.055,.055],[c,y1,.055,-.055]])K.add(m.black,solid_([P(z,y,.004),P(z+dz,y,.004),P(z,y+dy,.004)],[-s*.016,0,0]));
+      this.glass([P(a,y0,-.006),P(mid-.015,y0,-.006),P(mid-.015,y1,-.006),P(b,y1,-.006)]);this.glass([P(mid+.015,y0,-.015),P(c,y0,-.015),P(c,y1,-.015),P(mid+.015,y1,-.015)]);rod([mid,y0+.01],[mid,y1-.01],.026,.026);K.add(m.trim,chunk(.012,.060,.016,.003),s*(X(lerp(y0,y1,.45))+.008),lerp(y0,y1,.45),mid+.022)}},
+  /* a door. It stands out a little, with a dark line all the way around it. z: its front edge down low, at the bottom of the window, and at the top, then its back edge */
+  door_([a,b,d,c],y0,ys,yw,S=[1,-1]){const{K,m}=this,X=this.lean_,top=yw[1]+.040;for(const[M,q,o,t]of[[m.black,.010,.0015,.006],[m.paint,0,.007,.012]]){const k=M===m.black?.010:.030,y=top+q*.6,A=[b+q,ys],B=[d+q,y],C=[c-q,y],D=[c-q,ys];
+      this.flat_(M,[[c-q,y0+.045-q],[a+q,y0+.045-q],[a+q,ys-.130+q*.4],A,D],o,t,S);for(const r of[[A,B,[B[0]-k*1.2,B[1]-.002],[A[0]-k*1.2,A[1]]],[B,C,[C[0],C[1]-k],[B[0]-.01,B[1]-k]],[C,D,[D[0]+k,D[1]],[C[0]+k,C[1]]]])this.flat_(M,r,o,t,S)}
+    for(const s of S){const x=X(y0);for(const y of[y0+.115,ys-.165]){K.add(m.trim,chunk(.014,.060,.050,.003),s*(x+.010),y,a-.012);K.add(m.trim,cyl(.010,.068,7),s*(x+.015),y,a+.014)}
+      // the handle's in a cup, so nothing sticks out to catch a branch. And something behind it to pull yourself up with
+      K.add(m.black,chunk(.006,.080,.150,.002),s*(x+.0095),ys-.095,c+.115);K.add(m.trim,chunk(.016,.022,.125,.005),s*(x+.018),ys-.085,c+.115);const h=[.040,.065,.450,.475].map(q=>yw[0]+q);K.add(m.trim,pipe(h.map((y,i)=>[s*(X(y)+(i%3?.048:-.002)),y,c-.052]),.011,6))}},
+  // the tub, and the bottom of the part that sticks out over the tracks. yb: how low it goes. yo: how high the overhang is
+  hull_(F,B,yb,yo){const{K,m}=this,S=[1,-1],C=this.P.lanes.wheels[0],zb=C.z-.342,row=[[F-.046,yo-.010],[lerp(F-.046,zb,.5),lerp(yo-.010,yb,.52)],[zb,yb],[B+.03,yb],[B,yb+.03]].map(([z,y])=>[[-.28,yo],[-.28,Math.min(yo,y+.045)],[-.238,y],[.238,y],[.28,Math.min(yo,y+.045)],[.28,yo]].map(([x,h])=>[x,h,z]));K.add(m.paint,sheet(row));K.add(m.paint,chunk(.556,yo-yb-.02,.014,.003),0,(yo+yb)/2+.012,B+.008);
+    for(const s of S){K.add(m.dark,chunk(.610,.012,F-B-.090,.003),s*.578,yo+.002,(F+B)/2-.010);K.add(m.dark,chunk(.024,.034,F-B-.300,.006),s*.886,yo-.004,(F+B)/2);
+      // rubber down to the tracks along the outside, and a flap in back
+      K.add(m.rag,chunk(.007,.052,F-B-.310,.001),s*.895,yo-.040,(F+B)/2);K.add(m.rag,chunk(.585,.250,.009,.002),s*.605,yo-.118,B+.050);K.add(m.steel,chunk(.585,.028,.006,.002),s*.605,yo-.012,B+.043)}},
+  jointed(){const{K,m,W,yt,P}=this;this.shoes();const S=[1,-1],F=this.zN-.100,B=this.zT+.047,Y=1.145,R=.14,y0=-.140,ys=.420,O=this.block,hn=[.786,.619],wn=[.280,.960],ws=y=>lerp(.852,.630,(y-.440)/.760);
+    const rows=[[y0-.026,F-.030,0,1],[y0,F-.002,0,1],[.023,F,0,1],[.084,F-R+.126,.438,.899],[.133,F-R+.0867,...hn],[.415,.870,...hn],[.440,ws(.440),...wn],[Y+R*wn[0],ws(Y+R*wn[0]),...wn],[1.250,.501+R*.66,.75,.66],[1.285,.501,1,0],[1.285,B+R,1,0],[1.244,B+.041,.707,-.707],[Y,B,0,-1],[1.040,B,0,-1],[.500,B,0,-1],[ys,B,0,-1],[y0,B,0,-1],[y0-.026,B+.030,0,-1]];
+    this.skin_(rows,ys,.42,{6:2,13:3});const X=this.lean_,zf=y=>lerp(.7126,.501,(y-ys)/(Y-ys));this.hull_(F,B,P.belly+.173,y0-.010);
+    this.glassAt={yb:.440,zw0:ws(.440),zw1:ws(1.184),zr1:B+.05,zr0:B+.03,x0:.875,x1:.815};this.dw=1.60;
+    // each side: one piece up to the windows, then posts, and a strip over the top
+    const zb=B+R,w1=[.623,.451,.125],w2=[-.045,-.045,-.665],w3=[-.800,-.800,zb+.050],yw=[.480,1.060];
+    this.flat_(m.paint,[[zb,y0],[F-R,y0],[F-R,.023],[.783,.305],[.718,.401],[zf(ys),ys],[zb,ys]]);this.flat_(m.paint,[[zf(ys),ys],[zf(yw[0]),yw[0]],[zb,yw[0]],[zb,ys]]);this.flat_(m.paint,[[zf(yw[1]),yw[1]],[zf(Y),Y],[zb,Y],[zb,yw[1]]]);
+    this.flat_(m.paint,[[zf(yw[0]),yw[0]],[zf(yw[1]),yw[1]],[w1[1],yw[1]],[w1[0],yw[0]]]);for(const[a,b]of[[w1[2],w2[0]],[w2[2],w3[0]],[w3[2],zb]])this.flat_(m.paint,[[a,yw[0]],[a,yw[1]],[b,yw[1]],[b,yw[0]]]);for(const w of[w1,w2,w3])this.slide_(...w,...yw);
+    // doors. The front ones follow the windshield
+    this.door_([.700,.652,.452,.085],y0,ys,yw);this.door_([-.005,-.005,-.005,-.700],y0,ys,yw);
+    // a rail where the side starts to lean, and a gutter over the windows
+    this.flat_(m.trim,[[.640,ys-.012],[.630,ys+.016],[zb-.02,ys+.016],[zb-.02,ys-.012]],.013,.013);for(const s of S)K.add(m.trim,sheet([.480,zb+.02].map(z=>[[s*(X(Y)-.004),Y+.030,z],[s*(X(Y)+.024),Y+.008,z],[s*(X(Y)+.028),Y+.020,z]])));
+
+    /* ---------- the front ----------
+       Two flat panes in rubber with a post between them. The hood comes off in three pieces, and the middle one has the air intake in it */
+    const w0=[.452,ws(.452)-.006],wt=[1.176,ws(1.176)-.006],xw=[.798,.752];for(const s of S)this.glass([[s*.028,w0[0],w0[1]],[s*xw[0],w0[0],w0[1]],[s*xw[1],wt[0],wt[1]],[s*.028,wt[0],wt[1]]]);this.shield={q:[[-xw[0],...w0],[xw[0],...w0],[xw[1],...wt],[-xw[1],...wt]],at:9};
+    for(const s of S){K.add(m.black,bar([s*xw[0],w0[0]-.008,w0[1]+.006],[s*xw[1],wt[0]+.008,wt[1]+.006],.034,.020));K.add(m.black,bar([s*.022,w0[0],w0[1]+.004],[s*.022,wt[0],wt[1]+.004],.018,.020))}K.add(m.paint,bar([0,w0[0]-.012,w0[1]],[0,wt[0]+.012,wt[1]],.034,.024));for(const[y,z,x]of[[w0[0]-.006,w0[1]+.006,xw[0]],[wt[0]+.006,wt[1]+.006,xw[1]]])K.add(m.black,bar([-x,y,z],[x,y,z],.030,.020));
+    const h=(x,u,o)=>[x,.133+u*.619+o*hn[0],F-R+.0867-u*hn[0]+o*hn[1]],lid=(x0,x1,u0,u1,o,t,M=m.paint)=>K.add(M,slab_(h(x0,u0,o),h(x1,u0,o),h(x1,u1,o),h(x0,u1,o),[0,-t*hn[0],-t*hn[1]]));
+    lid(-.345,.345,.022,.425,.0175,.020);for(const s of S)lid(s*.362,s*.790,.022,.425,.0135,.020);lid(-.80,.80,.014,.434,.0045,.006,m.black);
+    {const u0=.105,u1=.375,x=.262,a=.018,b=.074,c=.032;K.add(m.paint,sheet([[h(-x,u0,b),h(x,u0,b)],[h(-x,u1,c),h(x,u1,c)]]));for(const s of S)K.add(m.paint,slab_(h(s*x,u0,a),h(s*x,u0,b),h(s*x,u1,c),h(s*x,u1,a),[-s*.008,0,0]));K.add(m.paint,slab_(h(-x,u1,a),h(x,u1,a),h(x,u1,c),h(-x,u1,c),[0,.004,.003]));K.add(m.black,slab_(h(-x+.006,u0+.030,a),h(x-.006,u0+.030,a),h(x-.006,u0+.030,b-.008),h(-x+.006,u0+.030,b-.008),[0,.004,-.005]));for(let i=0;i<3;i++)K.add(m.trim,bar(h(-x+.006,u0+.012,a+.012+.016*i),h(x-.006,u0+.012,a+.012+.016*i),.010,.004));for(const e of[-.5,0,.5])K.add(m.trim,bar(h(x*e,u0+.006,a),h(x*e,u0+.006,b-.004),.008,.010))}
+    // rubber straps that hold the three pieces down
+    for(const x of[-.62,-.22,.22,.62]){K.add(m.black,bar(h(x,-.012,.010),h(x,.052,.030),.026,.010));K.add(m.steel,bar(h(x,.044,.026),h(x,.062,.026),.034,.012))}
+    // lamps: a big one and a turn signal on each side, and two with hoods on them for when you don't want to be seen
+    for(const s of S){K.add(m.trim,chunk(.215,.156,.012,.004),s*.655,-.056,F+.002);can_(this,s*.655,-.056,F+.014,.068,m.lamp,1,.06);K.add(m.trim,chunk(.090,.066,.020,.004),s*.480,-.040,F+.006);K.add(m.amber,chunk(.074,.050,.018,.006),s*.480,-.040,F+.020);
+      K.add(m.trim,put(cyl(.026,.040,10),0,0,0,PI/2),s*.375,-.040,F+.018);K.add(m.trim,chunk(.056,.008,.034,.002),s*.375,-.016,F+.046);K.add(m.steel,chunk(.030,.007,.006,.001),s*.375,-.036,F+.038);K.add(m.amber,chunk(.012,.034,.074,.004),s*(X(0)+.004),-.050,F-R-.070)}
+    K.add(m.paint,chunk(.560,.120,.012,.005),0,-.050,F+.006);for(const s of S){K.add(m.trim,chunk(.034,.050,.012,.003),s*.215,-.002,F+.014);K.add(m.steel,chunk(.012,.034,.008,.002),s*.215,-.002,F+.022)}
+    // wipers, parked
+    for(const s of S){const x=s*.62;K.add(m.trim,put(cyl(.014,.034,8),0,0,0,.3),x,.436,ws(.436)+.012);K.add(m.black,pipe([[x,.446,ws(.446)+.030],[x-s*.18,.486,ws(.486)+.026],[x-s*.30,.500,ws(.50)+.020]],.0065,5));K.add(m.black,pipe([[x-s*.09,.482,ws(.482)+.014],[x-s*.52,.505,ws(.505)+.014]],.0075,4))}
+    /* a bumper on two brackets, with rubber between it and the body so the tracks don't throw snow up the windshield */
+    const by=P.rock-.170,q=[[-.905,-.105],[-.62,-.016],[0,-.010],[.62,-.016],[.905,-.105]],zn=this.zN;if(this.has('stinger')||this.has('bumper')||this.has('winch'))this.nosing(by,zn);else{const pr=[[.058,-.056],[.062,-.004],[.054,0],[-.054,0],[-.062,-.004],[-.058,-.056]];for(const[M,d]of[[m.trim,0],[m.frame,.007]])K.add(M,sheet(q.map(([x,dz])=>pr.map(([e,f])=>[x,by+e*(1-d*4),zn+dz+f-d]))));for(const s of S){K.add(m.trim,slab_([s*.905,by+.058,zn-.161],[s*.905,by+.062,zn-.109],[s*.905,by-.062,zn-.109],[s*.905,by-.058,zn-.161],[-s*.007,0,0]));K.add(m.red,pipe([[s*.42,by+.018,zn-.006],[s*.42,by+.022,zn+.050],[s*.42,by-.004,zn+.078],[s*.42,by-.034,zn+.062],[s*.42,by-.034,zn+.030]],.0125,6));K.add(m.steel,chunk(.055,.05,.014,.003),s*.42,by+.016,zn-.009)}}
+    for(const s of S){K.add(m.frame,bar([s*.245,-.300,1.020],[s*.245,by+.020,zn-.050],.050,.080));K.add(m.frame,chunk(.070,.100,.014,.003),s*.245,by+.010,zn-.022)}K.add(m.rag,sheet([[y0-.020,F-.026,.880],[lerp(y0-.02,by+.06,.55),F+.018,.885],[by+.055,zn-.058,.890]].map(([y,z,x],i)=>q.map(([a,dz])=>[a/.905*x,y,z+dz*(i/2)]))));
+    // somewhere to pull it from
+    K.add(m.iron,chunk(.150,.110,.030,.006),0,by-.010,zn+.006);for(const s of S)K.add(m.iron,panel([[zn+.010,by-.050],[zn+.010,by+.030],[zn+.075,by+.014],[zn+.075,by-.034]],.016,.003),s*.036,0,0);K.add(m.steel,cyl(.013,.105,8),0,by-.010,zn+.052);K.add(m.steel,cyl(.022,.008,8),0,by+.046,zn+.052);
+    // mirrors on bent tube, far enough out to see past the back half
+    for(const s of S){K.add(m.trim,pipe([[s*.860,.300,.800],[s*.985,.420,.880],[s*1.030,.560,.880],[s*1.030,.930,.850],[s*.985,1.020,.800],[s*.800,1.080,.630]],.0125,7));K.add(m.trim,chunk(.190,.300,.046,.012),s*1.030,.740,.862);K.add(m.steel,chunk(.164,.274,.006,.002),s*1.030,.740,.836);for(const y of[.30,1.08])K.add(m.trim,chunk(.030,.050,.050,.006),s*(y<1?.862:.798),y,y<1?.798:.624)}
+
+    /* ---------- the top ---------- */
+    for(const s of S)for(const x of[.215,.610])K.add(m.paint,chunk(.050,.014,1.620,.005),s*x,1.289-.008*(x/.6)**2,-.420);
+    // two hatches. The one on the right's over whoever's looking for the trail
+    for(const[x,z]of[[-.410,-.200],[.410,-1.020]]){K.add(m.trim,chunk(.470,.030,.470,.010),x,1.292,z);K.add(m.paint,chunk(.440,.034,.440,.014),x,1.318,z);for(const e of[-.12,.12]){K.add(m.trim,chunk(.050,.022,.060,.004),x+e,1.312,z-.235);K.add(m.steel,put(cyl(.010,.056,7),0,0,0,0,0,PI/2),x+e,1.326,z-.232)}K.add(m.trim,pipe([[x-.07,1.333,z+.14],[x-.07,1.358,z+.14],[x+.07,1.358,z+.14],[x+.07,1.333,z+.14]],.008,5))}
+
+    /* ---------- the back wall ---------- */
+    {const r=[.385,.500,1.040],z=B;for(const s of S){K.add(m.black,chunk(.024,r[2]-r[1]+.024,.026,.005),s*r[0],(r[1]+r[2])/2,z);K.add(m.black,chunk(r[0]*2+.024,.024,.026,.005),0,s>0?r[1]:r[2],z)}this.glass([[r[0],r[1],z],[-r[0],r[1],z],[-r[0],r[2],z],[r[0],r[2],z]]);for(const s of S)K.add(m.paint,chunk(.060,r[2]-r[1],.012,.002),s*.408,(r[1]+r[2])/2,z+.005)}
+    // a shovel, a pick and a pry bar, in clips
+    {const x=.640,z=B-.034;K.add(m.wood,pipe([[x-.07,.180,z],[x-.07,.930,z]],.016,6));K.add(m.wood,pipe([[x-.115,.930,z],[x-.025,.930,z]],.014,6));K.add(m.steel,sheet([[.180,.045],[.140,.105],[.000,.112],[-.075,.085],[-.105,.01]].map(([y,w])=>[-1,-.5,0,.5,1].map(u=>[x-.07+u*w,y,z+.006+Math.abs(u)**2*.026]))));K.add(m.wood,pipe([[x+.075,-.060,z],[x+.075,.870,z]],.018,6));K.add(m.iron,pipe([[x-.120,.770,z-.004],[x-.02,.842,z-.004],[x+.075,.860,z-.004],[x+.145,.838,z-.004]],.013,5));for(const y of[.30,.66])for(const e of[-.07,.075])K.add(m.black,chunk(.052,.026,.044,.004),x+e,y,z+.008)}
+    // the exhaust goes up the other corner behind a guard
+    {const E=this.o.engine.kind,x=-.640,z=B-.075,M=m.exh;if((E==='gas'||E==='diesel')&&O){K.deep=true;K.add(M,pipe([[O.x0+.03,O.top-.20,O.z0+.10],[O.x0-.03,y0-.02,O.z0-.02],[-.262,y0-.080,-.45],[-.262,y0-.080,B-.02],[-.34,y0-.050,z],[x+.08,y0-.030,z],[x,y0+.04,z],[x,y0+.16,z]],.028,7));K.deep=false;K.add(M,cyl(.030,1.30,9),x,.70,z);K.add(m.steel,cyl(.060,.44,10),x,.36,z);for(const e of[.235,-.235])K.add(m.steel,cyl(e>0?.060:.034,.03,10,e>0?.034:.060),x,.36+e,z);K.add(M,put(cyl(.030,.10,9),0,0,0,-.62),x,1.385,z-.020);
+        K.add(m.trim,sheet([.640,1.250].map(y=>Array.from({length:8},(_,i)=>{const a=lerp(-2.3,2.3,i/7);return[x+Math.sin(a)*.056,y,z-Math.cos(a)*.056]}))));for(let i=0;i<5;i++)for(const a of[-1.1,0,1.1])K.add(m.black,put(chunk(.018,.060,.004,.001),0,0,0,0,-a),x+Math.sin(a)*.0565,.72+.112*i,z-Math.cos(a)*.0565);for(const y of[.10,.66,1.22]){K.add(m.steel,chunk(.030,.022,.080,.003),x,y,z+.040);K.add(m.steel,cyl(.040,.018,9),x,y,z)}}}
+    // the plate where the lines to the back half plug in
+    K.add(m.trim,chunk(.420,.110,.022,.005),0,.030,B-.010);
+    // gas goes in on both sides
+    for(const s of S){K.add(m.black,put(cyl(.072,.010,14),0,0,0,0,0,PI/2),s*(X(0)+.001),.200,-1.100);K.add(m.trim,put(cyl(.050,.026,12,.046),0,0,0,0,0,-s*PI/2),s*(X(0)+.012),.200,-1.100);K.add(m.trim,chunk(.012,.014,.070,.003),s*(X(0)+.028),.200,-1.100)}
+
+    /* the front half of the joint. Two plates come up off the beam under the floor, and two ears hold a pin above and a pin below, so the shaft can go right through the middle */
+    {const[,jy,jz]=P.hitch,F_=m.frame,b=P.belly,e=.139,zr=this.zT+.10;K.deep=true;for(const s of S)K.add(F_,panel([[zr+.080,b+.004],[zr+.080,b+.158],[zr-.070,b+.158],[jz+.250,jy+e+.011],[jz+.130,jy+e+.011],[jz+.130,jy-e-.011],[jz+.330,b+.004]],.014,.002),s*.085,0,0);
+      for(const u of[e,-e]){K.add(F_,chunk(.184,.022,.250,.003),0,jy+u,jz+.165);K.add(F_,cyl(.078,.022,14),0,jy+u,jz);K.add(F_,solid_([[-.092,jy+u-.011,jz+.050],[.092,jy+u-.011,jz+.050],[.070,jy+u-.011,jz-.034],[-.070,jy+u-.011,jz-.034]],[0,.022,0]));K.add(m.steel,cyl(.034,.062,12),0,jy+u,jz);K.add(m.iron,cyl(.048,.012,12),0,jy+u+Math.sign(u)*.016,jz);for(let i=0;i<4;i++)K.add(m.steel,cyl(.0065,.010,6),Math.cos(i*PI/2+.78)*.040,jy+u+Math.sign(u)*.025,jz+Math.sin(i*PI/2+.78)*.040)}
+      // what the rams push on, and somewhere to put your foot when you climb over
+      K.add(F_,put(cyl(.032,.640,10),0,0,0,0,0,PI/2),0,jy,jz+.318);for(const s of S)for(const u of[.030,-.030])K.add(F_,chunk(.070,.010,.100,.003),s*.340,jy+u,jz+.306);for(const s of S)K.add(m.steel,cyl(.013,.082,8),s*.340,jy,jz+.288);
+      K.add(m.plate,chunk(.420,.007,.200,.002),0,jy+e+.052,jz+.180);for(const s of S)K.add(F_,chunk(.012,.046,.170,.002),s*.150,jy+e+.026,jz+.180);for(let i=0;i<8;i++)K.add(m.steel,put(lug(.050,.004,.009,.6),0,0,0,0,(i%2?1:-1)*.62),(i%4-1.5)*.095,jy+e+.057,jz+(i<4?.225:.135));K.deep=false}
+
+    /* ---------- inside ---------- */
+    this.sx=.475;this.floor(F-.050,B+.03,y0+.020,.860,m.dark,0);this.wheelAndDash(.700,this.fy,.455);this.toes(F-.070,.80,null,.80);this.seats(-.235,this.fy+.30);this.bench(B+.42,this.fy+.30,1.50,this.fy);this.doghouse(m.plate,-.62);Object.assign(this.den,{doors:[[.640,.100],[-.020,-.690]],back:B+.035,x1:X0_-.045});
+    this.fit({nose:[by,zn],grille:[-.12,.10,F+.02],gw:.60,roof:[1.296,.42,B+.16,.80],tail:[.05,B-.02],belt:ys,sill:y0,door:[.130,.400],doorW:.56,doorX:X0_+.010,post:[-.780,.44,B-.05]});if(this.has('light bar'))this.bar50(0,1.375,.440,1.30,1.293)},
+  jointedRear(){const{K,m,P}=this;this.shoes();const S=[1,-1],F=this.zN-.020,B=this.zT+.040,Y=1.145,R=.14,y0=-.300,ys=.263,yw=[.323,.903],xd=.29,wf=[yw[0]+.04,yw[1]-.04],wb=[yw[0]+.10,yw[1]-.02];
+    this.chassis_();
+    this.skin_([[y0-.026,F-.030,0,1],[y0,F,0,1],[ys,F,0,1],[wf[0],F,0,1],[wf[1],F,0,1],[Y,F,0,1],[1.244,F-.041,.707,.707],[1.285,F-R,1,0],[1.285,B+R,1,0],[1.244,B+.041,.707,-.707],[Y,B,0,-1],[wb[1],B,0,-1],[wb[0],B,0,-1],[ys,B,0,-1],[y0,B,0,-1],[y0-.026,B+.030,0,-1]],ys,xd,{3:3,11:3});const X=this.lean_;this.hull_(F,B,P.belly+.173,y0-.010);
+    // four windows down each side. On the right the first one's in a door
+    const z1=F-R,z0=B+R,n=4,bay=(z1-z0)/n,win=i=>[z1-bay*i-.055,z1-bay*i-.055,z1-bay*(i+1)+.055];
+    this.flat_(m.paint,[[z0,y0],[z1,y0],[z1,yw[0]],[z0,yw[0]]]);this.flat_(m.paint,[[z1,yw[1]],[z1,Y],[z0,Y],[z0,yw[1]]]);for(let i=0;i<=n;i++){const a=i?win(i-1)[2]:z1,b=i<n?win(i)[0]:z0;this.flat_(m.paint,[[a,yw[0]],[a,yw[1]],[b,yw[1]],[b,yw[0]]])}for(let i=0;i<n;i++)this.slide_(...win(i),...yw);
+    {const[a,,c]=win(0);this.door_([a+.036,a+.036,a+.036,c-.036],y0,ys,yw,[-1])}
+    this.flat_(m.trim,[[z1-.01,ys-.012],[z1-.01,ys+.016],[z0+.02,ys+.016],[z0+.02,ys-.012]],.013,.013,[1]);{const c=win(0)[2]-.05;this.flat_(m.trim,[[c,ys-.012],[c,ys+.016],[z0+.02,ys+.016],[z0+.02,ys-.012]],.013,.013,[-1])}for(const s of S)K.add(m.trim,sheet([z1-.02,z0+.02].map(z=>[[s*(X(Y)-.004),Y+.030,z],[s*(X(Y)+.024),Y+.008,z],[s*(X(Y)+.028),Y+.020,z]])));
+    // on the left there's a locker that opens from outside, for chains and wet rope
+    this.flat_(m.black,[[-.255,y0+.055],[.655,y0+.055],[.655,ys-.075],[-.255,ys-.075]],.0015,.006,[1]);this.flat_(m.paint,[[-.245,y0+.065],[.645,y0+.065],[.645,ys-.085],[-.245,ys-.085]],.007,.012,[1]);for(const z of[-.05,.45]){K.add(m.trim,chunk(.014,.058,.050,.003),X0_+.014,ys-.100,z);K.add(m.steel,chunk(.008,.040,.016,.002),X0_+.023,ys-.094,z)}
+    for(const s of S){K.add(m.amber,chunk(.012,.034,.074,.004),s*(X0_+.004),y0+.100,z1-.060);K.add(m.tail,chunk(.012,.034,.074,.004),s*(X0_+.004),y0+.100,z0+.060)}
+
+    /* ---------- the ends ---------- */
+    const pane=(z,[a,b],d)=>{for(const s of S){K.add(m.black,chunk(.022,b-a+.020,.026,.005),s*xd*.992,(a+b)/2,z);K.add(m.black,chunk(xd*2+.012,.022,.026,.005),0,s>0?a:b,z)}this.glass([[xd,a,z-d*.004],[-xd,a,z-d*.004],[-xd,b,z-d*.004],[xd,b,z-d*.004]])};pane(F,wf,1);pane(B-.004,wb,-1);
+    // two cans of diesel on the front, where they're out of the brush, and the plate the lines plug in to
+    for(const x of[.470,.680]){const y=.030,z=F+.104;K.add(m.accent,chunk(.165,.420,.150,.020),x,y+.210,z);for(const u of[-.045,.045])K.add(m.accent,chunk(.020,.036,.100,.005),x+u,y+.434,z);K.add(m.accent,chunk(.120,.016,.090,.004),x,y+.456,z);K.add(m.trim,cyl(.024,.028,8),x,y+.436,z+.050);for(const s of S)K.add(m.accent,put(chunk(.018,.330,.006,.002),0,0,0,0,0,s*.42),x,y+.205,z+.076)}K.add(m.trim,chunk(.440,.014,.190,.003),.575,.024,F+.100);for(const x of[.360,.575,.790])K.add(m.trim,chunk(.014,.200,.012,.002),x,.130,F+.006);for(const x of[.360,.790])K.add(m.trim,bar([x,.028,F+.186],[x,.130,F+.006],.012,.010));K.add(m.black,chunk(.440,.026,.004,.001),.575,.300,F+.184);for(const x of[.357,.793])K.add(m.black,chunk(.004,.026,.176,.001),x,.300,F+.096);
+    K.add(m.trim,chunk(.420,.110,.022,.005),0,-.130,F+.010);
+    /* the back's mostly door. The hinges are on the left, and there's a step on the hitch */
+    {const x=.365,y1=1.065,z=B-.010,lo=y0+.045,f=(l,o,t,M)=>K.add(M,solid_(l.map(([a,b])=>[a,b,z-o]),[0,0,t]));for(const[M,q,o,t]of[[m.black,.010,-.0045,.004],[m.paint,0,.004,.012]]){const k=M===m.black?.012:x-xd-.004,c=.045+q*.4,X_=x+q,T_=y1+q;f([[-X_,lo-q],[X_,lo-q],[X_,wb[0]-.006],[-X_,wb[0]-.006]],o,t,M);f([[-X_,wb[1]+.006],[X_,wb[1]+.006],[X_,T_-c],[X_-c,T_],[-X_+c,T_],[-X_,T_-c]],o,t,M);for(const s of S)f([[s*X_,wb[0]-.006],[s*X_,wb[1]+.006],[s*(X_-k),wb[1]+.006],[s*(X_-k),wb[0]-.006]],o,t,M)}
+      K.add(m.paint,chunk(.560,.330,.010,.004),0,.040,z-.007);K.add(m.trim,chunk(.050,.090,.012,.003),-.300,.300,z-.010);K.add(m.trim,bar([-.300,.310,z-.030],[-.190,.310,z-.030],.018,.016));K.add(m.trim,cyl(.012,.034,8),-.300,.310,z-.020,PI/2);for(const y of[lo+.13,.330,y1-.14]){K.add(m.trim,chunk(.070,.050,.010,.003),x-.030,y,z-.009);K.add(m.trim,cyl(.011,.064,7),x+.012,y,z-.008)}
+      for(const s of S)K.add(m.trim,pipe([[s*.455,.020,B+.002],[s*.455,.045,B-.052],[s*.455,.700,B-.052],[s*.455,.725,B+.002]],.0125,6))}
+    // lamps, stacked up in the corners, and a white one on the left for backing up
+    for(const s of S){K.add(m.trim,chunk(.130,.250,.016,.005),s*.700,-.090,B-.002);can_(this,s*.700,-.030,B-.012,.044,m.tail,-1,.03);can_(this,s*.700,-.140,B-.012,.036,m.amber,-1,.03);K.add(m.tail,chunk(.060,.030,.008,.002),s*.700,-.196,B-.012)}K.add(m.trim,chunk(.100,.080,.014,.004),.545,-.090,B-.004);can_(this,.545,-.090,B-.012,.032,m.white,-1,.03);
+    // bumper, rubber, and what it's hung on
+    const by=.610-P.hs,zb=this.zT,q=[[-.900,.045],[-.62,.008],[.62,.008],[.900,.045]],pr=[[.054,.056],[.058,.004],[.050,0],[-.050,0],[-.058,.004],[-.054,.056]];for(const[M,d]of[[m.trim,0],[m.frame,.007]])K.add(M,sheet(q.map(([x,dz])=>pr.map(([e,f])=>[x,by+e*(1-d*4),zb+dz+f+d]))));for(const s of S){K.add(m.trim,slab_([s*.900,by+.054,zb+.101],[s*.900,by+.058,zb+.049],[s*.900,by-.058,zb+.049],[s*.900,by-.054,zb+.101],[-s*.007,0,0]));K.add(m.frame,bar([s*.230,P.belly+.215,B+.120],[s*.230,by,zb+.030],.050,.080))}
+    K.add(m.rag,sheet([[y0-.020,B+.028],[by+.052,zb+.055]].map(([y,z],i)=>q.map(([x,dz])=>[x*.98,y,z+dz*i*.6]))));
+    {const h=P.hitch,a=zb+.004,b=P.belly;K.deep=true;K.add(m.frame,panel([[this.zT+.200,b+.006],[this.zT+.200,b+.156],[zb+.020,h[1]+.085],[zb+.004,h[1]+.085],[zb+.004,h[1]-.075]],.150,.004),0,0,0);K.deep=false;K.add(m.iron,chunk(.130,.140,.034,.010),0,h[1],a-.012);K.add(m.iron,bar([0,h[1],a-.02],[0,h[1]-.006,h[2]+.055],.056,.060));K.add(m.iron,pipe([[0,h[1]-.02,h[2]+.060],[0,h[1]-.036,h[2]+.012],[0,h[1]-.024,h[2]-.030],[0,h[1]+.022,h[2]-.034]],.020,7));K.add(m.steel,bar([0,h[1]+.060,h[2]+.066],[0,h[1]+.034,h[2]-.034],.034,.024));for(const s of S)for(const u of[.050,-.050])K.add(m.steel,put(cyl(.012,.02,6),0,0,0,PI/2),s*.046,h[1]+u,a-.034);
+      // the step swings down when you need it. Tonight it's down
+      for(const s of S)K.add(m.trim,bar([s*.240,by+.040,zb+.006],[s*.240,by+.066,zb-.225],.034,.010));K.add(m.plate,chunk(.520,.008,.170,.002),0,by+.070,zb-.150);for(let i=0;i<6;i++)K.add(m.steel,put(lug(.06,.004,.009,.6),0,0,0,0,(i%2?1:-1)*.62),(i-2.5)*.080,by+.075,zb-.150)}
+
+    /* ---------- the top ---------- */
+    for(const s of S)for(const x of[.215,.610])K.add(m.paint,chunk(.050,.014,z1-z0-.10,.005),s*x,1.289-.008*(x/.6)**2,(z1+z0)/2);{const x=.410,z=-.980;K.add(m.trim,chunk(.470,.030,.470,.010),x,1.292,z);K.add(m.paint,chunk(.440,.034,.440,.014),x,1.318,z);for(const e of[-.12,.12]){K.add(m.trim,chunk(.050,.022,.060,.004),x+e,1.312,z-.235);K.add(m.steel,put(cyl(.010,.056,7),0,0,0,0,0,PI/2),x+e,1.326,z-.232)}K.add(m.trim,pipe([[x-.07,1.333,z+.14],[x-.07,1.358,z+.14],[x+.07,1.358,z+.14],[x+.07,1.333,z+.14]],.008,5))}
+    K.add(m.trim,cyl(.064,.050,12),-.410,1.310,.980);K.add(m.paint,wheelOf([[.001,.066],[.052,.060],[.100,.042],[.110,.026],[.102,.024]],14),-.410,1.292,.980);
+    if(this.has('rack'))this.rack(z0+.05,z1-.05,1.320,.700);
+
+    /* ---------- inside ----------
+       Two long benches facing each other, and the back of whoever's truck this was still in there */
+    K.dry=true;this.floor(F-.05,B+.05,y0+.020,.860,m.dark,0);const fy=this.fy,L_=z1-z0-.10,zc=(z1+z0)/2,door=win(0)[2]-.10;for(const s of S){const l=s>0?L_:door-z0-.05,z=s>0?zc:(door+z0)/2+.02,x=s*.630;K.add(m.seat,chunk(.400,.070,l,.016),x,fy+.420,z);K.add(m.trim,chunk(.380,.022,l,.004),x,fy+.375,z);K.add(m.seat,chunk(.060,.300,l,.016),s*.818,fy+.600,z);for(let i=0;i<4;i++){const q=lerp(z-l/2+.12,z+l/2-.12,i/3);K.add(m.trim,pipe([[x-s*.150,fy,q],[x-s*.150,fy+.370,q],[x+s*.150,fy+.370,q],[x+s*.150,fy,q]],.013,5))}}
+    K.add(m.wood,chunk(.420,.300,.620,.008),.020,fy+.150,.860);for(const u of[-.2,.2])K.add(m.trim,chunk(.430,.306,.030,.002),.020,fy+.152,.860+u);K.add(m.canvas,put(cyl(.150,.760,10),0,0,0,PI/2),.055,fy+.150,.020);K.add(m.canvas,put(cyl(.135,.680,10),0,0,0,PI/2),-.170,fy+.135,-.080);K.add(m.black,put(cyl(.153,.030,10),0,0,0,PI/2),.055,fy+.150,.200);K.dry=false;
+
+    /* ---------- the joint, this side of it ----------
+       The frame comes forward under the gears and back up in front of them, and holds a bearing as big around as a dinner plate. That's what lets one half lean without the other */
+    {const[,cy,cz]=P.coupler,b=P.belly,C=P.lanes.wheels[0],F_=m.frame;K.deep=true;for(const s of S)K.add(F_,panel([[C.z-.320,b+.004],[C.z-.320,b+.150],[C.z-.090,C.y-.070],[C.z+.090,C.y-.070],[C.z+.300,cy+.100],[cz-.345,cy+.100],[cz-.345,cy-.112],[cz-.500,b+.020],[cz-.640,b+.004]],.014,.002),s*.135,0,0);
+      K.add(F_,chunk(.270,.010,cz-.345-C.z-.290,.002),0,cy+.098,(cz-.345+C.z+.290)/2);K.add(F_,bar([0,b+.010,cz-.640],[0,cy-.108,cz-.350],.270,.010));K.add(F_,chunk(.276,.216,.018,.003),0,cy-.006,cz-.345);
+      const turn=(M,r,w,z,n=18)=>K.add(M,put(cyl(r,w,n),0,0,0,PI/2),0,cy,z);turn(m.iron,.150,.024,cz-.326);turn(m.iron,.128,.080,cz-.280);for(let i=0;i<10;i++){const a=(i+.5)/10*TAU;K.add(m.steel,put(cyl(.0095,.014,6),0,0,0,PI/2),Math.cos(a)*.138,cy+Math.sin(a)*.138,cz-.310)}K.add(m.brass,cyl(.008,.016,6),0,cy+.134,cz-.280);K.deep=false}},
   // what's tied down on it, right behind the cab: a rack to keep it out of your back window, the gas tank under a steel cover, a tool box, and a spare
   load_(zf,zr,yd){const{K,m,W,yt,P}=this,S=[1,-1],z=zf-.045,X=.70,top=yt-.10;
     for(const s of S){K.add(m.trim,pipe([[s*X,yd-.01,z],[s*X,top-.07,z],[s*(X-.05),top-.01,z],[0,top,z]],.024,8));K.add(m.frame,chunk(.11,.010,.10,.002),s*X,yd+.003,z);for(const q of[-.034,.034])K.add(m.steel,cyl(.010,.012,6),s*(X+q),yd+.012,z-.034);K.add(m.trim,pipe([[s*X,yd+.62,z],[s*X,yd+.01,z-.40]],.018,6))}
