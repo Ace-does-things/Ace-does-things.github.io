@@ -387,6 +387,8 @@ LIB={ # each entry is one file. Files hold what gets used together, so a phone n
  'machine':dict(rate='112k',mono=True,loops=dict(winch=winch,compressor=compressor,turbo=turbo,motor=motor,pump=pump,reactor=reactor,gears=gears,belt=belt)),
  'hits':dict(rate='128k',hits=dict(bang1=lambda:bang(1),bang2=lambda:bang(.86,2100),bang3=lambda:bang(1.18,3000),thud1=lambda:bang(.62,900,.7,.6,1),thud2=lambda:bang(.7,1100,.7,.6,1),crumple1=crumple,crumple2=crumple,tree=tree_hit,snap=snap,pop=pop,glass=glass,clunk1=clunk,clunk2=clunk,creak1=creak,creak2=lambda:creak(120,210,.9),creak3=lambda:creak(230,170,.55),splash=splash,hook=hook,rope=rope,hiss=hiss,locker=locker,lever=lever,ratchet=ratchet,crank=starter,crank_d=lambda:starter(78,6,4.6,True))),
  'work':dict(rate='112k',loops=dict(river=river),hits=dict(slide=hillside,treefall=treefall,timbers=timbers,groan=groan,horn=horn,chainsaw=chainsaw,bowsaw=bowsaw,dig1=lambda:dig(1),dig2=lambda:dig(.9),dig3=lambda:dig(1.12),open=squelch,close=lambda:squelch(.10,0),rockroll=rockroll,crate=crate,chain=chain,squeal=squeal)),
+ 'saw':dict(rate='112k',loops=dict.fromkeys('sawidle sawrev sawcut logdrag'.split()),hits=dict.fromkeys('sawbog sawstart wedge1 wedge2 hinge1 hinge2 hingebreak treeair treelandbig treeland treebrush barber limb1 limb2 round1 round2'.split())),
+ 'ring':dict(rate='112k',loops=dict.fromkeys('twigfire coals greenwood'.split()),hits=dict.fromkeys('match split axestuck sticks stackwood woodon logsettle rockset rockpop steam dirton stir blow gasup firegust'.split())),
  'blaze':dict(rate='112k',loops=dict(blaze=blaze),hits=dict(torch=torch_,hose=hose,meow=meow)),
  'ui':dict(rate='96k',mono=True,hits=dict(tap=tap,ok=lambda:two(620,930),back=lambda:two(780,520),tick=tick,stamp=stamp,page=page,no=buzz,door=door,note=note,swish=swish)),
  'air':dict(rate='112k',loops=dict(creek=creek,wind=gust,cab=cab_wind)),
@@ -407,8 +409,8 @@ if __name__=='__main__':
     for name in want:
         q=LIB[name];it=[]
         # the one made from scratch says how loud it should be, even when there's a better one
-        for j,(k,f) in enumerate(q.get('loops',{}).items()):seed(300+j*17+len(name));x=f();it.append((k,real(k,x) if have(k) else x,True))
-        for j,(k,f) in enumerate(q.get('hits',{}).items()):seed(900+j*13+len(name));x=f();it.append((k,real(k,x) if have(k) else x,False))
+        for j,(k,f) in enumerate(q.get('loops',{}).items()):seed(300+j*17+len(name));x=f and f();it.append((k,real(k,x) if have(k) else x,True))
+        for j,(k,f) in enumerate(q.get('hits',{}).items()):seed(900+j*13+len(name));x=f and f();it.append((k,real(k,x) if have(k) else x,False))
         i,s=sprite(name,it,q.get('mono',False),q['rate']);idx[name]=dict(at=i);print(f'{name:12s} {s:5.1f} s {os.path.getsize(f"{OUT}/{name}.mp4")/1024:5.0f} KB')
         for k,x,l in it:
             x=np.atleast_2d(x);sm=float(np.abs(x[:,0]-x[:,-1]).max());st=float(np.percentile(np.abs(np.diff(x)),99.5));bad=(l and sm>st*2.5) or not np.isfinite(x).all() or np.abs(x).max()>1;print(f'    {k:10s} {x.shape[1]/SR:5.2f} s  rms {20*np.log10(np.sqrt((x**2).mean())+1e-9):6.1f}  peak {20*np.log10(np.abs(x).max()+1e-9):6.1f}{"  seam ok" if l and not bad else ""}{"  <-- LOOK" if bad else ""}')

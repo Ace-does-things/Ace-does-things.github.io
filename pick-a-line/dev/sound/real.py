@@ -14,6 +14,14 @@ LOOPS=dict(rock=dict(secs=4.2,cut=95,lay=4,even=.8),dirt=dict(secs=4.2,cut=80,la
   spin_rock=dict(secs=3.4,cut=80,lay=2,even=.8),spin_dirt=dict(secs=3.4,cut=100,lay=2,even=.8),scrape=dict(secs=3.6,cut=110,lay=2,even=.8),winch=dict(secs=3.2,cut=60,lay=1,even=.5),compressor=dict(secs=3.2,cut=70,lay=1,even=.5),
   river=dict(secs=10,cut=40,even=.4),blaze=dict(secs=11,cut=35,even=.4),creek=dict(secs=11,cut=130,even=.5),wind=dict(secs=11,cut=45,even=.6),cab=dict(secs=8,cut=45,even=.7),rain=dict(secs=11,cut=90,even=.5),roof=dict(secs=11,cut=70,even=.5),fire=dict(secs=11,cut=60,even=.3),
   forest=dict(secs=18.6,cut=90,even=.35),desert=dict(secs=18.6,cut=60,even=.4),high=dict(secs=18.6,cut=60,even=.4),evening=dict(secs=18.6,cut=110,even=.35))
+# getting out with a saw, and a fire of your own. Nothing was ever made from scratch for these, so loud says how loud: the loudest moment of a one-shot, the middle of a loop
+HITS.update(sawbog=dict(top=2,out=.3,cut=60,loud=-15),sawstart=dict(top=2.2,out=.25,cut=60,loud=-15),wedge1=dict(top=.7,cut=60,loud=-15),wedge2=dict(top=.7,cut=60,loud=-15),hinge1=dict(top=2.1,out=.2,cut=60,loud=-18),hinge2=dict(top=2.1,out=.2,cut=60,loud=-18),
+  hingebreak=dict(top=1.8,out=.3,cut=50,loud=-12),treeair=dict(top=5,out=.12,cut=60,loud=-16),treelandbig=dict(top=4,out=.9,cut=28,loud=-8.5),treeland=dict(top=2.2,out=.5,cut=32,loud=-11),treebrush=dict(top=3,out=.35,cut=90,loud=-14),barber=dict(top=2.2,out=.3,cut=36,loud=-8.5),
+  limb1=dict(top=1,out=.15,cut=80,loud=-17),limb2=dict(top=1,out=.15,cut=80,loud=-17),round1=dict(top=1,out=.12,loud=-17),round2=dict(top=1,out=.12,loud=-17),
+  match=dict(top=2,out=.6,cut=160,loud=-20),split=dict(top=1,out=.15,cut=50,loud=-12),axestuck=dict(top=.6,out=.1,cut=50,loud=-15),sticks=dict(top=1,out=.15,cut=130,loud=-21),stackwood=dict(top=1,out=.15,cut=80,loud=-18),woodon=dict(top=1,out=.25,cut=70,loud=-21),logsettle=dict(top=2,out=.5,cut=60,loud=-21),
+  rockset=dict(top=.8,out=.1,cut=60,loud=-18),rockpop=dict(top=1,out=.2,cut=45,loud=-10),steam=dict(top=2.2,out=.8,cut=170,loud=-15),dirton=dict(top=1.8,out=.4,cut=60,loud=-17),stir=dict(top=2,out=.4,cut=110,loud=-20),blow=dict(top=1,out=.3,cut=120,loud=-21),gasup=dict(top=2.2,out=.8,cut=30,loud=-11),firegust=dict(top=2.2,out=.6,cut=40,loud=-17))
+LOOPS.update(sawidle=dict(secs=3.6,cut=60,even=.3,loud=-22),sawrev=dict(secs=3.2,cut=70,even=.6,loud=-16),sawcut=dict(secs=3.6,cut=60,even=.5,loud=-15),logdrag=dict(secs=3.8,cut=50,lay=2,even=.7,loud=-23),
+  greenwood=dict(secs=4,cut=250,lay=2,even=.6,loud=-36),twigfire=dict(secs=10.6,cut=90,even=.3,loud=-35),coals=dict(secs=10.6,cut=90,even=.2,loud=-42))
 def have(k):return (k in HITS or k in LOOPS) and os.path.exists(f'{SRC}/{k}.mp3')
 def read(k):
     r=subprocess.run(['ffmpeg','-v','error','-i',f'{SRC}/{k}.mp3','-f','f32le','-ac','2','-ar',str(SR),'-'],capture_output=True,check=True).stdout;return np.frombuffer(r,np.float32).reshape(-1,2).T.copy()
@@ -32,7 +40,7 @@ def one(k,like):
     q=HITS[k];x=read(k);x=hp(x,q.get('cut',38));e=follow(x,.004);p=e.max();a=int(np.argmax(e>p*.03)) if 'at' not in q else int(q['at']*SR);a=max(0,a-int(.003*SR));x=x[:,a:a+int(q.get('top',1.0)*SR)]
     # where it's died away to almost nothing
     e=follow(x,.02);t=np.nonzero(e>max(p*.004,min(np.percentile(e,4)*1.6,p*.06)))[0];n=min(x.shape[1],(t[-1] if len(t) else 0)+int(.05*SR));x=x[:,:max(n,int(.08*SR))].copy();b=min(x.shape[1]//2,int(q.get('out',.05)*SR));x[:,-b:]*=np.cos(np.linspace(0,np.pi/2,b))**1.3;i=int(.0015*SR);x[:,:i]*=np.linspace(0,1,i)
-    return hold((x*db(heard(like).max()-heard(x).max()+q.get('up',0))).astype(np.float32))
+    return hold((x*db(q.get('loud',0 if like is None else heard(like).max())-heard(x).max()+q.get('up',0))).astype(np.float32))
 def round_(k,like):
     q=LOOPS[k];x=hp(read(k),q['cut']);e=follow(x,.35);n=int(q['secs']*SR);f=min(int(.6*SR),x.shape[1]-n-1)
     if f<int(.12*SR):raise ValueError(f'{k} is too short to go around')
@@ -44,5 +52,5 @@ def round_(k,like):
     s=best[1];x=x[:,s:s+n+f];g=follow(x,.45);x=x*(np.median(g)/g)**q['even'];u=np.linspace(0,1,f);y=x[:,:n].copy();y[:,:f]=x[:,:f]*np.sqrt(u)+x[:,n:n+f]*np.sqrt(1-u)
     L=q.get('lay',1);z=np.zeros_like(y)
     for j in range(L):c=np.roll(y,int(n*(j*.618%1)),1);z+=(c[::-1] if j%2 else c)*(1-.12*j)
-    d=lambda x:10*np.log10((10**(heard(x,.4)/10)).mean());return hold((z*db(d(like)-d(z)+q.get('up',0))).astype(np.float32))
-def real(k,like):return round_(k,np.atleast_2d(like)) if k in LOOPS else one(k,np.atleast_2d(like))
+    d=lambda x:10*np.log10((10**(heard(x,.4)/10)).mean());return hold((z*db(q.get('loud',0 if like is None else d(like))-d(z)+q.get('up',0))).astype(np.float32))
+def real(k,like):return (round_ if k in LOOPS else one)(k,None if like is None else np.atleast_2d(like))

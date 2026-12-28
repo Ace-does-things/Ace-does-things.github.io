@@ -436,5 +436,233 @@
   "secs": 20.0,
   "model": "eleven_text_to_sound_v3",
   "id": "AFbsgCref5CRPNq5d27u"
+ },
+ "blow": {
+  "prompt": "Somebody blowing low and steady on hot coals, breath, then the embers crackle brighter, close-mic",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "0LCz1EHNLN566Lu4EAWc"
+ },
+ "stackwood": {
+  "prompt": "Armload of split firewood set down on a stack, hollow wooden knocks, dry",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "HCzvl50cFRc6bxVx1xUG"
+ },
+ "sticks": {
+  "prompt": "A few dry sticks gathered up by hand, light woody clatter, close-mic, dry",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "JQUI6lgI4x1f4VBAKGPz"
+ },
+ "wedge1": {
+  "prompt": "Back of a steel axe knocking a hard plastic wedge into a standing tree trunk, one dull knock with a little ring, close-mic, outdoors, dry",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "TfCBcIwTNMIG0xedh7nf"
+ },
+ "woodon": {
+  "prompt": "One piece of firewood laid on a campfire, soft knock and a small puff of crackle, close-mic",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "XY0qDd0sVFtsokwSRRQT"
+ },
+ "rockpop": {
+  "prompt": "Wet creek rock cracking open in a campfire, sudden sharp bang, grit landing after",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "Y3aGXNYMMJfnbh9gg5LW"
+ },
+ "split": {
+  "prompt": "Splitting axe going clean through a dry round of firewood, hard crack, two halves knocking on the ground, dry",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "iThXb2ysGASA0JO2htQd"
+ },
+ "round1": {
+  "prompt": "Stove length of green log dropping a foot onto packed dirt, one heavy wooden thud, dry",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "oCrOSaHSQBcAmV43LgU3"
+ },
+ "axestuck": {
+  "prompt": "Axe biting into a knotty log and sticking, one dead dull chunk, no ring, dry",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "qUF0UaPWW6TZ51dtqjaX"
+ },
+ "wedge2": {
+  "prompt": "Axe poll driving a plastic felling wedge deeper into wood, one tight solid knock, close-mic, dry",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "v3TIBjbV1tRMSgPiNQMa"
+ },
+ "limb1": {
+  "prompt": "Wrist thick pine limb cut free, short woody pop, then it drops into dry brush, close-mic",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "wGtvXTd2gbPIDFwrXrQB"
+ },
+ "rockset": {
+  "prompt": "Head sized rock set down on dirt, click against another rock, dry, close-mic",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "x9ZP2nnyWUA7Yf8gbeOY"
+ },
+ "limb2": {
+  "prompt": "Small branch sawn off a log, falls into leaves and twigs, one soft crash, close-mic, dry",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "xPsPHU7DljKrumAfRT7H"
+ },
+ "round2": {
+  "prompt": "Short thick round of firewood dropped on dirt, deep knock and a half roll, dry",
+  "secs": 1.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "yQsjcnkNAnkcbNVgvW6U"
+ },
+ "firegust": {
+  "prompt": "Gust of wind pushing a campfire, short roar that swells and falls",
+  "secs": 2.2,
+  "model": "eleven_text_to_sound_v3",
+  "id": "31GAqnfFsUeHcEKQ5jJu"
+ },
+ "steam": {
+  "prompt": "Water poured on hot campfire coals, loud sharp hiss fading to spitting, close-mic",
+  "secs": 2.2,
+  "model": "eleven_text_to_sound_v3",
+  "id": "47W2aMvk97UbcOakCOm1"
+ },
+ "match": {
+  "prompt": "Kitchen match dragged on a box, scratch, flare, then a small steady hiss, close-mic",
+  "secs": 2.2,
+  "model": "eleven_text_to_sound_v3",
+  "id": "BXBmi09tTmW6qhituEIc"
+ },
+ "hingebreak": {
+  "prompt": "Wood fibers tearing one after another at a tree stump, then one loud crack, dry",
+  "secs": 2.2,
+  "model": "eleven_text_to_sound_v3",
+  "id": "EdtCaAxEfIDDDLxAYOqw"
+ },
+ "sawbog": {
+  "prompt": "Chainsaw pinched in a log, engine revs falling right off and lugging down to an idle, close-mic, outdoors, dry",
+  "secs": 2.2,
+  "model": "eleven_text_to_sound_v3",
+  "id": "G3gvzqFELSDHAWLoDmVK"
+ },
+ "dirton": {
+  "prompt": "Shovel of dry dirt thrown on embers, soft heavy patter, close-mic",
+  "secs": 2.2,
+  "model": "eleven_text_to_sound_v3",
+  "id": "J21T1K2QMva8I8bCxF0Q"
+ },
+ "treebrush": {
+  "prompt": "Falling tree crashing down through the limbs of other trees, many branches breaking one after another without stopping, heavy brushing and scraping, building the whole time, close, outdoors, dry",
+  "secs": 3,
+  "model": "eleven_text_to_sound_v3",
+  "id": "XzbmL99k70QdYI3n9ZZO"
+ },
+ "stir": {
+  "prompt": "Stick raking through ash and hot coals, gritty scrape with a few pops, close-mic",
+  "secs": 2.2,
+  "model": "eleven_text_to_sound_v3",
+  "id": "O87QvhjHPCmfYOGliEeo"
+ },
+ "sawstart": {
+  "prompt": "Two pulls on a chainsaw starter cord, then the two-stroke engine catches and settles to an idle, close-mic, outdoors",
+  "secs": 2.2,
+  "model": "eleven_text_to_sound_v3",
+  "id": "ODVqWRnBR7LytyFdL7in"
+ },
+ "hinge2": {
+  "prompt": "Large tree trunk beginning to lean, wood fibers popping one at a time, low creak building, close-mic",
+  "secs": 2.2,
+  "model": "eleven_text_to_sound_v3",
+  "id": "TEi21VHirUeX4BwhfVkb"
+ },
+ "logsettle": {
+  "prompt": "Burning log settling in a campfire, soft crunch and a short run of crackles, close-mic",
+  "secs": 2.2,
+  "model": "eleven_text_to_sound_v3",
+  "id": "Z3wwmpYlc8fkRdGIThJW"
+ },
+ "barber": {
+  "prompt": "Tree trunk splitting lengthwise, one very loud violent rip going up the trunk, then a heavy slap, outdoors",
+  "secs": 2.2,
+  "model": "eleven_text_to_sound_v3",
+  "id": "fJ4lhPfhHvhgNtFUJWko"
+ },
+ "hinge1": {
+  "prompt": "Green wood starting to bend at the base of a big tree, slow ticking fibers, then a deep groan, close-mic",
+  "secs": 2.2,
+  "model": "eleven_text_to_sound_v3",
+  "id": "k0tP7b8fgdF9JverFVOZ"
+ },
+ "treeland": {
+  "prompt": "Twenty foot pine tree hitting the ground, solid thump, small limbs snapping, needles settling",
+  "secs": 2.2,
+  "model": "eleven_text_to_sound_v3",
+  "id": "rvTj3iZNcBCyn3fuZ3Pv"
+ },
+ "gasup": {
+  "prompt": "Cup of gasoline catching on a campfire, low deep whoomp and a short roar after",
+  "secs": 2.2,
+  "model": "eleven_text_to_sound_v3",
+  "id": "zuHiOLv3C3ShDKeqZwvX"
+ },
+ "sawcut": {
+  "prompt": "Chainsaw pulling hard through a thick green log, steady, lower and rougher than wide open, chips spraying, close-mic, no echo",
+  "secs": 5.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "3z4JthlljBTVyfxNdX9d"
+ },
+ "sawrev": {
+  "prompt": "Chainsaw held wide open in the air, not touching anything, high thin steady scream, outdoors, no echo",
+  "secs": 5.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "6otA6ngzXaUbj0QivBAs"
+ },
+ "logdrag": {
+  "prompt": "Log dragged steadily over dirt and forest duff with stones under it, low scraping rumble, continuous",
+  "secs": 5.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "EHTR72KguAcKFmFnCWpp"
+ },
+ "treelandbig": {
+  "prompt": "Massive pine tree slams into the forest floor once: a single deep earth shaking boom right away, then a long tail of thick limbs snapping and needles and twigs raining down and settling. One impact on",
+  "secs": 4,
+  "model": "eleven_text_to_sound_v3",
+  "id": "xeRUK8im62xqxkNUevT6"
+ },
+ "treeair": {
+  "prompt": "Very tall conifer coming over, rush of air through needles rising and rising, no impact",
+  "secs": 5.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "aQ9GkHgxmnOMLzjHu9qC"
+ },
+ "sawidle": {
+  "prompt": "Sixty cc two-stroke chainsaw idling, a little uneven, chain not moving, steady, a few feet away, outdoors, no echo",
+  "secs": 5.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "pnOEhPMXzCwyVX47tPGw"
+ },
+ "greenwood": {
+  "prompt": "Green wood cooking on a fire, thin wet whistle and steady sizzle, close-mic, continuous",
+  "secs": 5.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "wmSxI62hEu5URAhTdfXM"
+ },
+ "coals": {
+  "prompt": "Bed of campfire coals with no flame, very quiet, a soft tick now and then, close-mic, night, continuous",
+  "secs": 12.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "IWrEY5XF00pQlfIQcJdv"
+ },
+ "twigfire": {
+  "prompt": "Small quiet twig fire just getting going, lots of light snaps and ticks, close-mic, night, continuous",
+  "secs": 12.0,
+  "model": "eleven_text_to_sound_v3",
+  "id": "n0L1LoF5BFm5ki0a4uPU"
  }
 }
