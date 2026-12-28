@@ -63,15 +63,15 @@ class Driver{
   static board(v){v.sit(true);return v.driver=new Driver(v)}
   /* hold: how far down from the top of the wheel each hand goes, in radians. arms: only those, which is all the film wants when it looks out through somebody's eyes */
   constructor(v,{hold=1.22,arms=false}={}){this.v=v;this.F=new Float32Array(FRAMES*12);this.hold=hold;this.hands=[1,-1].map(s=>({s,P:V(),ax:V(),out:V(),near:V(),P0:V(),ax0:V(),near0:V(),E:V(),W:V(),pole:V(),rt:.012,rt0:.012,t:1,dur:.2,g:s*hold,on:'wheel',open:0}));this.feet=[1,-1].map(s=>({s,P:V(),K:V(),A:V(),tip:.6,yaw:s*.10,pole:V()}));
-    this.q={turn:0,side:0,back:0,sit:0,bob:0,yaw:0,nod:0,roll:0,gas:0,brake:0,clutch:0};this.hip=V();this.fit();this.pose();this.build(arms);this.turn(0)}
+    this.q={turn:0,side:0,back:0,sit:0,bob:0,yaw:0,nod:0,roll:0,gas:0,brake:0,clutch:0};this.hip=V();this.fit();if(!arms&&this.mind())this.fit();this.pose();this.build(arms);this.turn(0)}
 
   /* ---------- getting comfortable ----------
      Size comes from how far it is between the seat and where you see out, so the eyes in this head are the ones you've been looking through */
   fit(){const v=this.v,x=v.den.x,e=v.eye,q=this.q,l=(v.chairs||[]).filter(c=>abs(c.x-x)<=c.w/2+.03).sort((a,b)=>b.z-a.z),c=this.seat=l[0]||{kind:'bench',x:v.chair[0],y:v.chair[1]-.05,z:v.chair[2]-.25,w:.5,lean:.2},hard=c.kind==='shell',sink=hard?-.004:c.flat?.018:.028;
-    let k=clamp((e[1]-c.y+sink)/.842,.74,.95);if(v.roofed)k=min(k,(v.yt-.040-c.y+sink)/1.018);this.k=k;this.hk=lerp(k,1,.45);
+    const k=this.k=min(this.cap??9,clamp((e[1]-c.y+sink)/.842,.74,.95));this.hk=lerp(k,1,.45);
     const hip=set(this.hip,c.w>.7?x:c.x,c.y-sink+.080*k+.004,c.z+(hard?-.030:c.flat?.002:.020)+.130*k);q.sit=q.back=this.back=clamp(c.lean-.10,.06,.18);
     // slide up if it's a long way to the wheel or the pedals
-    this.wheel();const S=set(S_,0,hip[1]+.50*k,hip[2]-.50*k*sin(q.back));let need=0;for(const h of this.hands){S[0]=hip[0]+h.s*.187*k;const far=gap(S,h.P)-.082*this.hk,have=.554*k*.90;if(far>have){const dy=h.P[1]-S[1],dx=h.P[0]-S[0];need=max(need,h.P[2]-S[2]-sqrt(max(.01,(have+.07)**2-dy*dy-dx*dx)))}}
+    this.wheel();const S=set(S_,0,hip[1]+.50*k,hip[2]-.50*k*sin(q.back));let need=this.nudge??0;for(const h of this.hands){S[0]=hip[0]+h.s*.187*k;const far=gap(S,h.P)-.082*this.hk,have=.554*k*.90;if(far>have){const dy=h.P[1]-S[1],dx=h.P[0]-S[0];need=max(need,h.P[2]-S[2]-sqrt(max(.01,(have+.07)**2-dy*dy-dx*dx)))}}
     this.steps();for(const f of this.feet){const dy=hip[1]-f.P[1],dx=f.P[0]-hip[0]-f.s*.088*k,have=.82*k*.965,z=sqrt(max(.01,have*have-dy*dy-dx*dx));need=max(need,min(.16,f.P[2]-hip[2]-z))}
     this.slid=clamp(need,0,.34);hip[2]+=this.slid;
     // how far back you'd have to lay to have your eyes right where the camera is
@@ -81,6 +81,14 @@ class Driver{
     // and so do elbows
     for(const h of this.hands){S[0]=hip[0]+h.s*.187*k;S[2]=hip[2]-.50*k*sin(q.back);for(const o of[.55,.38,.22,.08,-.06]){set(h.pole,h.s*o,-1,-.12);reach(S,h.P,.292*k,.262*k+.05,h.pole,h.E,h.W);if(!v.roofed||abs(h.E[0])<wall-.055*k)break}}
     this.inner=x>0||x===0?1:0;this.levers={};for(const L of v.levers||[])if(L.what&&!this.levers[L.what])this.levers[L.what]={...L,q:{},a:0}}
+
+  /* Mind your head. Feels around for the roof, the visor and the bar behind them, whatever's really there, and says yes if they had to scoot down or up to make room for the hat */
+  mind(){const{v,F,k}=this;this.pose();const H=spot(V(),F,NS+1,0,0,0),m=k*1.08,l=[],lo=[H[0]-.24,H[1],H[2]-.34],hi=[H[0]+.24,H[1]+.42,H[2]+.28],M=new T.Matrix4(),p=V3();
+    const look=(o,at)=>{if(!o.visible||o===v.sw)return;o.updateMatrix();const A=at?at.clone().multiply(o.matrix):M;if(o.isMesh&&!o.isInstancedMesh&&!o.material.transparent){const q=o.geometry.attributes.position.array,ix=o.geometry.index?.array,n=ix?ix.length:q.length/3,t=new Float32Array(9);for(let i=0;i<n;i+=3){for(let j=0;j<3;j++){const a=(ix?ix[i+j]:i+j)*3;p.set(q[a],q[a+1],q[a+2]).applyMatrix4(A);t[j*3]=p.x;t[j*3+1]=p.y;t[j*3+2]=p.z}let near=true;for(let c=0;c<3&&near;c++)near=max(t[c],t[c+3],t[c+6])>lo[c]&&min(t[c],t[c+3],t[c+6])<hi[c];if(near)l.push(...t)}}for(const c of o.children)look(c,A)};look(v.body);
+    // how far it is along one axis to whatever's first
+    const far=(x,y,z,c,s)=>{const o=[H[0]+x*m,H[1]+y*m,H[2]+z*m],a=(c+1)%3,b=(c+2)%3;let d=9;for(let i=0;i<l.length;i+=9){const x0=l[i+a]-o[a],y0=l[i+b]-o[b],x1=l[i+3+a]-o[a],y1=l[i+3+b]-o[b],x2=l[i+6+a]-o[a],y2=l[i+6+b]-o[b],w0=x1*y2-x2*y1,w1=x2*y0-x0*y2,w2=x0*y1-x1*y0,w=w0+w1+w2;if(!w||(w0<0||w1<0||w2<0)&&(w0>0||w1>0||w2>0))continue;const t=((l[i+c]*w0+l[i+3+c]*w1+l[i+6+c]*w2)/w-o[c])*s;if(t>0&&t<d)d=t}return d};
+    let down=0,up=0;for(const[x,z,y]of[[0,.05,.166],[0,-.07,.166],[.06,0,.172],[-.06,0,.172],[.165,0,.106],[-.165,0,.106],[0,.185,.044],[0,-.185,.050]])down=max(down,(y-.03)*m+.014-far(x,.03,z,1,1));for(const y of[.040,.062,.084,.106,.128])for(const x of[0,.09,-.09])up=max(up,(y<.11?.196:.115)*m+.014-far(x,y,0,2,-1));
+    if(down<=0&&up<=0)return false;if(down>0)this.cap=max(.60,k-down/1.018);if(up>0)this.nudge=min(.18,(this.slid||0)+up);return true}
 
   /* ---------- what's in their hands ---------- */
   // where on the wheel: f, around from the top, plus is left. Or whichever lever's on that side
