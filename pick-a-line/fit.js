@@ -45,12 +45,12 @@ Object.assign(RigView.prototype,{
     for(const s of[1,-1]){const x=u=>s*lerp(x0,x1,u*.7)*1.006;this.glass([[x(.2),lerp(yb,t,.24),z1-.10],[x(.2),lerp(yb,t,.24),z0+.16],[x(.78),lerp(yb,t,.80),z0+.18],[x(.78),lerp(yb,t,.80),z1-.10]],true);K.add(m.trim,bar([x(.02),yb+.02,z1],[x(.02),yb+.02,z0],.03,.03))}this.glass([[-x0*.86,yb+.06,z0-.012],[x0*.86,yb+.06,z0-.012],[x1*.8,t-.09,z0+.0],[-x1*.8,t-.09,z0+.0]],true);K.add(m.trim,chunk(x0*1.9,.04,.03,.008),0,yb+.03,z0-.01)},
 
   /* wheels. The barrel's the same, the face is what you picked */
-  spokes(K,lx,R,M){const st=this.o.wheels?.style||'steel',m=this.m,face=lx*.56,turn=g=>{g.rotateZ(-PI/2);return g},arm=(a,w,t,r0,r1,x0,x1,M_=M)=>{const g=put(chunk(t,r1-r0,w,Math.min(.012,w*.3)),0,(r0+r1)/2,0,0,0,(x1-x0)/(r1-r0));g.applyMatrix4(new T.Matrix4().makeRotationX(a));g.translate((x0+x1)/2,0,0);K.add(M_,g)};
+  spokes(K,lx,R,M,f=0){const st=this.o.wheels?.style||'steel',m=this.m,face=lx*.56-f,turn=g=>{g.rotateZ(-PI/2);return g},arm=(a,w,t,r0,r1,x0,x1,M_=M)=>{const g=put(chunk(t,r1-r0,w,Math.min(.012,w*.3)),0,(r0+r1)/2,0,0,0,(x1-x0)/(r1-r0));g.applyMatrix4(new T.Matrix4().makeRotationX(a));g.translate((x0+x1)/2-f*.85,0,0);K.add(M_,g)};
     if(st==='five')for(let i=0;i<5;i++)arm(i/5*TAU,R*.34,.045,R*.16,R*.86,lx*.36,lx*.74);
     else if(st==='wagon')for(let i=0;i<8;i++)arm(i/8*TAU,R*.20,.03,R*.18,R*.88,lx*.30,lx*.80);
     else if(st==='mesh')for(let i=0;i<14;i++)arm(i/14*TAU,R*.095,.05,R*.18,R*.87,lx*.42,lx*.72);
-    else if(st==='slots'){K.add(M,turn(wheelOf([[.02,face*.9],[R*.36,face],[R*.60,lx*.68],[R*.86,lx*.80],[R*.86,lx*.70],[.02,face*.5]],24)));for(let i=0;i<5;i++){const a=(i+.5)/5*TAU;K.add(m.black,put(chunk(.012,R*.26,R*.17,.02),0,0,0,a),lx*.695,Math.cos(a)*R*.58,Math.sin(a)*R*.58)}}
-    else if(st==='holes'){K.add(M,turn(wheelOf([[.02,face*.8],[R*.40,face*.9],[R*.66,lx*.62],[R*.86,lx*.86],[R*.86,lx*.74],[.02,face*.4]],24)));for(let i=0;i<10;i++){const a=i/10*TAU;K.add(m.black,put(cyl(R*.075,.012,10),0,0,0,0,0,PI/2),lx*.655,Math.sin(a)*R*.66,Math.cos(a)*R*.66)}}
+    else if(st==='slots'){K.add(M,turn(wheelOf([[.02,lx*.504-f],[R*.36,face],[R*.60,lx*.68-f*.85],[R*.86,lx*.80-f*.7],[R*.86,lx*.70-f*.7],[.02,lx*.28-f]],24)));for(let i=0;i<5;i++){const a=(i+.5)/5*TAU;K.add(m.black,put(chunk(.012,R*.26,R*.17,.02),0,0,0,a),lx*.695-f*.85,Math.cos(a)*R*.58,Math.sin(a)*R*.58)}}
+    else if(st==='holes'){K.add(M,turn(wheelOf([[.02,lx*.448-f],[R*.40,lx*.504-f],[R*.66,lx*.62-f*.85],[R*.86,lx*.86-f*.7],[R*.86,lx*.74-f*.7],[.02,lx*.224-f]],24)));for(let i=0;i<10;i++){const a=i/10*TAU;K.add(m.black,put(cyl(R*.075,.012,10),0,0,0,0,0,PI/2),lx*.655-f*.85,Math.sin(a)*R*.66,Math.cos(a)*R*.66)}}
     return st!=='steel'}
 });
 const lum=h=>{const n=parseInt(h.slice(1),16);return((n>>16)*.3+(n>>8&255)*.59+(n&255)*.11)/255};

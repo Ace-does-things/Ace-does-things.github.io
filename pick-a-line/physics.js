@@ -111,7 +111,7 @@ class Sim{
     const f=Math.min(1,.8/(K*H*H));for(const l of L){l.k*=f;l.c=.28*Math.sqrt(l.k/l.w);C+=l.c*l.w}const g=.9/(C*H);if(g<1)for(const l of L)l.c*=g}
 
   setPsi(psi){this.psi=psi;const seen=new Map(),q=this.P.rubber,carc=q?q.carc:5,stiff=q?q.stiff:1;
-    for(const w of this.wheels){const o=w.ax.a.wheel,p=w.flat?0:psi;if(o.belt){w.kL=3e5*o.wid/.38;w.kB=2.4e5*o.wid/.38;continue}const F=4500*(o.wid/.318)*(o.R/.47);let v=seen.get(o.R*1e3+p+o.wid);
+    for(const w of this.wheels){const o=w.ax.a.wheel,p=w.flat?q?.limp||0:psi;if(o.belt){w.kL=3e5*o.wid/.38;w.kB=2.4e5*o.wid/.38;continue}const F=4500*(o.wid/.318)*(o.R/.47);let v=seen.get(o.R*1e3+p+o.wid);
       if(!v){const kv=8500*(p+carc)*(o.wid/.318)*Math.sqrt(o.R/.47)*stiff,d=Math.min(F/kv,o.R*.25);let S=0;for(let i=0;i<RAYS;i++){const e=o.R-(o.R-d)/RC[i];if(RC[i]>.3&&e>0)S+=3*e/RC[i]}v={k:F/S,kv};seen.set(o.R*1e3+p+o.wid,v)}
       w.k=v.k;w.cN=v.k*.0055;w.kL=2.3e5*(o.wid/.318)*(.75+.25*Math.min(1,p/25));w.kB=1.6e5*(o.wid/.318)*(.55+.45*Math.min(1,p/25))*(q?q.side:1)}if(q)q.hold=q.bead(psi);
     const soft=clamp((22-(psi+carc-5))/18,-.5,1);const wk=i=>(1+(WET[i]-1)*this.damp)*(1+(WHITE[i]-1)*this.white);this.grip=SURF.map((s,i)=>wk(i)*(this.chains?CHAIN[i]:1)*s.mu*TREAD[this.P.tread][i]*(q?q.g[i]:1)*(1+(i===0||i===8?.13:i===2||i===5||i===4?.3:.17)*soft));

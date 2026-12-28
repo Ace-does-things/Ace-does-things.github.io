@@ -36,7 +36,7 @@ const screen=App.screen=m=>{App.mode=m;App.onmode?.(m);$('title').hidden=m!=='ti
 const G={yaw:.68,pitch:.13,zoom:1,dist:9,want:9,ty:1,idle:99,w:4,h:2,cx:0,cz:0,set:0,box:null,fw:1,fh:1};
 const free=()=>{ // the part of the window the panels leave open
   if(document.body.classList.contains('camp')&&!Bench.on){const s=$('csheet').getBoundingClientRect();return s.left>40?[0,54,s.left,H2-14]:[0,56,W,s.top]}
-  if(Bench.on){const b=$('btray').getBoundingClientRect(),d=inRoom()?$('dyno').offsetHeight+(AxleRoom.on||BoxRoom.on?46:10):0;return b.left>40?[Lay.rail(),$('btop').offsetHeight,b.left,H2-6-d]:[0,$('btop').offsetHeight,W,Math.min(b.top,H2-10)-d]}
+  if(Bench.on){const b=$('btray').getBoundingClientRect(),d=inRoom()?$('dyno').offsetHeight+(Room.on?10:46):0;return b.left>40?[Lay.rail(),$('btop').offsetHeight,b.left,H2-6-d]:[0,$('btop').offsetHeight,W,Math.min(b.top,H2-10)-d]}
   return Lay.free(W,H2)};
 App.frameRig=keep=>{const P=Shop.P;if(!P||App.mode!=='garage')return;const t=P.cart,q=P.beside,tall=v=>Math.max(v.roof,v.boxTop||0)+v.hs,top=Math.max(tall(P),t?tall(t):0,q?tall(q):0)+.25,len=P.nose+P.tail+.5;G.h=top/2;G.w=.5*Math.hypot(len*.92,P.half*2+.5);G.ty=top*.47;const[x0,y0,x1,y1]=free(),tn=Math.tan(15*DEG),fh=G.fh=tn*(y1-y0)/H2,fw=G.fw=tn*(x1-x0)/H2;
   // a trailer or a second rig: frame the lot, and come in closer when you're looking down the length of it

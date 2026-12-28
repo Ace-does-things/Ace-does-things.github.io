@@ -176,7 +176,8 @@ function shopNotes(o,P=toPhysics(o)){
   if(!servo&&S.crawl<55)add(1,`A ${Math.round(S.crawl)}:1 crawl ratio is tall for ${o.tires.size}s. Expect to slip the clutch.`);
   if(S.pull<.62)add(2,`Not enough gear or motor. In its lowest gear it can only push ${S.pull.toFixed(2)} times its own weight, so steep rock will stall it.`);else if(S.pull<.95)add(1,`Torque is thin: it can push ${S.pull.toFixed(2)} times its own weight in low. Ledges will need a run at them.`);
   if(!servo&&S.rpm70>3000)add(0,`${Math.round(S.rpm70).toLocaleString()} rpm at 70 in top gear.`);
-  if(o.tires.psi<=8&&!o.tires.beadlock)add(1,`${o.tires.psi} psi without beadlocks can roll a tire off the rim.`);
+  {const T=o.tires,q=T.design&&typeof Tire!=='undefined'&&Tire.open(o)?Tire.low(o):null;if(q){if(q[1]&&T.psi<q[0])add(1,q[1]==='bead'?`${T.psi} psi’s too low for these tires. A hard shove sideways will roll one off the rim. ${q[0]} is about as low as they go.`:`${T.psi} psi’s too low for these tires. The rim will find the first sharp rock. ${q[0]} is about as low as they go.`)}
+  else if(T.psi<=8&&!T.beadlock)add(1,`${T.psi} psi without beadlocks can roll a tire off the rim.`)}
   if(S.breakover<40)add(1,`Long belly: ${Math.round(S.breakover)}° of breakover. It will hang up on crests.`);
   const c=P.cart;if(c){const t=c.total/LB,q=c.onBall/GRAV/LB,say=x=>Math.round(x/10)*10;if(c.over)add(2,`The trailer is ${say(c.over).toLocaleString()} lb over what it’s rated to carry.`);if(t>W*1.2)add(1,'The trailer weighs more than the truck. It will push you down hills, so stay in low.');if(q>W*.13)add(1,`${say(q).toLocaleString()} lb on the ball is a lot for ${W.toLocaleString()} lb of truck. The front tires will get light on climbs.`)}
   if(o.engine.kind==='hydraulic'){const v=o.engine.hp*HP*.8/(P.total*GRAV*.55)*2.23694;if(v<4)add(1,`The pump runs out at about ${v.toFixed(1)} mph on a 33° climb.`)}

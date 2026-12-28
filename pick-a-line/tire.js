@@ -70,7 +70,7 @@ const Tire={
 
   /* ---------- for the physics ----------
      Only for one somebody's changed. Newtons, metres and radians */
-  phys(o){const t=o.tires;if(!t.design||!this.open(o))return null;const d=this.tidy(t.design,t),G=PLIES[d.ply];return{g:this.feel(t),carc:G.carc,stiff:d.bias?1.06:1,side:d.bias?1.08:1,drag:(d.bias?1.12:1)*(1+.15*(d.deep/this.fam(t).deep-1)),locked:!!t.beadlock,bead:p=>this.bead(t,p)*LBF_,rim:this.rimTakes(t)*LBF_,cut:G.cut*9200*Math.pow(t.size*t.width/437,.5),bends:d.rim==='steel'}}
+  phys(o){const t=o.tires;if(!t.design||!this.open(o))return null;const d=this.tidy(t.design,t),G=PLIES[d.ply];return{g:this.feel(t),carc:G.carc,stiff:d.bias?1.06:1,side:d.bias?1.08:1,drag:(d.bias?1.12:1)*(1+.15*(d.deep/this.fam(t).deep-1)),locked:!!t.beadlock,/* flat, it's still riding on the little one inside */limp:d.inner?11:0,bead:p=>this.bead(t,p)*LBF_,rim:this.rimTakes(t)*LBF_,cut:G.cut*9200*Math.pow(t.size*t.width/437,.5),bends:d.rim==='steel'}}
 };
 const LBF_=4.4482216;
 if(typeof module!=='undefined')module.exports={Tire,TREADFAM,FEEL,PLIES,WHEELS_,RUBBERS};
