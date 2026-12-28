@@ -290,6 +290,8 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - `node dev/pipes.mjs check` every pipe on 503 engines, about a minute: every layout with every header and every kind of boost, the rest picked at random. It lists pipes that go through each other or the engine, stop short, kink, stick out in front of the cut or touch the floor. About ten engines still come up, a few millimeters each or on sizes nobody builds. `node dev/pipes.mjs look OUT.jpg '{"d":"Jeep 4.0","v":"f34l"}'` takes a picture of one
 - `node dev/listen.mjs OUT.wav SECONDS "setup" "every frame"` records what the game plays and prints how loud each part is
 - `node dev/shot.mjs OUT.png 874x402 "go('monster','idaho','cedar')"` pictures
+- `node dev/prop.mjs OUT.png ".6 .14 2.1 3 1.5|B.leftovers('cabin',0,0,0)"` one thing by itself in the garage's light, and how many triangles it is. `node dev/land.mjs` the same out in the real country, from a camera that goes anywhere
+- `node dev/clash.mjs` whether two scripts want the same name. Run it whenever you add a file
 - `node dev/film/stills.mjs p-red,j-first` takes those two pictures again, after the land or the light changes. No names takes all of them, a few minutes. They go in `pics/`: `p-` is a world, `s-` is the same world for the short wide tiles a phone has room for, `j-` is a job, `g-` is any other day by its weather. `dev/film/stills.js` says where each one's taken from. `node dev/wall.mjs` draws June's forty sheets again
 - `python3 tools/dialfont.py` makes the digits the readouts use, `fonts/dial.woff2`. It needs `pip install fonttools brotli`
 - `node dev/score.mjs` which song plays when
