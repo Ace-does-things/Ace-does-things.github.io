@@ -299,7 +299,7 @@ A play tester asked to collect trees and brush as firewood, light fires and buil
 
 **Left burning.** Only in free roam on the big maps, clear or smoky, little snow, in the dry country or at midday and evening elsewhere, with wind of 3.2 m/s or more (5 with a pit and six rocks) and you over 55 m off. Smoke and a warning after 20 seconds, into the grass at 170. Coming within 30 m ends it.
 
-Sounds are stand-ins pitched from other ones. A match, an axe, rocks, steam and the rest want their own.
+**Sounds** are in `sound/ring.mp4`. Four loops hand over to each other as a fire goes (`twigfire`, the old `fire`, `coals`, and `greenwood` under it) in `Camp.hear`, and the one-shots play through `Camp.snd`.
 
 ## How to check a change
 

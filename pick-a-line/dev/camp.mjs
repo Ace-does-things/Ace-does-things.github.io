@@ -30,6 +30,8 @@ if(want('paper')){console.log('the fire, on paper');
   {const H=fire(lay,{},1200).H;E.pour(H);E.step(H,.25,{});ok('a cup of gas on coals goes up at once',H.Qg>50e3,kw(H.Qg))}
   {const H=fire([[0,'stick',6,{mc:.4}],[0,'split',3,{mc:.4}]],{},2).H;E.pour(H);E.strike(H);let most=0;for(let k=0;k<1200;k++){E.step(H,.25,{});most=Math.max(most,H.Qf)}ok('on wet wood it flashes off and leaves it wet',H.Qf<500,`${kw(most)} at best, ${kw(H.Qf)} after 5 min`)}}
 
+if(want('paper')){const L=JSON.parse(fs.readFileSync(site+'/sound/library.json','utf8')),src=fs.readFileSync(site+'/camp.js','utf8')+fs.readFileSync(site+'/wood.js','utf8'),silent=Object.keys(L.ring?.at||{}).filter(n=>!src.includes("'"+n+"'"));ok('every sound made for the fire is played somewhere',L.ring&&!silent.length,silent.join())}
+
 if(want('game')||want('dry')){
   const {chromium}=createRequire('/opt/npm-tools/')('playwright'),port=8950+Math.floor(Math.random()*800),OUT=process.env.OUT||'/tmp/camp';fs.mkdirSync(OUT,{recursive:true});
   const sv=spawn('python3',['-m','http.server',String(port),'-d',site],{stdio:'ignore'});await new Promise(r=>setTimeout(r,500));
