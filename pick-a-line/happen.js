@@ -38,7 +38,7 @@ Object.assign(Country.prototype,{
 /* the picture's side of it: work out one patch of ground again, a bit at a time so nobody feels it, then swap it in */
 Object.assign(Backcountry.prototype,{
   *mend_(x,z,r){const w=this.w;for(const W of[w.near,w.mid,w.far]){const q=W.q,a=Math.max(W.i0,Math.floor((x-r)/q)),b=Math.max(W.j0,Math.floor((z-r)/q)),c=Math.min(W.i1,Math.ceil((x+r)/q)+1),d=Math.min(W.j1,Math.ceil((z+r)/q)+1);if(c<=a||d<=b)continue;for(const _ of W.fill(a,b,c,d))yield;if(W!==w.far)this.slid(W)}
-    for(const[K,t]of[...this.tiles]){const c=t.ball.center,R=t.ball.radius;if(Math.abs(c.x-x)<r+R&&Math.abs(c.z-z)<r+R){this.tiles.delete(K);t.m.visible=false;this.spare.push(t)}}this.shown=[];this.owed=true;SHADE.stale=Math.max(SHADE.stale,1);w.fine.i0=w.fine.i1=w.fine.j0=w.fine.j1=0;const p=App.sim?.ch.x||[x,0,z];w.feel(p[0],p[2]);this.at=null;this.sowing=null},
+    for(const[K,t]of[...this.tiles]){const c=t.ball.center,R=t.ball.radius;if(Math.abs(c.x-x)<r+R&&Math.abs(c.z-z)<r+R){this.tiles.delete(K);t.m.visible=false;this.spare.push(t)}}this.shown=[];this.owed=true;SHADE.stale=Math.max(SHADE.stale,1);w.fine.i0=w.fine.i1=w.fine.j0=w.fine.j1=0;const p=App.sim?.ch.x||[x,0,z];w.feel(p[0],p[2]);this.cuts?.redo(x,z,r);this.at=null;this.sowing=null},
   // ask for a patch to be redone. now: all at once, for when nobody's looking
   redo(x,z,r,now){stir();const g=this.mend_(x,z,r);if(now||App.re){for(const _ of g){}return}(this.jobs??=[]).push(g)},
   // trees that aren't there any more
