@@ -266,7 +266,7 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - [x] Tires and wheels: tread, rubber, sidewall, wheel, bead and air, on a stand you can saw in half, sitting on whatever you pick. Let the air out until something goes
 - [x] Brakes: discs or drums, calipers, rotors, pads, what helps your foot and how much goes to the back, on a stand you can watch work. Stop it from 60, or ride it down a mountain till they glow
 - [x] Cooling: the radiator, fans, pump, thermostat, cap and what's in it, sawn in half so you can follow the water. See how hot it runs doing six things on any kind of day, or run it and watch
-- [ ] Steering and the rest
+- [x] Steering: the box, the rods, the pump, a ram, the wheel and how the front end's lined up, cut open on a stand with the tires on it. See what it can turn sitting on what, how fast, and how much road it takes
 - [ ] Every model, side by side
 - [ ] Sound
 

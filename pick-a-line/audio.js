@@ -94,6 +94,8 @@ const Sound={ac:null,lib:null,bufs:new Map(),loops:new Map(),vol:{music:.7,sound
         if(u.u.valves&&u.we>u.u.valves*.985&&!sim.dead&&!(t<Z.clat)){Z.clat=t+.045+.02*Math.random();this.play('clunk1',{vol:.10+.08*Math.random(),rate:3+1.2*Math.random(),len:.08,bus:'world'})}
         e.wind?.step(dt,{rpm,red:u.u.wR*30/PI,load:e.load,psi:u.u.lag?u.psi:u.u.curve?u.full*e.load:null,shut:u.shiftT>0&&!u.u.fluid,off:!!sim.dead||age<0})}
       else if(e.servo){const w=clamp(u.we/u.u.wR,0,1),q=clamp(Math.abs(u.T)/u.u.Tmax,0,1);if(e.whine==='motor')set('motor',(.05+.30*q)*Math.min(1,w*16),.10+2.7*w);else set('pump',.10+.26*q,.82+.22*q+.12*w);if(e.hum)set('reactor',.30+.22*q,1+.05*q);if(e.v){e.rpm=(e.rpm||1100)+((1050+1500*Math.pow(clamp(Math.abs(u.T*u.we)*sim.units.length/(u.u.Pmax*sim.units.length+1),0,1),.6))-(e.rpm||1100))*(1-Math.exp(-dt*1.4));this.run(e.v,e.rpm,.12+.7*q,t<e.born?0:.55)}}
+      // a steering pump up against its valve
+      if(sim.hs&&sim.P.helm.pump&&e.whine!=='pump'){const q=sim.hs.psi;set('pump',q>.45?.20*Math.pow((q-.45)/.55,1.6):0,.84+.50*(sim.P.helm.volt?.4:clamp(u.we/u.u.wR,0,1))+(sim.hs.foam?.25:0))}
       // straight-cut gears sing in low range. A gearbox full of them sings all the time, except when it's going straight through
       const teeth=out*low/TAU*29,lo=teeth<30?0:Math.min(.13,(low>1.5?.10:.022)*(.35+.8*e.load)*Math.min(1,teeth/240)),cog=u.u.whine?u.we/TAU*23:0,own=cog&&!sim.dead?Math.min(1,cog/300)*(.030+.095*e.load)*(u.empty?.3:u.u.gears[u.gear-1]===1?.4:1):0;own>lo?set('gears',own,clamp(cog/420,.3,3.2)):set('gears',lo,clamp(teeth/260,.12,3.4))}
     // tires: a loop for each kind of ground under you, and two for spinning

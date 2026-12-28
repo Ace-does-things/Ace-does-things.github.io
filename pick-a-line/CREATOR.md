@@ -1,6 +1,6 @@
 # The vehicle creator
 
-This is what Corin asked for on Dec 25, 2026, word for word, and the plan. **Engines, axles, frames, gearboxes, transfer cases, tires, wheels, brakes and cooling are built, and you can start a truck from two bare rails** (what they do is at the bottom). Steering comes next.
+This is what Corin asked for on Dec 25, 2026, word for word, and the plan. **Engines, axles, frames, gearboxes, transfer cases, tires, wheels, brakes, cooling and steering are built, and you can start a truck from two bare rails** (what they do is at the bottom). Every 3D model side by side comes next.
 
 ## What he asked for
 
@@ -50,7 +50,7 @@ So the order is: the creator, then every 3D model, then sound.
 7. ~~Tires and wheels~~ done
 8. ~~Brakes~~ done
 9. ~~Cooling~~ done
-10. Steering and the rest
+10. ~~Steering~~ done
 11. Every 3D model, looked at side by side and brought into line with each other
 12. Sound
 
@@ -239,3 +239,30 @@ Tap Power, then **Build your own cooling**. The radiator, the fan, the pump and 
 How much heat there is comes from the fuel the motor's burning. How much leaves is how much air goes through and how much of the heat it can pick up on the way, worked out the way a textbook does it. Where it boils and freezes is real. How much air each fan moves and what a pump's worth are fair guesses, set so a stock truck runs as hot as it always has.
 
 Files: `cool.js` (what you can choose and what it comes to), `coolview.js` (the drawing, and what's on the trucks), `coolroom.js` (the page and the test), `dev/cool.mjs` (tests; `ONLY=paper`, `room` or `camp` for one part of it). The heat itself is in `physics.js` (`simmer`), and the steam's in `trail.js`.
+
+## The steering bench, as built
+
+Tap Steering, then **Build your own steering**. The front axle goes on a stand with the truck's own tires on it, and so does everything else between them and your hands: the wheel, the column, the box, the rods, the pump, the hoses and a ram if it's got one. The top's sawn off the box, the front's off the pump and the near side's off the ram. It turns back and forth by itself until you grab hold of it.
+
+| Page | What you pick |
+| --- | --- |
+| Steering box | Cam and lever, manual, rack and pinion, power, one ton, or full hydraulic. How many turns, and how long the arm on it is |
+| Rods | Inverted Y, push and pull, crossover or high steer. What color |
+| Pump | Four of them, or none. A cooler |
+| Ram | None, one that helps, or on a rack, a piston inside of it. How big around |
+| Wheel | How big around |
+| Alignment | Caster, how far the tires turn, a damper |
+
+- **Everything on the stand works.** The worm turns, the balls roll along with it, the nut climbs, and the sector swings the arm. The pump's vanes slide in and out. The star in a hydraulic valve rolls around inside its ring. Oil that's pushing is orange and oil on its way home is blue, in the box, in the ram and going down the hoses.
+- **One chart is what it can turn.** Four bars for what the tires take: rolling, sitting on dirt, sitting on rock, and wedged against one. Lines across them for what there is to turn them with, idling, revved and with the motor off. A bar that's past the line doesn't move.
+- **Another is how fast**, from an idle on up. The pump's what holds it back until you can't wind it any faster. **The third is turning around** in a two lane road, seen from above.
+- **Turn it** goes to one side, the other, and back. If the tires won't come around at an idle, it revs up. If they still won't, it says so.
+- **The bench and the sim agree.** Same seconds from side to side, same tires that won't budge. A rock kicks the wheel around unless there's a ram holding it. Hold a big pump against the stop for five minutes with no cooler and the fluid boils.
+- **Death wobble's real.** Big heavy tires, not enough caster, no damper and a bump past 45. Slowing down stops it.
+- **The caster page takes the near tire off** and draws the line through both ball joints down to the ground, next to one that's straight up and down.
+- **It's on the truck.** The rods run the way you picked in the color you picked, and the ram, the damper, the rack and the size of the wheel in the cab are all there.
+- **Ones nobody's touched are exactly what they were.** They turn as fast as they always have, sitting still or not.
+
+What a parked tire takes to turn comes from how much is on it, how big its flat spot is and how well it's stuck down, checked against Gough's formula. Push is oil pressure times how much piston there is times the arms. Turning circles are worked out from the wheelbase and come out right for a stock Cherokee. How fast hands can wind a wheel, when the shaking starts and how much heat the fluid sheds are fair guesses.
+
+Files: `steer.js` (what you can choose and what it comes to), `steerview.js` (the drawing), `steerroom.js` (the page and the test), `dev/steer.mjs` (tests; `ONLY=paper`, `room` or `camp` for one part of it). In the sim it's `helming` in `physics.js`. What's drawn on the trucks is in `bolts.js` and `rigview.js`.

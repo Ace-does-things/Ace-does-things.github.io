@@ -142,7 +142,7 @@ const SWAP={
   // which kind of steering. Picking one off the truck's own page starts it over
   steering(d,k){if(d.helm){const w=Steer.lb(d);delete d.helm;SWAP.helmLb(d,w)}d.steering=k},
   // or every piece of it. fn changes the design. What's in it says which kind it is
-  helm(d,fn){const was=Steer.lb(d);d.helm=Steer.tidy(d.helm,d);fn(d.helm,d);d.helm.of=d.steering=Steer.kind(d.helm);Steer.rig(d);SWAP.helmLb(d,was)},
+  helm(d,fn){const was=Steer.lb(d);d.helm=Steer.tidy(d.helm,d);fn(d.helm,d);d.helm=Steer.tidy(d.helm,d);d.helm.of=d.steering=Steer.kind(d.helm);Steer.rig(d);SWAP.helmLb(d,was)},
   helmLb(d,was){const lb=Steer.lb(d)-was;if(Math.abs(lb)>.4)putWeight(d,lb,96,d.tires.size/2+9)},
   brakes(d,k){if(d.stops){const a=Brake.parts(d);delete d.stops;SWAP.stopLb(d,a)}if(k==='stock')delete d.brakes;else d.brakes=k},
   // brakes a piece at a time. fn changes the design. was: what they weighed before

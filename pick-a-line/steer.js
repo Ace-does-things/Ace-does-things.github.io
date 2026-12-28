@@ -21,6 +21,8 @@ const SQUEEZE={none:{name:'No pump',psi:0,low:0,top:0,lb:0,cost:0,say:'Nothing t
   flow:{name:'High flow pump',psi:1500,low:2.7,top:4.6,lb:11,cost:240,say:'More oil at an idle, and an idle’s where you always are when you need it.'},race:{name:'Race pump',psi:1750,low:3.4,top:6.8,lb:9,cost:620,tier:2,say:'Big rams drink a lot. This one keeps up.'},
   electric:{name:'Electric pump',psi:1350,low:3.1,top:3.1,lb:16,cost:760,tier:1,say:'It runs off the battery, so it doesn’t care if the motor’s screaming or stalled.'}};
 const RAMBORE=[1.5,3.5];
+// how much hotter than the day the fluid can get before it foams up, in degrees C
+const BOILUP=110;
 // where you'd be asking for it. mu: how hard the ground holds on. still: how much of the scrubbing you're doing, next to turning them standing still. wedge: one tire's shoved up against something
 const ASKING=[{id:'roll',name:'Rolling',say:'rolling along',mu:.72,still:.16},{id:'dirt',name:'Sitting on dirt',say:'sitting still on dirt',mu:.60,still:1},{id:'rock',name:'Sitting on rock',say:'sitting still on rock',mu:.92,still:1},{id:'jam',name:'Wedged',say:'wedged against a rock',mu:.92,still:1,wedge:1}];
 
@@ -37,8 +39,8 @@ const Steer={
     // whoever built it put in as much ram as it takes to turn the tires sitting still
     if(of!=='manual')while(d.ram<RAMBORE[1]&&this.push(o,{},d)<this.takes(o,'rock',d)*1.1)d.ram=d.ram?d.ram+.25:RAMBORE[0];if(box==='orbit')d.ratio=clamp(Math.round(d.ram*d.ram*1.75),4,16);return d},
   tidy(q,o){const S=this.from(o),d=q&&typeof q==='object'&&(!q.of||q.of===S.of)?q:{},num=(v,a,b,c,st)=>Number.isFinite(v)?+(Math.round(clamp(v,b,c)/st)*st).toFixed(2):a,box=d.box in STEERBOX?d.box:S.box,B=STEERBOX[box],arm=this.arm(o),r={...(d.coat in AXPAINT&&d.coat!=='bare'?{coat:d.coat}:{}),of:S.of,box,ratio:num(d.ratio,box===S.box?S.ratio:B.of,B.a,B.b,.5)};
-    if(!B.full&&!B.rack)r.pit=num(d.pit,S.pit??arm,arm-1.5,arm+2.5,.25);if(!B.full&&!B.rack)r.drag=d.drag in DRAGS?d.drag:S.drag||'cross';if(r.drag==='high'&&!this.flat(o))r.drag='cross';r.pump=d.pump in SQUEEZE?d.pump:S.pump;r.ram=d.ram===0?0:num(d.ram,S.ram,RAMBORE[0],RAMBORE[1],.25);if(B.full){if(!r.ram)r.ram=S.ram||2.5;if(r.pump==='none')r.pump='stock'}else if(r.pump==='none')r.ram=0;
-    r.wheel=num(d.wheel,S.wheel,10,20,.5);r.cast=num(d.cast,S.cast,0,12,.5);if(d.damp??S.damp)r.damp=true;if(d.cool)r.cool=true;return r},
+    if(!B.full&&!B.rack)r.pit=num(d.pit,S.pit??arm,arm-1.5,arm+2.5,.25);if(!B.full&&!B.rack)r.drag=d.drag in DRAGS?d.drag:S.drag||'cross';if(r.drag==='high'&&!this.flat(o))r.drag='cross';r.pump=d.pump in SQUEEZE?d.pump:S.pump;r.ram=d.ram===0?0:num(d.ram,S.ram,RAMBORE[0],RAMBORE[1],.25);if(B.full){if(!r.ram)r.ram=S.ram||2.5;if(r.pump==='none')r.pump='stock'}else if(r.pump==='none')r.ram=0;/* and a pump with nothing to push doesn't get bolted on */else if(!B.vol&&!r.ram)r.pump='none';
+    r.wheel=num(d.wheel,S.wheel,10,20,.5);r.cast=num(d.cast,S.cast,0,12,.5);if(!B.full){if(d.damp??S.damp)r.damp=true;/* taking one off that it came with has to be written down */else if(S.damp)r.damp=false}if(d.cool)r.cool=true;return r},
   // the knuckles that have a flat place on top to bolt an arm to
   flat(o){const k=axleKind(this.axle(o).name);return this.axle(o).suspension.type!=='independent'&&!['dana 30','dana 35'].includes(k)},
   // which one of the truck's own page this counts as
@@ -72,10 +74,15 @@ const Steer={
   /* how close it is to death wobble. Past 1, something'll set it off on the highway: big heavy tires, not enough caster, loose old rods and no damper */
   wobble(o,d=this.tidy(o.helm,o)){const A=this.axle(o),rod=A.design?.rod,c=d.cast,B=STEERBOX[d.box];if(B.full)return .3;return .64*Math.pow(wheelLb(o.tires)/62,.55)*Math.sqrt(o.tires.size/31)*(c<5?1+(5-c)*.11:c>8?1+(c-8)*.07:1)*(d.damp?.66:1)*(B.rack?.8:{y:1.14,push:1.12,cross:1,high:.92}[d.drag])*(rod==='dom'?.94:rod==='alloy'?.9:1.03)},
 
+  /* all the push that isn't turning anything turns into heat. kw: how much of it, idling and wound out, with the pump against its valve. C: how much there is to warm up. h: how fast it cools off */
+  juice(o,d=this.tidy(o.helm,o)){const P=SQUEEZE[d.pump],a=this.gear(o,d).area,race=d.pump==='race';return{kw:[P.low,P.top].map(g=>P.psi*g*.000435),C:3.6+a*.45+(race?1.6:0),h:.0125+(race?.003:0)+(d.cool?.036:0)}},
+  // how many minutes you could hold it against the stop before the fluid boils. 0 if it never would
+  boils(o,d=this.tidy(o.helm,o),rev=.3){const q=this.juice(o,d),up=lerp(q.kw[0],q.kw[1],smooth(.12,.55,rev))/q.h;return up>BOILUP?-q.C/q.h*Math.log(1-BOILUP/up)/60:0},
+
   /* what the sim needs, in its own units. Only for ones somebody's opened up. The rest go the way they always have.
      rate: how fast it can come around, idling and wound out, sped up by as much as the ones on the truck's page are */
   phys(o,was={manual:.62,assist:.95,'full hydro':1.25}[o.steering]){if(!o.helm||!this.open(o))return null;const d=this.tidy(o.helm,o),S=this.tidy({},{...o,helm:null}),k=was/this.speed(o,.45,S),f=1.35582,G=this.gear(o,d),W=this.on(o),hands=this.push(o,{off:true},{...d,pump:d.pump==='electric'?'none':d.pump,ram:0}),r=this.flatspot(o)*IN;
-    return{rate:[0,.15,.3,.45,.7,1].map(q=>Math.max(.10,this.speed(o,q,d)*k)),hands:hands*f,oil:[(this.push(o,{},d)-(G.B.full?0:this.push(o,{},{...d,pump:'none',ram:0})))*f,(this.push(o,{rev:1},d)-(G.B.full?0:this.push(o,{},{...d,pump:'none',ram:0})))*f].map(v=>Math.max(0,v)),volt:d.pump==='electric',pump:d.pump!=='none',scrub:r,load:W*4.44822,lock:['welded','spool','auto'].includes(this.axle(o).diff)?1.25:1,arm:.085+.02*Math.max(0,o.tires.width-10)/2.5,cast:1+.02*(d.cast-6),bump:Math.max(0,this.bump(o,d)-this.bump(o,S))*DEG/IN,wob:this.wobble(o,d),tie:(d.drag?DRAGS[d.drag].bend/DRAGS[S.drag||'cross'].bend:1)}},
+    return{rate:[0,.15,.3,.45,.7,1].map(q=>Math.max(.10,this.speed(o,q,d)*k)),hands:hands*f,oil:[(this.push(o,{},d)-(G.B.full?0:this.push(o,{},{...d,pump:'none',ram:0})))*f,(this.push(o,{rev:1},d)-(G.B.full?0:this.push(o,{},{...d,pump:'none',ram:0})))*f].map(v=>Math.max(0,v)),volt:d.pump==='electric',pump:d.pump!=='none',juice:this.juice(o,d),scrub:r,load:W*4.44822,lock:['welded','spool','auto'].includes(this.axle(o).diff)?1.25:1,arm:.085+.02*Math.max(0,o.tires.width-10)/2.5,cast:1+.02*(d.cast-6),bump:Math.max(0,this.bump(o,d)-this.bump(o,S))*DEG/IN,wob:this.wobble(o,d),tie:(d.drag?DRAGS[d.drag].bend/DRAGS[S.drag||'cross'].bend:1)}},
 
   // what somebody at the shop would say about it. How bad, and what
   notes(o,d=this.tidy(o.helm,o)){const l=[],B=STEERBOX[d.box],rock=this.takes(o,'rock',d),idle=this.push(o,{},d),s=this.secs(o,0,d),w=this.wobble(o,d);if(w>1)l.push([w>1.25?2:1,`It’ll get death wobble past 45 or so. ${d.cast<5?'More caster':d.damp?'Lighter tires':'A damper'} would settle it down.`]);if(idle<this.takes(o,'dirt',d))l.push([2,'You can’t turn these tires sitting still. You’d have to roll it a little every time.']);else if(idle<rock)l.push([1,d.pump==='none'?'Sitting still on rock, you won’t be able to turn it. Roll a little first.':'At an idle it can’t turn the tires on rock. Rev it, or put more pump on it.']);

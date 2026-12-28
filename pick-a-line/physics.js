@@ -162,8 +162,10 @@ class Sim{
      rate: radians a second. psi: how hard it's working, 0 to 1. shove: how fast it's being turned for you. off: what the axle moving and death wobble do to where the tires point */
   helming(dt){const P=this.P,K=P.helm,q=this.hs;let rev=0;for(const u of this.units)rev=Math.max(rev,this.dead?0:u.we/u.u.wR);rev=clamp(rev,0,1);const on=K.pump&&(K.volt||!this.dead),r=K.rate,i=rev<.45?rev/.15:rev<.7?3+(rev-.45)/.25:4+(rev-.7)/.3,j=Math.min(4,i|0);let M=0,E=0,ax=null;
     for(const w of this.wheels){const a=w.ax.a;if(!a.steer)continue;ax??=w.ax;const v=w.om*a.wheel.R;M+=(.16+.84*Math.exp(-v*v*3))*SURF[w.surf].mu*w.N*K.scrub*Math.pow(clamp(w.N/K.load,.05,6),.35);E+=(w.kp||0)*w.side*K.arm}M*=K.lock*K.cast;
-    const have=K.hands+(on?lerp(K.oil[0],K.oil[1],clamp(rev*4,0,1)):0),left=clamp(q.want||0,-1,1)*P.steerMax-this.steer,go=Math.abs(left)>.004?Math.sign(left):0,need=Math.max(0,M-go*E),k=clamp((have-need)/(.22*have),0,1);
-    q.rate=lerp(r[j],r[j+1],i-j)*(on||!K.pump?1:.45)*k;q.psi+=((go?clamp(need/have,.06,1):.05)*(on?1:0)-q.psi)*Math.min(1,dt*14);const over=Math.abs(E)-M-have*1.08;q.shove=over>0?Math.sign(E)*Math.min(.7,over/have*2.2):0;if(q.shove*go<=0&&q.shove)q.rate=0;
+    // fluid that's boiling is half air, and air doesn't push
+    const J=K.juice,kw=on?lerp(J.kw[0],J.kw[1],smooth(.12,.55,rev)):0;q.hot=Math.max(0,(q.hot||0)+(q.psi*kw-J.h*(q.hot||0))/J.C*dt);if(q.hot>BOILUP&&!q.foam){q.foam=true;this.events.push(['foam'])}else if(q.foam&&q.hot<BOILUP-18)q.foam=false;const air=q.foam?.5:1;
+    const have=K.hands+(on?lerp(K.oil[0],K.oil[1],clamp(rev*4,0,1))*air:0),left=clamp(q.want||0,-1,1)*P.steerMax-this.steer,go=Math.abs(left)>.004?Math.sign(left):0,need=Math.max(0,M-go*E),k=clamp((have-need)/(.22*have),0,1);
+    q.rate=lerp(r[j],r[j+1],i-j)*(on||!K.pump?1:.45)*(q.foam?.6:1)*k;q.psi+=((go?clamp(need/have,.06,1):.05)*(on?1:0)-q.psi)*Math.min(1,dt*14);const over=Math.abs(E)-M-have*1.08;q.shove=over>0?Math.sign(E)*Math.min(.7,over/have*2.2):0;if(q.shove*go<=0&&q.shove)q.rate=0;
     // turning it as hard as it goes and the tires still won't come around
     q.stuck=go&&k<.06&&Math.abs(left)>.10&&Math.abs(this.ch.v[0])+Math.abs(this.ch.v[2])<.5?(q.stuck||0)+dt:0;if(q.stuck>1&&!q.said){q.said=true;this.events.push(['heavy',on||!K.pump?'':'off'])}
     // death wobble. Nothing starts it but a bump at speed, and nothing stops it but slowing down
