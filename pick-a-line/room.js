@@ -118,7 +118,8 @@ const Room={on:false,d:null,sec:BAY[0],est:null,run:null,old:null,view:null,spin
   dial(q){const get=()=>q.get(this.d),out=el('output',{textContent:q.f(get())}),id='r-'+q.name.replace(/\W+/g,'-').toLowerCase();return el('div',{class:'f'},el('label',{textContent:q.name,htmlFor:id}),out,el('input',{type:'range',id,min:q.a,max:q.b,step:q.st,value:get(),on:Shop.slide((v,go)=>{out.textContent=q.f(v);if(go)this.change(d=>{q.set(d,v)},{quick:true})})}))},
 
   // upright, the dyno sits on top of the panel, however tall that is
-  place(){const c=$('dyno'),b=$('btray').getBoundingClientRect();c.style.bottom=b.left>40||this.fire_?'':innerHeight-b.top+8+'px'},
+  // it sits on top of the tray. The tray slides in and out, so go by how tall it is, not where it is right now
+  place(){const c=$('dyno'),t=$('btray');c.style.bottom=t.getBoundingClientRect().left>40||this.fire_?'':t.offsetHeight+8+'px'},
   // while it's running, the panel gets out of the way so you can watch it
   aside(on){$('build').classList.toggle('running',on);this.place();this.look();if(!on)setTimeout(()=>{if(this.on){this.place();App.frameRig(true);this.draw()}},400)},
 
