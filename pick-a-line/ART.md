@@ -76,7 +76,7 @@ How it's put together: a rough one with the big pieces is what you see from outs
 
 - Build it the way the real one is built, out of what it's really made of. A log cabin is logs, notched and stacked. A bridge is five big logs with planks across them, on a crib of logs and rock. If it holds weight, you can see what holds it.
 - Look up the real size, in inches, and use it.
-- Every kind of truck has its own shape, not a stretched copy of another one. The Cherokee's wheel openings are squared off. The Samurai's are round with a lip. The bullnose Ford has a crease down the side and a big flat grille. Stock ones wear the wheels they came with, and hubs match the axle: locking hubs, a bare floater, or a flat flange with five nuts.
+- Every kind of truck has its own shape, not a stretched copy of another one. The Cherokee's wheel openings are squared off. The Samurai's are round with a lip. The bullnose Ford has a crease down the side and a big flat grille. Which shape a truck has is saved with it (`body.cut`, picked on the Body page), so calling it something else doesn't change it. Stock ones wear the wheels they came with, and hubs match the axle: locking hubs, a bare floater, or a flat flange with five nuts.
 - Detail goes where you look. The faces of trucks, wheels, hands, tools and door handles get it. Backs, bottoms and roofs get enough.
 - Sheet metal has thickness, edges turn under, glass sits in something, and lamps have a bucket behind the lens.
 - Nothing floats, nothing pokes through, nothing stops short. A post goes down to the dirt it stands in, whatever the slope.
