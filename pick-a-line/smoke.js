@@ -44,7 +44,10 @@ void main(){vec3 O=cameraPosition,d=normalize(P-O),o=O-A.xyz;float L=length(B.xy
 /* Where a rig's pipes end, in its own frame, and which way they point. The part that draws each pipe says so, since it's the one that knows */
 {const pipe0=RigView.prototype.exhaust,fit0=RigView.prototype.fit;
   RigView.prototype.exhaust=function(...a){pipe0.apply(this,a);const end=this.zT-.03;this.tail_={p:[this.rx-.095,this.ry(end)-.093,end-.035],d:[0,-.06,-1],r:.034}};
-  RigView.prototype.fit=function(q){fit0.call(this,q);this.hung=q}}
+  RigView.prototype.fit=function(q){fit0.call(this,q);this.hung=q;const B=this.block,{K,m}=this;if(this.tail_||!B||this.o.body.style!=='buggy'||this.cart||this.no.has('engine')||!/^(gas|diesel)$/.test(this.o.engine.kind))return;
+    // a motor hanging out in the open at the back gets a stinger
+    const x=B.x1+.075,y=B.top-.30,z=this.zT-.12,p=[x-.06,y+.20,z],n=[x-.02,y+.10,z+.30];K.add(m.exh,pipe([[B.x1-.03,y+.02,B.z1-.12],[x,y-.02,B.z1-.18],[x,y-.02,B.z0+.02],n],.024,7));K.add(m.exh,put(cyl(.026,Math.hypot(p[0]-n[0],p[1]-n[1],p[2]-n[2]),9,.046),(p[0]+n[0])/2,(p[1]+n[1])/2,(p[2]+n[2])/2,Math.atan2(p[2]-n[2],p[1]-n[1])));K.add(m.black,put(cyl(.040,.004,9),...p,Math.atan2(p[2]-n[2],p[1]-n[1])));
+    const l=Math.hypot(p[1]-n[1],p[2]-n[2]);this.tail_={p,d:[0,(p[1]-n[1])/l,(p[2]-n[2])/l],r:.040}}}
 const tips=v=>v.tips??=(()=>{const o=v.o,e=o.engine,P=v.P,q=v.hung,up=q&&o.body.parts.includes('stack');if(up){const[x]=q.post,ry=q.roof[0],z=q.post[2];return[{p:[x,ry+.53,z-.06],d:[0,.88,-.47],r:.050}]}
   // one that sits in the bed has its own stack, straight up off the turbo
   if(!v.tail_&&q&&o.body.style==='kei'&&(e.kind==='gas'||e.kind==='diesel')&&v.no&&!v.no.has('engine')){const big=clamp(Math.sqrt(e.torque/(e.cylinders||8)/36),.82,1.22);return[{p:[.27*big,Math.max(q.belt+.62,v.rb+1.13)+.02,v.zl+.31],d:[0,1,0],r:.036}]}
