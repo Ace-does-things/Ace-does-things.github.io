@@ -77,7 +77,29 @@ const Shop={id:'cherokee',v:0,tab:'spec',
     Photo.side(this.build(),v,{w:W,h:g+8,s,x:44,g},u=>ghost.replaceWith(mk('image',{href:u,width:W,height:g+8})));return v},
 
   // a finger that lands on a slider while scrolling past it must not change it: wait until it moves sideways or taps
-  slide(put){const q=e=>e.currentTarget;return{input:e=>put(+q(e).value,!q(e).hold),pointerdown:e=>{if(e.pointerType!=='mouse')q(e).hold={v:q(e).value,x:e.clientX,y:e.clientY}},pointermove:e=>{const s=q(e),h=s.hold,dx=h&&Math.abs(e.clientX-h.x);if(h&&dx>7&&dx>Math.abs(e.clientY-h.y)){s.hold=null;put(+s.value,true)}},pointerup:e=>{const s=q(e),h=s.hold;s.hold=null;if(h&&s.value!==h.v)put(+s.value,true)},pointercancel:e=>{const s=q(e),h=s.hold;s.hold=null;if(h){s.value=h.v;lights(s);put(+h.v,false)}}}},
+  slide(put){const q=e=>e.currentTarget;return{input:e=>put(+q(e).value,!q(e).hold),pointerdown:e=>{if(e.pointerType!=='mouse')q(e).hold={v:q(e).value,x:e.clientX,y:e.clientY}},pointermove:e=>{const s=q(e),h=s.hold,dx=h&&Math.abs(e.clientX-h.x);if(h&&dx>7&&dx>Math.abs(e.clientY-h.y)){s.hold=null;put(+s.value,true)}},pointerup:e=>{const s=q(e),h=s.hold;s.hold=null;if(h&&s.value!==h.v)put(+s.value,true)},pointercancel:e=>{const s=q(e),h=s.hold;s.hold=null;if(h){s.value=h.v;lights(s);put(+h.v,false)}},change:e=>this.settle(e.currentTarget)}},
+  /* you let go of a slider in the shop. The whole drag is one thing to undo, and nothing at all if it ended up where it started */
+  settle(s){const B=Bench,j=JSON.stringify,id=s.id,held=document.activeElement===s;if(!B.on||!s.isConnected||!B.grip)return;B.grip=false;
+    // changes you came back to later get rounded on the way back, so a tenth of an inch off what's saved is what's saved
+    if(s.dataset.thud){const W=B.saved(),q=normalize(structuredClone(this.build()));for(const k of['weight','cgHeight','belly','frontWeight'])if(Math.abs(q[k]-W[k])<(k==='weight'?4:.15))q[k]=W[k];if(j(q)===j(W))this.draft=W}
+    const now=j(normalize(this.build())),same=now===j(B.saved());if(B.past.length&&j(normalize(B.past.at(-1)))===now)B.past.pop();B.put(this.build(),{quiet:true});if(same){this.draft=null;B.render()}else if(s.dataset.thud)Sound.play(['clunk1','thud1','thud2'][B.past.length%3],{vol:.5});if(held)$(id)?.focus({preventScroll:true})},
+  /* choices that are really one number going up, like tire sizes and gear ratios, get a slider that clicks from one to the next. None can come first */
+  rungs(g){const v=g.many||g.dots||g.of.length<2?[NaN]:g.of.map((c,i)=>c.name==='None'&&!i?-1:/^\.?\d[\d.]*\D*$/.test(c.name)?parseFloat(c.name):NaN);return v.every((x,i)=>!Number.isNaN(x)&&(!i||x>=v[i-1]))},
+  /* put: does a choice to a build. tell: what one build comes to next to another, as [good, words]. Only the ones you can have are on the slider. The line under it says what the rest are waiting on */
+  notch(g,put,tell){let base=structuredClone(this.build());const o=this.o,W=Bench.saved(),gate=Career.on||!Store.dev(),make=c=>{const b=normalize(structuredClone(base));put(c,b);return normalize(b)},wait=(c,n)=>{if(c.no)return c.no;if(!gate)return'';const no=Open.locked(n,o);return no.length&&Open.locked(n,W).length?(this.shy=true,Open.when(no)):''},
+    all=g.of.map(c=>{const on=c.id===g.now,n=on?o:make(c);return{c,on,n,no:on?'':wait(c,n)}});
+    // one that isn't a size anybody sells still has its place
+    if(!all.some(r=>r.on)&&+g.now>0){const i=all.findIndex(r=>parseFloat(r.c.name)>+g.now),q=g.of.at(-1).name.replace(/^[\d.]+/,'');all.splice(i<0?all.length:i,0,{c:{id:g.now,name:(q?String(+(+g.now).toFixed(2)):(+g.now).toFixed(2))+q},on:true,n:o,no:''})}
+    const open=all.filter(r=>!r.no),at=Math.max(0,open.findIndex(r=>r.on)),id='n-'+g.name.replace(/\W+/g,'-').toLowerCase(),
+      // it's all measured from what the truck had on this page before you touched it
+      k=[this.id,this.ver().v,$('bbody').dataset.slot,g.name].join('|'),F=Bench.dirty()?this.from:this.from={},first=F[k]??={id:g.now,b:base},was=open.find(r=>r.c.id===first.id)||open[at],
+      out=el('output',{htmlFor:id}),say=el('div',{class:'tell'});let s=null,cur=open[at];
+    // if this is all that's changed since, every stop gets worked out from there, so going back to where it was puts it back exactly
+    if(was!==cur&&g.of.includes(cur.c)){const now=base;base=first.b;if(JSON.stringify(make(cur.c))!==JSON.stringify(normalize(now)))base=now}
+    const show=r=>{out.textContent=r.c.name;s?.setAttribute('aria-valuetext',r.c.name);const usd=Career.on&&r!==was?Price.quote(was.n,r.n).usd:null;say.replaceChildren(...[r.c.big&&el('span',{textContent:r.c.big}),usd!=null&&el('i',{class:'cost num',textContent:usd<0?`Back $${n0(-usd)}`:usd?`$${n0(usd)}`:'Free'}),...(r===was?[el('span',{textContent:'On it now'})]:tell(r.n,was.n).slice(0,2).map(([good,t])=>el('i',{class:good>0?'up':good<0?'dn':'',textContent:t})))].filter(Boolean))};
+    if(open.length>1)s=el('input',{type:'range',id,min:0,max:open.length-1,step:1,value:at,'data-thud':1,style:`--n:${open.length-1}`,on:this.slide((v,go)=>{const r=open[v];show(r);if(!go||r===cur)return;cur=r;Bench.change(d=>{for(const q in d)delete d[q];Object.assign(d,normalize(structuredClone(base)));if(base===first.b?r!==was:!r.on)put(r.c,d)},{quick:true})})});
+    if(s)s.stops=open.map(r=>r.c.name);show(cur);const why=new Map();all.forEach((r,i)=>{if(!r.no)return;const l=why.get(r.no)||why.set(r.no,[]).get(r.no);if(i&&all[i-1].no===r.no)l.at(-1).push(r.c.name);else l.push([r.c.name])});
+    return el('div',{class:'f notch'},el('label',{textContent:g.name,htmlFor:id}),out,s,say,...[...why].map(([t,l])=>el('p',{class:'shut',textContent:`${l.map(q=>q.length>2?`${q[0]} to ${q.at(-1)}`:q.join(', ')).join(', ')}: ${t[0].toLowerCase()+t.slice(1)}`})))},from:{},
   async save(note,build=this.draft){const r=structuredClone(this.rig()),v=this.next();r.versions.push({v,note,build:structuredClone(build),at:Date.now()});r.cur=v;await Store.saveRig(r);this.draft=null;this.pick(r.id,v)},
 
   /* ---------- log ---------- */
