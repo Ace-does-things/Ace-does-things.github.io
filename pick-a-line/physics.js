@@ -138,7 +138,9 @@ class Sim{
   /* If the math ever blows up, one number that isn't a number gets into everything it touches. Putting the truck back on the road has to clear all of them out, or it blows up again
      a moment later. Anything that's gone bad goes back to what it is on a truck with nothing wrong. The real numbers stay, so whatever was broken still is */
   sane(){const lost=[this.ch,...this.cars].filter(b=>!Number.isFinite(b.x[0]+b.x[1]+b.x[2]+b.v[0]+b.v[1]+b.v[2]+b.w[0]+b.w[1]+b.w[2]+b.q[0])),fresh={temp:88,hot:1,cool:1,brk:1,stop:1,had:this.P.fuel?.joules||Infinity},not=new Set(['P','world','near','cart','sim']),seen=new Set(),
-      look=(o,d)=>{seen.add(o);for(const k in o){const v=o[k];if(typeof v==='number'){if(v!==v)o[k]=d?.[k]??0}else if(v&&typeof v==='object'&&!seen.has(v)&&!not.has(k))look(v)}};look(this,fresh);
+      // only what the truck's made of. A button or a person tied to it isn't ours to clean
+      ours=v=>{const q=Object.getPrototypeOf(v);return q===Object.prototype||Array.isArray(v)||ArrayBuffer.isView(v)||v instanceof Body||v instanceof Drive},
+      look=(o,d)=>{seen.add(o);for(const k in o){const v=o[k];if(typeof v==='number'){if(v!==v)o[k]=d?.[k]??0}else if(v&&typeof v==='object'&&!seen.has(v)&&!not.has(k)&&ours(v))look(v)}};look(this,fresh);
     for(const b of lost){b.q=[0,0,0,1];b.v=[0,0,0];b.w=[0,0,0];b.frame()}}
 
   /* put the rig down at x,z facing `yaw` and let it settle on its springs. A trailer goes straight out behind */
