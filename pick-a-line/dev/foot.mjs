@@ -67,13 +67,13 @@ if(want('roam')){console.log('free roam, a small mountain');await E(`go('monster
   {const r=await E(`(()=>{App.walk(true);Hands.feet.go=1;run(120);Hands.feet.go=0;const far=App.walking?.far;App.walk(false);return{far,on:Foot.on}})()`);ok('App.walk still gets you out and back',r.far>2.5&&!r.on,JSON.stringify(r))}
   ok('nothing went wrong on the way',!errs.length,errs.slice(0,4).join(' | '));errs.length=0}
 
-if(want('yard')){console.log('the test yard: ledges and climbs');await E(`go('monster','yard','x')`);await p.touchscreen.tap(430,150);await E('Hands.use(true);App.walk(true);run(3)');
+if(want('yard')){console.log('the test yard: ledges and climbs');if(!only)await open();await E(`go('monster','yard','x')`);await p.touchscreen.tap(430,150);await E('Hands.use(true);App.walk(true);run(3)');
   const r=await E(`(()=>{const F=Foot,W=App.world,o={};for(const b of W.builds){const m=b.name.match(/^(\\d+) inch ledge/);if(!m)continue;const x=(b.x0+b.x1)/2;stand(x,b.z0-2.5,0);const y0=F.gy;Hands.feet.go=1;run(170);Hands.feet.go=0;run(5);o[m[1]]=[+(F.gy-y0).toFixed(2),+(F.p[2]-b.z0).toFixed(2)]}
     const c=W.builds.find(b=>/^45 degree climb/.test(b.name));stand((c.x0+c.x1)/2,c.z0-1.5,0);const y0=F.gy;Hands.feet.go=1;run(60);const flat=Math.hypot(...F.v);run(240);const up=Math.hypot(...F.v);Hands.feet.go=0;run(5);o.climb=[+(F.gy-y0).toFixed(2),+flat.toFixed(2),+up.toFixed(2)];return o})()`);
   ok('a ledge to the knee is a step up',r[12][0]>.25&&r[18][0]>.4,JSON.stringify(r));ok('one to the waist stops you',Math.abs(r[30][0])<.05&&Math.abs(r[36][0])<.05&&r[36][1]<0&&r[36][1]>-1.2,`${r[24]} ${r[30]} ${r[36]}`);ok('a steep hill is slow going',r.climb[0]>1.5&&r.climb[2]<r.climb[1]*.6,`${r.climb}`);
   await E('App.walk(false);1');ok('nothing went wrong on the way',!errs.length,errs.slice(0,4).join(' | '));errs.length=0}
 
-if(want('far')){console.log('the big country: a long way from the truck');await E(`go('monster','forest','cedar')`);await p.touchscreen.tap(430,150);await E('Hands.use(true);Hands.sync();run(2)');ok('there’s a Get out button there too',await tap('#racts .act[aria-label="Get out"]'));await E('run(5)');
+if(want('far')){console.log('the big country: a long way from the truck');if(!only)await open();await E(`go('monster','forest','cedar')`);await p.touchscreen.tap(430,150);await E('Hands.use(true);Hands.sync();run(2)');ok('there’s a Get out button there too',await tap('#racts .act[aria-label="Get out"]'));await E('run(5)');
   const r=await E(`(()=>{const F=Foot,W=App.world,S=App.sim,c=S.ch,x=[...c.x],R=W.roads[0].pts,i=R.reduce((b,q,k)=>Math.hypot(q.x-x[0],q.z-x[2])<Math.hypot(R[b].x-x[0],R[b].z-x[2])?k:b,0);let j=i;while(j<R.length-1&&Math.hypot(R[j].x-x[0],R[j].z-x[2])<90)j++;const o={on:F.on,d:Math.hypot(R[j].x-x[0],R[j].z-x[2])};
     stand(R[j].x,R[j].z,0);run(150);o.asleep=F.asleep;o.roam=App.roam===F.p;o.t0=S.time;run(60);o.still=S.time===o.t0;for(let k=0;k<300&&!W.near.has(F.p[0],F.p[2]);k++)run(2);o.land=W.near.has(F.p[0],F.p[2]);o.hid=$('fin').hidden;
     // and back again

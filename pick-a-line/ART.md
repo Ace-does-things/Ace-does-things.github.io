@@ -101,6 +101,7 @@ Look at a new one three ways before it goes in: by itself (`dev/prop.mjs`), wher
 | Bridges, gates, culverts, the lookout, the power line | `works.js` |
 | The test yard | `yard.js`. The ground under it is in `terrain.js` |
 | Cabs: the tools for making one, the furniture, and which truck gets what | `cabin.js`, `cabfit.js`, `cabs.js` |
+| A trunk with cuts in it, stumps, logs, the chainsaw, gloves, the axe | `Bark` and `Kitbag` in `sawview.js` |
 | The mountain, water, signs, flags | `trail.js` |
 | The garage, which doubles as the test scene for the look | `stage.js` |
 | The opening scene | `overlook.js`, and `MOODS.dusk` in it |

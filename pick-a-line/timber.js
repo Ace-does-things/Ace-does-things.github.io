@@ -74,7 +74,7 @@ const Timber=(()=>{
     if(env.pull){const[x,y,z]=env.pull.f,h=env.pull.at,fs=x*sx+z*sz,fb=x*bx+z*bz;a+=h*(fs*ct-y*st)/I;b+=h*(fb*cl_-y*sl*ct)/I}
     if(f.held){const bent=Math.max(.004,f.th-f.from),q=o.q,R=C.R,wid=2*R/ROWS,s=W.bend*HINGE,give=.0157*(.6+4*cl(f.h0,0,.25))/bent;let M=0,cap=0,pull=0,left=0;
       for(const r of q.L){let t=0;for(let i=1;i<r.length;i+=2)t+=Math.max(0,r[i+1]-r[i]);t=Math.min(t,give);M+=s*wid*t*t/6;cap+=.4*s*t*wid*Math.abs(r[0]-q.b0);pull+=.3*s*t*wid*r[0];left+=t*wid}
-      a-=Math.sign(f.dt||1)*Math.min(M/I,Math.abs(a)+Math.abs(f.dt)/dt);const net=T.m*G*hc*Math.sin(f.la+db)+wb+(env.pull?env.pull.at*(env.pull.f[0]*bx+env.pull.f[2]*bz):0)+pull,u=net/Math.max(1,cap);f.strain=Math.abs(u);
+      M*=.85;/* once it's started to tear it never gets all of it back */const net=T.m*G*hc*Math.sin(f.la+db)+wb+(env.pull?env.pull.at*(env.pull.f[0]*bx+env.pull.f[2]*bz):0)+pull,u=net/Math.max(1,cap);f.strain=Math.abs(u);a-=Math.sign(f.dt||1)*Math.min(M/I,Math.abs(a)+Math.abs(f.dt)/dt);
       if(Math.abs(u)>1||bent>=Math.max(.02,C.flat>=1&&C.slope>=1?C.open:0)||left<1e-5){f.held=false;f.broke=Math.max(.001,bent);f.tore=Math.abs(u)>1;turn(f)}else{f.dl=f.dt*.8*u*Math.abs(u);b=0}}
     else b+=wb/I;
     // whatever's in the way. Limbs drag on limbs, more the nearer the two trunks are, and that can be enough to stop it
