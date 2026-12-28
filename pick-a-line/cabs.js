@@ -3,10 +3,7 @@
 "use strict";
 Object.assign(Cabin,{
   // the one this build would have. body.cab says so, or else it goes by what kind of truck it is
-  kind(o){const b=o.body,n=(o.name||'').toLowerCase(),e=o.engine.kind,is=r=>r.test(n);if(CABS[b.cab])return b.cab;switch(b.style){
-    case'wagon':return b.width<63||is(/samurai|sj ?4|jimny|sidekick/)?'samurai':'cherokee';case'pickup':return b.width<69&&!is(/ford|f-?[1-4]\d0/)||is(/toyota|hilux|tacoma/)?'toyota':'ford';
-    case'suv':return is(/[’']?(7[3-9]|8\d)\b|square|blazer|k5|k10|k20/)?'square':'suburban';case'flatfender':return'willys';case'kei':return'carry';case'buggy':return'rail';case'tub':return'tub';case'cat':return'snocat';case'bare':return'bare';
-    case'cabover':return e==='hydraulic'?'midnight':e==='electric'?'expedition':'army'}return'cherokee'},
+kind(o){const b=o.body,e=o.engine.kind;return CABS[b.cab]?b.cab:CUTS[b.style]?b.cut||cutOf(o):b.style==='cabover'?e==='hydraulic'?'midnight':e==='electric'?'expedition':'army':{flatfender:'willys',kei:'carry',buggy:'rail',tub:'tub',cat:'snocat',bare:'bare'}[b.style]||'cherokee'},
   // built to go places a stock one can't
   wild:o=>o.tires.size>=33||o.winch>0&&o.body.parts.some(p=>/winch|bumper|cage/.test(p))
 });
