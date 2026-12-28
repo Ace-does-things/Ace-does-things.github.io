@@ -58,13 +58,13 @@ const Bare={
   page(o,k){const N=o.axles.length,half=f=>o.axles.filter((a,i)=>i<N/2===f);switch(k){
     case'frame':return[Frame.tidy(Frame.of(o)),o.axles.map(a=>a.position),o.body.nose];case'engine':return[o.engine,o.cooling|0,o.tank];case'gears':return[o.transmission,o.transferCases,o.axles.map(a=>a.gear)];
     case'axle-f':case'axle-r':return half(k==='axle-f').map(a=>[a.name,a.shaft,a.weight,a.portal,a.diff,a.track,a.design||0]);case'susp-f':case'susp-r':return half(k==='susp-f').map(a=>a.suspension);
-    case'tires':return[o.tires,o.wheels||0];case'control':return[o.steering,o.steerAngle,o.cutting||0,o.brakes||0,o.axles.at(-1).steer];case'body':return[o.body.style,o.body.color,o.body.accent]}return null},
+    case'tires':return[o.tires,o.wheels||0];case'control':return[o.steering,o.steerAngle,o.cutting||0,o.brakes||0,o.stops||0,o.axles.at(-1).steer];case'body':return[o.body.style,o.body.color,o.body.accent]}return null},
   same(a,b,k){return JSON.stringify(this.page(a,k))===JSON.stringify(this.page(b,k))},
   // makes this page of a the way it is on b
   graft(a,b,k){const N=b.axles.length,on=(k,i)=>i<N/2===k.endsWith('-f'),c=structuredClone(b),put=(d,s,l)=>{for(const q of l)if(s[q]===undefined)delete d[q];else d[q]=s[q]};if(a.axles.length!==N)return;switch(k){
     case'engine':put(a,c,['engine','cooling','tank']);break;case'gears':put(a,c,['transmission','transferCases']);a.axles.forEach((x,i)=>x.gear=c.axles[i].gear);break;
     case'axle-f':case'axle-r':a.axles.forEach((x,i)=>on(k,i)&&put(x,c.axles[i],['name','shaft','weight','portal','diff','track','design']));break;case'susp-f':case'susp-r':a.axles.forEach((x,i)=>on(k,i)&&put(x,c.axles[i],['suspension']));break;
-    case'tires':put(a,c,['tires','wheels']);break;case'control':put(a,c,['steering','steerAngle','cutting','brakes']);a.axles.at(-1).steer=c.axles.at(-1).steer;break;case'body':{const n=a.body.nose;a.body={...c.body,parts:a.body.parts,nose:n};break}}},
+    case'tires':put(a,c,['tires','wheels']);break;case'control':put(a,c,['steering','steerAngle','cutting','brakes','stops']);a.axles.at(-1).steer=c.axles.at(-1).steer;break;case'body':{const n=a.body.nose;a.body={...c.body,parts:a.body.parts,nose:n};break}}},
 
   /* ---------- weight ----------
      Every piece: which page it's on, what it weighs, where it sits (100 is over the front axle, 0 over the back one), and how high off the ground */

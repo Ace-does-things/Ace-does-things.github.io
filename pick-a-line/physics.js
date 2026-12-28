@@ -154,7 +154,7 @@ class Sim{
      The same clock watches the tank, and an engine with nothing in the tank is just weight */
   // engine heat, the tank, and wet brakes: things that change slowly, so they're worked out a few dozen times a second
   warm(dt){this._n=0;if(this.deep)this.wade(dt);{const W=this.world;let w=false;if(W.water!=null)for(const q of this.wheels)if(q.c[1]-q.ax.a.wheel.R*.3<(W.level?W.level(q.c[0],q.c[2]):W.water)&&W.isWater(q.c[0],q.c[2])){w=true;break}this.soaked=w?1:this.soaked*Math.exp(-dt*(.02+.075*Math.min(1,Math.hypot(this.ch.v[0],this.ch.v[2])/4)));this.stop=1-(1-(this.P.soak??1))*this.soaked}
-    const used=(this.burn-this._b)/dt;this._b=this.burn;let full=0,rev=0;for(const u of this.units){full+=u.u.Pmax/(u.u.gain||.26);rev=Math.max(rev,u.we/u.u.wR)}const v=this.ch.v,x=clamp(used/full,0,1.3),air=Math.pow(clamp(.10+.32*clamp(rev,0,1)*(this.dead?0:1)+Math.hypot(v[0],v[2])/15,0,1),.6),open=clamp((this.temp-80)/11,.06,1);
+    if(this.P.stops)this.stoke(dt);const used=(this.burn-this._b)/dt;this._b=this.burn;let full=0,rev=0;for(const u of this.units){full+=u.u.Pmax/(u.u.gain||.26);rev=Math.max(rev,u.we/u.u.wR)}const v=this.ch.v,x=clamp(used/full,0,1.3),air=Math.pow(clamp(.10+.32*clamp(rev,0,1)*(this.dead?0:1)+Math.hypot(v[0],v[2])/15,0,1),.6),open=clamp((this.temp-80)/11,.06,1);
     this.temp+=(1.12*(this.P.heat||1)*x-.0136*(this.P.cooling||1)*(this.P.fans?Math.max(air,.52):air)*open*(.06+.94*this.cool)*(this.temp-this.amb))*dt;if(this.temp<this.amb)this.temp=this.amb;const t=this.temp;this.hot=1-.7*clamp((t-120)/16,0,1);if(t>121&&!this.boil){this.boil=true;this.events.push(['boil'])}else if(t<104)this.boil=false;
     if(this.burn>=this.had&&!this.dry){this.dry=true;this.dead=true;this.events.push(['dry'])}}
   step(c){
@@ -191,8 +191,8 @@ class Sim{
     // engine, gears, diffs, shafts, brakes
     {const th=c.throttle;for(let i=0;i<this.units.length;i++){if(c.per)c.throttle=c.per[i];this.units[i].step(c)}c.throttle=th}
     if(this.P.skid)this.pivot(c);
-    const cut=c.cut&&this.P.cutting?c.cut:0;for(const a of this.axles){if(!a.a.driven)a.T=0;for(const w of a.w){const wa=this.relSpin(w),cap=Math.max(this.P.brake*(c.park?1.2:c.brake*this.brk*this.stop),cut?this.cuts(w,cut):0)+(a.sag?a.sag*2400:0)+(a.strip&&!a.free?170:0),b=w.brake;
-      let Tb=0;if(cap>1)Tb=slip(b,wa,this.kBrake,this.kBrake*.004,cap);else b.u=0;const T=w.T-Tb+w.Tg;w.om+=T*H/w.ax.a.wheel.I;
+    const cut=c.cut&&this.P.cutting?c.cut:0;for(const a of this.axles){if(!a.a.driven)a.T=0;for(const w of a.w){const wa=this.relSpin(w),cap=Math.max(w.stop&&!c.park?w.stop.cap*c.brake*this.brk:this.P.brake*(c.park?1.2:c.brake*this.brk*this.stop),cut?this.cuts(w,cut):0)+(a.sag?a.sag*2400:0)+(a.strip&&!a.free?170:0),b=w.brake;
+      let Tb=0;if(cap>1)Tb=slip(b,wa,this.kBrake,this.kBrake*.004,cap);else b.u=0;if(w.stop)w.stop.J+=Math.abs(Tb*wa);const T=w.T-Tb+w.Tg;w.om+=T*H/w.ax.a.wheel.I;
       const S=w.b.R;w.b.spin(Tb*S[0],Tb*S[3],Tb*S[6]);if(!Number.isFinite(w.om))w.om=0;w.om=clamp(w.om,-400,400);w.roll+=w.om*H}}
     // metal on rock: skid plate, sliders, bumpers, roof, diffs
     this.scrape*=.98;if(this.span)this.bridge();for(const p of this.skid)this.touch(ch,p);for(const a of this.axles)for(const p of a.pts)this.touch(p.b,p);
@@ -220,6 +220,10 @@ class Sim{
     const turn=(ax,ay,az,ang,lim)=>{const o=Math.abs(ang)-lim;if(o<=0)return;const w=(k.w[0]-ch.w[0])*ax+(k.w[1]-ch.w[1])*ay+(k.w[2]-ch.w[2])*az,T=-Math.sign(ang)*Math.min(4e4,o*1.6e5)-4e3*w;k.spin(T*ax,T*ay,T*az);ch.spin(-T*ax,-T*ay,-T*az)};
     const ux=R[1],uy=R[4],uz=R[7],px=R[2],py=R[5],pz=R[8],lx=R[0],ly=R[3],lz=R[6],qx=S[2],qy=S[5],qz=S[8];b.ang=Math.atan2(qx*lx+qy*ly+qz*lz,qx*px+qy*py+qz*pz);turn(ux,uy,uz,b.ang,this.P.fold);
     turn(px,py,pz,Math.asin(clamp(S[0]*ux+S[3]*uy+S[6]*uz,-1,1))*-1*-1,.95);turn(lx,ly,lz,-Math.asin(clamp(qx*ux+qy*uy+qz*uz,-1,1)),.62)}
+
+  /* Brakes somebody's picked by hand. All they do is turn going fast into heat, so each one keeps track of how hot it is, and it only grabs as hard as that lets it. t: celsius. J: what went in since last time */
+  stoke(dt){const S=this.P.stops,v=this.ch.v,go=Math.hypot(v[0],v[1],v[2]);let worst=0;for(const w of this.wheels){const e=S[w.ax.i<this.axles.length/2?'f':'r'],q=w.stop??={t:30,J:0,cap:0};if(w.bt!=null){/* picked up where you left it */q.t=w.bt;w.bt=null}q.t=Brake.cools(e.e,q.t,q.J*H*.95/dt,go,dt);q.J=0;if(this.soaked>.98)q.t+=(35-q.t)*Math.min(1,dt*.9);q.cap=Brake.torque(e.e,e.psi,q.t)*(1-(1-e.wet)*this.soaked);worst=Math.max(worst,(q.t-e.hot)/(e.gone-e.hot))}
+    const k=worst>.55?2:worst>.02?1:0;if(k>(this.fry||0)){this.fry=k;this.events.push(['fade',k])}else if(this.fry&&worst<-.25)this.fry=0;this.reeks=clamp(worst+.35,0,1)}
 
   /* cutting brakes. Pull while you're turning and the inside tires stop, so it pivots around them. Pull with the wheel straight and they grab whichever tire is spinning */
   cuts(w,pull){const P=this.P,rear=w.ax.i>=this.axles.length/2;if(P.cutting!=='both'&&!rear)return 0;const st=this.steer/P.steerMax,mate=w.ax.w[w===w.ax.w[0]?1:0];
