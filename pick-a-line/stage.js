@@ -36,9 +36,9 @@ class Stage{
   /* tow: {kind, o}, o being the rig on the deck if there is one. beside: another build to park next to this one. hurt: dents it came home with */
   clear(){for(const k of['view','cart','other'])if(this[k]){this.group.remove(this[k].root);this[k].free();this[k]=null}this.sim2=null;AIR[103]=0}
   /* drop: how high to let it fall from, so a new part lands with some weight to it */
-  show(o,{tow,beside,hurt}={},drop=0){if(o.todo)tow=drop=0;this.clear();const P=toPhysics(o),f=this.flat,sim=this.sim=new Sim(P,f),put_=v=>{this.group.add(v.root);return v};let L=null;if(tow){L=tow.o&&toPhysics(tow.o);P.cart=trailerOf(tow.kind,P,L);sim.tie(new Sim(P.cart,f))}sim.place(0,0,0,1.2);this.view=put_(new RigView(o,P));this.view.bind(sim);
+  show(o,{tow,beside,hurt}={},drop=0){if(o.todo)tow=drop=0;this.clear();const P=toPhysics(o),f=this.flat,sim=this.sim=new Sim(P,f),put_=v=>{this.group.add(v.root);return v};let L=null;if(tow){L=tow.o&&toPhysics(tow.o);P.cart=trailerOf(tow.kind,P,L);sim.tie(new Sim(P.cart,f))}sim.place(0,0,0,1.2);this.view=put_(new RigView(o,P));this.view.bind(sim);this.view.sit(false);
     if(P.cart){const c=this.cart=put_(cartView(P.cart,L&&{o:tow.o,P:L}));c.first=sim.wheels.length;c.bind(sim.cart)}
-    if(beside){const Q=toPhysics(beside),q=this.sim2=new Sim(Q,f).place(P.half+Q.half+1.15,(P.nose-Q.nose)*.6,0,1.2),v=this.other=put_(new RigView(beside,Q));v.guest=true;v.first=sim.wheels.length+(this.cart?sim.cart.wheels.length:0);v.bind(q);Q.x=q.ch.x[0];Q.z=q.ch.x[2];P.beside=Q}
+    if(beside){const Q=toPhysics(beside),q=this.sim2=new Sim(Q,f).place(P.half+Q.half+1.15,(P.nose-Q.nose)*.6,0,1.2),v=this.other=put_(new RigView(beside,Q));v.guest=true;v.first=sim.wheels.length+(this.cart?sim.cart.wheels.length:0);v.bind(q);v.sit(false);Q.x=q.ch.x[0];Q.z=q.ch.x[2];P.beside=Q}
     this.light?.span(this.wide=P.cart||beside?19:15);
     mend(this.view,hurt);this.P=P;const a=P.axles,f2=this.flat;f2.mid=(a[0].z+a[a.length-1].z)/2;f2.far=a[a.length-1].z-P.R*1.6;if(this.rack)this.rack.base=sim.wheels.map(w=>w.load||w.N);if(drop&&!this.rack)for(const b of[sim.ch,...sim.cars])b.x[1]+=drop;return P}
   /* the flex rack: one front tire and the opposite rear go up on blocks until some other tire gives up and leaves the ground */

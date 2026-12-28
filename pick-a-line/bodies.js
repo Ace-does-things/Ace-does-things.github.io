@@ -13,7 +13,7 @@ Object.assign(RigView.prototype,{
     for(const s of[1,-1]){const x=s*(W+.0055);for(const z of[zf-.76,zB,zC])this.seam(x,z,yb-.025,yr+.025,ra);for(const z of[zB+.13,zC+.13]){K.add(m.dark,chunk(.022,.05,.15,.014),x,yb-.115,z);K.add(m.black,chunk(.006,.034,.10,.002),s*(W+.002),yb-.115,z)}
       // the crease along the shoulder and the rub strip down the doors
       const seg=(M,y,a,b,h,t)=>a-b>.10&&K.add(M,chunk(t,h,a-b,Math.min(h,t)*.4),x,y,(a+b)/2);seg(m.paint,yb-.047,zk,zT+.02,.022,.012);seg(m.trim,yr+.33,zf-ra-.05,zl+ra+.05,.055,.020);seg(m.trim,yr+.33,zl-ra-.05,zT+.05,.055,.020);seg(m.trim,yr+.33,zN-.03,zf+ra+.04,.055,.020);
-      K.add(m.tail,chunk(.055,.40,.085,.014),s*(W-.022),yb-.17,zT+.022);K.add(m.white,chunk(.056,.075,.086,.008),s*(W-.021),yb-.20,zT+.022)}
+      K.add(m.tail,chunk(.055,.40,.085,.014),s*(W-.022),yb-.17,zT+.022);K.add(m.white,chunk(.056,.075,.086,.008),s*(W-.021),yb-.20,zT+.022);/* the back of it, from inside */K.add(m.dark,chunk(.030,.43,.10,.006),s*(W-.058),yb-.17,zT+.055)}
     this.well(zf,ra,lo,yr,{front:1});this.well(zl,ra,yr,lo);this.under(zf,zl,zT,ra,lo,yb);K.add(m.black,chunk(W*1.72,.30,.05,.01),0,lo-.02,zN-.10);K.add(m.black,chunk(W*1.5,yF-lo,.03,.006),0,(yF+lo)/2,zN-.14);
     // hood: high, square and nearly flat, with two long folds
     const zh=[zN-.005,zN-.10,zf+.10,zf-.66],yh=[yF-.045,yF-.002,yF+.022,yb+.002],xs=[-.985,-.80,-.70,-.52,0,.52,.70,.80,.985],up=[-.022,0,.004,.026,.034,.026,.004,0,-.022];K.add(m.paint,sheet(zh.map((z,i)=>xs.map((x,j)=>[x*W,yh[i]+up[j]*(i?1:.4),z]))));this.cowl(xs,up,yb+.002,zf-.66,yb);
