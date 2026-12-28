@@ -126,14 +126,14 @@ const Wood={
     const spot=()=>[x0+R()*S,z0+R()*S],burnt=W.burn?W.burnt(x0+S/2,z0+S/2):0,char=burnt>.35?'char':undefined,
       unit=W.units?.find(u=>Math.hypot(x0+S/2-u.x,z0+S/2-u.z)<u.r*.9),cut=unit?.kind,damp=!red&&W.flat?W.flat.at(x0+S/2,z0+S/2):0;
     // under the trees: what they've let go of
-    let trees=0;for(const t of W.treesNear(x0+S/2,z0+S/2,S*.71)){if(t.x<x0||t.x>=x0+S||t.z<z0||t.z>=z0+S||trees++>6)continue;const many=1+Math.floor(R()*2.4);for(let q=0;q<many;q++){const a=R()*TAU,r=.45+R()*R()*2.6,x=t.x+Math.cos(a)*r,z=t.z+Math.sin(a)*r,v=R();
-        if(v<.34)put('stick',x,z,{look:char,L:.3+.4*R(),d:.009+.012*R()});else if(v<.56)put('twig',x,z,{look:char});else if(v<.66)put(char?'stick':'cone',x,z,{look:char});else if(v<.77)put(char||red?'stick':'needles',x,z,{look:char});else if(v<.94)put('limb',x,z,{look:char||(v<.82?'silver':undefined),L:.55+.5*R(),d:.035+.035*R()});else if(v<.965&&!char&&!red)put('bark',x,z);else put('pitch',x,z)}}
+    let trees=0;for(const t of W.treesNear(x0+S/2,z0+S/2,S*.71)){if(t.x<x0||t.x>=x0+S||t.z<z0||t.z>=z0+S||trees++>6)continue;const many=3+Math.floor(R()*4);for(let q=0;q<many;q++){const a=R()*TAU,r=.45+R()*R()*2.6,x=t.x+Math.cos(a)*r,z=t.z+Math.sin(a)*r,v=R();
+        if(v<.34)put('stick',x,z,{look:char,L:.35+.45*R(),d:.014+.016*R()});else if(v<.56)put('twig',x,z,{look:char});else if(v<.66)put(char?'stick':'cone',x,z,{look:char});else if(v<.77)put(char||red?'stick':'needles',x,z,{look:char});else if(v<.94)put('limb',x,z,{look:char||(v<.82?'silver':undefined),L:.55+.5*R(),d:.035+.035*R()});else if(v<.965&&!char&&!red)put('bark',x,z);else put('pitch',x,z)}}
     if(burnt>.3){const many=Math.floor(3+burnt*6*R());for(let q=0;q<many;q++){const[x,z]=spot(),v=R();put(v<.45?'limb':'stick',x,z,{look:'char',mc:.08})}}
     if(cut==='fresh'){for(let q=0,m=6+R()*7;q<m;q++){const[x,z]=spot(),v=R();put(v<.36?'slash':v<.7?'stick':v<.93?'limb':'pitch',x,z,v<.36?{mc:.22+.3*R()}:{})}if(R()<.5)put('stump',...spot())}
     else if(cut){for(let q=0,m=R()*(cut==='young'?3:4);q<m;q++){const[x,z]=spot(),v=R();put(v<.4?'stick':v<.7?'limb':v<.86?'twig':'pitch',x,z,{look:v<.7?'silver':undefined})}if(R()<.3)put('stump',...spot())}
     {const[x,z]=spot(),s=W.surface(x,z),wet=W.creekNear?.(x,z)&&W.cd<W.cw+4;
       // grass in the open, a stick here and there anywhere, an old round or a stump now and then
-      if(s===GRASS)for(let q=0,m=1+R()*3;q<m;q++)put('grass',x+R()*4-2,z+R()*4-2);if(R()<(red?.45:.6))put('stick',...spot(),{look:red?'silver':char,L:.3+.3*R()});if(R()<.035&&!red)put('round',...spot(),{d:.2+.1*R(),look:R()<.3?'silver':undefined,mc:.18+.25*R()});if(R()<.05)put('stump',...spot());if(damp>.3&&R()<.1){const q=spot();put('limb',q[0],q[1],{look:'birch',d:.09,L:1.1});put('bark',q[0]+.4,q[1]+.3)}
+      if(s===GRASS)for(let q=0,m=1+R()*3;q<m;q++)put('grass',x+R()*4-2,z+R()*4-2);for(let q=0,m=red?R()+.3:1+R()*2.5;q<m;q++)put(R()<.75?'stick':'limb',...spot(),{look:red?'silver':char,L:.35+.4*R(),d:undefined});if(R()<.035&&!red)put('round',...spot(),{d:.2+.1*R(),look:R()<.3?'silver':undefined,mc:.18+.25*R()});if(R()<.05)put('stump',...spot());if(damp>.3&&R()<.1){const q=spot();put('limb',q[0],q[1],{look:'birch',d:.09,L:1.1});put('bark',q[0]+.4,q[1]+.3)}
       // rocks: thick in gravel and along the water, few in the duff
       const many=Math.floor((wet?5:s===GRAVEL?4.5:s===ROCK?2.5:s===MUD||s===DUFF?.8:1.6)*R()+(wet?1:.25));for(let q=0;q<many;q++){const v=R(),r=v<.6?.055+.035*R():v<.9?.1+.05*R():.15+.05*R(),px=x+R()*6-3,pz=z+R()*6-3,creek=W.creekNear?.(px,pz)&&W.cd<W.cw+2.5;put('rock',px,pz,{r,rk:1+Math.floor(R()*23),smooth:creek?1:0,wet:creek?1:0})}}
     return c},
@@ -144,7 +144,8 @@ const Wood={
   // everything you could put your hands on near a spot
   near(x,z,r=2){const o=[],S=this.CELL;for(let i=Math.floor((x-r)/S);i<=Math.floor((x+r)/S);i++)for(let j=Math.floor((z-r)/S);j<=Math.floor((z+r)/S);j++)for(const p of this.cell(i,j).items)if(Math.hypot(p.x-x,p.z-z)<r&&!this.hidden(p))o.push(p);for(const p of this.R.loose)if(Math.hypot(p.x-x,p.z-z)<r)o.push(p);return o},
   // where its bottom rests
-  height(p){return p.y??=App.world.ground(p.x,p.z)},
+  height(p){if(p.y!=null)return p.y;const W=App.world,y=W.ground(p.x,p.z);/* only remembered once the ground there is the sharp kind */if(this.sharp(p.x,p.z))p.y=y;return y},
+  sharp(x,z){const W=App.world;return!W.big||W.near.has(x,z)},
 
   /* ---------- drawing ---------- */
   mat(){return this.M??=matte('#ffffff',{vertexColors:true,roughness:.93,side:T.DoubleSide})},
@@ -160,7 +161,7 @@ const Wood={
   // the litter around you while you're on foot, and everything that's been set down, always
   draw(scene,x,z,afoot){if(this.scene!==scene){this.drop_cells();this.free(this.loose);this.loose=null;this.scene=scene;this.dirty=true}
     const white=this.snowed();if(white!==this.white){this.white=white;this.drop_cells();this.dirty=true}
-    if(afoot){const S=this.CELL,r=23,need=[];for(let i=Math.floor((x-r)/S);i<=Math.floor((x+r)/S);i++)for(let j=Math.floor((z-r)/S);j<=Math.floor((z+r)/S);j++)if(Math.hypot((i+.5)*S-x,(j+.5)*S-z)<r){const c=this.cells.get(i+','+j);if(!c||!c.mesh&&c.items.length)need.push([Math.hypot((i+.5)*S-x,(j+.5)*S-z),i,j])}
+    if(afoot){const S=this.CELL,r=23,need=[];for(let i=Math.floor((x-r)/S);i<=Math.floor((x+r)/S);i++)for(let j=Math.floor((z-r)/S);j<=Math.floor((z+r)/S);j++)if(Math.hypot((i+.5)*S-x,(j+.5)*S-z)<r&&this.sharp((i+.5)*S,(j+.5)*S)){const c=this.cells.get(i+','+j);if(!c||!c.mesh&&c.items.length)need.push([Math.hypot((i+.5)*S-x,(j+.5)*S-z),i,j])}
       // a couple a frame, nearest first, so getting out doesn't stall
       need.sort((a,b)=>a[0]-b[0]);for(const[,i,j]of need.slice(0,2)){const c=this.cell(i,j);if(!c.mesh&&c.items.length){c.mesh=this.mesh(c.items.filter(p=>!this.hidden(p)).map(p=>this.place(this.geo(p),p)));if(c.mesh)scene.add(c.mesh)}}
       for(const[k,c]of this.cells)if(Math.hypot((c.i+.5)*S-x,(c.j+.5)*S-z)>r+14){this.free(c.mesh);this.cells.delete(k)}}
@@ -193,8 +194,8 @@ const Wood={
   all(){const h=this.mine;if(!h)return[];const l=h.items;Foot.hands=null;this.show();return l},
   // what you see in your arms
   show(){const rig=Foot.rig;if(this.view){this.free(this.view);this.view=null}const h=this.mine;this.held=h?.items||null;if(!h||!rig)return;const l=[],rock=h.kind==='rock';
-    h.items.slice(0,9).forEach((p,i)=>{const g=this.geo(p);if(rock)g.translate((i%3-1)*p.r*1.7+(h.n>1?0:-.02),(i/3|0)*p.r*1.2-Math.max(0,p.r-.1),(i%2)*.05);else{g.rotateY(PI/2+(h2(i,p.s)-.5)*.5);g.translate((h2(p.s,i,2)-.5)*.14,(i/3|0)*.055+(i%3)*.012,(i%3-1)*.075)}l.push(g)});
-    const m=this.mesh(l,false);if(!m)return;m.position.set(-.06,rock?-.52:-.5,rock?.66:.7);m.rotation.set(0,rock?0:-.15,0);m.matrixAutoUpdate=true;rig.add(m);this.view=m},
+    h.items.slice(0,9).forEach((p,i)=>{const g=this.geo(p);if(rock)g.translate((h.n>1?(i%3-1)*p.r*1.7:0),(i/3|0)*p.r*1.2-Math.max(0,p.r-.1),(i%2)*.05);else{g.rotateY(PI/2+(h2(i,p.s)-.5)*.5);g.translate((h2(p.s,i,2)-.5)*.14,(i/3|0)*.055+(i%3)*.012,(i%3-1)*.075)}l.push(g)});
+    const m=this.mesh(l,false);if(!m)return;m.position.set(-.05,rock?-.37:-.35,rock?.7:.76);m.rotation.set(0,rock?0:-.15,0);m.matrixAutoUpdate=true;rig.add(m);this.view=m},
 
   /* ---------- cutting it up, over in the trees ---------- */
   // rounds or brush off a felled tree. kg: what all of it weighs, green

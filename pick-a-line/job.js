@@ -113,7 +113,7 @@ class Job{
     if(W.big&&this.has('drone')&&(this.flown||0)<2)o.push({name:'Send up the drone',sub:this.flown?'Last battery':'Two batteries',icon:'drone',mins:3,go:()=>{this.flown=(this.flown||0)+1;App.fly()}});
     if(W.big)o.push({name:'Walk ahead',sub:'See it before you drive it',icon:'boot',go:()=>App.walk(true),now:1});
     if(W.big&&App.goal&&!this.noradio)o.push({name:'Ask June for another way',icon:'radio',mins:2,key:['ask'],go:()=>this.ask()});
-    if(this.has('bedroll')&&this.sleep)o.push({name:this.sleep.name,icon:'moon',need:['bedroll'],mins:this.sleep.mins,key:['sleep'],go:()=>this.sleep.go()});
+    if((this.has('bedroll')||Camp.warm(this))&&this.sleep)o.push({name:this.sleep.name,icon:'moon',need:Camp.warm(this)?[]:['bedroll'],mins:this.sleep.mins,key:['sleep'],go:()=>this.sleep.go()});
     if(W.big&&(App.D.rolled>1.5||this.offRoad>3))o.push(S.P.winch>0?{name:'Winch it back up to the road',icon:'hook',mins:20,last:.5,sound:'winch',go:()=>App.act.recover(true)}:{name:'Get pulled back up to the road',sub:'June finds somebody with a winch',icon:'hook',mins:40,last:.5,sound:'winch',go:()=>App.act.recover(true)});
     if(this.bad.length||S.dead||S.wheels.some(w=>w.broke||w.flat)||S.axles.some(a=>a.strip||a.cut)||S.units.some(u=>u.lost)||App.D.rolled>1.5||this.run.rescue>1)o.push({name:'Call Dell for a tow',sub:'He’ll come get you, and that’s the job over',icon:'radio',mins:90,last:1,go:()=>{this.towed=1;this.fail('He brought the wrecker and didn’t say much.')}});
     for(const q of o){q.lack=lack(q.need);if(q.lack.length)q.off=1}return o.sort((a,b)=>(a.last||0)-(b.last||0)||(b.main||0)-(a.main||0)||(a.off||0)-(b.off||0))}
