@@ -112,7 +112,7 @@ const loosen=g=>{const ix=g.index?.array,n=ix?.length;if(!ix)return g;for(const[
 const twin=g=>{const t=new T.BufferGeometry();for(const k in g.attributes)t.setAttribute(k,g.attributes[k]);t.setIndex(g.index);t.boundingSphere=g.boundingSphere;return t};
 const tri3=p=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));return g};
 // a box with its edges cut off, so every edge catches light
-const chunk=(w,h,d,b=.02)=>{b=Math.min(b,w*.45,h*.45,d*.45);const X=w/2,Y=h/2,Z=d/2,x=X-b,y=Y-b,z=Z-b,p=[],q=(a,b,c,d)=>p.push(...a,...b,...c,...a,...c,...d),S=[1,-1];
+const chunk=(w,h,d,b=.02)=>{b=Math.min(b,w*.45,h*.45,d*.45);/* nobody can see an edge that small, and it's four times the triangles */if(b<.0045)return raw(new T.BoxGeometry(w,h,d));const X=w/2,Y=h/2,Z=d/2,x=X-b,y=Y-b,z=Z-b,p=[],q=(a,b,c,d)=>p.push(...a,...b,...c,...a,...c,...d),S=[1,-1];
   for(const s of S){const f=(...v)=>s>0?q(...v):q(...v.reverse());f([s*X,-y,-z],[s*X,y,-z],[s*X,y,z],[s*X,-y,z]);f([-x,s*Y,-z],[-x,s*Y,z],[x,s*Y,z],[x,s*Y,-z]);f([-x,-y,s*Z],[x,-y,s*Z],[x,y,s*Z],[-x,y,s*Z]);
     for(const t of S){const g=(...v)=>s*t>0?q(...v):q(...v.reverse());g([s*X,t*y,-z],[s*x,t*Y,-z],[s*x,t*Y,z],[s*X,t*y,z]);g([s*X,-y,t*z],[s*X,y,t*z],[s*x,y,t*Z],[s*x,-y,t*Z]);g([-x,s*Y,t*z],[-x,s*y,t*Z],[x,s*y,t*Z],[x,s*Y,t*z]);
       for(const u of S){const A=[s*X,t*y,u*z],B=[s*x,t*Y,u*z],C=[s*x,t*y,u*Z];s*t*u>0?p.push(...A,...B,...C):p.push(...A,...C,...B)}}}return tri3(p)};
