@@ -74,7 +74,7 @@ class Smoke{
     const c=this.cards=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,premultipliedAlpha:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,uniforms:this.u,vertexShader:SMOKE_V,fragmentShader:SMOKE_F}));
     c.frustumCulled=false;c.renderOrder=6;c.visible=false;c.matrixAutoUpdate=false;this.tr.scene.add(c);this.light();App.gl.initTexture(Smoke.fluff);App.gl.compile(c,App.cam,this.tr.scene);return c}
   // while the map's still loading: a truck that's likely to smoke gets it all put together now, so the first puff isn't the one that waits. That's a diesel, one that's already hurt, or any of them when it's cold out
-  static warm(tr,sim){if(sim.amb<12||sim.oily>0||sim.units.some(e=>e.u.lungs&&(e.u.lungs.D||e.bent||e.blown)))(tr.smoke??=new Smoke(tr)).ready()}
+  static warm(tr,sim){if(Math.min(sim.amb,mercury(tr.L,App.map))<12||sim.oily>0||sim.units.some(e=>e.u.lungs&&(e.u.lungs.D||e.bent||e.blown)))(tr.smoke??=new Smoke(tr)).ready()}
   // the same sun and sky everything else is standing in
   light(){const L=this.L=this.tr.L,k=1/Math.PI,on=(u,h,s)=>u.value.set(...lin(h).map(v=>v*s));on(this.u.haze,L.haze,1);on(this.u.sun,L.sun,L.key*k*1.15);on(this.u.sky,L.over,L.fill*k*1.5);on(this.u.dirt,L.under,L.fill*k*1.1);sunny(Smoke.fluff,SUN)}
   // every number a puff needs, there from the start. Nothing gets made while you're driving

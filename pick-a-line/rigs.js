@@ -53,17 +53,6 @@ const RIMS={steel:'Steelies',wagon:'Wagon wheels',five:'Five spoke',slots:'Slot 
 // the motor with everything that's bolted to it
 function built(E){if(!E.mods?.length)return E;const e={...E,heat:1,low:1};for(const k of E.mods){const m=MODS[k];e.hp*=m.hp;e.torque*=m.tq;e.torqueRpm+=m.at;e.hpRpm+=Math.max(0,m.at*.6);e.heat*=m.heat;e.low*=m.low}e.redline=Math.max(E.redline,e.hpRpm*1.03);e.torqueRpm=clamp(e.torqueRpm,E.idle*1.6,e.hpRpm*.95);e.turbo=E.turbo||E.mods.includes('turbo');return e}
 
-/* what a spec sheet doesn't say about a motor: how it gets its air, what it does when it can't, and what comes out the back. Worked out from what's in it, so one you built and one from the store go by the same rules.
-   L: liters. rich: how much of its air the fuel uses up, foot down with the turbo awake. 1 is every bit of it, and past about .7 it starts to show. stop: how far past that the pump will go when the air isn't there yet, which is how black it gets.
-   psi, wake: boost, on one that didn't come off the dyno with its own. vac: how hard it holds back with your foot off, in Nm. idles: how much of its push it can use to keep itself running. snap: how quick the air follows your foot.
-   tilt: how steep before a carburetor floods, in degrees. lope: how rough it idles, 0 to 1. seal: seconds of boiling over the head gasket's good for */
-function lungs(E){const D=E.kind==='diesel',own=E.design,d=typeof Forge!=='undefined'?Forge.tidy(own||Forge.from(E)):null,has=k=>!!E.mods?.includes(k),T=E.torque*FTLB,L=d?Forge.litres(d):T/(E.turbo?(D?95:125):75),head=d?.head||(D?'di':'push');
-  let psi=0,size=0,lag=0;if(!own&&E.turbo){const it=d&&AIRS_[d.air].kind==='turbo'&&!has('turbo');psi=it?d.psi:D?14:8;size=it?d.size:clamp(E.hp/700,.12,.8);lag=d?Forge.lag({...d,air:it?d.air:'turbo',size,cooler:it?d.cooler:0}):.8}
-  // what it breathes when it's pulling hardest: so many times what it would on its own, less whatever the heat of squeezing it takes back
-  const c=own&&E.curve,top=c?c.reduce((a,b)=>b[1]>a[1]?b:a)[2]||0:psi,air=(1+.95*top/14.7)*(top>1?.84+.055*(+d?.cooler||0):.97),work={idi:.33,di:.40,rail:.42}[head]||.4,pump=own&&D?d.pump:.8,rail=head==='rail';
-  const rich=D?clamp(4*Math.PI*T/(L*1e-3)/(work*42.8e6)*14.5/(1.2*.88*air)*(has('tune')?1.14:1),.34,1.7):1,stop=!D?9:has('tune')?1.7:pump>=.95?1.3+(pump-.95)*2.2:!top?9:(rail?.80:.94)-.34*Math.max(0,.8-pump),carb=!D&&d&&['one','two','four'].includes(d.feed)&&d.fuel!=='lpg';
-  return{D,L,rich,stop:Math.max(stop,rich*1.04),...(own?{}:{psi,lag,wake:[.16+.12*size,.16+.22*size]}),rail,vac:L*(D?5.5:7),idles:D?.75:carb?.28:.42,snap:.119*(d?{long:.85,mid:1,short:1.2}[d.intake]||1:1),tilt:carb?FEEDS[d.feed].tilt:0,lope:D?0:clamp(((d?.cam||200)-208)/46+(has('cam')?.45:0),0,1),seal:D?60:d&&(d.block!=='iron'||head!=='push'&&head!=='flat')?30:45}}
-
 function normalize(src){
   const b=src&&typeof src==='object'?src:{},o={};
   o.name=str(b.name,'Unnamed rig',48);o.story=str(b.story,'',400);
@@ -112,6 +101,17 @@ function beltOf(o,i,h){const t=o.tires,N=o.axles.length;if(!t.track||t.track==='
   for(let j=0;j<n;j++)pts.push([lerp(-X,X,j/(n-1)),h,0,1,k*(j&&j<n-1?1:.8)]);for(const s of[-1,1])for(const q of[16,36,58,82,106]){const a=q*DEG;pts.push([s*(X+r*Math.sin(a)),Y+r*Math.cos(a),s*Math.sin(a),Math.cos(a),k*(q>90?.6:.85)])}
   const m=podLb(t)*LB,K=6e5*Math.min(1.8,L/1.1);return{len:L,wid,h,r,drive,pts,dig:h*.5,far:Math.hypot(L/2,h),k:K,c:K*.0105,m,I:m*(L*L/13+h*h/5),stop:t.reach>90?.16:.5,bush:t.reach>90?9e3:220,rub:18}}
 const tireLb=t=>.0548*t.size*t.size*Math.pow(t.width/12.5,.7),wheelLb=t=>t.design&&typeof Tire!=='undefined'?Tire.lb(t):tireLb(t)+14+t.wheel*1.15+(t.beadlock?19:0);
+
+/* what a spec sheet doesn't say about a motor: how it gets its air, what it does when it can't, and what comes out the back. Worked out from what's in it, so one you built and one from the store go by the same rules.
+   L: liters. rich: how much of its air the fuel uses up, foot down with the turbo awake. 1 is every bit of it, and past about .7 it starts to show. stop: how far past that the pump will go when the air isn't there yet, which is how black it gets.
+   psi, wake: boost, on one that didn't come off the dyno with its own. vac: how hard it holds back with your foot off, in Nm. idles: how much of its push it can use to keep itself running. snap: how quick the air follows your foot.
+   tilt: how steep before a carburetor floods, in degrees. lope: how rough it idles, 0 to 1. seal: seconds of boiling over the head gasket's good for */
+function lungs(E){const D=E.kind==='diesel',own=E.design,d=typeof Forge!=='undefined'?Forge.tidy(own||Forge.from(E)):null,has=k=>!!E.mods?.includes(k),T=E.torque*FTLB,L=d?Forge.litres(d):T/(E.turbo?(D?95:125):75),head=d?.head||(D?'di':'push');
+  let psi=0,size=0,lag=0;if(!own&&E.turbo){const it=d&&AIRS_[d.air].kind==='turbo'&&!has('turbo');psi=it?d.psi:D?14:8;size=it?d.size:clamp(E.hp/700,.12,.8);lag=d?Forge.lag({...d,air:it?d.air:'turbo',size,cooler:it?d.cooler:0}):.8}
+  // what it breathes when it's pulling hardest: so many times what it would on its own, less whatever the heat of squeezing it takes back
+  const c=own&&E.curve,top=c?c.reduce((a,b)=>b[1]>a[1]?b:a)[2]||0:psi,air=(1+.95*top/14.7)*(top>1?.84+.055*(+d?.cooler||0):.97),work={idi:.33,di:.40,rail:.42}[head]||.4,pump=own&&D?d.pump:.8,rail=head==='rail';
+  const rich=D?clamp(4*Math.PI*T/(L*1e-3)/(work*42.8e6)*14.5/(1.2*.88*air)*(has('tune')?1.14:1),.34,1.7):1,stop=!D?9:has('tune')?1.7:pump>=.95?1.3+(pump-.95)*2.2:!top?9:(rail?.80:.94)-.34*Math.max(0,.8-pump),carb=!D&&d&&['one','two','four'].includes(d.feed)&&d.fuel!=='lpg';
+  return{D,L,rich,stop:Math.max(stop,rich*1.04),...(own?{}:{psi,lag,wake:[.16+.12*size,.16+.22*size]}),rail,vac:L*(D?5.5:7),idles:D?.75:carb?.28:.42,snap:.119*(d?{long:.85,mid:1,short:1.2}[d.intake]||1:1),tilt:carb?FEEDS[d.feed].tilt:0,lope:D?0:clamp(((d?.cam||200)-208)/46+(has('cam')?.45:0),0,1),seal:D?60:d&&(d.block!=='iron'||head!=='push'&&head!=='flat')?30:45}}
 
 /* ---------- shop units to physics ---------- */
 function toPhysics(o){
