@@ -56,6 +56,7 @@ Units: inches, pounds, foot-pounds, horsepower, psi, degrees.
 ## Tires
 - `tread`: `mud`, `all`, `street`, `sticky` (competition rock tire), `paddle` (sand), `bog` (tractor lugs for mud), `snow` (studded, the only one that holds on ice). `beadlock` false means a hard side load under 10 psi can roll a tire off.
 
+- `tires.design` is for tires somebody's changed. Leave it out and they're whatever that `tread` normally is. `deep` lugs in 32nds of an inch (a mud terrain's 19, a bogger's 27), `open` how much of the tread is empty (.42 is a mud terrain), `hard` the rubber's durometer (62 is normal, 50 is sticky), `sipe` 0 to 2, `stud` true for steel ones, `ply` 4, 6, 8 or 10, `bias` true if it isn't a radial, `rim` `steel`, `alloy` or `forged`, `out` inches farther out than normal (-2 to 3, and `track` has to be wider by twice that), `inner` true for a second air lock inside, which needs `beadlock` too, and `water` true for half full of it. Only put in what's different.
 - Tracks go in `tires` too: `track` is `all`, or `rear` for a half-track with tires up front. `belt` is how wide in inches (15 is a normal kit, 26 a snowcat). `reach` is how long each one is on the ground, usually 1.2 to 1.8 times `size`. `size` is still how tall it stands. Tracks press on the ground about a third as hard as tires, gear the rig down by about 40 percent, and weigh 200 lb or more each.
 - `wheels`, next to `tires`: `{ "style": "five", "color": "#8a6239" }`. Styles: `steel`, `wagon`, `five`, `slots`, `holes`, `mesh`.
 

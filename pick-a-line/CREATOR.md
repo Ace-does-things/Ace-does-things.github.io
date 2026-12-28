@@ -1,6 +1,6 @@
 # The vehicle creator
 
-This is what Corin asked for on Dec 25, 2026, word for word, and the plan. **Engines, axles, frames, gearboxes and transfer cases are built, and you can start a truck from two bare rails** (what they do is at the bottom). Tires, brakes and cooling come next.
+This is what Corin asked for on Dec 25, 2026, word for word, and the plan. **Engines, axles, frames, gearboxes, transfer cases, tires and wheels are built, and you can start a truck from two bare rails** (what they do is at the bottom). Brakes, cooling and steering come next.
 
 ## What he asked for
 
@@ -47,9 +47,10 @@ So the order is: the creator, then every 3D model, then sound.
 4. ~~Frames~~ done
 5. ~~Starting a truck from a bare frame~~ done
 6. ~~Gearbox and transfer case~~ done
-7. Tires, brakes, cooling and the rest
-8. Every 3D model, looked at side by side and brought into line with each other
-9. Sound
+7. ~~Tires and wheels~~ done
+8. Brakes, cooling, steering and the rest
+9. Every 3D model, looked at side by side and brought into line with each other
+10. Sound
 
 What things cost and what opens them in the campaign goes in with each one, not at the end.
 
@@ -163,3 +164,30 @@ Tap the motor, go to Gearing, then **Build your own**. Everything between the mo
 What the numbers come from: a tooth's strength is its width and how thick it is at the root, times how far out it is, all set against what the maker rates that box for in first. Chains go by how wide they are. U-joints and tubes go by what their makers publish, and so does how far each joint bends.
 
 Files: `box.js` (what you can choose and what it comes to), `boxview.js` (the drawing), `boxroom.js` (the page, running it up and breaking it), `dev/box.mjs` (tests; `ONLY=paper`, `room` or `camp` for one part of it). The breaking and the fixing are in `physics.js`, `game.js` and `trouble.js`, next to the axles'.
+
+## The tire bench, as built
+
+Tap a tire, then **Build your own**. One wheel comes off the truck and goes on a stand, with a corner of the truck's weight sitting on it. It rolls back and forth over whatever you set it on: pavement, a rock, a log, a ledge, or a tray of mud, sand, snow or ice. It leaves tracks. Saw it in half and you can see the layers, and what they do when it squats.
+
+| Page | What's there |
+|---|---|
+| Size | How tall, how wide, and how big a wheel it's on |
+| Tread | Seven kinds. How deep the lugs are, how much room's between them, sipes and studs |
+| Rubber | How hard it is, from 40 to 74 on the gauge people really use |
+| Sidewall | Four to ten ply, radial or bias |
+| Wheel | Steel, aluminum or forged. Six looks, a color, and how far it sticks out |
+| Bead | Just the air, a ring, or a ring and a little tire inside the big one |
+| Air | How much, and whether half of it's water |
+
+- **The bench and the sim are the same tire.** How far it squats, how much of it's on the ground and how it wraps around a rock all come from the 63 springs the sim uses. What the chart says it'll hold is what it holds out there, and there's a test for that.
+- **It's been checked against tires people measured.** Somebody put a 285/75R16 on a Land Cruiser and measured the mark it left at nine pressures, from 50 down to 5. Ours is within 20 percent at every one and within half an inch on how far it comes down. Weights are checked against Interco's own list.
+- **One chart is how steep a hill it'll hold,** on nine kinds of ground, with a mark for the ones you had. **Spin it** chains the table down and turns the axle until the tire lets go.
+- **The other one is how low it goes.** How many square inches are on the ground at every pressure, the shape of the mark it leaves, and a red line where something goes wrong. **Let the air out** goes down until it does. Without a ring, the edge pops off the wheel. With one, the wheel finds the rock and bends. Tall stiff ones on a light truck just sit there.
+- **Three ways to lose one on the trail,** once you've picked it yourself. A hard shove sideways with too little air rolls it off. A sharp rock cuts a sidewall that's folded over, and more plies take more. A hard landing bends a steel wheel or cracks an aluminum one. Steel can be beaten back. The rest need the spare.
+- **An inner tire gets you home.** Lose the big one and it rides on the little one, about three inches higher than a flat.
+- **One nobody's touched is exactly what it was.** Same weight, same grip, same drive.
+- **Every truck shows the tread it's really got.** The same seven patterns, with fewer corners, are on every tire in the game now.
+
+What each choice does to grip is a guess with some rules behind it: soft rubber matters most on rock and pavement, depth and open space matter most in mud and snow, and studs are for ice. The base numbers for each tread are the ones the game already had.
+
+Files: `tire.js` (what you can choose and what it comes to), `tireview.js` (the drawing, the seven patterns, and the ones on the trucks), `tireroom.js` (the page and the two tests), `dev/tire.mjs` (tests; `ONLY=paper`, `room` or `camp` for one part of it). What goes wrong is in `physics.js`, `game.js` and `trouble.js`, with everything else that does.

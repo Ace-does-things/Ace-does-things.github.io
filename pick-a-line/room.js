@@ -96,7 +96,8 @@ const Room={on:false,d:null,sec:BAY[0],est:null,run:null,old:null,view:null,spin
   tick(dt){const v=this.view;if(!v)return;const fast=this.fire_?clamp(this.fire_.rpm/900,.3,5):this.live?1.1+2.4*this.live.length/12:.55;this.speed+=(fast-this.speed)*(1-Math.exp(-dt*3));v.step(Math.min(40,dt*430*this.speed));if(this.fire_)this.rev(dt)},
 
   /* ---------- the panel ---------- */
-  render(){const d=this.d,R=this.now(),s=this.sec;$('btitle').textContent=Shop.o.engine.name;Lay.back('Motor');this.place();if(!Career.on&&!Forge.weak(Shop.o.engine)&&!this.busy())$('bsub').textContent=`${inch(d.bore).toFixed(2)} by ${inch(d.stroke).toFixed(2)}, ${d.cr.toFixed(1)} to 1`;
+  crown(){const d=this.d;$('btitle').textContent=Shop.o.engine.name;Lay.back('Motor');if(!Career.on&&!Forge.weak(Shop.o.engine)&&!this.busy())$('bsub').textContent=`${inch(d.bore).toFixed(2)} by ${inch(d.stroke).toFixed(2)}, ${d.cr.toFixed(1)} to 1`},
+  render(){const d=this.d,R=this.now(),s=this.sec;this.crown();this.place();
     $('bslots').replaceChildren(...BAY.map(q=>el('button',{type:'button',textContent:q.name,'aria-pressed':q===s,on:{click:()=>{if(q!==s)Sound.tap('note',BAY.indexOf(q));this.sec=q;this.look();Bench.render();$('bbody').scrollTop=0;}}})));if(this.tab!==s.id){const c=$('bslots').querySelector('[aria-pressed=true]');$('bslots').scrollTo({left:c.offsetLeft-($('bslots').clientWidth-c.offsetWidth)/2,behavior:this.tab?'smooth':'auto'});this.tab=s.id}
     this.stats();this.shy=false;const body=$('bbody'),strips=[...body.querySelectorAll('.cards')].map(c=>c.scrollLeft),same=body.dataset.slot==='room-'+s.id;body.dataset.slot='room-'+s.id;const note=s.note?.(d,R),bad=Forge.strain(d,R.peak)[0];if(this.why===undefined)this.why=Forge.choke(d);const w=this.why;
     body.replaceChildren(...[el('div',{class:'bh'},el('div',{},el('h2',{textContent:s.name}),el('p',{textContent:s.line(d,R)}))),
