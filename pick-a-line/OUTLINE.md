@@ -171,6 +171,7 @@ Its own mode on the opening screen, with its own save. The whole plot and every 
 - [x] Doing right by a company gets you parts nobody else will sell you yet
 - [ ] At each unlock you design your own version, in plain words or drawn, inside a budget. It goes in your catalog under your name
 - [x] Chapter two, Dry: six jobs, a real fire, water that slops, a race, a choice, a backburn (Dec 25, 2026)
+- [x] Went over chapters one and two: Second place no longer gets stuck on the W, bridges hold the same on any phone, every brief says how far and how high, and rough driving counts when you give somebody a ride (Dec 28, 2026)
 - [ ] Chapters three through eight
 
 First sketch of the ladder, each rung for every kind of part:
