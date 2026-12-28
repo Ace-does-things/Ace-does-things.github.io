@@ -6,7 +6,7 @@ const mend=(v,h)=>{for(const e of h?.d||[])v.dent({at:e.slice(0,3),n:e.slice(3,6
 class Stage{
   constructor(){this.group=new T.Group();this.scene=new T.Scene();this.old=[];this.flat={top:1e6,gx:0,gz:0,water:null,jack:0,mid:0,far:-9,ground(x,z){return this.jack&&z>this.far&&(x>0)===(z>this.mid)?this.jack:0},surface(){return 1},isWater(){return false}}}
   /* swap the set. Cheap enough to do when you tap a different place */
-  dress(map,mood,env){const key=map+'|'+mood;if(this.key===key)return false;this.key=key;const L=this.L=lookOf(map,mood);this.breathe();const last=this.scene,s=this.scene=new T.Scene();s.add(this.group);last.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose?.();o.isInstancedMesh&&o.dispose()}});
+  dress(map,mood,env){if(MAPS[map]?.open)map='forest';const key=map+'|'+mood;if(this.key===key)return false;this.key=key;const L=this.L=lookOf(map,mood);this.breathe();const last=this.scene,s=this.scene=new T.Scene();s.add(this.group);last.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose?.();o.isInstancedMesh&&o.dispose()}});
     s.fog=new T.Fog(L.haze,1,2);s.environment=env(L);this.sky=makeSky(L);s.add(this.sky);this.light=makeLight(s,L);this.light.span(this.wide||15);
     // after dark somebody has stood a work light on either side of it
     if(map!=='title'&&L.hour==='night')for(const[x,y,z,k,c]of[[-3.6,2.7,5.2,44,'#ffdfb2'],[4.6,2.2,-3.4,20,'#ffcf96']]){const w=new T.PointLight(c,k,24,1.5);w.position.set(x,y,z);s.add(w)}

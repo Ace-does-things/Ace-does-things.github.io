@@ -41,6 +41,8 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.70,.76,.82),gW);roughnessFactor=mix(
 #endif
 `;
   // haze: thick down low, thin up high, warmer toward the sun
+  // crowds of things go by way of where they really are. In open country the whole picture gets slid back toward zero before it's drawn, and this is what keeps that from shaking
+  swap('project_vertex','mvPosition = modelViewMatrix * mvPosition;','#ifdef USE_INSTANCING\nmvPosition=viewMatrix*(modelMatrix*mvPosition);\n#else\nmvPosition = modelViewMatrix * mvPosition;\n#endif');
   C.fog_pars_vertex='uniform vec4 air[31];\n#ifdef USE_FOG\nvarying vec3 vRay;\n#endif\n';C.fog_vertex='#ifdef USE_FOG\nvRay=mvPosition.xyz*mat3(viewMatrix);\n#endif\n';
   C.haze=`vec3 hazeTint(vec3 r){float s=max(dot(r,air[0].xyz),0.);s*=s;return mix(air[1].rgb,air[2].rgb,.2*s+.8*s*s*s);}
 float hazeAmount(vec3 v,float l){float k=air[1].w,q=k*v.y,e=abs(q)<.004?1.-.5*q:(1.-exp(-q))/q;return 1.-exp(-air[0].w*l*exp(-k*max(cameraPosition.y-air[2].w,-9.))*e);}\n`;
@@ -314,7 +316,7 @@ void main(){vec3 r=normalize(d);vec3 k=mix(mid,top,smoothstep(.0,.62,r.y));float
 k+=sc*ks*(.10*pow(s,5.)+.16*pow(s,28.));
 if(r.y>.015){vec2 p=r.xz/(r.y+.11)*vec2(.62,1.25)+vec2(air[7].x*.0035,3.);float a=f(p),c=smoothstep(cover,cover+.15,a),lit=clamp(.5+(a-f(p+air[0].xz*vec2(.16,.3)))*3.4,0.,1.);k=mix(k,mix(cd,cl,lit*.8+.2*s),c*.88*smoothstep(.015,.17,r.y));}
 if(disc>0.)k=mix(k+vec3(1.,.62,.34)*(.13*pow(s,220.)+.09*pow(s,22.)),vec3(1.,.965,.88),smoothstep(disc,disc+.00010,s));else k+=sc*ks*(smoothstep(.99955,.99985,s)*.55+.22*pow(s,420.));
-k=mix(k,hazeTint(r),hazeAmount(r*1e5,1e5));k+=(h(gl_FragCoord.xy*.37)-.5)/255.;gl_FragColor=vec4(k,1.);}`}));dome.renderOrder=9;dome.frustumCulled=false;g.add(dome);
+k=mix(k,hazeTint(r),hazeAmount(r*1e5,1e5));k+=(h(gl_FragCoord.xy*.37)-.5)/255.;gl_FragColor=vec4(k,1.);}`}));dome.renderOrder=9;dome.frustumCulled=false;g.add(dome);if(L.hills.real){/* the mountains out there are real ones, so the sky goes behind them */dome.scale.setScalar(12);g.rings=[];return g}
   const M=L.hills.mesa,far=hills({L,dist:1500,depth:460,tall:M?215:400,seg:230,rows:10,freq:2.6,seed:2,low:.12,pow:1.35,bare:1}),mid=hills({L,dist:1010,depth:300,tall:M?135:190,seg:190,rows:8,freq:3.1,seed:5,low:.2,pow:1.15,crest:M||L.disc?0:420}),near=hills({L,dist:700,depth:150,tall:M?62:82,seg:170,rows:6,freq:3.7,seed:8,low:.24,pow:1,crest:M?0:L.disc?1500:560,small:L.disc?.5:1});g.rings=[far,mid,near];g.rings.forEach((l,i)=>{for(const m of l){m.renderOrder=8-i;g.add(m)}});return g}
 
 /* light rig that follows whatever you're looking at. It moves in whole shadow dots, so edges hold still while you drive */
