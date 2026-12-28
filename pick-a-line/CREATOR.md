@@ -1,6 +1,6 @@
 # The vehicle creator
 
-This is what Corin asked for on Dec 25, 2026, word for word, and the plan. **Engines, axles and frames are built, and you can start a truck from two bare rails** (what they do is at the bottom). Gearboxes and transfer cases come next, then the rest of the truck.
+This is what Corin asked for on Dec 25, 2026, word for word, and the plan. **Engines, axles, frames, gearboxes and transfer cases are built, and you can start a truck from two bare rails** (what they do is at the bottom). Tires, brakes and cooling come next.
 
 ## What he asked for
 
