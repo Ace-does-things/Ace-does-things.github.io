@@ -7,6 +7,8 @@ const cutOut=(P,off)=>{const p=[],n=P.length,Q=P.map(a=>[a[0]+off[0],a[1]+off[1]
 // a line's height all the way along, boiled down to as few points as will do. f: how high it is at z
 const trace=(f,z1,z0,n=72,tol=.0035)=>{const p=Array.from({length:n+1},(_,i)=>{const z=lerp(z1,z0,i/n);return[z,f(z)]}),keep=new Set([0,n]),go=(a,b)=>{let m=0,k=0;for(let i=a+1;i<b;i++){const u=(p[i][0]-p[a][0])/(p[b][0]-p[a][0]),d=Math.abs(p[i][1]-lerp(p[a][1],p[b][1],u))/Math.hypot(1,(p[b][1]-p[a][1])/(p[b][0]-p[a][0]));if(d>m){m=d;k=i}}if(m>tol){keep.add(k);go(a,k);go(k,b)}};go(0,n);return p.filter((_,i)=>keep.has(i))};
 const mid3=(a,b,k=.5)=>[lerp(a[0],b[0],k),lerp(a[1],b[1],k),lerp(a[2],b[2],k)];
+// everywhere a shock could be moved to, closest first, so the looking stops as soon as nothing further off could be better. How far in all, then the top's height, how far along and over, and the bottom's
+const BERTHS=[];for(const h of[0,-.05,-.10])for(const z of[0,.04,.08,.12,.16,-.18,-.24,-.30,-.36])for(const x of[0,.03,.06,.09,.12,-.04,-.08,-.12])for(const u of[0,.04,.08,.12,.16,.20])for(const w of[0,.03,.06,.09,-.05,-.10,-.15,-.20])BERTHS.push([Math.abs(x)+Math.abs(z)+u+Math.abs(w)-h,h,z,x,u,w]);BERTHS.sort((a,b)=>a[0]-b[0]);
 Object.assign(RigView.prototype,{
   /* ---------- the frame ----------
      Two rails, low in the middle and up over any solid axle that needs the room. ry(z) is how high the rail is at any spot */
@@ -123,14 +125,14 @@ Object.assign(RigView.prototype,{
     // and the floor, which only makes room right over the axle
     const lid=this.lid?.(a)??1e9;if(lid<8){const y=(this.sx!=null&&f>0?this.ry(a.z)+.05:this.yr+.01)-a.y,q=f>0?.15:.24;put_(0,9,y,9,f>0?-9:q,f>0?-q:9);if(f>0)put_(0,9,y,9,q,9)}
     const span=R.h/2+.004;for(const l of sim.links)if(l.b===ax.bodies[0]&&Math.abs(l.A[0])<2&&!(a.susp.type.startsWith('leaf')&&!q)){const u=[l.A[0],l.A[1]-a.y,l.A[2]-a.z],v=[l.B[0],l.B[1],l.B[2]];bars.push([u,v],[[-u[0],u[1],u[2]],[-v[0],v[1],v[2]]])}
-    const room=(A,B,least=-.05)=>{let m=9;for(let i=0;i<=16;i++){const k=i/16,x=lerp(A[0],B[0],k),y=lerp(A[1]-a.y,B[1],k),z=lerp(A[2]-a.z,B[2],k),rr=k<.55?r:r>.05?r:.016,L=Math.hypot(A[0]-B[0],A[1]-a.y-B[1],A[2]-a.z-B[2]),e=Math.min(k,1-k)*L;if(e<.06)continue;let d=9;
-        for(const b of box){const p=Math.max(b[0]-x,x-b[1]),q=Math.max(b[2]-y,y-b[3]),s=Math.max(b[4]-z,z-b[5]);d=Math.min(d,Math.max(p,q,s)>0?Math.hypot(Math.max(p,0),Math.max(q,0),Math.max(s,0)):Math.max(p,q,s))}
+    let hit=8;/* whatever the last try ran into, the next one probably will too, so it looks there first */const room=(A,B,least=-.05)=>{let m=9;const h0=hit;for(let n=-1;n<=16;n++){const i=n<0?h0:n;if(n===h0)continue;const k=i/16,x=lerp(A[0],B[0],k),y=lerp(A[1]-a.y,B[1],k),z=lerp(A[2]-a.z,B[2],k),rr=k<.55?r:r>.05?r:.016,L=Math.hypot(A[0]-B[0],A[1]-a.y-B[1],A[2]-a.z-B[2]),e=Math.min(k,1-k)*L;if(e<.06)continue;let d=9;const cap=least+rr;
+        for(const b of box){const p=Math.max(b[0]-x,x-b[1]),q=Math.max(b[2]-y,y-b[3]),s=Math.max(b[4]-z,z-b[5]);if(p>=d||q>=d||s>=d)continue;const g=p>0?p:0,h=q>0?q:0,j=s>0?s:0;d=Math.min(d,g||h||j?Math.sqrt(g*g+h*h+j*j):Math.max(p,q,s));if(d<cap)break}
         if(!tub&&z+a.z<this.rz[1]&&z+a.z>this.rz[0]){const yr=this.ry(z+a.z)+R.up-a.y,p=Math.abs(x-rx)-rw,q=Math.abs(y-yr)-span;d=Math.min(d,Math.max(p,q)>0?Math.hypot(Math.max(p,0),Math.max(q,0)):Math.max(p,q))}
         // a tire that's turned comes in at the front and the back
         if(turn&&Math.hypot(y,z)<this.R+.02)d=Math.min(d,tire-wh*Math.cos(turn)-Math.abs(z)*Math.sin(turn)-x);
-        for(const[u,v]of bars){let n=0,w=0;const c=[x,y,z];for(let j=0;j<3;j++){n+=(c[j]-u[j])*(v[j]-u[j]);w+=(v[j]-u[j])**2}n=clamp(n/w,0,1);d=Math.min(d,Math.hypot(...c.map((q,j)=>q-lerp(u[j],v[j],n)))-.023)}
-        m=Math.min(m,d-rr);if(m<least)return m}return m};
-    const W=90,first=room(A,B);if(first>.008)return[A,B];let best=[A,B],score=room(A,B,-9)*W;for(const h of[0,-.05,-.10])for(const z of[0,.04,.08,.12,.16,-.18,-.24,-.30,-.36])for(const x of[0,.03,.06,.09,.12,-.04,-.08,-.12])for(const u of[0,.04,.08,.12,.16,.20])for(const w of[0,.03,.06,.09,-.05,-.10,-.15,-.20]){const D=-f,move=Math.abs(x)+Math.abs(z)+u+Math.abs(w)-h;if(.010*W-move<=score)continue;const a_=[A[0]+x,A[1]+h,A[2]+D*z],b=[B[0]+w,B[1],B[2]+D*(z<-.1?-u:u)],c=Math.min(room(a_,b,(score+move)/W),.010),s=c*W-move;if(s>score){score=s;best=[a_,b]}}(this.tight_??=[]).push([ax.i,room(...best),...best]);return best},
+        for(const[u,v]of bars){const a=v[0]-u[0],b=v[1]-u[1],c=v[2]-u[2],n=clamp(((x-u[0])*a+(y-u[1])*b+(z-u[2])*c)/(a*a+b*b+c*c),0,1),p=x-u[0]-a*n,q=y-u[1]-b*n,s=z-u[2]-c*n;d=Math.min(d,Math.sqrt(p*p+q*q+s*s)-.023)}
+        m=Math.min(m,d-rr);if(m<least){hit=i;return m}}return m};
+    const W=90,first=room(A,B);if(first>.008)return[A,B];let best=[A,B],score=room(A,B,-9)*W;for(const[move,h,z,x,u,w]of BERTHS){if(.010*W-move<=score)break;const D=-f,a_=[A[0]+x,A[1]+h,A[2]+D*z],b=[B[0]+w,B[1],B[2]+D*(z<-.1?-u:u)],c=Math.min(room(a_,b,(score+move)/W),.010),s=c*W-move;if(s>score){score=s;best=[a_,b]}}(this.tight_??=[]).push([ax.i,room(...best),...best]);return best},
   // where an independent axle's lower arms hinge
   armIn(a){return a.susp.drawn?.arms?.x??a.track*.17},
   /* driveshafts, with a joint at each end. An axle that's behind another one gets its shaft from that one */
