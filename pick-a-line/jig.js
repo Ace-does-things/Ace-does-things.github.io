@@ -195,7 +195,12 @@ const Jig=(()=>{const{X,Z,turn,ring}=Cog,Y=V3(0,1,0),WAY={x:[1,0,0],'-x':[-1,0,0
     needle=(K,r)=>{const S=stock();K.add(S.amber,Slice.solid([[-r*.21,-r*.045],[-r*.21,r*.045],[r*.73,r*.017],[r*.73,-r*.017]],.0036,.0024));K.add(S.black,put(cyl(r*.115,.0040,14),0,0,0,PI/2),0,0,.0036)};
 
   /* What's on the bench shades the floor it's on, the way a rig does, and the rig that isn't there doesn't. now: what's up there. feet: where it touches */
-  const J={mat,stock,chock,get m(){return stock()},BRIGHT,WAY,warmth,push,on,knob,bolt,bolts,bead,cup,race,seal,gear,BALL,FOOT,TUBE,beam,tube,foot,gusset,sled,post,saddle,pad,plate,ears,cross,tail,fork,forked,ujoint,aimed,cee,knuckle,hub,disc,caliper,rodEnd,rod,end,hose,dial,needle};return J})();
+  /* ---------- where you're standing when you get there ----------
+     Same spot for every bench, all of it in the picture, and a moment later you walk up to whatever the first page is about. Nothing jumps from one to the next, because they all start here */
+  const DOOR={at:[0,.56,-.03],r:.68,w:1.02,yaw:.46,pitch:.20},walkUp=R=>{R.door=true;clearTimeout(R.doorT);R.doorT=setTimeout(()=>{R.door=false;if(R.on)R.look()},700)},
+    // s: what the page wants. Pages count from the middle of what's on the stand, and this counts from the floor
+    from=(R,s)=>R.door?{...DOOR,at:[DOOR.at[0],DOOR.at[1]+R.view.ground,DOOR.at[2]]}:s;
+  const J={DOOR,walkUp,from,mat,stock,chock,get m(){return stock()},BRIGHT,WAY,warmth,push,on,knob,bolt,bolts,bead,cup,race,seal,gear,BALL,FOOT,TUBE,beam,tube,foot,gusset,sled,post,saddle,pad,plate,ears,cross,tail,fork,forked,ujoint,aimed,cee,knuckle,hub,disc,caliper,rodEnd,rod,end,hose,dial,needle};return J})();
 
 /* Something on a bench. The things every one of them does: a lump of parts that moves together, half of something round, a spring from here to there, and cleaning up after itself */
 class Cutout{

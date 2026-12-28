@@ -105,7 +105,7 @@ class BrakeCut extends Cutout{
       for(const q of[.3,2.5,4.4])K.add(m.steel,put(chunk(.0065,.026*big,.017,.0015),0,0,0,0,0,q),Math.cos(q)*(R+t+.0055),Math.sin(q)*(R+t+.0055),lerp(za,zb,.32));
       // the end of the axle
       const f=C.pcd+.0135;this.whole(K,m.iron,[[-.010,.020],[-.010,f-.002],[-.008,f],[-.002,f],[0,f-.002],[0,.020]],0,0,36);this.hub(C,K)},turn);
-    this.bit(K=>{const rr=R+t+.0035;this.whole(K,m.plate,[[zb-.0060,.036],[zb-.0060,rr],[zb-.0010,rr],[zb-.0010,rr-.0022],[zb-.0036,rr-.0030],[zb-.0036,.036]],0,0,60);this.whole(K,m.dark,[[-.016,.018],[-.016,.034*Math.min(1.3,big)],[zb-.012,.036*Math.min(1.3,big)],[zb-.014,.062],[zb-.026,.062],[zb-.030,.044],[-.150,.040],[-.150,.018]],0,0,28);for(let i=0;i<4;i++){const q=(i+.5)/4*TAU;this.bolt(K,Math.cos(q)*.050,Math.sin(q)*.050,zb-.0015,.0062,.005)}},g);
+    this.bit(K=>{const rr=R+t+.0035;this.whole(K,m.plate,[[zb-.0060,.036],[zb-.0060,rr],[zb-.0010,rr],[zb-.0010,rr-.0022],[zb-.0036,rr-.0030],[zb-.0036,.036]],0,0,60);this.whole(K,m.dark,[[-.0106,.018],[-.0106,.034*Math.min(1.3,big)],[zb-.012,.036*Math.min(1.3,big)],[zb-.014,.062],[zb-.026,.062],[zb-.030,.044],[-.150,.040],[-.150,.018]],0,0,28);for(let i=0;i<4;i++){const q=(i+.5)/4*TAU;this.bolt(K,Math.cos(q)*.050,Math.sin(q)*.050,zb-.0015,.0062,.005)}},g);
     const lt=(air?.0165:.0062)*(air?1:big),gap=.0030,Rl=R-gap,Rs=Rl-lt,web=.0052*big,deep=(air?.030:.034)*big,tab=.0036*big,yT=C.yT=(air?.68:.70)*R,yB=-(air?.80:.72)*R,G0=C.shoes=[];
     // the shoes. The one that gets dragged in harder has more on it
     for(const s of[1,-1]){const S=new T.Group();S.position.set(air?s*.016*big:0,air?yB:-R*.80,zc);g.add(S);G0.push([s,S]);const y0=S.position.y,x0=S.position.x,aT=Math.asin(clamp((yT+.004)/(Rs-deep*.30),-1,.96)),aB=-Math.asin(clamp((Math.abs(yB)-.004)/(Rs-deep*.35),-1,.96)),A=(q,r)=>[s*Math.cos(q)*r-x0,Math.sin(q)*r-y0];
@@ -120,12 +120,12 @@ class BrakeCut extends Cutout{
     air?this.scam(C,yT,yB,big,zb):this.cylinder(C,yT,yB,big,zb,Rs,deep)}
   /* two little pistons back to back, sawn open */
   cylinder(C,y,yB,k,zb,Rs,deep){const{m}=this,{g,R,zc}=C,r=.0118*k,L=.0265*k,ro=r+.0052*k,z=zc,xs=Math.sqrt(Math.max(0,(Rs-deep*.62)**2-y*y));C.cyl=[];
-    this.bit(K=>{this.back(K,m.iron,[[-L,r],[-L,ro],[-L*.30,ro],[-L*.26,ro+.0022],[L*.26,ro+.0022],[L*.30,ro],[L,ro],[L,r]],y,z,m.cut,24);K.add(m.iron,chunk(L*1.1,ro*1.5,.016,.003),0,y,(z+zb)/2-.004);
+    this.bit(K=>{this.back(K,m.iron,[[-L,r],[-L,ro],[-L*.30,ro],[-L*.26,ro+.0022],[L*.26,ro+.0022],[L*.30,ro],[L,ro],[L,r]],y,z,m.cut,24);K.add(m.iron,chunk(L*1.1,ro*1.5,Math.abs(z-zb)+.002,.003),0,y,(z+zb)/2);
       // the pin everything pulls back against
       const ya=Math.min(R*.90,y+ro+.0130*k);K.add(m.steel,put(cyl(.0095*k,Math.abs(zb)-.004,14),0,0,0,PI/2),0,ya,(zb-.006)/2-.002);K.add(m.dark,put(Slice.solid([[-.020*k,-.004],[-.012*k,.010*k],[.012*k,.010*k],[.020*k,-.004],[0,-.0125*k]],.0016,-.0016),0,0,0),0,ya,zc+.0085*k);this.bolt(K,0,ya,zc+.0130*k,.0085*k,.006,m.steel);
       // two springs pulling the shoes back in, and one across the bottom
       for(const[s,mt]of[[1,m.blue],[-1,m.green]]){const q=1.02,rr=Rs-.005-deep*.52,x=s*Math.cos(q*.62)*rr,yy=Math.sin(q*.62)*rr,a=[s*.006*k,ya-.001,zc+.0125*k],b=[x,yy,zc+.0065*k],at=u=>[0,1,2].map(i=>lerp(a[i],b[i],u));K.add(m.steel,pipe([a,at(.26)],.0014,5));this.coil(K,mt,at(.24),at(.82),.0050*k,.0013,9);K.add(m.steel,pipe([at(.80),b,[b[0],b[1],zc]],.0014,5))}
-      const yy=yB-.012*k;this.coil(K,m.steel,[-.030*k,yy,zc+.0075*k],[.030*k,yy,zc+.0075*k],.0044*k,.0012,10);
+      const yy=yB-.012*k;this.coil(K,m.steel,[-.030*k,yy,zc+.0075*k],[.030*k,yy,zc+.0075*k],.0044*k,.0012,10);for(const s of[1,-1]){const x=Math.sqrt(Math.max(0,(Rs-deep*.50)**2-yy*yy));K.add(m.steel,pipe([[s*.029*k,yy+.004*k,zc+.0075*k],[s*x,yy,zc+.0065*k],[s*x,yy,zc]],.0014,5))}
       // the star wheel you turn to take up the slack
       const xb=Math.sqrt(Math.max(0,(Rs-deep*.55)**2-yB*yB));this.along(K,m.steel,[[-xb,0],[-xb,.0062*k],[xb*.1,.0062*k],[xb*.1,.0045*k],[xb,.0045*k],[xb,0]],yB,zc,14);{const p=[],N=18;for(let i=0;i<N*2;i++){const a=i/N/2*TAU,q=(i%2?.0145:.0110)*k;p.push([Math.cos(a)*q,Math.sin(a)*q])}K.add(m.raw,put(Slice.solid(p,.0028*k,-.0028*k),0,0,0,0,PI/2),xb*.16,yB,zc)}
       // the strut the parking brake pushes on
