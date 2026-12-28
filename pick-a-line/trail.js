@@ -55,20 +55,21 @@ vec2 hh(vec2 p){vec3 q=fract(p.xyx*vec3(.1031,.1137,.0973));q+=dot(q,q.yzx+33.33
 float nq(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hq(i),hq(i+vec2(1,0)),f.x),mix(hq(i+vec2(0,1)),hq(i+vec2(1,1)),f.x),f.y);}${big?BIGPICK:''}`).replace('#include <fog_pars_fragment>','#include <fog_pars_fragment>\n'+T.ShaderChunk.rigshade).replace('#include <color_fragment>',`
 vec3 wq=HERE;vec2 gp=wq.xz*1.42+500.;float px=max(length(dFdx(gp)),length(dFdy(gp))),far=smoothstep(.3,1.05,px),two=0.;
 ${big?'level(wq.xz);':''}vec3 fn=normalize(cross(dFdx(vRay),dFdy(vRay)));if(fn.y<0.)fn=-fn;
-vec4 ft=COLA(wq.xz),a1=ft;vec3 sn=vec3(0.,1.,0.),vc=vColor;float t1=.5,hard=step(.75,vRock),spot=1.,wet=0.,soft=1.;bool hem=fn.y<.03,wall=!hem&&fn.y<.56&&far<.999;if(far>0.||wall||air[20].x>.01){vec4 n=NRMA(wq.xz);sn=normalize(n.xyz*2.-1.);soft=smoothstep(.9,1.,n.a);}vec3 cn=sn;
-vec2 flatly=gp,along,lip;if(wall){float l=length(sn.xz);wall=l>.2;if(wall){bool x=abs(sn.x)>abs(sn.z);gp=(x?wq.zy:wq.xy)*1.42+500.;along=vec2(-sn.z,sn.x)/(x?sn.x:-sn.z);hard=step(.26,vEven);lip=sn.xz/l*(.5-hard);}}
+vec4 ft=COLA(wq.xz),a1=ft;vec3 sn=vec3(0.,1.,0.),vc=vColor;float t1=.5,hard=step(.75,vRock),spot=1.,wet=0.,soft=1.;bool hem=fn.y<.03,wall=fn.y<.56&&far<.999;if(far>0.||wall||air[20].x>.01){vec4 n=NRMA(wq.xz);sn=normalize(n.xyz*2.-1.);soft=smoothstep(.9,1.,n.a);}vec3 cn=sn;
+vec2 flatly=gp,along,lip;if(wall){float l=length(sn.xz);wall=l>(hem?.5:.2);if(wall){hem=false;bool x=abs(sn.x)>abs(sn.z);gp=(x?wq.zy:wq.xy)*1.42+500.;along=vec2(-sn.z,sn.x)/(x?sn.x:-sn.z);hard=step(.26,vEven);lip=sn.xz/l*(.5-hard);}}
 if(far<.999){vec2 gi=floor(gp),c1=gi,c2=gi,sd=step(.5,gp-gi)*2.-1.,ot=.62+abs(gp-gi-.5);float d1=9.,d2=9.;ot*=ot;
 #define WET(a) clamp(2.2-12.*abs((a)-.25),0.,1.)
 #define SPOT(i,j) {vec2 q=gi+vec2(i,j),c=q+.12+.76*hh(q),e=c-gp;float d=dot(e,e);if(d<d1){d2=d1;c2=c1;d1=d;c1=c;}else if(d<d2){d2=d;c2=c;}}
 SPOT(0.,0.)SPOT(sd.x,0.)SPOT(0.,sd.y)SPOT(sd.x,sd.y)
 if(ot.x<d2){SPOT(-sd.x,0.)SPOT(-sd.x,sd.y)}if(ot.y<d2){SPOT(0.,-sd.y)SPOT(sd.x,-sd.y)}if(ot.x+ot.y<d2)SPOT(-sd.x,-sd.y)
 two=.5-.5*smoothstep(0.,max(px,.015),dot(.5*(c1+c2)-gp,normalize(c2-c1+1e-5)));t1=hq(floor(c1*7.));
-if(wall){vec2 f=flatly+along*(c1.x-gp.x),o=NRMC(f).xz*2.-1.+.7*sn.xz;float u=hq(floor(c1*5.)+9.);if(two>.004){t1=mix(t1,hq(floor(c2*7.)),two);u=mix(u,hq(floor(c2*5.)+9.),two);}
-float a=(t1-.5)*.44;o/=max(length(o),.01);fn=cn=normalize(vec3(o.x-a*o.y,.06+.36*u,o.y+a*o.x));a1=COLC(f+lip);if(abs(step(.75,a1.a)-hard)>.5)a1=COLC(flatly+lip);wet=WET(a1.a);if(vEven>.99)a1.rgb=mix(a1.rgb,ft.rgb,.35);vc=pow(a1.rgb,vec3(2.2))*mix(.72,1.,smoothstep(.13,.73,vEven));}
-else{a1=COLC(c1);wet=WET(a1.a);cn=NRMC(c1).xyz*2.-1.;if(two>.004){vec4 a2=COLC(c2);if(a2.a<.4)a1.rgb=mix(a1.rgb,a2.rgb,two);wet=mix(wet,WET(a2.a),two);cn=mix(cn,NRMC(c2).xyz*2.-1.,two);t1=mix(t1,hq(floor(c2*7.)),two);}cn=normalize(cn);}spot=mix(.95+.10*t1+.05*nq(wq.xz*2.3+wq.y*1.7),1.,far);}
+if(wall){vec2 f=flatly+along*(c1.x-gp.x);vec3 o=NRMC(f).xyz*2.-1.+.7*sn;float u=hq(floor(c1*5.)+9.);if(two>.004){t1=mix(t1,hq(floor(c2*7.)),two);u=mix(u,hq(floor(c2*5.)+9.),two);}
+a1=COLC(f+lip);if(abs(step(.75,a1.a)-hard)>.5)a1=COLC(flatly+lip);wet=WET(a1.a);if(vEven>.99)a1.rgb=mix(a1.rgb,ft.rgb,.35);vc=pow(a1.rgb,vec3(2.2));
+if(hard>.5){float a=(t1-.5)*.44;vec2 q=o.xz/max(length(o.xz),.01);o=vec3(q.x-a*q.y,.06+.36*u,q.y+a*q.x);vc*=mix(.72,1.,smoothstep(.13,.73,vEven));}fn=cn=normalize(o);}
+else{a1=COLC(c1);${big?'if(lv>0)hard=step(.75,a1.a);':''}wet=WET(a1.a);cn=NRMC(c1).xyz*2.-1.;if(two>.004){vec4 a2=COLC(c2);if(${big?'lv>0||':''}a2.a<.4)a1.rgb=mix(a1.rgb,a2.rgb,two);wet=mix(wet,WET(a2.a),two);cn=mix(cn,NRMC(c2).xyz*2.-1.,two);t1=mix(t1,hq(floor(c2*7.)),two);}cn=normalize(cn);}spot=mix(.95+.10*t1+.05*nq(wq.xz*2.3+wq.y*1.7),1.,far);}
 if(hem)fn=cn;float same=(hard>.5?.8*smoothstep(.55,.88,dot(fn,cn)):smoothstep(.45,.80,dot(fn,cn)));
 if(far>0.)wet=mix(wet,WET(ft.a)*soft,far);wet*=1.-hard;
-vec3 gc=!wall&&vRock<.4&&a1.a<.4?pow(a1.rgb,vec3(2.2)):vc;gc=mix(gc,pow(ft.rgb,vec3(2.2)),far);
+vec3 gc=!wall&&(${big?'lv>0||':''}vRock<.4&&a1.a<.4)?pow(a1.rgb,vec3(2.2)):vc;gc=mix(gc,pow(ft.rgb,vec3(2.2)),far);
 ${red?`if(hard>.5){float b=wq.y*1.02+2.6*nq(wq.xz*.045)+.5*nq(wq.xz*.21),k=floor(b),q=hq(vec2(k,3.)),e=fract(b),w=clamp(fwidth(b)*1.5,.02,1.),up=mix(fn.y,cn.y,same);vec3 c=q<.3?${band(X(X(HUE.rust,HUE.umber,.36),HUE.taupe,.22))}:q<.56?${band(X(X(HUE.rust,HUE.earth,.22),HUE.taupe,.30))}:q<.8?${band(X(X(HUE.brick,HUE.umber,.50),HUE.taupe,.10))}:${band(X(X(HUE.khaki,HUE.rust,.36),HUE.stone,.34))};c*=1.-.24*(1.-smoothstep(0.,.09+w,e))*(1.-.7*w);gc=mix(c,${band(X(X(HUE.khaki,HUE.rust,.46),HUE.stone,.36))}*(.9+.2*q),.6*smoothstep(.80,.97,up))*(.66+.34*vc.r/.36);}`:''}
 gc*=spot;
 vec4 sh=SUNS(wq.xz);float gSun=sh.r,brook=0.;
@@ -112,6 +113,7 @@ class Trail{
     // The tire feels 25 cm triangles. Drawn that small they look like static, so gentle ground is shaded in loose facets most of a metre across,
     // and only real edges (ledges, boulders) keep their own faces. The side of a ledge is cut from tall thin triangles that turn this way and that, which looks like teeth,
     // so a wall gets facets of its own, laid out on the wall instead of on the ground: each one faces the way the ledge does, give or take, and wears the rock from just behind its lip. Facet edges blend over one pixel, and facets melt together before they get smaller than one, so nothing crawls.
+    // On the big maps the triangles get to be metres across farther out, so out there it's each facet that says whether it's rock. The skirt hanging under a square of land wears the ground beside it, so where two squares meet doesn't show.
     const tex=(d,n)=>{const t=new T.DataTexture(d,GW,GW,T.RGBAFormat);t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;t.name=n;return t},U={gcol:{value:this.tcol=tex(flat,'col')},gnrm:{value:this.tnrm=tex(nrm,'nrm')},gsun:this.tsun};
     const mat=this.gmat=groundCloth(U,red);
     const g0=new T.Group(),land=this.land={quarter,half:quartersOf(N,2),level:[]};this.scene.add(g0);for(let L=0;L<4;L++){const S=1<<L,n=GN/N/S,all=[];land.level.push(all);for(let cj=0;cj<n;cj++){for(let ci=0;ci<n;ci++){const pos=new Float32Array(V*3),cl=new Uint8Array(V*4);let lo=1e9,hi=-1e9;const setv=(v,i,j,dy)=>{const k=(ci*N+i)*S+(cj*N+j)*S*GW,y=h[k]-dy;pos[v*3]=(ci*N+i)*S*CELL-HALF+w.jx[k];pos[v*3+1]=y;pos[v*3+2]=(cj*N+j)*S*CELL-HALF+w.jz[k];cl[v*4]=col[k*3];cl[v*4+1]=col[k*3+1];cl[v*4+2]=col[k*3+2];cl[v*4+3]=flat[k*4+3];if(!dy){if(y<lo)lo=y;if(y>hi)hi=y}},dy=1.1+.3*L;

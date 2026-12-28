@@ -17,7 +17,7 @@ Country.prototype.tint=function(W,t,X0,Z0,w,h,G){const q=W.q,H=t.h,S=t.s,near=q<
     const ao=clamp(.92+(y-B[k])*(near?1.05:q<2?.42:.10),near?.5:.66,1.12),wd=clamp(.95+.034*this.hollow.at(x,z),.72,1.12),wood=this.woods.at(x,z),on=t.r[k];let m=(.42+.66*ao)*wd*(.97+.06*r);
     if(s===ROCK){if(st<.6)mix(moss,.6*smooth(-.12,.3,mid+.5*big+.4*n(x*.7,z*.7))*(1-smooth(.3,.6,st))*(on?.3:1));m*=1+.1*(t.t[k]-128)/128}
     else{m*=1+(on?.05:.15)*big+.07*mid;if(!on){if(s===GRASS||s===DIRT)mix(duff[r*duff.length|0]||duff[0],s===GRASS?.5*smooth(.25,.6,wood):.25*smooth(0,.3,mid));if(st>.6){mix(bank[1],smooth(.6,.9,st));mix(bank[2],smooth(1.05,1.5,st))}}}
-    if(near){const l=L[k]/255;if(l&&!on){mix(duff[1],.72*l);m*=1-.34*l*l}}else if(!on)m*=1-.36*wood;
+    if(near){const l=L[k]/255;if(l&&!on){mix(duff[1],.72*l);m*=1-.34*l*l}}else if(!on)m*=1-(s===ROCK?.1:.36)*wood;
     // char, soot, and pale ash where a log burned all the way down
     if(this.burn){const f=this.burnt(x,z);if(f>.01){const A=Country.ash??=['#25211f','#3d3734','#77716a','#a59e94'].map(rgb),e=n(x*.085+40,z*.085);if(on)mix(A[1],(s===GRASS?.78:.30)*f);else{mix(A[r<.4?0:1],(s===ROCK?.5:.9)*f);if(s!==ROCK){mix(A[2],f*.62*smooth(.1,.36,e));if(near)mix(A[3],f*.75*smooth(.42,.56,n(x*.42,z*.42+17)+.3*e))}}}}
     O[k*3]=c[0]*m;O[k*3+1]=c[1]*m;O[k*3+2]=c[2]*m;if(i>=G&&j>=G&&i<w-G&&j<h-G){const o=((X0+i&W.m)|((Z0+j&W.m)<<W.bits))*4,l=127.5/Math.sqrt(1+st*st),N=W.nrm;N[o]=127.5-sx*l;N[o+1]=127.5+l;N[o+2]=127.5-sz*l;N[o+3]=s===ROCK||s===CONCRETE||s===WOODS?0:255}}
