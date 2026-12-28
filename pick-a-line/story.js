@@ -17,6 +17,13 @@ const SHEETS={
   14:{no:14,seed:'sheet 14',name:'Cedar Creek',what:'Good gravel to the top, and a trail that goes straight there'},
   18:{no:18,seed:'sheet 18',name:'Cutthroat Creek',what:'Five bridges in a mile'}};
 
+/* The chapters. last: the job that ends one, and starts the next. The next one opens with something said around the table (scene), half a season later (day),
+   and heard is where the save writes down that it was. sky: the light at camp, a different one each time you're back.
+   soon: what the board says once you've done everything there is, until the next one's built */
+const CHAPTERS={1:{name:'Thaw',last:'water'}};
+// what a tier is, when a whole one opens at once
+const TIERS={1:'Everything trail-built: swaps, coilovers, one-tons, doublers',2:'Everything for the high country: big motors, portals, hydraulic ties, 42s'};
+
 /* the company truck, and the lot behind the shop */
 const LX={up:3,down:4.5,type:'leaf'};
 const TRUCKS=[

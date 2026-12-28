@@ -1,6 +1,7 @@
 /* Chapter two: Dry. August, and it's on fire. Written the same way as jobs.js: each job says what you know going in, and its script says what you find out. */
 "use strict";
 Object.assign(PEOPLE,{lorna:{name:'Lorna Beck',role:'Fire District 6'},rey:{name:'Rey Ortega',role:'Crew boss'},orrin:{name:'Orrin Pell',role:'Lookout 7'},cole:{name:'Cole Varga',role:'Ridgeline'},tom:{name:'Tom Bishop',role:''}});
+CHAPTERS[2]={name:'Dry',last:'left',day:214,scene:'dry',heard:'dry_',sky:['midday.smoke','evening.clear','morning.smoke','midday.clear','evening.smoke']};
 FIRMS.fire={name:'Fire District 6',short:'Fire District 6',color:'#b8563a',wants:'Water, pumps, and somebody who can get out again'};
 FAVORS.fire=[[5,['engine:Cummins R2.8','part:bump stop'],'The district’s got a parts room'],[11,['engine:Power Stroke 7.3','extra:exo'],'Lorna’s retiring an engine. The whole engine'],[18,['engine:Duramax LB7','axle:portal'],'Fire District 6 took up a collection']];
 const unit=(x,z)=>{const l=Math.hypot(x,z)||1;return{x:x/l,z:z/l}},spotOf=(p,b)=>{const u=p.x*b.x+p.z*b.z,s=p.z*b.x-p.x*b.z;return{u,s}};
@@ -26,9 +27,9 @@ Object.assign(Job.prototype,{
   // would this spot be black once that fire's done?
   inside(b,p,front=b.max??b.front,pad=26){const{u,s}=spotOf(p,b),a=u-b.u,q=s-b.s;return a>b.tail-pad&&a<front+pad-(b.curve||0)*Math.max(0,Math.abs(q)-pad)**2},
   // the way home if you won't drive through it
-  around(b,to=this.home){const W=this.W;return W.way({x:this.x[0],z:this.x[2]},to,{only:(r,i)=>!this.inside(b,r.pts[i]),no:h=>h.shut})},
+  skirt(b,to=this.home){const W=this.W;return W.way({x:this.x[0],z:this.x[2]},to,{only:(r,i)=>!this.inside(b,r.pts[i]),no:h=>h.shut})},
   /* put a fire across the road home, but only one you can get around. Tries a lot of places for it and takes the one where going around costs the least */
-  cutOff(to=this.home,{v=1.5,past=130}={}){const W=this.W,m=W.way({x:this.x[0],z:this.x[2]},to,{no:h=>h.shut});if(!m)return null;const P=m.pts,n=P.length;let best=null;for(const f of[.38,.5,.28,.62,.2,.72]){const i=Math.floor(n*f),p=P[i],q=P[Math.min(n-1,i+6)],d=unit(q[0]-p[0],q[1]-p[1]);for(const sd of[1,-1])for(const[far,wide]of[[300,150],[230,110],[170,80]]){const from={x:p[0]-d.z*sd*far,z:p[1]+d.x*sd*far},at={x:p[0],z:p[1]};if(Math.max(Math.abs(from.x),Math.abs(from.z))>1000)continue;const e=unit(at.x-from.x,at.z-from.z),o=spotOf(from,e),L=far+past,b={x:e.x,z:e.z,u:o.u,s:o.s,tail:-26,max:L,curve:L*.8/(wide*wide)};if(this.inside(b,{x:this.x[0],z:this.x[2]},L,60)||this.inside(b,to,L,40))continue;const w=this.around(b,to);if(!w)continue;const c=w.cost/m.cost+(far<200?.25:0)+(w.legs.some(g=>g.r.kind==='jeep')?.6:0);if(!best||c<best.c)best={c,from,at,wide,w}}}
+  cutOff(to=this.home,{v=1.5,past=130}={}){const W=this.W,m=W.way({x:this.x[0],z:this.x[2]},to,{no:h=>h.shut});if(!m)return null;const P=m.pts,n=P.length;let best=null;for(const f of[.38,.5,.28,.62,.2,.72]){const i=Math.floor(n*f),p=P[i],q=P[Math.min(n-1,i+6)],d=unit(q[0]-p[0],q[1]-p[1]);for(const sd of[1,-1])for(const[far,wide]of[[300,150],[230,110],[170,80]]){const from={x:p[0]-d.z*sd*far,z:p[1]+d.x*sd*far},at={x:p[0],z:p[1]};if(Math.max(Math.abs(from.x),Math.abs(from.z))>1000)continue;const e=unit(at.x-from.x,at.z-from.z),o=spotOf(from,e),L=far+past,b={x:e.x,z:e.z,u:o.u,s:o.s,tail:-26,max:L,curve:L*.8/(wide*wide)};if(this.inside(b,{x:this.x[0],z:this.x[2]},L,60)||this.inside(b,to,L,40))continue;const w=this.skirt(b,to);if(!w)continue;const c=w.cost/m.cost+(far<200?.25:0)+(w.legs.some(g=>g.r.kind==='jeep')?.6:0);if(!best||c<best.c)best={c,from,at,wide,w}}}
     if(!best){const p=P[Math.floor(n*.45)];return{b:this.flare({x:p[0]+90,z:p[1]+40},{x:p[0],z:p[1]},{past:40,wide:60,v}),way:null}}const b=this.flare(best.from,best.at,{past,wide:best.wide,v});this.blockBy(b);return{b,way:best.w}},
   // roads inside it are known trouble, so June's other way goes around
   blockBy(b){for(const r of this.W.roads)for(let i=0;i<r.pts.length;i++)if(this.inside(b,r.pts[i],b.max,0)){const s=r.pts[i].s;if(!r.hits.some(h=>h.t==='fire'&&Math.abs(h.s-s)<30))r.hits.push({t:'fire',s,x:r.pts[i].x,z:r.pts[i].z,b:16,known:1,r:r.id})}},
@@ -42,7 +43,7 @@ const farPad=(W,n=2)=>{const l=W.landings();return l[Math.min(l.length-1,Math.fl
 // a fire sitting on the far side of the lookout, working its way over
 const behind=(W,gap,wide=520)=>{const t=topOf(W),g=gateOf(W),d=unit(g.x-t.x,g.z-t.z),o=spotOf(t,d);return[{x:d.x,z:d.z,u:o.u-900-gap,s:o.s,front:900,tail:-900,curve:900/(wide*wide),v:0,big:1.15,slow_:8,max:900+gap*.55}]};
 JOBS.push(
-{id:'tank',ch:2,firm:'fire',title:'Two hundred gallons',sheet:10,hour:'midday.smoke',at:11*60+20,pay:380,
+{id:'tank',ch:2,after:['water'],leaves:{burn:W=>behind(W,10)},firm:'fire',title:'Two hundred gallons',sheet:10,hour:'midday.smoke',at:11*60+20,pay:380,
   line:'Water to the top, while there’s still a top.',art:'fire',
   about:'Rey Ortega has six people and a pump at the Kettle Gulch lookout and nothing to put through it. Take him a tank of water. Full, that’s 1,800 pounds with the tank, and it moves around back there.',
   steps:['Fill the tank. The hydrant’s right behind you','Drive it up to the crew at the lookout. Keep it smooth, or it slops out','Hook up the hose and pump it out','Get home around the fire, or through it'],
@@ -64,7 +65,7 @@ JOBS.push(
     let inIt=0;yield()=>{const k=J.T.fire.heat(J.x[0],J.x[2]);if(k>.3&&!inIt){inIt=1;J.say('june','You’re driving through the fire. You’re in it right now, aren’t you?')}return J.far(home)<18&&J.still};
     if(inIt&&!J.waited)J.pay('Came down through it',90);J.say('lorna',J.waited?'You waited it out. That’s the smart one. Nobody ever does the smart one.':inIt?'You drove through that? Your paint’s bubbling. Same time tomorrow?':'All the way around, and you’re not even warm. I’ll take it.');yield J.quiet;J.done()}},
 
-{id:'second',ch:2,firm:'draw',title:'Second place',sheet:9,hour:'morning.smoke',at:7*60+30,pay:260,
+{id:'second',ch:2,after:['tank'],firm:'draw',title:'Second place',sheet:9,hour:'morning.smoke',at:7*60+30,pay:260,
   line:'Three roads, and another outfit mapping the other half.',art:'lookout',
   about:'The state wants Saddle Creek mapped by whoever turns it in first. Ridgeline’s bidding too. They sent Cole Varga and a truck that cost more than the shop. He took the good half. You’ve got three road ends on the other one.',
   steps:['Drive three roads to the very end, in any order','Get back to the gate before Cole does'],
@@ -84,7 +85,7 @@ JOBS.push(
     yield()=>J.far(home)<18&&J.still;const won=him<3;him=3;if(won){J.pay('First one back',700);J.say('cole','Huh. Well. You beat me. I’ve never signed second before. How’s it spelled, Long Draw?');J.say('marlene','However you want, Cole.')}else if(found){J.say('cole','We turned our maps in twenty minutes ago, so the contract’s ours. No hard feelings. You find anything up there?');J.say('lorna','They found forty thousand gallons of water in the middle of my fire. What did you find?');yield J.quiet;yield 1;J.say('cole','A picnic table.')}else{J.say('cole','We turned our maps in twenty minutes ago, so the contract’s ours. No hard feelings. You drove it well.');J.say('june','So what was the W on the map?');J.say('you','I didn’t go look.');J.say('june','…Okay.')}
     yield J.quiet;J.done()}},
 
-{id:'calls',ch:2,firm:'rescue',title:'Two calls',sheet:22,hour:'midday.smoke',at:14*60+10,pay:300,
+{id:'calls',ch:2,after:['second'],leaves:{burn:W=>behind(W,-40,620)},firm:'rescue',title:'Two calls',sheet:22,hour:'midday.smoke',at:14*60+10,pay:300,
   line:'Two calls, one of you, and about twenty minutes of air.',art:'fog',
   about:'A crew bus full of tree planters with a broken axle, and a hiker with a broken leg. Different ends of Hemlock Gulch. The smoke’s settling into the bottom, and Nell figures there’s twenty-two minutes before nobody should be breathing it.',
   steps:['Pick one: the bus or the hiker','Stop next to them and help','Go for the other one if there’s air left','Get out from under the smoke'],
@@ -104,7 +105,7 @@ JOBS.push(
     if(S.calls==='both'){J.pay('Both of them',400);J.say('nell','You got both. The bus and the hiker. I’m going to go sit in my car for a minute.')}else if(S.calls==='bus'){J.pay('Nine tree planters',200);J.say('nell','Cole got the hiker. He carried him the last half mile. Tom’s going to keep the leg. He’ll just always know when it’s going to rain.');J.say('cole','Tom asked who else was up there. I told him about the bus.')}else if(S.calls==='tom'){J.pay('Tom Bishop',200);J.say('nell','Cole got the bus out. Two of those kids are on oxygen. They’re nineteen.');J.say('mave','They’re going to be okay. I just want you to know we could see your dust. Going the other way.')}else J.say('nell','Cole got the bus out, then he went back and got the hiker. It’s not a contest. I’m just telling you.');
     yield J.quiet;J.done()}},
 
-{id:'seven',ch:2,firm:'fire',title:'Lookout 7',sheet:38,hour:'night.smoke',at:22*60+40,pay:420,
+{id:'seven',ch:2,after:['second'],leaves:{burn:W=>behind(W,-70,420)},firm:'fire',title:'Lookout 7',sheet:38,hour:'night.smoke',at:22*60+40,pay:420,
   line:'One man in a tower who says he’s fine.',art:'fire',
   about:'Orrin Pell has sat in Lookout 7 for thirty-one summers. The fire’s coming up both sides of it and he’s stopped answering the radio. Go up in the dark, and bring him down.',
   steps:['Drive up to Lookout 7','Find Sergeant. Orrin won’t leave without him','Load what you want to save, then get Orrin in the truck','Bring them down'],
@@ -123,7 +124,7 @@ JOBS.push(
     J.when(()=>J.far(top)>420,()=>J.say('orrin','You can see my light from here, up in the tower. I left it on.'));J.when(()=>J.far(top)>240,()=>Sound.play('meow',{vol:.4,rate:.93}));J.when(()=>J.far(home)<520,()=>{J.say('orrin','It’s out.');J.say('orrin','My light.')});
     yield()=>J.far(home)<18&&J.still;J.say('lorna','Orrin.');J.say('orrin','Lorna. Your wind forecast was wrong.');if(got.finder)J.pay('The fire finder',160);if(got.books)J.pay('Thirty-one summers of weather',60);J.pay('Sergeant',5);yield J.quiet;J.done()}},
 
-{id:'backburn',ch:2,firm:'fire',title:'Four miles an hour',sheet:25,hour:'evening.smoke',at:17*60+30,pay:620,
+{id:'backburn',ch:2,after:['calls','seven'],leaves:{burn:W=>{const m=ridgeOf(W);return[{x:m.n.x,z:m.n.z,u:m.o.u-700,s:m.o.s,front:696,tail:-700,curve:.00062}]}},firm:'fire',title:'Four miles an hour',sheet:25,hour:'evening.smoke',at:17*60+30,pay:620,
   line:'Set fire to a hill. Evenly.',art:'fire',
   about:'Rey wants a black line along the ridge road before the wind comes up at seven. There’s a torch that hangs off your bumper. It drips the right amount at four miles an hour. At three it burns your tires, and at five it leaves gaps.',
   steps:['Drive to the start of the line on the ridge road','Hang the torch and light it','Drive the line at a steady four miles an hour. Not under three, not over five','Pull off, watch it, go home'],
@@ -140,7 +141,7 @@ JOBS.push(
     F0.v=2.6;const q=at((s0+s1)/2);J.gaze(q.x-m.n.x*60,q.z-m.n.z*60,8);yield 5;J.say('rey','Here comes the fire. Wait for it.');yield()=>F0.front>=F0.max-6;yield 2;F0.v=0;F0.out=1;J.T.fire.walk();J.smoke(.6,20);yield 1.5;J.say('rey',good>.6?'Look at that. It got to our line and just sat down.':'The line held. Don’t ask me how.');J.say('lorna','That’s the first good news I’ve had since the Fourth of July.');if(Career.S.spring){J.pay('Water close by',120);J.say('rey','And I had forty thousand gallons of water a mile away, thanks to you.')}
     J.pay(good>.93?'A clean line':'The line',good>.93?220:Math.round(120*good));J.goal('Go home and wash your truck',home,{r:18});yield()=>J.far(home)<18&&J.still;yield J.quiet;J.done()}},
 
-{id:'left',ch:2,firm:'draw',title:'What’s left',sheet:10,hour:'morning.overcast',at:7*60+45,pay:780,
+{id:'left',ch:2,after:['backburn'],leaves:{burn:[{x:0,z:1,front:4000}]},firm:'draw',title:'What’s left',sheet:10,hour:'morning.overcast',at:7*60+45,pay:780,
   line:'First rain in ninety days, on a hill with nothing holding it down.',art:'burned',
   about:'Kettle Gulch, three weeks after. Forty families want to go home, and it’s supposed to rain. Gil needs to know which roads will still be there afterward. Drive three of them, mark them good or bad, and look in on the old guard station while you’re up there.',
   steps:['Drive three roads to the end','Mark each one good or bad. If the hill slid onto it on your way up, it’s bad','Look in on the old guard station','Bring back what you find'],

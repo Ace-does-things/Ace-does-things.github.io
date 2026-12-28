@@ -1,12 +1,14 @@
 /* Chapter one: Thaw. Each job says what you know going in, and its script says what you find out.
    J is the job while it's running: J.W the land, J.T the picture of it, J.sim the rig. A yield waits: for a time, for a place, or for you to do something.
    A question (what a yield or a when asks) can keep count of how long something's gone on. What happens because of it goes in whatever comes next, never in the question:
-   when you come back to a job (keep.js), each question gets asked once and then taken as answered. */
+   when you come back to a job (keep.js), each question gets asked once and then taken as answered.
+   What a job means to the campaign is written on the job too. after: which ones have to be done before anybody calls about this one. won: what finishing it changes in the save.
+   worth: what the board says it pays, when that isn't a number. leaves: what the sheet looks like from then on, the same as a brief. The last one done on a sheet wins */
 "use strict";
 const roadTo=(W,to)=>W.roads.find(r=>r.to===to),onRoad=(W,r,s)=>{const p=W.on_(r,s);return{x:p.x,z:p.z,r,s}},besideRoad=(W,r,s,d)=>{const p=W.on_(r,s);return{x:p.x+p.uz*d,z:p.z-p.ux*d,yaw:Math.atan2(p.ux,p.uz)}};
 const faceUp=(W,r,s,dir=1)=>{const p=W.on_(r,s);return[p.x,p.z,Math.atan2(p.ux*dir,p.uz*dir)]};
 const JOBS=[
-{id:'first',ch:1,firm:'draw',title:'First day',sheet:5,yard:'Truck yard',hour:'morning.clear',at:8*60+10,pay:0,truck:'unit4',kit:['tools','shovel','water','strap','jack'],
+{id:'first',ch:1,worth:'Your first day',won(S){S.step='lot';S.cash+=3400},firm:'draw',title:'First day',sheet:5,yard:'Truck yard',hour:'morning.clear',at:8*60+10,pay:0,truck:'unit4',kit:['tools','shovel','water','strap','jack'],
   line:'Set a marker at the lookout and come home.',art:'lookout',
   about:'Take Unit 4 up to the old fire lookout, set a survey marker in the rock, and bring the truck back. It’s a decent road and a nice morning. That’s why it’s your first one.',
   steps:['Drive up Lookout Road to the tower at the top','Set the survey marker','Bring the truck back to the yard'],
@@ -26,7 +28,7 @@ const JOBS=[
     if(trail)J.when(()=>J.along(trail)!=null,()=>{J.say('dell','You’re on the Shortcut? Put it in low range, first gear. Let the engine hold you back, and stay off the brake.');J.say('dell','And look at the steep parts before you drive them. Stop, get out, walk down. I mean it.')});
     yield()=>J.far(home)<18&&J.still;J.say('dell','Well, I’ll be. You brought it back.');yield J.quiet;J.done()}},
 
-{id:'plugged',ch:1,firm:'county',title:'Plugged',sheet:14,hour:'midday.overcast',at:12*60+40,pay:520,
+{id:'plugged',ch:1,after:['first'],firm:'county',title:'Plugged',sheet:14,hour:'midday.overcast',at:12*60+40,pay:520,
   line:'Three culverts to clear before it rains.',art:'rain',
   about:'Gil Ferris has three plugged pipes on Cedar Creek and no crew to send. Dig them out before tonight’s rain or the creek finds its own way across the road.',
   steps:['Drive to each plugged culvert. There are three','Stop next to it and dig it out with the shovel','Get back to the gate before the road goes'],
@@ -43,7 +45,7 @@ const JOBS=[
       J.say('june','You can dig the edges down with a shovel and ease across, or you can winch across. Or there’s a trail from the top that comes back down below the washout. It’s steep, and it’s wet.')}
     yield()=>J.far(home)<18&&J.still;J.say('gil','You’re out? Good. I’ll put cones at that washout. I’ve got cones.');J.pay('Washout found and mapped',90);yield J.quiet;J.done()}},
 
-{id:'posted',ch:1,firm:'timber',title:'Posted',sheet:18,hour:'morning.overcast',at:7*60+30,pay:0,
+{id:'posted',ch:1,after:['plugged'],worth:'$180 a drum',firm:'timber',title:'Posted',sheet:18,hour:'morning.overcast',at:7*60+30,pay:0,
   line:'Three drums of diesel, one bad bridge.',art:'bridge',
   about:'There’s a grader up the creek road with an empty tank and a season of road to fix. It needs three drums, 390 pounds each. The thaw got under the first bridge, so it’s posted: 4,000 pounds, truck and all. Go light and make trips, ford the creek, or read the sign and go anyway.',
   steps:['Load diesel drums. They’re on the ground right next to where you start','Drive them up the creek road to the grader. The bridge holds 4,000 lb with the truck, so you’ll need a few trips','Pump them into the grader','Come back to the landing when all three are in'],
@@ -69,7 +71,7 @@ const JOBS=[
     let hit=false;yield()=>{const s=J.along(m);if(!hit&&s!=null&&s<site.s-90){hit=true;J.trouble('belt');J.say('dell','That squeal? That was your fan belt letting go. Without it, the engine’s got no fan. If the temperature climbs, stop and let it cool.')}return J.far(yard)<16&&J.still};
     if(!fell)J.pay('Bridge still standing',80);yield J.quiet;J.done()}},
 
-{id:'lights',ch:1,firm:'electric',title:'The lights are out',sheet:18,hour:'night.clear',at:1*60+50,pay:760,
+{id:'lights',ch:1,after:['posted'],firm:'electric',title:'The lights are out',sheet:18,hour:'night.clear',at:1*60+50,pay:760,
   line:'260 pounds of steel to the tower, before five.',art:'tower',
   about:'The wind took an arm off the tower by the lookout and the hospital’s on its generator until five. Hob’s crew walked in. What they need is too heavy to walk. The road around is three miles with trees coming down on it. The trail’s a mile, and it’s straight up.',
   steps:['Take the steel up to the tower by the lookout. It’s already in the truck','Pick your way: Lookout Road is longer with trees across it, the Shortcut is steep and quick','Unload it before 5:00'],
@@ -86,7 +88,7 @@ const JOBS=[
     yield()=>J.far(spot)<17&&J.still;J.say('hob','Right here’s good. Let’s get that steel off. Two of you on that end.');yield*J.task('Unload the steel',7,{at:spot,r:18,icon:'crate',text:'Unload the steel',tag:'Tower'});J.cargo=[];J.repack();const mins=Math.round(5*60-J.now);J.pay('Steel on the hill',0);if(mins>0)J.pay(`${mins} minutes to spare`,Math.min(200,mins*3));J.late.done=true;
     yield 2;J.say('hob','That’s bolted up. Watch the town.');yield 1.2;const town=J.T.townOn?.(spot);if(town)J.gaze(town.x,town.z,9);yield 4.4;J.say('hob','There she is. Lights are on.');yield 2;yield J.quiet;J.done()}},
 
-{id:'overdue',ch:1,firm:'rescue',title:'Overdue',sheet:14,hour:'evening.fog',at:16*60+20,pay:240,
+{id:'overdue',ch:1,after:['posted'],firm:'rescue',title:'Overdue',sheet:14,hour:'evening.fog',at:16*60+20,pay:240,
   line:'Two people, one car, a road that closed in 1991.',art:'fog',
   about:'Ed and Ruth Sorley went for a drive on Tuesday. It’s Wednesday. Nell has one tire track going past the berm on 1431, a road that closed in 1991. It’ll freeze tonight. Find them, and bring them back easy.',
   steps:['Follow the tire track to 1431, the old closed road','Drive in and look for their car. Listen for a horn','Get Ed and Ruth into the truck','Bring them down slow. Every hard bump costs you'],
@@ -102,7 +104,7 @@ const JOBS=[
     J.when(()=>J.far(at)>140,()=>J.spawn(J.weather('night.fog',12)));J.when(()=>J.far(at)>330,()=>{J.trouble('tire');J.say('you','We’ve got a flat tire. Give me a few minutes.');J.say('ed','I’ve got all day. Apparently.')});
     yield()=>J.far(home)<20&&J.still;const n=J.jolts;J.pay(n<4?'Smooth ride':n<9?'Mostly smooth ride':'He’ll live',n<4?160:n<9?70:0);J.say('nell','I’ve got them. Somebody get that man a blanket he can’t refuse.');J.say('ruth','You drive very nicely.');yield J.quiet;J.done()}},
 
-{id:'water',ch:1,firm:'draw',title:'High water',sheet:5,hour:'night.rain',at:5*60+5,pay:900,
+{id:'water',ch:1,after:['lights','overdue'],firm:'draw',title:'High water',sheet:5,hour:'night.rain',at:5*60+5,pay:900,
   line:'Two people across the creek, and the creek’s coming up.',art:'flood',
   about:'It’s been raining on snow for three days. Dell and Roy are at the far landing with the grader, and there’s a log jam letting go upstream. Go get them before the bridges do.',
   steps:['Get across the creek to Dell and Roy at the far landing','Load them up','Get everybody home, whichever way is left'],
