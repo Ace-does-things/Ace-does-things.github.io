@@ -26,7 +26,7 @@ const BULGE=[0,.40,0,.14,.42],STAND=[2,2.2,1.6,3,.65];
 // ground that's been pushed down once already gives again, but not as much. Go over mud eight times and it's twice as deep. Snow packs, and then it mostly holds
 const MORE=[0,.26,0,.07,.12],again=(was,z,k)=>{if(was<=0)return Math.max(0,z+.35*was);const hi=was>z?was:z,lo=was>z?z:was;return hi?hi+MORE[k]*lo*lo*lo/(hi*hi):0};
 class Ruts{
-  constructor(W){this.W=W;this.m=new Map();this.far=new Map();this.snowed=null;this.v=1;this.deep=this.mire=this.damp=0;this.a=this.b=1e9;this.q=null;this.hit=new Set()}
+  constructor(W){this.W=W;this.m=new Map();this.far=new Map();this.snowed=null;this.v=1;this.deep=this.mire=this.damp=0;this.a=this.b=1e9;this.q=null;this.hit=new Set();this.n=0;this.kept=null}
   bed(){return new Bed(this)}
   /* what's under a spot, the way it is before anybody's been there. k: what kind of soft it is, if it is. d: how deep that goes. p: how strong it is. t: 0 when it's only deep enough to leave a mark, 1 when it's deep enough to matter.
      s: what a tire grips it like. g: what's under it. r and low: how it digs */
@@ -41,21 +41,33 @@ class Ruts{
   sq(a,b,make){const K=(a+2048)*4096+b+2048,q=this.m.get(K);if(q)return q;const z=this.far.get(K);if(!z&&!make)return null;const n={K,a,b,c:new Float32Array(4096),t:null,x0:64,x1:-1,z0:64,z1:-1};if(z){this.far.delete(K);Ruts.open(z,n)}this.m.set(K,n);return n}
   at_(a,b){if(a===this.a&&b===this.b)return this.q;this.a=a;this.b=b;return this.q=this.sq(a,b)}
   at(i,j){const q=this.at_(i>>6,j>>6);return q?q.c[i&63|(j&63)<<6]:0}
-  put(i,j,v){let q=this.at_(i>>6,j>>6);if(!q)q=this.q=this.sq(i>>6,j>>6,true);const x=i&63,z=j&63,k=x|z<<6,d=v-q.c[k];if(!d)return;q.c[k]=v;if(x<q.x0)q.x0=x;if(x>q.x1)q.x1=x;if(z<q.z0)q.z0=z;if(z>q.z1)q.z1=z;this.hit.add(q);this.W.dent(i,j,d)}
+  put(i,j,v){let q=this.at_(i>>6,j>>6);if(!q)q=this.q=this.sq(i>>6,j>>6,true);const x=i&63,z=j&63,k=x|z<<6,d=v-q.c[k];if(!d)return;q.c[k]=v;if(x<q.x0)q.x0=x;if(x>q.x1)q.x1=x;if(z<q.z0)q.z0=z;if(z>q.z1)q.z1=z;this.hit.add(q);this.n++;this.W.dent(i,j,d)}
   // how far down it's been pushed right here. Below zero is a berm
   cut(x,z){const u=x*8,v=z*8,i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,p=this.at(i,j),q=this.at(i,j+1),l=p+(this.at(i+1,j)-p)*a;return l+(q+(this.at(i+1,j+1)-q)*a-l)*b}
   // muskeg: how close the mat is to letting go, 0 to 1
   worn(i,j){const q=this.at_(i>>6,j>>6);return q&&q.t?q.t[i&63|(j&63)<<6]:0}
-  tear(i,j,d){let q=this.at_(i>>6,j>>6);if(!q)q=this.q=this.sq(i>>6,j>>6,true);const t=q.t??=new Float32Array(4096),x=i&63,z=j&63,k=x|z<<6,was=t[k];if((t[k]=Math.min(1,was+d))>=1&&was<1){if(x<q.x0)q.x0=x;if(x>q.x1)q.x1=x;if(z<q.z0)q.z0=z;if(z>q.z1)q.z1=z;this.hit.add(q)}}
+  tear(i,j,d){let q=this.at_(i>>6,j>>6);if(!q)q=this.q=this.sq(i>>6,j>>6,true);const t=q.t??=new Float32Array(4096),x=i&63,z=j&63,k=x|z<<6,was=t[k];if((t[k]=Math.min(1,was+d))>=1&&was<1){if(x<q.x0)q.x0=x;if(x>q.x1)q.x1=x;if(z<q.z0)q.z0=z;if(z>q.z1)q.z1=z;this.hit.add(q);this.n++}}
   tore(x,z){return this.worn(Math.round(x*8),Math.round(z*8))>=1}
 
   /* ---------- the weather ---------- */
   // true if it changed how high the ground is: snow covers up everything you did to the dirt, and when it's gone so is everything you did to the snow
   sky(damp,deep,mire){if(Math.abs(damp-this.damp)+Math.abs(deep-this.deep)+Math.abs(mire-this.mire)<.004)return false;this.damp=damp;this.deep=deep;this.mire=mire;this.v++;const on=deep>.02;if(on===!!this.snowed)return false;
-    if(on){this.lift();this.snowed=[this.m,this.far];this.m=new Map();this.far=new Map()}else{this.lift();[this.m,this.far]=this.snowed;this.snowed=null;for(const K of[...this.far.keys()])this.sq((K/4096|0)-2048,K%4096-2048);for(const q of this.m.values())this.each(q,(i,j,v)=>this.W.dent(i,j,v))}this.a=this.b=1e9;this.q=null;this.fresh=true;return true}
+    this.lift();if(on){this.snowed=[this.m,this.far];this.m=new Map();this.far=this.kept||new Map();this.kept=null}else{[this.m,this.far]=this.snowed;this.snowed=null}this.down();return true}
   each(q,fn){const c=q.c,x=q.a*64,z=q.b*64;for(let k=0;k<4096;k++)if(c[k])fn(x+(k&63),z+(k>>6),c[k])}
   // everything back the way it was made
-  lift(){for(const K of[...this.far.keys()])this.sq((K/4096|0)-2048,K%4096-2048);for(const q of this.m.values()){this.each(q,(i,j,v)=>this.W.dent(i,j,-v));this.hit.add(q)}}
+  lift(){this.close();for(const q of this.m.values()){this.each(q,(i,j,v)=>this.W.dent(i,j,-v));this.hit.add(q)}}
+  // and everything that's been done to it back again
+  down(){this.a=this.b=1e9;this.q=null;this.close();for(const q of this.m.values())this.each(q,(i,j,v)=>this.W.dent(i,j,v));this.fresh=true;this.v++;this.n++}
+  // unfold the ones near enough to matter. On a small map that's all of them
+  close(){const N=this.W.near;for(const K of[...this.far.keys()]){const a=(K/4096|0)-2048,b=K%4096-2048;if(!N||a*32+32>N.i0&&a*32<N.i1&&b*32+32>N.j0&&b*32<N.j1)this.sq(a,b)}}
+  // smooth all of it over, like nobody was ever here
+  clear(){this.lift();this.m=new Map();this.far=new Map();this.kept=null;if(this.snowed)this.snowed=[new Map(),new Map()];this.down()}
+  get any(){return this.m.size+this.far.size>0||!!this.snowed&&this.snowed[0].size+this.snowed[1].size>0}
+  /* put away: d is the ground and s is the snow on top of it, each one string of bytes, a square after a square, newest last. It goes a couple of squares at a time, so nobody feels it. Past the most there's room for, the oldest are left out */
+  *pack(most=1500){const o={v:1};for(const[k,m,far]of this.snowed?[['d',...this.snowed],['s',this.m,this.far]]:[['d',this.m,this.far]]){const l=[...far];let n=0;for(const q of[...m.values()]){const b=Ruts.fold(q);if(b)l.push([q.K,b]);if(++n%2===0)yield}const L=l.slice(-most),z=new Uint8Array(L.reduce((s,[,b])=>s+b.length+8,0)),D=new DataView(z.buffer);let at=0;for(const[K,b]of L){D.setUint32(at,K);D.setUint32(at+4,b.length);z.set(b,at+8);at+=8+b.length}o[k]=z}return o}
+  static spread(z){const m=new Map();if(!(z instanceof Uint8Array))return m;const D=new DataView(z.buffer,z.byteOffset,z.length);let at=0;while(at+8<=z.length){const K=D.getUint32(at),n=D.getUint32(at+4);at+=8;if(at+n>z.length)break;m.set(K,z.slice(at,at+n));at+=n}return m}
+  // back where it was. Whatever's here now goes
+  back(o){this.lift();const d=Ruts.spread(o.d),s=Ruts.spread(o.s);this.m=new Map();if(this.snowed){this.snowed=[new Map(),d];this.far=s}else{this.far=d;this.kept=s.size?s:null}this.down()}
   // the big maps make the ground around you as you go. This puts back what you did to it
   lay(i0,j0,i1,j1,fn){for(let b=j0>>6;b<=j1-1>>6;b++)for(let a=i0>>6;a<=i1-1>>6;a++){const q=this.sq(a,b);if(!q)continue;const x0=Math.max(i0,a*64),x1=Math.min(i1,a*64+64),z0=Math.max(j0,b*64),z1=Math.min(j1,b*64+64);for(let j=z0;j<z1;j++)for(let i=x0;i<x1;i++){const v=q.c[i&63|(j&63)<<6];if(v)fn(i,j,v)}}}
   // and rocks thrown in the hole under one that's been jacked up. k: how much of the hole's left

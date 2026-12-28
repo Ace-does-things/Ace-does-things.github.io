@@ -43,11 +43,13 @@ Sim.prototype.lie=function(to){const m=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2
 Object.assign(Job.prototype,{
   /* ---------- coming back ----------
      say: how far along, for the loading bar. It hands back a promise, so the screen can draw */
-  async again(H,say){const real=Career.S,W=App.world,T=App.trail,S=App.sim,P=S.P,m0=T.L.mood,from=this.def.from?.(W)||[W.start.x,W.start.z,W.start.yaw];App.re=this.re=true;Career.ghost=true;
+  async again(H,say){const real=Career.S,W=App.world,T=App.trail,S=App.sim,P=S.P,m0=T.L.mood,from=this.def.from?.(W)||[W.start.x,W.start.z,W.start.yaw];App.re=this.re=true;Career.ghost=true;const dug=await Tracks.get('rut-job');
     try{Career.S=Keep.as(real,H.start);this.sim=S;this.W=W;this.pose(from[0],from[1],from[2]);this.ready();let t=performance.now();
       for(let i=0;i<H.log.length;i++){this.moment(H.log[i]);if(performance.now()-t>28){await say(i/H.log.length);t=performance.now()}}
       // new wording since then is fine. A different number of steps means the job itself got rewritten, and there's no going back into that
       if((this.now_||'')!==H.goal&&this.goals.length!==(H.goals?H.goals.split('|').length:0))throw Error(`came back to “${this.now_}” and not “${H.goal}”`);
+      // the ground goes back last, after every slide and washout has had its turn at it
+      if(dug?.id===H.run.id)W.ruts.back(dug);
       this.lay(H,P,m0)}
     finally{Career.S=real;Career.ghost=false;App.re=this.re=false}
     this.back=null;return this},

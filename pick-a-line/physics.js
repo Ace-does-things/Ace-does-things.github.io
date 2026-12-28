@@ -144,7 +144,9 @@ class Sim{
     this.drag=SURF.map((s,i)=>(1+(WETRR[i]-1)*this.damp)*(s.rr+(i===5?0:.022*this.white))*(q?q.drag:1)*(i===2||i===5||i===4?1-.45*soft:1+.35*Math.max(0,soft)))}
 
   // the weather's grip on things: 0 dry to 1 soaked, 0 bare to 1 white. deep: metres of loose snow. mire: 0 to 1, how far the frost's come out of the ground
-  weather(damp,white,deep=0,mire=0){this.damp=damp;this.white=white;this.deep=deep;this.mire=mire;const W=this.world;if(W.ruts){const all=[this,...this.cart?[this.cart]:[]],at=s=>s.wheels.map(w=>W.ground(w.c[0],w.c[2])),was=all.map(at);if(W.ruts.sky(damp,deep,mire))/* the ground's a different height than it was. Come up with it, don't get thrown */all.forEach((s,i)=>{const h=at(s);s.hang=Math.max(0,...h.map((v,j)=>s.wheels[j].air>.05?0:v-was[i][j]))})}this.setPsi(this.psi)}
+  weather(damp,white,deep=0,mire=0){this.damp=damp;this.white=white;this.deep=deep;this.mire=mire;const G=this.world.ruts;if(G)this.rise(()=>G.sky(damp,deep,mire));this.setPsi(this.psi)}
+  // f does something that might leave the ground higher than it was. Come up with it, don't get thrown
+  rise(f){const W=this.world,all=[this,...this.cart?[this.cart]:[]],at=s=>s.wheels.map(w=>W.ground(w.c[0],w.c[2])),was=all.map(at);if(f()!==false)all.forEach((s,i)=>{const h=at(s);s.hang=Math.max(0,...h.map((v,j)=>s.wheels[j].air>.05?0:v-was[i][j]))})}
   // set down somewhere soft, it starts out about as far in as it's going to go, with the tracks behind it that it'd have left getting there. Anything else would be dropping it in
   sit(){const G=this.world.ruts;if(!G)return;const N=this.P.total*9.81e-3/this.wheels.length,R=this.ch.R,il=1/(Math.hypot(R[2],R[8])||1),dx=-R[2]*il,dz=-R[8]*il,long=this.P.axles[0].z-this.P.axles.at(-1).z;let by=1e9;for(const w of this.wheels){const c=w.b.at(w.l,w.c),s=G.soil(c[0],c[2],w.on??={}),o=w.ax.a.wheel,cut=G.cut(c[0],c[2]);w.load=N*1e3;w.z=s.d>.012&&s.k!==MAT?goes(s.k,s.p,s.d,o,N,0,this.firm,1,0):0;by=Math.min(by,Math.max(0,w.z-Math.max(0,cut)));if(w.z>.03&&w.ax.i===0&&cut<.02)G.came(c[0],c[2],dx,dz,long+7,o.wid,w.z,s)}
     if(by>.01)for(const b of[this.ch,...this.cars])b.x[1]-=by;this.wade(1/60)}

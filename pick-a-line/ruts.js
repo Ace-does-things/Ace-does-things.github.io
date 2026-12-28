@@ -96,7 +96,7 @@ class Rutwork{
   // different weather, different ruts. Everything goes back the way it was made and starts over
   over(){for(const K of[...this.marked.keys()])this.clean(K);const all=new Set([...this.R.hit,...[...this.live.values()].map(o=>o.q)]);for(const o of this.live.values()){o.m.visible=false;this.pool.push(o)}this.live.clear();this.todo.length=this.short.length=0;for(const q of all)for(let j=q.b*32;j<=q.b*32+32;j++)for(let i=q.a*32;i<=q.a*32+32;i++)this.low(i,j);for(const q of this.R.m.values()){this.sag(q);this.stain(q)}this.R.hit.clear();this.at=null}
   // all of it at once: when a map opens with ruts already in it
-  all(){const R=this.R;for(const K of[...R.m.keys(),...R.far.keys()]){const q=R.sq((K/4096|0)-2048,K%4096-2048);if(q){this.sag(q);this.stain(q)}}R.hit.clear();if(this.blur)this.mip()}
+  all(){const R=this.R;R.close();for(const q of R.m.values()){this.sag(q);this.stain(q)}R.hit.clear();R.fresh=false;this.wrote=R.n;if(this.blur)this.mip()}
   tick(dt,p,cam){const R=this.R,c=cam.position,far=SHARP[this.T.q.land??2],gap=(a,b)=>{const x=a*8+4,z=b*8+4;return Math.min(Math.max(Math.abs(x-p[0]),Math.abs(z-p[2])),Math.max(Math.abs(x-c.x),Math.abs(z-c.z)))};if(R.fresh){R.fresh=false;this.over()}if(this.wet.length&&!this.w.job)this.dry()
     // plants go under as the snow comes up, and come back when it melts
     if(Math.abs(R.deep-(this.sown||0))>.12){this.sown=R.deep;if(this.T.at)this.T.at=[1e9,1e9]}
@@ -107,7 +107,21 @@ class Rutwork{
     const now=this.at;if(!now||Math.abs(now[0]-p[0])+Math.abs(now[1]-p[2])>1.5||Math.abs(now[2]-c.x)+Math.abs(now[3]-c.z)>2||now[4]!==far){this.at=[p[0],p[2],c.x,c.z,far];if(R.m.size||R.far.size||this.live.size){R.tidy(p[0],p[2],60,this.live);for(const o of[...this.live.values()])if(gap(o.q.a,o.q.b)>far+3)this.shut(o);
         for(const[u,v]of[[p[0],p[2]],[c.x,c.z]])for(let j=Math.floor((v-far)/8);j<=Math.floor((v+far)/8);j++)for(let i=Math.floor((u-far)/8);i<=Math.floor((u+far)/8);i++)if(gap(i,j)<far){const q=R.sq(i,j);if(q)this.open(q)}}}
     for(let k=0;k<10&&this.todo.length;k++){const[q,i]=this.todo.shift();const o=this.live.get(q.K);if(o&&o.slot[i]<0)this.piece(q,i)}
-    this.wait=(this.wait||0)-dt;if(this.blur&&!(this.wait>0))this.mip()}
+    this.wait=(this.wait||0)-dt;if(this.blur&&!(this.wait>0))this.mip();
+    // write it down every half a minute, if there's anything new
+    if(this.going)this.going=!this.going.next().done&&this.going;else if((this.due=(this.due??30)-dt)<0){this.due=30;this.going=this.away()}}
+  *away(){const R=this.R,n=R.n;if(n===(this.wrote??0))return;const k=Tracks.name(this.w),id=App.run?.id;if(!k)return;const o=yield*R.pack();this.wrote=n;Tracks.put(k,{...o,id})}
+  // all of it, right now. You're stopping, or the phone's about to take the page away
+  keep(){this.going=null;this.due=30;for(const _ of this.away());}
 }
 // how the picture says "wet" (its fourth number, 0 to 255)
 const SOAK=64;
+/* ---------- still there next time ----------
+   What you did to the ground goes in the big drawer (Vault, in open.js) and not the one your rigs and the campaign are in, so it can't ever crowd those out. It's the last eight maps you were on. A job keeps its own, for as long as it takes.
+   The Test yard gets raked every time you drive out, or a mud pit wouldn't tell you anything about a truck the second time through */
+const Tracks={name(w){return App.job?'rut-job':w.map==='yard'?'':'rut-'+w.map+'-'+w.seed},
+  put(k,o){(async()=>{if(k!=='rut-job'){const l=(Store.local('ruts')||[]).filter(x=>x!==k);if(o.d.length||o.s?.length)l.push(k);else await Vault.drop(k);while(l.length>8)await Vault.drop(l.shift());Store.local('ruts',l);if(!l.includes(k))return}await Vault.put(k,o)})().catch(()=>{})},
+  // some phones never answer when you open that drawer. A second's long enough to wait
+  get(k){return Promise.race([Vault.get(k),new Promise(ok=>setTimeout(ok,1000))]).then(o=>o?.v===1?o:null).catch(()=>null)},
+  // you've been here before
+  async load(w){const k=Tracks.name(w);if(!k||k==='rut-job'||!(Store.local('ruts')||[]).includes(k))return;const o=await this.get(k);if(o)w.ruts.back(o)}};
