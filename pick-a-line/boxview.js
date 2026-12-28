@@ -187,7 +187,7 @@ class BoxCut extends Cutout{
     this.spots['shaft-'+k]=[x+s*.09,y-.02,z];return P}
 
   /* ---------- what it's standing on ---------- */
-  stand(){const x1=this.tc?this.spots.case[0]:this.under_[0]*.72-this.off,y0=this.low_,g=this.ground=-Math.max(.56,-y0+.16);this.legs=-g;const xb=-.105-this.off,r=(this.auto?.150:.158)+.018,zb=-.078,zc=this.tc?this.rest[1]:-.036;this.bit(K=>{const y=Jig.sled(K,{a0:xb-.10,a1:x1+.10,b0:Math.min(zb,zc)-.13,b1:Math.max(zb,zc)+.13,g,cross:[xb,x1]});Jig.post(K,xb,zb,y,Jig.chock(K,[xb,0,0],r,{a0:PI*1.5-.72,a1:PI*1.5-.16}),{on:['x','-x'],slide:g+.26});Jig.post(K,x1,zc,y,Jig.pad(K,x1,this.tc?this.rest[0]:y0,zc,.10,this.turn?.055:.075),{on:['x','-x'],slide:g+.20})})}
+  stand(){const x1=this.tc?this.spots.case[0]:this.under_[0]*.72-this.off,y0=this.low_,g=this.ground=-Math.max(.56,-y0+.16);this.legs=-g;const xb=-.105-this.off,r=(this.auto?.150:.158)+.018,zb=-.078,zc=this.tc?this.rest[1]:-.036;this.bit(K=>{const y=Jig.sled(K,{a0:xb-.10,a1:x1+.10,b0:Math.min(zb,zc)-.13,b1:Math.max(zb,zc)+.13,g,cross:[xb,x1]});Jig.post(K,xb,zb,y,Jig.chock(K,[xb,0,0],r,{a0:PI*1.5-.72,a1:PI*1.5-.16}),{on:['z','-z'],slide:g+.26});Jig.post(K,x1,zc,y,Jig.pad(K,x1,this.tc?this.rest[0]:y0,zc,.10,this.turn?.055:.075),{on:['z','-z'],slide:g+.20})})}
   chips(){AxleCut.prototype.chips.call(this);const I=this.smoke=new T.InstancedMesh(raw(new T.IcosahedronGeometry(.05,1)),new T.MeshStandardMaterial({color:'#b9b4aa',roughness:1,transparent:true,opacity:.20,depthWrite:false}),16);I.frustumCulled=false;I.count=0;this.root.add(I)}
   burst(p,n,v){AxleCut.prototype.burst.call(this,p,n,v)}
 
