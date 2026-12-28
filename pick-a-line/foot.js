@@ -47,6 +47,8 @@ const Foot={on:false,p:[0,0,0],yaw:0,pitch:0,hands:null,why:'',tall:1.66,r:.26,v
   // the drive's over, or you're back in: nothing of this is left on the screen or in anybody's ears
   end(){const was=this.on;this.on=false;this.by=false;this.o=null;this.down=false;this.reel=0;this.keys.clear();this.ptr?.clear();this.stick[0]=this.stick[1]=0;if(App.walking===this)App.walking=App.eyes=null;if(App.roam===this.p)App.roam=null;this.asleep=false;
     if(this.rig){this.rig.visible=false;this.rig.removeFromParent()}this.show(false);this.ears(false);if(was&&!App.walking)this.hands=null},
+  // the game's stopping for a minute. Whatever your thumbs were doing, they aren't any more
+  rest(){if(!this.ui)return;this.let();this.ptr.clear();this.keys.clear();this.stick[0]=this.stick[1]=0;this.thumb=null;this.pad()},
   // put down whatever you've got
   empty(){const h=this.hands;this.hands=null;h?.down?.([this.p[0],this.gy,this.p[2]])},
   // something's about to happen to the truck, so it had better be awake for it
@@ -73,7 +75,7 @@ const Foot={on:false,p:[0,0,0],yaw:0,pitch:0,hands:null,why:'',tall:1.66,r:.26,v
     const a=this.under(nx,nz,eye),b=this.under(x+ux*.5,z+uz*.5,eye);if(a-y>.5||b-y>.62)return false;if(y-this.under(x+ux*.7,z+uz*.7,eye)>1.8)return false;const w=this.wet(nx,nz,a);return!(w>.75&&w>this.wet(x,z,y))},
 
   /* ---------- every frame ---------- */
-  walk(dt){if(!this.on)return;const S=App.sim,W=App.world,p=this.p,now=performance.now();if(now-this.was>400){this.let();this.ptr.clear();this.stick[0]=this.stick[1]=0;this.thumb=null;this.pad()}this.was=now;
+  walk(dt){if(!this.on)return;const S=App.sim,W=App.world,p=this.p;
     // thumbs, keys and a gamepad all come to the same thing: how hard ahead, how hard to the left, and where you're looking
     const k=q=>this.keys.has(q),run=k('ShiftLeft')||k('ShiftRight'),g=Hands.thepad?.(),ax=i=>g&&Math.abs(g.axes[i]||0)>.14?g.axes[i]:0,sw=Hands.opt.swap?-1:1;
     let mz=((k('KeyW')||k('ArrowUp')?1:0)-(k('KeyS')||k('ArrowDown')?1:0))*(run?1:.66)-this.stick[1]+(Hands.feet.go-Hands.feet.stop)-ax(1),mx=((k('KeyA')?1:0)-(k('KeyD')?1:0))*(run?1:.66)-this.stick[0]-ax(0);
