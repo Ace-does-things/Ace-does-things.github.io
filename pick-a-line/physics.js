@@ -526,7 +526,7 @@ class Drive{
     // it'll boil for a while and forgive you. Keep it there and the head moves, and then it's drinking its own coolant
     if(on&&s.temp>top){this.cook+=dt*clamp((s.temp-top)/5,.15,1.6);if(this.cook>k.seal*.55&&!this.told){this.told=true;s.events.push(['cooking',this])}if(this.cook>k.seal&&this.blown<1){this.blown=1;s.events.push(['gasket',this])}}else{this.cook=Math.max(0,this.cook-dt*.25);if(!this.cook)this.told=false}
     if(on&&this.blown>.5)s.cool=Math.max(.24,s.cool-dt*.0021);
-    if(!on){for(const q in p)p[q]*=Math.exp(-dt*(q==='hot'?.05:5));return}
+    if(!on||this.born<0){for(const q in p)p[q]*=Math.exp(-dt*(q==='hot'?.05:5));return}
     // fuel, in grams a second, and how much of the motor's working
     const g=this.gas,x=w=>clamp(w,0,1),load=x(g*4.3e4*u.gain/u.Pmax),oil=Math.min(5,s.oily/5);s.oily=Math.max(0,s.oily-oil*dt);const dead=this.bent/n,wake=Math.exp(-this.born/.45);
     // soot: nothing to speak of until the fuel's using most of the air, and then a lot. One gram blocks nearly nine square meters. An old truck from the lot throws a gray puff when you stomp it. One with the pump turned up blacks out the sun
