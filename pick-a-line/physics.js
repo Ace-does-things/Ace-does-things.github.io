@@ -156,9 +156,9 @@ class Sim{
     const whirl=(w.om*(K?K.drive:R)-run)*(up?0:1),claw=TREAD[this.P.tread][4]*(this.chains?1.25:1)*(this.P.rubber?.g[4]||1);
     if(s.d<.012&&s1.d<.012&&!(w.z>.004)){w.bed=null;w.z=w.zm=w.sink=w.plowF=w.plowB=w.wall=0;w.hold=w.ease=1;/* firm ground doesn't sink, but it'll still dig */if(s.r&&Math.abs(whirl)>.6&&w.slip>.6)G.dig(c,fx,fz,lx,lz,wid,half*.45,whirl,s.r*claw*dt,s.low);return}
     let q=w.bed;const first=!q,mine=w.mine;if(first){q=w.bed=w.pad??=G.bed();q.clear(mine);w.z??=0;w.zm??=0}
-    const fl=K?0:w.defl,N=w.load/1e3,S=w.sink=first||up?0:Math.max(0,q.fresh(c[0],c[2])-(c[1]-R+fl)),arc=K?half*.95:chord(R,S+fl);
+    const fl=K?0:w.defl,N=w.load/1e3,S=w.sink=first||up?0:Math.max(0,q.fresh(c[0],c[2])-(this.hang||0)-(c[1]-R+fl)),arc=K?half*.95:chord(R,S+fl);
     // what's pushed down stays down, and some of it comes up along the sides
-    if(!first&&!up){q.press(c,fx*dir,fz*dir,lx,lz,a[1]*il,R,wid,K?half*.95:0,Math.min(R*.95,arc+.05),go,S);if(s.r&&Math.abs(whirl)>.5&&w.slip>.5)q.dig(c,fx,fz,lx,lz,wid,K?half*.9:Math.max(.12,arc*.6),whirl,s.r*claw*dt,s.low)}
+    if(!first&&!up&&!this.hang){q.press(c,fx*dir,fz*dir,lx,lz,a[1]*il,R,wid,K?half*.95:0,Math.min(R*.95,arc+.05),go,S);if(s.r&&Math.abs(whirl)>.5&&w.slip>.5)q.dig(c,fx,fz,lx,lz,wid,K?half*.9:Math.max(.12,arc*.6),whirl,s.r*claw*dt,s.low)}
     let to=0,bot=1,kind=s.k,p=s.p;const deep=s.d;
     if(kind===MAT){const L=chord(R,w.zm+fl)+Math.sqrt(2*R*fl),E=K?K.len*.92:Math.max(.2,L),D=2*wid*E/(wid+E),P=N/(wid*E),m=240/D;
       if(q.torn(c,fx,fz,lx,lz,wid,.25)<.5){/* it hangs you up by its edges, so what counts is how much weight there is for each foot around the outside of the tire. Every pass uses some of it up, sitting still lets it creep, and spinning cuts it */

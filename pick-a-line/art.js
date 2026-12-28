@@ -10,7 +10,7 @@ const lin=h=>{const c=new T.Color(h);return[c.r,c.g,c.b]},hexy=h=>[1,3,5].map(i=
    0 toward the sun, how thick the haze is      1 haze colour, how fast it thins with height   2 haze colour toward the sun, height it sits at
    3 the rig: where, and is there one           4 its left, half its width                     5 its nose, half its length
    6 grime colour, how dirty it is              7 time, wind, sun on the rig, gap under it     8 to 19 tires on the ground, and how wide
-   20 how wet, how white with new snow, rain falling, snow falling                             21 shadow quality
+   20 how wet, how white with new snow, rain falling, snow falling                             21 shadow quality, how deep the snow is
    22 to 24 light off the whole sky, for dull surfaces: even, more from above, more from the sun
    25 to 27 a trailer: where and is there one, its left and half width, its nose and half length
    28 where the rig is on the land's shadow picture, and how much bigger that is than what shows   29, 30 how to get from that picture to the rig's own small one */

@@ -16,7 +16,7 @@ diffuseColor.rgb*=gc*`).replace('#include <alphamap_fragment>',`if(vRut.w>.01){v
 #include <alphamap_fragment>`)};return m};
 
 class Rutwork{
-  constructor(trail,U){const w=trail.w;this.T=trail;this.w=w;this.R=w.ruts;this.big=!!w.near;this.mat=rutCloth(U,trail.kind,this.big?'big':'');this.live=new Map();this.pool=[];this.todo=[];this.wet=[];this.dirty=new Set();this.marked=new Map();this.at=null;this.v=-1;this.p=[0,0,0,0,0,0,0];
+  constructor(trail,U){const w=trail.w;this.T=trail;this.w=w;this.R=w.ruts;this.big=!!w.near;this.mat=rutCloth(U,trail.kind,this.big?'big':'');this.live=new Map();this.pool=[];this.todo=[];this.short=[];this.wet=[];this.dirty=new Set();this.marked=new Map();this.at=null;this.v=-1;this.p=[0,0,0,0,0,0,0];
     this.X=new Float32Array(25);this.Y=new Float32Array(25);this.Z=new Float32Array(25);this.K=new Int32Array(25);this.c=new Float32Array(SPOTS);this.b=new Float32Array(121);const pic=this.big?null:{n:GW,m:2047,bits:0,tc:trail.tcol,tn:trail.tnrm,col:trail.tcol.image.data,nrm:trail.tnrm.image.data};this.pic=()=>pic||w.near}
   free(){for(const o of[...this.live.values(),...this.pool])o.g.dispose();this.mat.dispose()}
 
@@ -46,7 +46,7 @@ class Rutwork{
   // and stop. The land takes over again, and it goes in the picture
   shut(o){const q=o.q;this.live.delete(q.K);o.m.visible=false;o.g.setDrawRange(0,0);this.pool.push(o);for(let p=0;p<64;p++)if(o.slot[p]>=0)this.tuck(q.a*8+(p&7),q.b*8+(p>>3));this.stain(q)}
   /* one square metre: nine spots a side. The land's own corners, and the middles between them, so where nothing's been cut it lies exactly on the land it covers */
-  piece(q,p){let o=this.live.get(q.K);if(!o)o=this.begin(q);let s=o.slot[p];if(s>=0){this.cut(o,s);return}const ca=q.a*32+(p&7)*4,cb=q.b*32+(p>>3)*4,{X,Y,Z,K,R}=this,W=this.pic(),so=SOIL_;for(let j=0;j<5;j++)for(let i=0;i<5;i++)if(!this.corner(ca+i,cb+j,i+j*5))return;
+  piece(q,p){let o=this.live.get(q.K);if(!o)o=this.begin(q);let s=o.slot[p];if(s>=0){this.cut(o,s);return}const ca=q.a*32+(p&7)*4,cb=q.b*32+(p>>3)*4,{X,Y,Z,K,R}=this,W=this.pic(),so=SOIL_;for(let j=0;j<5;j++)for(let i=0;i<5;i++)if(!this.corner(ca+i,cb+j,i+j*5)){this.short.push([q,p]);return}/* the big maps haven't got here yet. It'll try again when they have */
     if(o.n>=o.cap)this.room(o,o.cap<48?48:64);s=o.slot[p]=o.n++;const{nat,paint,kind,deep}=o,col=W.col,n0=s*SPOTS,steep=Math.hypot(Y[14]-Y[10],Y[22]-Y[2]),flat=Math.round(255*(1-smooth(.035,.11,steep)));
     for(let j=0;j<9;j++)for(let i=0;i<9;i++){const a=(i>>1)+(j>>1)*5,x=i&1,z=j&1,odd=(i>>1)+(j>>1)&1,A=x&&z&&!odd?a+1:a,B=!x&&!z?a:x&&!z?a+1:!x?a+5:odd?a+6:a+5,n=n0+i+j*9,o3=n*3,o4=n*4,c=K[a]*4,px=(X[A]+X[B])/2,pz=(Z[A]+Z[B])/2;nat[o3]=px;nat[o3+1]=(Y[A]+Y[B])/2;nat[o3+2]=pz;paint[o4]=col[c];paint[o4+1]=col[c+1];paint[o4+2]=col[c+2];paint[o4+3]=col[c+3]}
     this.kinds(o,s,flat);let lo=1e9,hi=-1e9;for(let k=0;k<25;k++){if(Y[k]<lo)lo=Y[k];if(Y[k]>hi)hi=Y[k]}o.lo=Math.min(o.lo,lo);o.hi=Math.max(o.hi,hi);const b=o.g.boundingSphere;b.center.set(q.a*8+4,(o.lo+o.hi)/2,q.b*8+4);b.radius=Math.hypot(5.9,(o.hi-o.lo)/2+.7);
@@ -88,23 +88,23 @@ class Rutwork{
   mip(){this.blur=false;this.wait=2;const W=this.pic(),G=App.gl,gl=G.getContext();for(const t of[W.tc,W.tn]){const p=G.properties.get(t).__webglTexture;if(p){G.state.bindTexture(gl.TEXTURE_2D,p);gl.generateMipmap(gl.TEXTURE_2D);G.state.unbindTexture?.()}}}
   // the big maps paint new ground as you come up on it. a, b, c, d: which dots
   painted(...r){this.wet.push(r)}
-  dry(){const W=this.w.near;for(const[K,m]of this.marked)if(m.a<W.i0||m.b<W.j0||m.a+32>W.i1||m.b+32>W.j1)this.marked.delete(K);for(const[a,b,c,d]of this.wet)for(let j=b>>5;j<d>>5;j++)for(let i=a>>5;i<c>>5;i++){const K=this.key(i,j);this.marked.delete(K);const q=this.R.sq(i,j);if(q&&!this.live.has(K))this.stain(q)}this.wet.length=0}
+  dry(){const W=this.w.near;for(const[K,m]of this.marked)if(m.a<W.i0||m.b<W.j0||m.a+32>W.i1||m.b+32>W.j1)this.marked.delete(K);for(const[a,b,c,d]of this.wet)for(let j=b>>5;j<d>>5;j++)for(let i=a>>5;i<c>>5;i++){const K=this.key(i,j);this.marked.delete(K);const q=this.R.sq(i,j);if(q&&!this.live.has(K))this.stain(q)}this.wet.length=0;this.todo.push(...this.short);this.short.length=0}
 
   /* ---------- every frame ---------- */
   // the ground itself changed here: a slide, a washout, a shovel. Do it over
   redo(x,z,r){for(const o of[...this.live.values()]){const q=o.q;if(Math.abs(q.a*8+4-x)>r+4||Math.abs(q.b*8+4-z)>r+4)continue;this.live.delete(q.K);o.m.visible=false;this.pool.push(o);this.open(q)}}
   // different weather, different ruts. Everything goes back the way it was made and starts over
-  over(){for(const K of[...this.marked.keys()])this.clean(K);const all=new Set([...this.R.hit,...[...this.live.values()].map(o=>o.q)]);for(const o of this.live.values()){o.m.visible=false;this.pool.push(o)}this.live.clear();this.todo.length=0;for(const q of all)for(let j=q.b*32;j<=q.b*32+32;j++)for(let i=q.a*32;i<=q.a*32+32;i++)this.low(i,j);for(const q of this.R.m.values()){this.sag(q);this.stain(q)}this.R.hit.clear();this.at=null}
+  over(){for(const K of[...this.marked.keys()])this.clean(K);const all=new Set([...this.R.hit,...[...this.live.values()].map(o=>o.q)]);for(const o of this.live.values()){o.m.visible=false;this.pool.push(o)}this.live.clear();this.todo.length=this.short.length=0;for(const q of all)for(let j=q.b*32;j<=q.b*32+32;j++)for(let i=q.a*32;i<=q.a*32+32;i++)this.low(i,j);for(const q of this.R.m.values()){this.sag(q);this.stain(q)}this.R.hit.clear();this.at=null}
   // all of it at once: when a map opens with ruts already in it
   all(){const R=this.R;for(const K of[...R.m.keys(),...R.far.keys()]){const q=R.sq((K/4096|0)-2048,K%4096-2048);if(q){this.sag(q);this.stain(q)}}R.hit.clear();if(this.blur)this.mip()}
   tick(dt,p,cam){const R=this.R,c=cam.position,far=SHARP[this.T.q.land??2],gap=(a,b)=>{const x=a*8+4,z=b*8+4;return Math.min(Math.max(Math.abs(x-p[0]),Math.abs(z-p[2])),Math.max(Math.abs(x-c.x),Math.abs(z-c.z)))};if(R.fresh){R.fresh=false;this.over()}if(this.wet.length&&!this.w.job)this.dry()
     // plants go under as the snow comes up, and come back when it melts
     if(Math.abs(R.deep-(this.sown||0))>.12){this.sown=R.deep;if(this.T.at)this.T.at=[1e9,1e9]}
     if(R.hit.size){const D=this.dirty;D.clear();for(const q of R.hit){if(q.x1<q.x0)continue;const x0=q.a*8+(q.x0-2>>3),x1=q.a*8+(q.x1+2>>3),z0=q.b*8+(q.z0-2>>3),z1=q.b*8+(q.z1+2>>3);q.x0=q.z0=64;q.x1=q.z1=-1;for(let j=z0;j<=z1;j++)for(let i=x0;i<=x1;i++)D.add((i+32768)*65536+j+32768)}R.hit.clear();
-      for(const k of D){const a=Math.floor(k/65536)-32768,b=k%65536-32768,q=R.sq(a>>3,b>>3),i=a&7|(b&7)<<3;if(!q)continue;if(this.live.has(q.K)||gap(q.a,q.b)<far){const on=this.live.get(q.K);if(on&&on.slot[i]>=0||this.cutIn(q,i)){if(!on)this.clean(q.K);this.piece(q,i)}}else{this.tuck(a,b);if(!this.later?.has(q.K))(this.later??=new Set()).add(q.K)}}
+      for(const k of D){const a=Math.floor(k/65536)-32768,b=k%65536-32768,q=R.sq(a>>3,b>>3),i=a&7|(b&7)<<3;if(!q)continue;this.T.pluck?.(a,b);if(this.live.has(q.K)||gap(q.a,q.b)<far){const on=this.live.get(q.K);if(on&&on.slot[i]>=0||this.cutIn(q,i)){if(!on)this.clean(q.K);this.piece(q,i)}}else{this.tuck(a,b);if(!this.later?.has(q.K))(this.later??=new Set()).add(q.K)}}
       if(this.later?.size){for(const K of this.later){const q=R.m.get(K);if(q&&!this.live.has(K)){this.clean(K);this.stain(q)}}this.later.clear()}}
     if(R.v!==this.v&&!((this.hold=(this.hold||0)-dt)>0)){this.v=R.v;this.hold=1;for(const o of this.live.values())for(let i=0;i<64;i++){const s=o.slot[i];if(s<0)continue;const n=s*SPOTS*3,N=o.nat,steep=Math.hypot(N[n+(8+4*9)*3+1]-N[n+4*9*3+1],N[n+(4+8*9)*3+1]-N[n+4*3+1]);this.kinds(o,s,Math.round(255*(1-smooth(.035,.11,steep))));this.cut(o,s)}}
-    const now=this.at;if(!now||Math.abs(now[0]-p[0])+Math.abs(now[1]-p[2])>1.5||Math.abs(now[2]-c.x)+Math.abs(now[3]-c.z)>2||now[4]!==far){this.at=[p[0],p[2],c.x,c.z,far];if(R.m.size||R.far.size||this.live.size){for(const o of[...this.live.values()])if(gap(o.q.a,o.q.b)>far+3)this.shut(o);
+    const now=this.at;if(!now||Math.abs(now[0]-p[0])+Math.abs(now[1]-p[2])>1.5||Math.abs(now[2]-c.x)+Math.abs(now[3]-c.z)>2||now[4]!==far){this.at=[p[0],p[2],c.x,c.z,far];if(R.m.size||R.far.size||this.live.size){R.tidy(p[0],p[2],60,this.live);for(const o of[...this.live.values()])if(gap(o.q.a,o.q.b)>far+3)this.shut(o);
         for(const[u,v]of[[p[0],p[2]],[c.x,c.z]])for(let j=Math.floor((v-far)/8);j<=Math.floor((v+far)/8);j++)for(let i=Math.floor((u-far)/8);i<=Math.floor((u+far)/8);i++)if(gap(i,j)<far){const q=R.sq(i,j);if(q)this.open(q)}}}
     for(let k=0;k<10&&this.todo.length;k++){const[q,i]=this.todo.shift();const o=this.live.get(q.K);if(o&&o.slot[i]<0)this.piece(q,i)}
     this.wait=(this.wait||0)-dt;if(this.blur&&!(this.wait>0))this.mip()}
