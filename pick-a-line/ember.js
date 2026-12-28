@@ -66,7 +66,7 @@ const Ember={
     let aL=0,aU=0;for(const p of P){p.A=this.area(p);if(p.a>p.A)p.a=p.A;aL+=p.a;aU+=p.A-p.a}
     const hotBed=H.coal>.004&&H.T>260,aC=hotBed?.12*Math.pow(H.coal,2/3):0,hot=aL+aC,B=clamp(.012+.22*aL,.012,.3),bed=hotBed?.9*5.67e-8*((H.T+273)**4-(Ta+273)**4):0;
     // air: fine stuff heaped on is a mat. Sticks and logs leave gaps between them
-    let load=0;for(const p of P)load+=(p.A-p.a)*clamp((.003/this.thick(p))**.8,.06,1);const O=1/(1+(load/2.2)**2),blow=H.blow,rainQ=rain/3600*this.LW/Math.PI,was=H.Qf;
+    let load=0;for(const p of P)load+=(p.A-p.a)*clamp((.003/this.thick(p))**.8,.06,1);/* dirt on top shuts it off from the air, and from its own heat */const D=Math.exp(-H.dirt/4),O=D/(1+(load/2.2)**2),blow=H.blow,rainQ=rain/3600*this.LW/Math.PI,was=H.Qf;
     let Qf=0,Qs=0,smoke=0,steam=0,soot=0,spit=0,char=0,ashed=0,dry=0;
     // poured fuel. Gasoline lies there making fumes until something lights them, all at once. Then what soaked in burns off the top. Diesel needs something to wick it
     let Qg=0;{const lit=H.match>0||was>30||hotBed&&H.T>320;if(H.gas>0&&!H.burning){const ev=Math.min(H.gas,.001*dt);H.gas-=ev;H.vap+=ev}if(H.vap>0&&lit&&(H.gas>0||H.vap>.002))this.flash(H);else H.vap*=Math.exp(-dt/30);
@@ -74,7 +74,7 @@ const Ember={
       if(H.diesel>0&&(was>200||H.wick)){const b=Math.min(H.diesel,.0011*dt);H.diesel-=b;Qg+=b*43e6/dt;soot+=1;H.wick=H.diesel>0?1:0}}
     // everything alight: how hard it's cooking, and whether that's enough to keep a flame on it
     for(const p of P){if(!(p.a>0)){p.j=p.q=0;continue}const k=K[p.k],oil=k.oil||0,d=this.thick(p),mc=p.w/Math.max(p.m,1e-9),u=1-p.m/p.m0,L=(this.LG+mc*this.LW*(1-.5*oil))*(1+1.5*u*Math.min(1.4,(p.d/.05)**.7)),thin=Math.min(1,.012/d);
-      const qx=Math.min(22e3,Math.min(17e3,.16*Math.max(0,was+H.Qg-p.q)/B)+.28*bed*Math.min(1,aC/(.3*aL+.01))),net=this.QFL*this.hold(d)*O*(k.hv||1)*(1+.45*blow)*clamp(1-(mc*(1-.6*oil)/.55)**1.5,.2,1)+qx-this.lose(d)-rainQ*(1-.5*sh)-1050*w*thin-(H.dirt>0?6e3*Math.min(1,H.dirt/3):0);
+      const qx=Math.min(22e3,Math.min(17e3,.16*Math.max(0,was+H.Qg-p.q)/B)+.28*bed*Math.min(1,aC/(.3*aL+.01)))*D,net=this.QFL*this.hold(d)*O*(k.hv||1)*(1+.45*blow)*clamp(1-(mc*(1-.6*oil)/.55)**1.5,.2,1)+qx-this.lose(d)-rainQ*(1-.5*sh)-1050*w*thin-(H.dirt>0?6e3*Math.min(1,H.dirt/3):0);
       let j=Math.min(13e-3,Math.max(0,net)/L);p.fl=j>=this.JCR?1:0;
       if(p.fl){const dm=Math.min(p.m,j*p.a*dt),v=k.vol||.78;p.m-=dm;p.w=Math.max(0,p.w-dm*mc);const q=this.HV*(k.hv||1)*v*dm/dt*(.35+.65*O);p.q=q;Qf+=q;char+=(1-v)*dm;ashed+=.012*dm;smoke+=v*dm/dt*.65*(1-O)*60+.015*q/1e3;steam+=dm*mc/dt;soot+=(k.soot||0)*q/2e3;spit+=dm/dt*(mc>.4?260*(mc-.3):6+60*oil);p.sm=0;
         // and it walks along itself
@@ -87,9 +87,9 @@ const Ember={
     if(H.match>0){H.match-=dt;let b=null,be=1e12;for(const p of P)if(p.A-p.a>1e-5){const n=this.need(p,Ta);if(n<be){be=n;b=p}}if(b&&!b.a){b.e+=Math.max(0,48e3-rainQ*.6-2e3*w)*dt;if(b.e>=be){b.a=Math.min(b.A,7e-4);b.e=be*.4;H.ev.push(['catch',b.s])}}}
     /* What isn't alight yet gets cooked by what is. A flame reaches around about as much as it's burning, whatever catches easiest first, and it can't hand over more heat than it's making.
        So one handful of grass under an armload of sticks warms all of them a little and lights none of them */
-    {const wet_=H.Qg>0?.3:0,Xb=.8*aL+aC+wet_,Xe=Math.min(aU,Xb),qi=Xe>0?Math.min(46e3,(Math.min(46e3*(.8*aL+wet_),.35*(was+H.Qg))+.5*bed*Math.min(aC,aU))/Xe):0,crit=1e4,ord=P.filter(p=>p.A-p.a>1e-6).map(p=>[this.need(p,Ta),p]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);let left=Xb;
+    {const wet_=H.Qg>0?.3:0,Xb=.8*aL+aC+wet_,Xe=Math.min(aU,Xb),qi=Xe>0?D*Math.min(46e3,(Math.min(46e3*(.8*aL+wet_),.35*(was+H.Qg))+.5*bed*Math.min(aC,aU))/Xe):0,crit=1e4,ord=P.filter(p=>p.A-p.a>1e-6).map(p=>[this.need(p,Ta),p]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);let left=Xb;
       for(const p of ord){const U=p.A-p.a,k=K[p.k],oil=k.oil||0,ex=Math.min(U,left),x=ex/U;left-=ex;const net=x>0?qi-crit*(1-.55*oil)-rainQ*(1-.5*sh)*.6:-crit;
-        if(x>0&&qi>1500){const ev=Math.min(p.w,.15*qi*ex*dt/this.LW);p.w-=ev;dry+=ev;p.wet=Math.max(0,p.wet-x*qi*dt/2.5e5)}
+        if(x>0&&qi>1500){const ev=Math.min(p.w,.15*qi*ex*dt/this.LW);p.w-=ev;dry+=ev;/* green wood cooking by the flames gives off more than steam */smoke+=ev/dt*clamp(p.w/p.m-.3,0,.7)*8e3;p.wet=Math.max(0,p.wet-x*qi*dt/2.5e5)}
         if(net>0){p.e+=net*dt;const n=this.need(p,Ta);if(p.e>=n){const first=!p.a;p.a+=Math.min(U,Math.max(.25*p.A,ex,5e-4));p.e=n*.5;if(first)H.ev.push(['catch',p.s])}}else p.e=Math.max(0,p.e+net*.02*dt);
         // rain and wet air get into anything lying out in them
         if(rain>0&&!p.a)p.wet=Math.min(1,p.wet+rain*dt/(900*(1+3*oil)))}}

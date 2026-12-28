@@ -166,7 +166,8 @@ const Wood={
       need.sort((a,b)=>a[0]-b[0]);for(const[,i,j]of need.slice(0,2)){const c=this.cell(i,j);if(!c.mesh&&c.items.length){c.mesh=this.mesh(c.items.filter(p=>!this.hidden(p)).map(p=>this.place(this.geo(p),p)));if(c.mesh)scene.add(c.mesh)}}
       for(const[k,c]of this.cells)if(Math.hypot((c.i+.5)*S-x,(c.j+.5)*S-z)>r+14){this.free(c.mesh);this.cells.delete(k)}}
     else if(this.cells.size)this.drop_cells();
-    if(this.dirty&&this.R){this.dirty=false;this.free(this.loose);const l=this.R.loose.filter(p=>Math.abs(p.x-x)<400&&Math.abs(p.z-z)<400).map(p=>this.place(this.geo(p),p));for(const s of this.R.stacks)this.pile(l,s);this.loose=this.mesh(l);if(this.loose)scene.add(this.loose)}},
+    if(this.rough?.some(p=>this.sharp(p.x,p.z)))this.dirty=true;
+    if(this.dirty&&this.R){this.dirty=false;this.free(this.loose);/* what's far off sits on the rough ground, and gets set again when the sharp ground reaches it */this.rough=this.R.loose.filter(p=>!this.sharp(p.x,p.z)).concat(this.R.stacks.filter(s=>!this.sharp(s.x,s.z)));const l=this.R.loose.map(p=>this.place(this.geo(p),p));for(const s of this.R.stacks)this.pile(l,s);this.loose=this.mesh(l);if(this.loose)scene.add(this.loose)}},
 
   /* ---------- stacks ---------- */
   // where each one sits: rows of them, every other course turned across the last

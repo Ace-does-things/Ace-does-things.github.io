@@ -246,7 +246,7 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 - [x] Anything that's a number going up or down is a slider: tire size, air, transfer case and axle gears, shaft splines. A group of choices whose names are all numbers in order turns into one by itself (`Shop.rungs`), so new parts get it for free. Corin asked for this Dec 27
 - [x] Real interiors, a different one for every rig: its own dash with gauges that read what the truck's doing, a wheel, levers and pedals that move when you use them, seats, doors, a ceiling, and whatever people leave in a truck. The rules are in `ART.md` under Inside a cab. `node dev/cab.mjs`
 - [ ] Get out and fell a tree with your own cuts
-- [ ] Firewood, brush, rock fire rings, campfires
+- [x] Firewood, brush, rock fire rings, campfires. Gather it, split it, stack it, haul it, build a ring, light it, sit by it till morning, put it out. See Firewood and campfires below. `node dev/camp.mjs`
 - [ ] Land that keeps going, for free roam
 - [ ] Faster at every quality level, down to an iPhone SE 2, and a level above High
 
@@ -270,9 +270,32 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - [ ] Every model, side by side
 - [ ] Sound
 
+## Firewood and campfires
+
+A play tester asked to collect trees and brush as firewood, light fires and build fire pits out of rocks. All of it happens on foot: one big button for whatever you're looking at, up to three small ones beside it, and hold for anything that takes effort.
+
+**The four files.** `ember.js` is the fire as numbers and nothing else, so it runs in plain node. `wood.js` is the shapes (`Grain`) and everything you handle (`Wood`): what lies on the ground, your arms, stacks, the axe, the truck bed. `flame.js` is what a fire looks like. `camp.js` (`Camp`) is rings, buttons, sitting, putting out, saving, the map mark and the grass fire.
+
+**The fire.** Every piece on it has a kind (`Ember.K`), thickness, length, dry weight and water in it. A piece catches when the heat soaked into its skin covers warming it and boiling its water off, so grass goes with a match and a log doesn't. Fine stuff heaped on is a mat that cuts off the air, and so does dirt. Burnt wood drops into a bed of coals under ash that holds heat for hours. Water boils off before anything gets hotter, and the ground under it keeps its own heat, which is why you stir and feel. Rain, wind, shelter (rocks and a pit), snow, the hour and the weather all go in. Real units: kilograms, seconds, watts.
+
+**Wood on the ground** is made as you walk, 10 m squares, the same every time for the same map word: under trees, thick in cuts and burns, no wood on slickrock or road, small stuff hidden by deep snow. Only what you've taken is remembered. Rocks go from fist size up to `Wood.LIFT` (45 kg). An armload is 13 kg.
+
+**Rings.** Five rocks set down close together make a camp. After that each one you set down takes the nearest open place on the circle and settles on the ground or on the rock under it.
+
+**The truck.** `Wood.weigh` adds the load's mass and pull to the truck you're in without rebuilding it (so it stays dented, rolled or hitched). It takes room like other gear. Roll an open bed or a roof rack and it all lands on the ground. A closed body keeps it.
+
+**What's kept.** `localStorage` `line-camps`: by map and word, the camps, loose pieces, stacks and what's been picked up, plus what's in the back of each rig. Limits: 8 maps, 3 camps a map, 90 loose pieces, 6 stacks of 60, 22 rocks a ring, 40 pieces on a fire. Time away is run off the fires when you come back, up to 10 hours. Backups carry it. On a job nothing is kept after the job, and you need the axe, shovel, water and gas can in your load. In free roam the truck has all of them.
+
+**Hooks into the rest.** `Foot.offer('camp',...)` for the buttons, `Foot.hands` for your arms, `Foot.rig` for tools in view, `Foot.duck` for sitting. Cutting up a felled tree calls `Wood.drop(kind,n,kg,at)` with `'rounds'` or `'brush'`. `App.draw` calls `Camp.frame`. `Camp.wire` wraps `Chart.marks` (the map), `Lay.trip` and `App.setMap` (the Start at camp button) and `Foot.end` (your armload goes down). `job.js` lets `Camp.warm` stand in for a bedroll.
+
+**Left burning.** Only in free roam on the big maps, clear or smoky, little snow, in the dry country or at midday and evening elsewhere, with wind of 3.2 m/s or more (5 with a pit and six rocks) and you over 55 m off. Smoke and a warning after 20 seconds, into the grass at 170. Coming within 30 m ends it.
+
+Sounds are stand-ins pitched from other ones. A match, an axe, rocks, steam and the rest want their own.
+
 ## How to check a change
 
 - `node dev/world.mjs` the old mountains must come out exactly the same
+- `node dev/camp.mjs` firewood and campfires: the fire on paper, then gathering to putting it out on a pretend phone, saving and coming back, and one left burning. `paper` for just the numbers, which is quick
 - `node dev/drive.mjs` physics: sits still, climbs, turns, tows, bends, burns. Then drawn suspensions, tied corners, cutting brakes, and the plain-words reader (`dev/drive2.mjs`)
 - `node dev/fuzz.mjs 60 1` sixty random rigs from seed 1. Slow, so run it when the physics or the build files change
 - `node dev/app.mjs` the phone app start to finish. `node dev/inclaude.mjs` the copy inside Claude

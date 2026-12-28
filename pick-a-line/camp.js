@@ -3,7 +3,7 @@
    A camp is a spot: {x,z,pit,rocks,H the fire,at where the truck was}. What's on a map stays on it, and comes back the next time you're there. */
 "use strict";
 const Camp={
-  R:null,all:null,key:'',trail:null,sim:null,views:new Map(),lamp:null,stale:false,saved:0,sit:null,chips:[],hours:12,job:null,
+  R:null,all:null,key:'',trail:null,sim:null,views:new Map(),lamp:null,stale:false,saved:0,drift:false,rig:null,sit:null,chips:[],hours:12,job:null,
   RING:.42,
 
   wire(){Foot.offer('camp',()=>this.offers());
@@ -11,21 +11,31 @@ const Camp={
     const marks=Chart.marks;Chart.marks=function(g,X,Y,s){marks.call(this,g,X,Y,s);Camp.marks(g,X,Y,s)};
     // and there's one more way to start a drive on a map you've camped on
     const trip=Lay.trip;Lay.trip=function(on){trip.call(this,on);Camp.button()};const map=App.setMap;App.setMap=(m,seed)=>{const r=map(m,seed);this.button();return r};
+    // the drive ending with your arms full puts it down where you stood
+    const end=Foot.end;Foot.end=function(){if(this.on&&Wood.mine){this.empty();Camp.stale=true}end.call(this)};
     addEventListener('pagehide',()=>this.save());document.addEventListener('visibilitychange',()=>{if(document.hidden)this.save()})},
 
   /* ---------- keeping it ---------- */
-  store(){if(!this.all){const a=Store.local('camps');this.all=a&&a.maps?a:{maps:{},bed:{}}}return this.all},
-  save(){if(!this.R)return;this.stale=false;this.saved=0;if(this.job||Career.ghost)return;const all=this.store();this.R.t=Date.now();for(const c of this.R.camps)c.H.ev=[];
-    const any=this.R.camps.length||this.R.loose.length||this.R.stacks.length||this.R.taken.length;if(any)all.maps[this.key]=this.R;else delete all.maps[this.key];
-    // eight maps' worth. The one you haven't been back to longest gets grown over
-    const k=Object.keys(all.maps).sort((a,b)=>all.maps[b].t-all.maps[a].t);for(const q of k.slice(8))delete all.maps[q];
-    all.bed[Shop.id]=Wood.bed;if(!Wood.bed.length)delete all.bed[Shop.id];Store.local('camps',all)},
+  store(){if(!this.all){const a=Store.local('camps'),obj=v=>v&&typeof v==='object'&&!Array.isArray(v);this.all={maps:obj(a?.maps)?a.maps:{},bed:obj(a?.bed)?a.bed:{}}}return this.all},
+  // whatever was saved, made safe to use: only the lists, and only things with a place
+  fit(r){const list=v=>Array.isArray(v)?v.filter(p=>p&&typeof p==='object'):[],at=p=>Number.isFinite(p.x)&&Number.isFinite(p.z);
+    return{t:+r?.t||0,camps:list(r?.camps).filter(at).map(({run,plume,tried,kick,left,out,...c})=>({...c,rocks:list(c.rocks).filter(at)})),loose:list(r?.loose).filter(at),stacks:list(r?.stacks).filter(at).map(s=>({...s,items:list(s.items)})),taken:Array.isArray(r?.taken)?r.taken.filter(v=>typeof v==='string'):[]}},
+  save(){if(!this.R)return;this.stale=false;this.saved=0;if(this.job||Career.ghost)return;const all=this.store();let R=this.R;R.t=Date.now();for(const c of R.camps)c.H.ev=[];
+    // what's in your arms gets written down as lying at your feet, in case you never come back to this sitting
+    const l=Wood.mine?.items;if(l&&Foot.on){const x=Foot.p[0],z=Foot.p[2];R=l[0].k==='rock'?{...R,loose:[...R.loose,...l.map((p,i)=>({...p,x:x+i*.12,z,y:undefined}))]}:{...R,stacks:[...R.stacks,{x:x+Math.sin(Foot.yaw)*.6,z:z+Math.cos(Foot.yaw)*.6,yaw:Foot.yaw,items:l}]}}
+    const any=R.camps.length||R.loose.length||R.stacks.length||R.taken.length;if(any)all.maps[this.key]=this.fit(R);else delete all.maps[this.key];
+    this.trim(all);if(this.rig){if(Wood.bed.length)all.bed[this.rig]=Wood.bed;else delete all.bed[this.rig]}Store.local('camps',all)},
+  // eight maps' worth. The one you haven't been back to longest gets grown over
+  trim(all){for(const k of Object.keys(all.maps).sort((a,b)=>(all.maps[b]?.t||0)-(all.maps[a]?.t||0)).slice(8))delete all.maps[k]},
+  // out of a backup. Like the rest of loading one, it only adds: a map or a truck that has something here already keeps it
+  merge(m){const all=this.store(),obj=v=>v&&typeof v==='object'&&!Array.isArray(v);for(const k in obj(m?.maps)?m.maps:{})if(/^\w+\|[^|]{0,60}$/.test(k)&&obj(m.maps[k])&&!all.maps[k])all.maps[k]=this.fit(m.maps[k]);
+    for(const k in obj(m?.bed)?m.bed:{})if(/^[\w-]{1,60}$/.test(k)&&Array.isArray(m.bed[k])&&!all.bed[k])all.bed[k]=m.bed[k].filter(obj).slice(0,200);this.trim(all);Store.local('camps',all)},
   // a map you've just arrived on: what you left there, with however long you've been gone run off the fires
-  open(){const J=App.job;this.job=J||null;this.trail=App.trail;this.key=App.map+'|'+App.seed;for(const V of this.views.values())Flame.free(V);this.views.clear();if(this.lamp){this.lamp.removeFromParent();this.lamp=null}this.sit=null;
-    const R=J?{camps:[],loose:[],stacks:[],taken:[]}:this.store().maps[this.key]||{camps:[],loose:[],stacks:[],taken:[]};this.R=R;R.camps||=[];Wood.open(R);
-    const gone=R.t?clamp((Date.now()-R.t)/1000,0,36000):0;for(const c of R.camps){c.H=Ember.hearth(c.H);c.H.match=0;c.H.ev=[];c.out=null;c.left=0;if(gone>2)Ember.rest(c.H,gone,this.air(c,true));for(const p of c.H.P){p.a=Math.min(p.a,.5);p.fresh=0}}},
-  // a new truck under you, from the garage or from a job changing what's on it
-  truck(){const S=App.sim;this.sim=S;Wood.cargo=null;if(!this.job)Wood.bed=this.store().bed[Shop.id]||[];else if(this.jobBed!==this.job){this.jobBed=this.job;Wood.bed=[]}
+  open(){if(this.stale)this.save();const J=App.job;this.job=J||null;this.trail=App.trail;this.key=App.map+'|'+App.seed;for(const V of this.views.values())Flame.free(V);this.views.clear();if(this.lamp){this.lamp.removeFromParent();this.lamp=null}this.up();
+    const R=this.fit(J?null:this.store().maps[this.key]);this.R=R;Wood.open(R);
+    const gone=R.t?clamp((Date.now()-R.t)/1000,0,36000):0;for(const c of R.camps){c.H=Ember.hearth(Array.isArray(c.H?.P)?c.H:undefined);c.H.match=0;c.H.ev=[];c.out=null;c.left=0;if(gone>2)Ember.rest(c.H,gone,this.air(c,true));for(const p of c.H.P){p.a=Math.min(p.a,.5);p.fresh=0}}},
+  // a new truck under you, from the garage or from a job changing what's on it. A job's wood stays with the job
+  truck(){if(this.stale)this.save();const S=App.sim,J=this.job;this.sim=S;Wood.cargo=null;this.rig=J?null:Shop.id;Wood.bed=J?(J.woodBed??=[]):this.store().bed[Shop.id]||[];
     if(Wood.bed.length&&App.view)Wood.weigh(S,App.view.o)},
 
   /* ---------- the weather a fire sits in ---------- */
@@ -70,7 +80,9 @@ const Camp={
   /* ---------- the fire ---------- */
   // one piece goes on
   feed(c,p){const H=c.H;if(H.P.length>=40){this.say('No room for more until some of it burns down.');return false}const q={k:p.k,d:p.d,L:p.L,m:p.m,m0:p.m0||p.m,w:p.w,wet:p.wet||0,a:0,e:0,q:0,j:0,s:p.s,fresh:1,...(p.look?{look:p.look}:{}),...(p.f?{f:p.f,r:p.r}:{})};
-    Ember.add(H,q);c.used=1;c.out=null;const hot=H.Qf>200||H.glow>.2;if(hot&&Ember.K[q.k].tier>1)for(let i=0;i<1;i++)c.kick=1;
+    // laying on a cold one, you scrape the dirt and the wet ash aside first
+    if(H.T<60&&!H.P.some(p=>p.a>0)){H.dirt=0;H.wet=0}
+    Ember.add(H,q);c.used=1;c.out=null;const hot=H.Qf>200||H.glow>.2;if(hot&&Ember.K[q.k].tier>1)c.kick=1;
     Sound.play('crate',{vol:.22,rate:Ember.K[q.k].tier>1?1.2:2.1,len:.2,bus:Foot.bus()});this.stale=true;return true},
   light(c){const H=c.H,E=this.air(c);Ember.strike(H,E);c.used=1;c.out=null;c.tried={t:0};Sound.play('hiss',{vol:.22,rate:2.4,len:.3,bus:Foot.bus()});Coach.once?.('lit','Small first. Feed it bigger wood once it’s going.');this.stale=true},
   // why a match didn't take, in the order it'd matter
@@ -195,6 +207,8 @@ const Camp={
     if(this.sit&&(!F.on||Math.hypot(F.stick[0],F.stick[1])>.3||['KeyW','KeyA','KeyS','KeyD'].some(k=>F.keys.has(k))))this.up();
     if(this.sit){F.duck=.78;this.time(secs);if(this.sit){this.ui.clock.textContent=this.clock(this.hours);this.ui.rate.textContent=speed<2?'Real time':speed.toLocaleString('en-US')+' times'}}else this.time(dt);
     this.swing(dt);
+    // your hands were emptied some other way, so there's nothing to show in them
+    if(Wood.view&&!Wood.mine)Wood.show();
     const w=this.wind(),heavy=Math.min(secs,30);
     for(const c of R.camps){const H=c.H,flames=H.match>0||H.Qg>0||H.gas>0&&H.burning||H.P.some(p=>p.a>0),active=flames||H.coal>.001||H.T>this.temp()+3||H.Tg>this.temp()+3||H.wet>.01||H.vap>0||H.P.length&&this.sky()==='rain';if(!active){H.ev.length=0;continue}
       const E=this.air(c),ev=[];if(flames){const n=Math.min(60,Math.max(1,Math.ceil(heavy/.5)));for(let i=0;i<n;i++){Ember.step(H,heavy/n,E);ev.push(...H.ev)}if(secs>heavy)Ember.rest(H,secs-heavy,E)}else{let t=secs;while(t>0){const d=Math.min(t,H.T>60?20:120);Ember.step(H,d,E);ev.push(...H.ev);t-=d}}H.ev=ev;
@@ -204,23 +218,23 @@ const Camp={
       if(c.tried&&H.match<=0){c.tried.t+=secs;if(c.tried.t>4){c.tried=null;if(H.Qf<200)this.say(this.why(c))}}
       // a rock out of the creek has water in it
       for(let i=c.rocks.length-1;i>=0;i--){const r=c.rocks[i];if(Ember.rock(H,r,Math.min(secs,60),Math.hypot(r.x-c.x,r.z-c.z)))this.pop(c,i)}
-      this.stale2=true}
+      this.drift=true}
     for(const c of R.camps)for(const r of c.rocks)if(r.drop>0){r.drop=Math.max(0,r.drop-dt*(.8+r.drop*7))}
     this.escape(dt,w);
     // the fires near enough to see get drawn, and the nearest one throws the light
-    const at=cam.position,scene=App.trail.scene;let best=null,bp=0;const L=App.trail.L,night=clamp(({night:1,dawn:.65,evening:.45,morning:.08,midday:0}[L.hour]??0)+(L.sky==='clear'?0:.18),0,1);Flame.U.t.value+=Math.min(dt,.05)*Math.min(3,speed>1?1+Math.log10(speed):1);
+    const at=cam.position,scene=App.trail.scene;let best=null,bp=0;const L=App.trail.L,night=clamp(({night:1,dawn:.65,evening:.45,morning:.08,midday:0}[L.hour]??0)+(L.sky==='clear'?0:.18),0,1),/* snow throws it all back at you */white=this.snow()>0?1:0;Flame.U.t.value+=Math.min(dt,.05)*Math.min(3,speed>1?1+Math.log10(speed):1);
     (Flame.U.lean.value??=new T.Vector3()).set(w.x*.085,0,w.z*.085);
-    for(const c of R.camps){const d=Math.hypot(c.x-at.x,c.z-at.z);let V=this.views.get(c);if(!V&&d<90){V=Flame.make(scene,c);this.views.set(c,V)}if(V&&d>130){Flame.free(V);this.views.delete(c);V=null}if(V){const p=Flame.update(V,dt,[w.x,w.z],night);if(p>bp){bp=p;best=V}}}
+    for(const c of R.camps){const d=Math.hypot(c.x-at.x,c.z-at.z);let V=this.views.get(c);if(!V&&d<90){V=Flame.make(scene,c);this.views.set(c,V)}if(V&&d>130){Flame.free(V);this.views.delete(c);V=null}if(V){const p=Flame.update(V,dt,[w.x,w.z],night*(1-.45*white));if(p>bp){bp=p;best=V}}}
     for(const[c,V]of this.views)if(!R.camps.includes(c)){Flame.free(V);this.views.delete(c)}
     if(this.views.size&&!this.lamp){this.lamp=new T.PointLight('#ff9040',0,19,1.25);scene.add(this.lamp)}
-    if(this.lamp){if(best){this.lamp.position.set(best.C.x,best.y+.75+best.size*.35,best.C.z);this.lamp.intensity=bp*lerp(.9,4,night*night)}else this.lamp.intensity=0}
+    if(this.lamp){if(best){this.lamp.position.set(best.C.x,best.y+.75+best.size*.35,best.C.z);this.lamp.intensity=bp*lerp(.9,4,night*night)*(1-.65*white)}else this.lamp.intensity=0}
     // what you hear of it
     let loud=0,crack=1;for(const c of R.camps){const q=c.H.Qf+c.H.Qg;if(q>100||c.H.glow>.2){const v=this.close(c)*clamp(Math.pow(q/20000,.4)+c.H.glow*.12,0,1.1);if(v>loud){loud=v;crack=.92+Math.min(.2,c.H.spit*40)}}}
     if(loud>0&&!this.stocked){this.stocked=true;Sound.stock('camp','hits','ground')}if(this.stocked)Sound.bed('fire',loud*.9,crack,.12,'sky');
     Wood.draw(scene,F.on?F.p[0]:S.ch.x[0],F.on?F.p[2]:S.ch.x[2],F.on);
     if(App.view){if(S.ch.R[4]<.25&&Wood.spill(S,App.view.o)){Wood.weigh(S,App.view.o);this.say('What was in the back is on the ground now.','hot');this.stale=true}Wood.load(App.view,App.view.o)}
     if(!F.on)this.chips.length=0;this.row();
-    this.saved+=dt;if(this.stale&&this.saved>1.5||this.stale2&&this.saved>12){this.stale2=false;this.save()}},
+    this.saved+=dt;if(this.stale&&this.saved>1.5||this.drift&&this.saved>12){this.drift=false;this.save()}},
   // how close your ears are to it
   close(c){const p=Foot.on?Foot.p:App.sim.ch.x,d=Math.hypot(c.x-p[0],c.z-p[2]);return clamp(1.7/(1+d*.45),0,1)*(d<40?1:0)},
   pop(c,i){const r=c.rocks[i],V=this.views.get(c);c.rocks.splice(i,1);for(const s of[1,-1]){const a=Math.atan2(r.x-c.x,r.z-c.z),half={...r,r:r.r*.72,rk:r.rk,s:r.s+s,cut:1,wet:0,broke:1,x:r.x+Math.cos(a)*s*r.r*.7+Math.sin(a)*.04,z:r.z-Math.sin(a)*s*r.r*.7+Math.cos(a)*.04,yaw:r.yaw+(s>0?0:PI),drop:.1};c.rocks.push(half)}
