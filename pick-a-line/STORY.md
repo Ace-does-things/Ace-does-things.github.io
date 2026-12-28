@@ -44,7 +44,9 @@ The game is about getting good enough, and building something good enough, to go
 
 **Dr. Imani Brooks**, glaciologist. Has a hundred and forty instruments and no patience for being bounced.
 
-**Paul Strand**, vice president, Meridian Resources. Polite, prompt, pays up front. In 1986 it was his company that hired Walt. He would like sheet 41.
+**Paul Strand**, 68, vice president, Meridian Resources. Polite, prompt, pays up front. In 1986 it was his company that hired Walt. He would like sheet 41.
+
+**Priya Raman**, 31, elk biologist, State University. Forty-one elk with radio collars. Talks quietly, because she always does.
 
 **Agnes Tuktuk**, runs the store, the fuel and most of the meetings in Nuvik, a town of three hundred at the far end of the line. The ice road they live off of gets shorter every year.
 
@@ -64,10 +66,10 @@ Each one wants something different from a vehicle. That's the point of them. Sta
 | **Fire District 6** | Water, pumps and a way out | Tank on board, runs hot, sees through smoke | Good, plus hazard |
 | **Whitetail Basin** | A ski hill opened before the storm quits | Snow. Wide tires, then tracks | Good |
 | **Sundown Pictures** | A camera where a camera shouldn't be | Smooth. Quiet. Looks right on film | Silly money |
-| **Meridian Resources** | Core drills, samples, routes | Heavy, fast, no questions | The most |
-| **State University** | Instruments put down gently | Low ground pressure, no noise, level bed | Little, and the parts they've invented |
+| **Meridian Resources** ✓ | Core drills, samples, routes | Heavy, fast, no questions | The most |
+| **State University** ✓ | Instruments put down gently | Low ground pressure, no noise, level bed | Little, and the parts they've invented |
 | **The Village of Nuvik** | A road that will still be there in ten years | Everything you've learned | In fish, at first |
-| **Ridgeline** | Beaten, then rescued, then teamed up with | | |
+| **Ridgeline** ✓ | Beaten, then rescued, then teamed up with | | |
 
 ---
 
@@ -97,6 +99,8 @@ Every one of these is the real thing happening to the real simulation, not a mes
 - A bridge drops ✓
 - A gate is locked, and the key's in a truck forty miles away
 - The road's there but the edge isn't: soft shoulder, one side lets go
+- A mine timber lets go, with your load on the wrong side of it ✓
+- Lightning, and you're next to the tallest thing around ✓
 - A rock the size of a stove in the road. Winch it, jack it over the edge, or dig under it ✓
 - Half the hill is on the road, so now it's a side hill ✓
 - Rocks still coming down. Go now, or wait for it to quit
@@ -107,10 +111,10 @@ Every one of these is the real thing happening to the real simulation, not a mes
 - Rain on clay. Everything you could climb this morning, you can't now ✓
 - Fog, or smoke, or both, with a drop on one side
 - Dark before you're done ✓
-- Snow over ruts, so you can't see what you're driving into
+- Snow over ledges, so you can't see what you're driving off of ✓
 - Wind, and dead trees
 - A flash flood, twenty minutes out, and you're in the wash
-- The ground thaws at ten in the morning and lets go of you
+- The ground thaws at nine in the morning and lets go of you ✓
 - Whiteout. The compass and nothing else
 
 **The rig**
@@ -131,7 +135,7 @@ Every one of these is the real thing happening to the real simulation, not a mes
 - It shifts, and now you're heavy on one side
 - It's leaking
 - It's a person with a hurt back, and every rock counts ✓
-- It's alive
+- It's alive ✓
 - It has to stay cold, or warm, or level, or quiet
 
 **The people**
@@ -140,6 +144,7 @@ Every one of these is the real thing happening to the real simulation, not a mes
 - Two calls at once. You can only make one ✓
 - The other outfit is on the same job
 - The person who hired you wants something the map shouldn't have on it
+- Somebody with antlers is in the road ✓
 
 ---
 
@@ -159,8 +164,8 @@ Abilities are things you carry or have learned, not magic. Most come from gear, 
 | **Drop the load** ✓ | Anybody | Leave it, come back for it |
 | **Call it in** ✓ | The radio | June reads you what's on the old sheet. It might be wrong |
 | **Wait it out** ✓ | Bedroll, stove | Let the creek go down, the fog lift, the sun come up |
-| **Scout from the air** | Drone, chapter three | The next half mile, if the wind lets you |
-| **Lay a bridge** | Ladders, chapter three | Six feet of nothing becomes a road |
+| **Scout from the air** ✓ | Drone, after Lookout 7 | The next half mile, if the wind lets you |
+| **Lay a bridge** | Ladders, later | Six feet of nothing becomes a road |
 | **Read ice** | An auger, chapter seven | How thick, and what that will hold |
 | **Read snow** | A probe, chapter five | What slides |
 | **Second driver** | Cole, chapter six | Two rigs, two winches, one rope |
@@ -234,18 +239,43 @@ Forty families in a gym want to know which road. Drive three, call each one good
 
 In August the odd jobs change too: heat and smoke on the board instead of rain and snow. Once Fire District 6 knows you, they call too: a water run where you decide how full to fill the tank, a pump that can't be dropped, and three smokes on the map that get bigger while you think about it. You can see them from the next ridge.
 
-#### Chapter 3. The high side (September, October)
+#### Chapter 3. The high side (September, October) ✓
 
-Granite. No roads at all, so nobody's ever needed a map of it until now.
+Granite. No roads to speak of, so nobody's ever needed a map of it until now. June draws her own as you go, on sheets she numbers H1 to H6. The forty stay the forty. Written in `high.js`. The ground it asks for (a mine tunnel, clean slabs, a boulder field, a meadow) is in `bore.js`, and what people left up there is in `crags.js`.
 
-1. **Repeater** · Inland Electric · A radio hut, a generator, and a slope no loaded truck should be on. Make one that should.
-2. **Seventy-four inches** · Meridian · The way in is a mine tunnel. Height, width and a hard corner. Paul Strand pays in advance and asks how Walt's doing.
-3. **Cole** · Ridgeline · The new truck is on its side in a boulder field. Bring your own anchor.
-4. **Elk** · State University · Collar receivers across a calving meadow. No more than five pounds on any square inch, and quiet.
-5. **First snow** · Long Draw · You went in dry. You're coming out in ten inches of it, over ledges you can't see anymore.
-6. **Cache 3** · Long Draw · Walt's camp from '86. Forty cans of peaches, a logbook with pages cut out, and the drawing of a hitch that bends in the middle. Walt, by the fire: "We never needed that one. Well. We needed it once."
+Before each one you pick the truck, and the briefing says what the ground's going to ask of it, in degrees, inches and pounds.
 
-*Opens:* 37s, coilovers, portals, one-tons, traction control you built yourself, hydraulic ties between corners.
+**1. Repeater** ✓ · Inland Electric · *Juniper Basin, sheet H1* · clear, then a thunderstorm
+A steel hut, a generator and a mast, 960 pounds, up onto a knob with no road to it. One slab goes straight up the nose: 26 degrees, with edges on it where the rock's peeled. Another goes around the right side, not as steep, and leans you 28 degrees. There's a number on the screen for how far over you are and how far this truck can go with this load. Take it all at once, make trips, or spend twenty minutes packing it low.
+Halfway up it rains, and wet lichen is soap. On top, there's lightning six miles off and a ground wire that takes fourteen minutes. The lightning hits either way. If you skipped the wire, you go back up.
+The first voice that comes through is Cole's, two ridges north of anywhere, and he can't say who's paying him.
+
+**2. Seventy-four inches** ✓ · Meridian · *Hemlock Crags, sheet H2* · overcast
+Paul Strand pays in advance and asks how Marlene's father is. He wants fourteen boxes of drill core that have been on the far side of a ridge since 1986. The way in is a mine tunnel: 74 inches under the low timbers, 84 between the walls, and a corner. How tall you are is on the screen, and it's really measured, so it moves with your tires, your load and whatever's on the roof. The walls touch the truck. Or go over the top, on a trail with ledges on it.
+With the boxes on, a timber lets go and hangs at 66 and a half. Jack it up and set a post, go over, or saw it out of the way, which was holding up the rest of it.
+The boxes say *North Line, mile 31*, and one set of initials is W.H.
+
+**3. Cole** ✓ · Ridgeline · *Lookout Basin, sheet H3* · evening coming
+The white truck's on its side in a boulder field, and there's nothing up there to hook to. It's a real 6,100 pound truck lying on real ground: pull on it and it slides downhill toward you before it tips, unless you tie its low side to a rock first. Winch it, or strap it to your back bumper and drive.
+Once it's up, there's oil sitting on top of the pistons. Forty minutes with the glow plugs, or let him try it and bend a rod. He's been picking up core boxes too, and he was told not to ask.
+
+**4. Elk** ✓ · State University · *Copper Crags, sheet H4* · sunrise, 24 degrees
+Priya Raman needs three receivers across a long wet meadow. Frozen, it holds 12 pounds on a square inch. After nine it holds 5, and that's your real weight on your real tires. The elk stand in it until about nine. They hear your engine, look up, and if you're loud enough they leave. So it's a light foot early, or light tires late.
+Then number 418 turns out to be a cow with forty-year-old telephone wire around her leg, and on the way out there's a bull in the road who thinks you're in the way of something.
+
+**5. First snow** ✓ · Long Draw · *Lookout Lakes, sheet H5* · clear through Sunday, it says here
+Two brass caps for June, up a trail with fifteen ledges in it. Dell puts a bundle of lath in the truck. Mark the ledges on the way up or don't. At the top it starts to snow, and it doesn't stop at ten inches. The ones you marked have an orange rag sticking up. The ones you didn't are under there somewhere. Go now, put chains on, take the short way down, or sleep on it.
+
+**6. Cache 3** ✓ · Long Draw · *Badger Crags, sheet H6* · clear and cold
+Walt gives directions from his chair, on June's radio. A rock the size of a church with a tree on top. Then a bench, with two ways up: the front, 27 degrees of bare rock with four ring bolts he drilled into it in 1986, and the back, longer. The camp's under forty winters: a tent, a stove, a chair set out facing the view, forty cans of peaches and a logbook with everything after August 30th cut out of it, clean. Page six is in a tube in the long crate, on top of the spare hitch. There's a new survey stake too, with last Tuesday on it.
+At three the front ices over. Go out the back, let yourself down on the winch from Walt's top ring, chain up, or spend the night in his camp.
+Walt, by the fire: "We never needed that one. Well. We needed it once."
+
+*Opens, one job at a time:* 42s and sticky tires, portals and swing arms, two-and-a-half-ton axles and a third one, air bags and hydraulic steering, traction control out of a box of old ABS parts, and with the last one tied corners and everything else on Dell's list. (37s, coilovers and one-tons were open already, after chapter one.)
+
+**What carries over:** whether you ran the wire. What you did to the mine. Whether Cole drove out or rode out, and what became of his rocks. Ruts. How much lath came back. The spare hitch, the peaches and the stake.
+
+In the fall the odd jobs change again: frost, early snow, and some of them up on June's own sheets once you've been there. Strand, Priya and Cole all call.
 
 ### Part two: work for hire
 
@@ -320,9 +350,9 @@ Two things open parts: **chapters** (what exists in your world) and **standing**
 
 | | Start | After Thaw | After Dry | After the high side | Work for hire | The North Line |
 |---|---|---|---|---|---|---|
-| Tires | 27 to 31 | 33, mud terrain | 35, beadlocks | 37 to 40, sticky | 42 and up, bags | Tracks, screws |
-| Axles | Stock, welded diff | Lockers, gears | Gusseted, chromoly | One-tons, portals | Steer both ends | Hub motors |
-| Springs | Tired leafs, a leaf or two added | Lift springs, shocks, traction bar | Links, radius arms, coils | Coilovers, tied corners | Air, hydraulic, leveling | Active |
+| Tires | 27 to 31 | 33, mud terrain | 35, beadlocks | 42 and 44, sticky | 42 and up, bags | Tracks, screws |
+| Axles | Stock, welded diff | Lockers, gears | Gusseted, chromoly | Portals, two-and-a-half-tons, a third axle | Steer both ends | Hub motors |
+| Springs | Tired leafs, a leaf or two added | Lift springs, shocks, traction bar | Links, radius arms, coils | Air bags, swing arms, tied corners | Air, hydraulic, leveling | Active |
 | Gears | What it came with | Low range gears | Doubler | Two doublers | Anything | Anything |
 | Motors | What it came with | Junkyard swaps | Diesels | Turbos, built V8s | Electric, hybrid | Your own |
 | Getting unstuck | Strap, jack, shovel | Winch, boards | Snatch block, anchor, drone | Two winches, ladders | Powered trailer | Second rig |
@@ -336,7 +366,7 @@ Two things open parts: **chapters** (what exists in your world) and **standing**
 |---|---|---|
 | **Panhandle forest** ✓ | Lookout Gulch, Cedar Creek, Cutthroat Creek, then any word | Roads to find, creeks, mud, trees |
 | **The same, burned** | Chapter 2 | Smoke, ash, dead trees, nothing holding the hills up |
-| **High granite** | Chapter 3 | No roads. Ledges, slabs, summits |
+| **High granite** ✓ | H1 to H6 | Trails and not many of them. Ledges, clean slabs, boulder fields, a mine |
 | **Red rock** | Chapter 4 | Slickrock, sand, flash floods |
 | **Snow pass** | Chapter 5 | Drifts, ice, slides |
 | **Muskeg** | Chapter 6 | Floating ground, lakes, rivers with no bridge |
@@ -359,6 +389,8 @@ Notes for whoever works on this next.
 - `happen.js` is what can happen to a place after it's made: slides, trees, floods, bridges. It also answers questions about the road map, like "is there another way home."
 - `gear.js` is everything you can pack: size, weight, price, and what it lets you do. If it's for sale, it does what it says.
 - `odd.js` writes the odd jobs and holds their scripts. `deck.js` is what can go wrong on the way, each with a `plan` that finds a fair spot and a `go` that does it. `sheets.js` is what's on each of the forty sheets, measured by `dev/sheets.mjs`. `props.js` is people, parked rigs, boulders and old things in the woods.
+- `bore.js` is ground a sheet can ask for in its brief: a tunnel, slabs, a boulder field, meadows, level spots. It also has ropes that tie a truck to something. `crags.js` draws what's up there, elk included. `high.js` is chapter three.
+- Lines nobody's recorded yet: `node tools/clips.mjs FOLDER high.js` writes them down for `tools/voices.py`. Until then you just read them.
 - `career.js` is the save, the money, the shop and the screens between drives. It never touches the free garage.
 - Places in a job are asked for, not typed in: "the far landing," "the second bridge," "the third pipe." So a script mostly works on any sheet, and the contract writer can make new ones.
 - Before a job blocks a road it checks the road map for another way home. If there isn't one a rig like yours could take, it picks different trouble.

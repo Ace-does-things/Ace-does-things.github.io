@@ -8,7 +8,7 @@ const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader',
 p.on('pageerror',e=>{bad++;console.log('ERR',e.message)});
 // the same sharper shadows and softer leaves the film gets
 await p.route(/\/art\.js/,async r=>{let s=fs.readFileSync(site+'/art.js','utf8');for(const[a,b]of[['show:2048,size:2688','show:3072,size:4096'],['shadowNormalBias,0.),1.);','shadowNormalBias,0.)+normalize(cross(dFdx(vRay),dFdy(vRay)))*.035,1.);'],['float b=fract((q.x*5.+q.y*3.+floor(q.x*.5)*2.+floor(q.y*.5)*7.)/16.);','float b=hole.y;']]){if(!s.includes(a))throw Error('art.js moved: '+a);s=s.replace(a,b)}r.fulfill({body:s,contentType:'text/javascript'})});
-await p.addInitScript(fs.readFileSync(site+'/dev/mine.js','utf8'));await p.goto(`http://localhost:${port}/page.html#garage`);await p.waitForFunction('typeof App!=="undefined"&&App.ready',{timeout:120000});await p.evaluate('App.frozen=true;1');
+await p.addInitScript(fs.readFileSync(site+'/dev/mine.js','utf8'));await p.goto(`http://localhost:${port}/page.html#garage`);await p.waitForFunction('typeof App!=="undefined"&&App.ready',null,{timeout:240000});await p.evaluate('App.frozen=true;1');
 for(const f of['../helpers.js','lens.js','driver.js','film.js','shots.js','stills.js'])await p.addScriptTag({content:fs.readFileSync(path.join(here,f),'utf8')});
 const all=await p.evaluate(()=>Object.keys(Film.SHOTS).filter(k=>/^[psjg]-/.test(k))),want=process.argv[2]?process.argv[2].split(','):all;
 for(const id of want)try{const t=Date.now(),[w,h]=(id==='s-yard'?[1280,150]:{p:[720,300],s:[896,204]}[id[0]]||[640,800]).map(v=>E.SMALL?v/2:v);
