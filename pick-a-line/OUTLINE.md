@@ -29,6 +29,14 @@ After this list there's a studio pass, to make it feel like a well-designed phon
 - "if you complete everything that we've talked about, you should go ahead and figure out what the game needs and continue adding things."
 - The look of every screen: `UI.md`. The story: `STORY.md`.
 
+## Added Dec 28, in Corin's words
+
+- [ ] "Make sure there is a campaign reason for every technology to exist."
+- [ ] "Add deep realistic snow physics"
+- [ ] "Add better water physics"
+- [ ] "Add better looking clouds"
+- [ ] "Also, add more realistic tire deformation at low pressures"
+
 ## Rules for working on it
 
 1. One step at a time. Each one goes live when it works, then gets ticked off here.
@@ -171,6 +179,7 @@ Its own mode on the opening screen, with its own save. The whole plot and every 
 - [x] Doing right by a company gets you parts nobody else will sell you yet
 - [ ] At each unlock you design your own version, in plain words or drawn, inside a budget. It goes in your catalog under your name
 - [x] Chapter two, Dry: six jobs, a real fire, water that slops, a race, a choice, a backburn (Dec 25, 2026)
+- [x] Went over chapters one and two: Second place no longer gets stuck on the W, bridges hold the same on any phone, every brief says how far and how high, and rough driving counts when you give somebody a ride (Dec 28, 2026)
 - [ ] Chapters three through eight
 
 First sketch of the ladder, each rung for every kind of part:
