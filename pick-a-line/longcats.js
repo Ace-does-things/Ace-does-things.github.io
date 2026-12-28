@@ -91,6 +91,8 @@ Object.assign(RigView.prototype,{
     this.sx=.50;this.floor(F-.13,B+.03,y0+.012,x0-.036,m.dark,0);this.wheelAndDash(F-.235,this.fy,yb+.030);this.toes(F-.150,x0-.045,null,x0-.045);this.seats(F-.985,this.fy+.27);this.doghouse(m.plate,B+.10);Object.assign(this.den,{doors:[[zd1-.01,zd0+.012]],back:B+.03,x1:x0-.045});
     this.mirror(x0-.030,yb+.22,F-.215);
     this.fit({nose:[P.rock-.178,this.zN],grille:[g0-.05,g1+.04,F+.03],gw:.52,roof:[yt,F-.34,B+.10,x1],tail:[yd-.10,T_-.02],belt:yb,sill:y0,door:[yf+.195,(zd1+zd0)/2],doorW:.62,doorX:x0+.016,post:[-x0-.09,yd-.02,B-.085]});if(this.has('light bar'))this.bar50(0,yt+.085,F-.36,x1*1.5,yt-.014)},
+  jointed(){this.sx=.5;this.floor(.8,-1.4,-.1,.8,this.m.dark,0)},
+  jointedRear(){this.floor(1.4,-1.6,-.25,.8,this.m.dark,0)},
   // what's tied down on it, right behind the cab: a rack to keep it out of your back window, the gas tank under a steel cover, a tool box, and a spare
   load_(zf,zr,yd){const{K,m,W,yt,P}=this,S=[1,-1],z=zf-.045,X=.70,top=yt-.10;
     for(const s of S){K.add(m.trim,pipe([[s*X,yd-.01,z],[s*X,top-.07,z],[s*(X-.05),top-.01,z],[0,top,z]],.024,8));K.add(m.frame,chunk(.11,.010,.10,.002),s*X,yd+.003,z);for(const q of[-.034,.034])K.add(m.steel,cyl(.010,.012,6),s*(X+q),yd+.012,z-.034);K.add(m.trim,pipe([[s*X,yd+.62,z],[s*X,yd+.01,z-.40]],.018,6))}

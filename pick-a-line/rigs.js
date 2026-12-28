@@ -234,7 +234,7 @@ const Long={
     for(const j of row)Object.assign(W[j],{F0:F0(j)+kw*((F0(j)-lift[j])/press[j]-.012),k:kw,cb:(B?.14:.62)*cc*d,cr:(B?.18:.86)*cc*d,fr:B?0:160,up:(B?q.up:sus[0].up)*k,down:(B?q.down:sus[0].down)*k,m:mw});
     const I=.5*(L.beltKg*L.drive**2+(n-2)*q.wheel*LB*.5*L.drive**2+1.2),K0=clamp(12700*Math.pow(o.axles[q.cog].shaft/5000,4/3),7000,90000),len=L.len;
     const lanes={x:L.x,wid,t,drive:L.drive,T,pitch:Math.abs(W[1].z-W[2].z),wrap:1.83,dig:.2,far:Math.max(W[0].y,W[n-1].y)+hs+.4,kz:2.1e5*Math.sqrt(wid/.62),cz:950,spots,wheels:W,cog:q.cog,
-      ...(B?{beam:{m:half,I:[half*(L.wb*L.wb*1.15+.12)/12,half*(L.wb*L.wb*1.15+.3)/12,half*.075],y:B.y*k-hs,z:zb,in:.17,up:.02,at:at.map(z=>z-zb),links:[...at.flatMap(z=>[.10,-.10].map(y=>({A:[.10,B.y*k-hs+y,z],B:[-.12,y,z-zb],k:3e6}))),{A:[L.x-.2,B.y*k-hs+.02,zb+.72],B:[-.2,.02,0],k:3e6}]}}:{})};
+      ...(B?{beam:{m:half,I:[half*(L.wb*L.wb*1.15+.12)/12,half*(L.wb*L.wb*1.15+.3)/12,half*.075],y:B.y*k-hs,z:zb,in:.17,up:.02,at:at.map(z=>z-zb),links:[...at.flatMap(z=>[.10,-.10].map(y=>({A:[.10,B.y*k-hs+y,z],B:[-.12,y,z-zb],k:3e6}))),{A:[L.x-.2,B.y*k-hs+.02,zb+.72],B:[-.2,.02,.09],k:3e6}]}}:{})};
     const axles=o.axles.map((x,i)=>{const w=wheels[i?n-1:0],up=w.up,s=sus[i],leafK=B?(s.rate||(L.back?q.rear:B).rate[i])*LBIN:kw*row.length/2,ms=B?leaf[i]/GRAV:side/2/GRAV,c2=2*Math.sqrt(leafK*Math.max(60,ms));
       return{z:xs-w.at,y:up-hs,track:L.x*2,mass:L.mu,steer:0,lead:i===0,crab:null,driven:i===q.cog,diff:x.diff,gear:x.gear,shaft:x.shaft*FTLB,shaftK:K0,shaftC:K0*.009,tie:1e9,points:[],portal:0,diffX:0,
         wheel:{R:up,wid,m:L.beltKg/2,I,rim:w.r*.6,rated:1e9,belt:{len:len/2,wid,h:up,r:w.r,drive:L.drive,pts:[],dig:.2,far:(w.r+t)*1.25,k:S,c:S*.0105,m:L.beltKg/2,I:1,stop:.2,bush:0,rub:0,long:true}},
@@ -242,7 +242,7 @@ const Long={
     return{axles,lanes}},
   // what's hard enough to touch: the pan between the belts, the edges of the deck, the two ends, and the cab
   metal(L,pt,{W,nose,tail,by,hs,rock,roof,slick}){const x=L.x-L.wid/2-.07;for(let i=0;i<=8;i++){const z=lerp(-tail+.42,nose-.42,i/8);for(const s of[1,-1])pt(s*x*.85,by,z,i%2?'frame':'skid plate',slick<.3?.3:undefined)}for(let i=0;i<=6;i++)for(const s of[1,-1])pt(s*(W/2-.02),rock,lerp(-tail+.05,nose-.10,i/6),'slider',.36);
-    const deck=!L.boat,w=deck?.82:W*.47,h=lerp(rock,roof,.45),back=deck?nose-1.66:-tail+.06;for(const s of[1,-1]){pt(s*w,h,nose-(deck?.16:.06),'fender');pt(s*w*.94,roof,nose-(deck?.52:.40),'roof');pt(s*w*.94,roof,back,'roof');pt(s*w,lerp(rock,h,.5),(nose+back)/2,'door');pt(s*w,lerp(h,roof,.45),(nose+back)/2,'door');pt(s*(W/2-.05),rock+.10,-tail+.05,'bed corner')}},
+    const deck=!L.boat,w=deck?.82:W*.47,h=lerp(rock,roof,.45),back=deck?nose-1.66:-tail+.06,[zh,zr]=deck?[.16,.52]:L.back?[.04,.07]:[.54,.78];for(const s of[1,-1]){pt(s*w,h,nose-zh,'fender');if(L.boat&&!L.back)pt(s*w,lerp(rock,h,.46),nose-.11,'fender');pt(s*w*.94,roof,nose-zr,'roof');pt(s*w*.94,roof,back,'roof');pt(s*w,lerp(rock,h,.5),(nose+back)/2,'door');pt(s*w,lerp(h,roof,.45),(nose+back)/2,'door');pt(s*(W/2-.05),rock+.10,-tail+.05,'bed corner')}},
   /* ---------- a rig in two pieces ----------
      The back half gets worked out by the same code as the front half, because it's the same thing without a motor in it. Its sprockets are on the end of a driveshaft that goes through the joint */
   tail(o){const r=o.rear,b={...o.body,style:'jointedRear',nose:r.nose,tail:r.tail,tall:r.tall,doors:'full'};return{...o,rear:null,body:b,weight:r.weight,frontWeight:r.frontWeight,cgHeight:r.cgHeight,extras:[]}},
