@@ -40,7 +40,7 @@ const Vault={open(){return this.db??=new Promise((ok,no)=>{const r=indexedDB.ope
 
 const Open={
   /* ---------- what you've got so far ---------- */
-  save(){if(Career.on)return Career.S;const S=Store.local('career');return S&&S.v===1?Career.grow(S):Career.fresh()},
+  save(){if(Career.on)return Career.S;const S=Career.saved();return S?Career.grow(S):Career.fresh()},
   has(p){return!p.after||Store.dev()||!!this.save().done[p.after]},
   // what a finished job opens
   by(job){return PLATFORMS.filter(p=>p.after===job)},
@@ -51,6 +51,8 @@ const Open={
   when(no){const J=JOBS.filter(j=>!j.odd&&(j.ch||1)<9),at=q=>J.findIndex(j=>(SHELF[j.id]||[]).some(k=>k===q.k||k==='tier:1'&&q.tier<=1||k==='tier:2'&&q.tier<=2||k==='part:spring'&&/^spring:(coil|torsion)$/.test(q.k)||k==='low:any'&&q.k.startsWith('low:0'))||!Career.on&&PLATFORMS.some(p=>p.after===j.id&&this.off(p).includes(q.k))),i=Math.max(...no.map(at));return i<0||no.some(q=>at(q)<0)||this.save().done[J[i].id]?'Not yet':`After “${J[i].title}”`},
   // parts on b you can't get yet, leaving out whatever the rig came with or has on it now
   locked(b,a,stock){if(Career.on)return Career.locked(b,a);if(Store.dev())return[];const S=this.save();return Career.locked(b,a,{...S,shelf:[...S.shelf,...this.bin()]},stock||normalize(Shop.rig().versions[0].build))},
+  // the same thing, said out loud
+  yet(l){const u=[...new Set(l.map(q=>q.name.toLowerCase()))];return`You haven’t opened up ${u.slice(0,3).join(', ').replace(/, ([^,]*)$/,u.length>3?', $1':' or $1')}${u.length>3?` and ${u.length-3} more`:''} yet.`},
   // a build from outside has to be made of things you've opened up. Nothing says why it isn't, the reason does
   why(build){if(Store.dev()||Career.on)return'';const n=normalize(build),from=PLATFORMS.find(p=>this.has(p)&&buildOf(p).body.style===n.body.style),l=this.locked(n,null,normalize(buildOf(from||PLATFORMS[0]))).map(q=>q.name.toLowerCase());if(!from)l.unshift(`the ${STYLES[n.body.style].label.toLowerCase()} body`);const u=[...new Set(l)];return u.length?`That one needs things you haven’t opened up yet: ${u.slice(0,4).join(', ')}${u.length>4?` and ${u.length-4} more`:''}.`:''},
 
