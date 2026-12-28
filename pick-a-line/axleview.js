@@ -121,12 +121,10 @@ class AxleCut extends Cutout{
 
   /* an open knuckle: a C on the end of the tube, a joint you can see, and a hub that swings */
   open_(s){const{m,rt,big,xe,xk,t,ends,d}=this,i=s>0?0:1,k=lerp(1,big,.75),king=ends==='king',h=(king?.112:.098)*k,X=s*xk,xh=s*(t/2-.036),J=this.jt=(big>1.05?.041:.0335);
-    this.bit(K=>{// inner C
-      const xb=s*xe;K.add(m.cast,Cog.turn([[xb-s*.030,rt*.99],[xb-s*.030,rt*1.22],[xb+s*.004,rt*1.30],[xb+s*.010,rt*1.24],[xb+s*.010,rt*.80],[xb-s*.004,rt*.76]],0,TAU,24).skin);for(const u of[1,-1]){K.add(m.cast,Slice.solid([[xb-s*.024,u*rt*.9],[xb-s*.020,u*(h*.72)],[X-s*.034*k,u*(h+.012)],[X+s*.018*k,u*(h+.012)],[X+s*.018*k,u*(h-.010)],[X-s*.022*k,u*(h-.012)],[xb+s*.012,u*rt*.9]],.026*k,-.026*k));K.add(m.cast,cyl(.027*k,.026,16),X,u*h,0)}});
+    const E=new Kit;Jig.cee(E,m.cast,s,{xb:s*xe-X,rt,h,k});this.bit(K=>{for(const[mt,l]of E.b)for(const q of l){q.deleteAttribute('color');K.add(mt,q,X,0,0)}});
     const g=new T.Group();g.position.set(X,0,0);this.root.add(g);(this.knuckles??=[])[i]=g;
     this.bit(K=>{// the knuckle, in its own space with the steering axis through the middle
-      const y=h-.024*k,p=[[s*.052*k,-y-.004],[s*.052*k,y+.004],[s*.018*k,y+.012],[-s*.016*k,y+.010],[-s*.016*k,y-.012],[s*.012*k,y-.016],[s*.028*k,y-.034*k],[s*.028*k,-y+.034*k],[s*.012*k,-y+.016],[-s*.016*k,-y+.012],[-s*.016*k,-y-.010],[s*.018*k,-y-.012]];K.add(m.iron,Slice.solid(p,.030*k,-.030*k));const F=Math.abs(xh-X)-this.far_(k),f0=Math.min(.034*k,F-.010);K.add(m.iron,Cog.ring(Math.min(s*f0,s*F),Math.max(s*f0,s*F),.030*k,.064*k,24));for(const u of[1,-1]){if(king){K.add(m.iron,cyl(.034*k,.040*k,16,.026*k),0,u*(h+.012+.020*k),0);K.add(m.steel,cyl(.036*k,.007,16),0,u*(h+.013),0);for(const z of[1,-1])for(const w of[1,-1])Jig.bolt(K,[w*.017*k,u*(h+.012+.040*k),z*.017*k],u>0?'y':'-y',.0070)}else{K.add(m.steel,cyl(.010*k,.050*k,10,.013*k),0,u*(h-.012),0);K.add(m.black,cyl(.018*k,.012,12,.012*k),0,u*(y+.020),0);Jig.bolt(K,[0,u*(h+.0125),0],u>0?'y':'-y',.0130*k,{stud:.006})}}
-      K.add(m.iron,Cog.turn([[s*(F-.002),.026*k],[s*(F-.002),.044*k],[s*(F+.007),.044*k],[s*(F+.008),.036*k],[s*(Math.abs(xh-X)-.054*k),.031*k],[s*(Math.abs(xh-X)-.054*k),.026*k]],0,TAU,20).skin);Jig.bolts(K,6,[s*F,0,0],.054*k,s>0?'x':'-x',.0072);
+      const xf=Math.abs(xh-X);Jig.knuckle(K,m.iron,s,{h,k,F:xf-this.far_(k),xh:xf,king});
       // the arm the tie rod pulls on
       this.arm=[-s*.018,-.112*k,-.158*k];K.add(m.iron,bar([s*.022*k,-.060*k,-.018],[s*.012,-.104*k,-.090*k],.030*k,.024*k));K.add(m.iron,bar([s*.012,-.104*k,-.084*k],this.arm,.030*k,.020*k));K.add(m.iron,cyl(.0175*k,.024*k,12),...this.arm);this.grip=.022*k;this.calip_(K,s,xh-X,k,{arm:.056})},g);
     // the outer half: yoke, stub, hub

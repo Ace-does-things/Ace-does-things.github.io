@@ -15,7 +15,9 @@ const Slice=(()=>{
   const solid=(o,z0,z1,holes=[])=>T.mergeGeometries([face(o,holes,z0),face(o,holes,z1),side(o,z0,z1),...holes.map(h=>side(h,z0,z1))]);
   // a coil spring standing on the origin, one tall, stretched to fit wherever it goes
   const coil=(r,w,turns=4.5)=>{const l=[];for(let i=0;i<=turns*9;i++){const a=i/9*TAU;l.push([Math.cos(a)*r,i/(turns*9),Math.sin(a)*r])}return pipe(l,w,4)};
-  return{face,side,off,curve,arc,ring,solid,coil}})();
+  // the shortest way around a bunch of spots, the way a belt goes around pulleys
+  const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),half=l=>{const h=[];for(const p of l){while(h.length>1&&cr(h.at(-2),h.at(-1),p)<=0)h.pop();h.push(p)}return h.slice(0,-1)},hull=l=>{l=l.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);return[...half(l),...half(l.reverse())]};
+  return{face,side,off,curve,arc,ring,solid,coil,hull}})();
 
 /* ---------- round shapes, and teeth ---------- */
 const Cog=(()=>{
@@ -167,10 +169,18 @@ const Jig=(()=>{const{X,Z,turn,ring}=Cog,Y=V3(0,1,0),WAY={x:[1,0,0],'-x':[-1,0,0
     // two pins it slides on, in a bracket that's bolted to whatever doesn't turn
     f(S.iron,[[I-.0005,R-.058*k],[I-.0005,R-.036*k],[I-.0115,R-.036*k],[I-.0115,R-.058*k]],w+.10,18);for(const e of[1,-1]){const u=q+e*(w+.05),p=at(I-.012,R-.047*k,u);K.add(S.rubber,on(knob([[.0085,.0110],[.0085,.0225],[.0065,.0240]],10),p,s>0?'x':'-x'));bolt(K,p,d,.0090);if(arm!=null){const v=q+e*w*.80,A=at(I-.006,R-.050*k,v),B=at(I-.006,arm*k,q+e*w*1.15);K.add(S.iron,beam(A,B,.024,.011,.002))}}},
 
+  /* ---------- the end of a front axle ----------
+     The steering axis stands on 0 and the axle's off toward -s. h: how far up and down the ball joints are, k: how big it all is, king: it has kingpins instead */
+  // what's welded on the tube. xb: where the tube stops, rt: how big around that is
+  cee=(K,m,s,{xb,rt,h,k=1})=>{K.add(m,turn([[xb-s*.030,rt*.99],[xb-s*.030,rt*1.22],[xb+s*.004,rt*1.30],[xb+s*.010,rt*1.24],[xb+s*.010,rt*.80],[xb-s*.004,rt*.76]],0,TAU,24).skin);for(const u of[1,-1]){K.add(m,Slice.solid([[xb-s*.024,u*rt*.9],[xb-s*.020,u*(h*.72)],[-s*.034*k,u*(h+.012)],[s*.018*k,u*(h+.012)],[s*.018*k,u*(h-.010)],[-s*.022*k,u*(h-.012)],[xb+s*.012,u*rt*.9]],.026*k,-.026*k));K.add(m,cyl(.027*k,.026,16),0,u*h,0)}},
+  // what turns in it, and what the wheel rides on. F: how far out the face is that the brake bolts to, xh: where the wheel's face is
+  knuckle=(K,m,s,{h,k=1,F,xh,king})=>{const S=stock(),y=h-.024*k,f0=Math.min(.034*k,F-.010);K.add(m,Slice.solid([[s*.052*k,-y-.004],[s*.052*k,y+.004],[s*.018*k,y+.012],[-s*.016*k,y+.010],[-s*.016*k,y-.012],[s*.012*k,y-.016],[s*.028*k,y-.034*k],[s*.028*k,-y+.034*k],[s*.012*k,-y+.016],[-s*.016*k,-y+.012],[-s*.016*k,-y-.010],[s*.018*k,-y-.012]],.030*k,-.030*k));K.add(m,ring(Math.min(s*f0,s*F),Math.max(s*f0,s*F),.030*k,.064*k,24));
+    for(const u of[1,-1]){if(king){K.add(m,cyl(.034*k,.040*k,16,.026*k),0,u*(h+.012+.020*k),0);K.add(S.steel,cyl(.036*k,.007,16),0,u*(h+.013),0);for(const z of[1,-1])for(const w of[1,-1])bolt(K,[w*.017*k,u*(h+.012+.040*k),z*.017*k],u>0?'y':'-y',.0070)}else{K.add(S.steel,cyl(.010*k,.050*k,10,.013*k),0,u*(h-.012),0);K.add(S.black,cyl(.018*k,.012,12,.012*k),0,u*(y+.020),0);bolt(K,[0,u*(h+.0125),0],u>0?'y':'-y',.0130*k,{stud:.006})}}
+    K.add(m,turn([[s*(F-.002),.026*k],[s*(F-.002),.044*k],[s*(F+.007),.044*k],[s*(F+.008),.036*k],[s*(xh-.054*k),.031*k],[s*(xh-.054*k),.026*k]],0,TAU,20).skin);bolts(K,6,[s*F,0,0],.054*k,s>0?'x':'-x',.0072)},
   /* ---------- rods ----------
-     A ball in a cup on each end, a boot over it, and a stud with a nut on it through whatever it's holding. Lies along x with its middle at 0. up: which way the studs go. grip: how thick what they go through is */
-  rodEnd=(K,x,s,{up=1,r=.0140,grip=.020})=>{const S=stock(),d=up>0?'y':'-y';K.add(S.dark,on(knob([[.0130,-.0125],[.0168,-.0085],[.0168,.0070],[.0120,.0115]],12),[x,0,0],d));K.add(S.dark,on(knob([[.0130,.0125],[.0100,.0140]],12),[x,0,0],up>0?'-y':'y'));K.add(S.rubber,on(knob([[.0118,.0112],[.0132,.0150],[.0078,.0212]],10),[x,0,0],d));K.add(S.steel,on(knob([[.0062,.020],[.0062,.024+grip+.013]],8),[x,0,0],d));bolt(K,[x,up*(.0220+grip),0],d,.0118,{h:.0095});K.add(S.dark,put(cyl(r*.80,.034,10),0,0,0,0,0,PI/2),x-s*.030,0,0)},
-  rod=(K,len,r,m,{up=1,grip=.020,clamp=true}={})=>{const S=stock(),h=len/2;K.add(m,put(cyl(r,len-.076,14),0,0,0,0,0,PI/2));for(const s of[1,-1]){rodEnd(K,s*h,s,{up,r,grip});/* it screws in and out of the rod, and this stops it */if(clamp){K.add(S.dark,ring(s*(h-.054)-.008,s*(h-.054)+.008,r,r+.0035,16));bolt(K,[s*(h-.054),-(r+.0075),-.009],'-z',.0052,{h:.004});K.add(S.dark,raw(new T.BoxGeometry(.013,.011,.016)),s*(h-.054),-(r+.0070),0);bolt(K,[s*(h-.054),-(r+.0075),.008],'z',.0052,{h:.004})}else bolt(K,[s*(h-.036),0,0],s>0?'x':'-x',r*1.12,{h:.010})}};
+     A ball in a cup on each end, a boot over it, and a stud with a nut on it through whatever it's holding. Lies along x with its middle at 0. up: which way the studs go, 1 or -1, or z if it's on its side, or 0 for no stud at all. grip: how thick what they go through is. A rod takes one of each, or two: the +x end, then the other */
+  rodEnd=(K,x,s,{up=1,r=.0140,grip=.020})=>{const S=stock(),d=typeof up==='string'?up:up>0?'y':'-y',far=d[0]==='-'?d[1]:'-'+d,W=WAY[d];if(!up){/* no stud: a ball in a cup that points straight at you, inside of a boot */K.add(S.dark,put(cyl(.0150,.030,12),0,0,0,0,0,PI/2),x-s*.008,0,0);K.add(S.steel,blob(.0125,1),x+s*.006,0,0);return}K.add(S.dark,on(knob([[.0130,-.0125],[.0168,-.0085],[.0168,.0070],[.0120,.0115]],12),[x,0,0],d));K.add(S.dark,on(knob([[.0130,.0125],[.0100,.0140]],12),[x,0,0],far));K.add(S.rubber,on(knob([[.0118,.0112],[.0132,.0150],[.0078,.0212]],10),[x,0,0],d));K.add(S.steel,on(knob([[.0062,.020],[.0062,.024+grip+.013]],8),[x,0,0],d));bolt(K,[x+W[0]*(.0220+grip),W[1]*(.0220+grip),W[2]*(.0220+grip)],d,.0118,{h:.0095});K.add(S.dark,put(cyl(r*.80,.034,10),0,0,0,0,0,PI/2),x-s*.030,0,0)},
+  rod=(K,len,r,m,{up=1,grip=.020,clamp=true}={})=>{const S=stock(),h=len/2;K.add(m,put(cyl(r,len-.076,14),0,0,0,0,0,PI/2));for(const s of[1,-1]){rodEnd(K,s*h,s,{up:Array.isArray(up)?up[s>0?0:1]:up,r,grip:Array.isArray(grip)?grip[s>0?0:1]:grip});/* it screws in and out of the rod, and this stops it */if(clamp){K.add(S.dark,ring(s*(h-.054)-.008,s*(h-.054)+.008,r,r+.0035,16));bolt(K,[s*(h-.054),-(r+.0075),-.009],'-z',.0052,{h:.004});K.add(S.dark,raw(new T.BoxGeometry(.013,.011,.016)),s*(h-.054),-(r+.0070),0);bolt(K,[s*(h-.054),-(r+.0075),.008],'z',.0052,{h:.004})}else bolt(K,[s*(h-.036),0,0],s>0?'x':'-x',r*1.12,{h:.010})}};
 
   /* ---------- hoses ----------
      Out of one fitting and into another. a, b: [where the hole is, which way it faces]. mid: anywhere it has to go on the way. Both ends get a nut and a crimp that line up with the hole. Gives back the line down the middle */
@@ -185,7 +195,7 @@ const Jig=(()=>{const{X,Z,turn,ring}=Cog,Y=V3(0,1,0),WAY={x:[1,0,0],'-x':[-1,0,0
     needle=(K,r)=>{const S=stock();K.add(S.amber,Slice.solid([[-r*.21,-r*.045],[-r*.21,r*.045],[r*.73,r*.017],[r*.73,-r*.017]],.0036,.0024));K.add(S.black,put(cyl(r*.115,.0040,14),0,0,0,PI/2),0,0,.0036)};
 
   /* What's on the bench shades the floor it's on, the way a rig does, and the rig that isn't there doesn't. now: what's up there. feet: where it touches */
-  const J={mat,stock,chock,get m(){return stock()},BRIGHT,WAY,warmth,push,on,knob,bolt,bolts,bead,cup,race,seal,gear,BALL,FOOT,TUBE,beam,tube,foot,gusset,sled,post,saddle,pad,plate,ears,cross,tail,fork,forked,ujoint,aimed,hub,disc,caliper,rodEnd,rod,end,hose,dial,needle};return J})();
+  const J={mat,stock,chock,get m(){return stock()},BRIGHT,WAY,warmth,push,on,knob,bolt,bolts,bead,cup,race,seal,gear,BALL,FOOT,TUBE,beam,tube,foot,gusset,sled,post,saddle,pad,plate,ears,cross,tail,fork,forked,ujoint,aimed,cee,knuckle,hub,disc,caliper,rodEnd,rod,end,hose,dial,needle};return J})();
 
 /* Something on a bench. The things every one of them does: a lump of parts that moves together, half of something round, a spring from here to there, and cleaning up after itself */
 class Cutout{
