@@ -72,6 +72,21 @@ It should not look like *Over the Hill*: no bright cyan skies, no oversized blac
 
 How it's put together: a rough one with the big pieces is what you see from outside. The whole thing gets built while a drive loads, and it's only drawn when you're sitting in it, or when there's no roof to hide it. It has to stay under 26,000 triangles and nine draws.
 
+## Trucks, people and everything somebody built
+
+- Build it the way the real one is built, out of what it's really made of. A log cabin is logs, notched and stacked. A bridge is five big logs with planks across them, on a crib of logs and rock. If it holds weight, you can see what holds it.
+- Look up the real size, in inches, and use it.
+- Every kind of truck has its own shape, not a stretched copy of another one. The Cherokee's wheel openings are squared off. The Samurai's are round with a lip. The bullnose Ford has a crease down the side and a big flat grille. Which shape a truck has is saved with it (`body.cut`, picked on the Body page), so calling it something else doesn't change it. Stock ones wear the wheels they came with, and hubs match the axle: locking hubs, a bare floater, or a flat flange with five nuts.
+- Detail goes where you look. The faces of trucks, wheels, hands, tools and door handles get it. Backs, bottoms and roofs get enough.
+- Sheet metal has thickness, edges turn under, glass sits in something, and lamps have a bucket behind the lens.
+- Nothing floats, nothing pokes through, nothing stops short. A post goes down to the dirt it stands in, whatever the slope.
+- Things show how old they are and who's used them. Curbs on bridges are painted where trucks hit them. The bus in the woods has moss on the roof and half its glass. The one that still runs is clean, and it's down on the corner with the broken axle.
+- People are the same low poly as the trucks. They stand the way somebody would who's waiting on you: hands in pockets, arms crossed, holding a coffee, sitting down if they're hurt. No two in a row look alike.
+- Words on signs are real lettering you can read. Everything else that would have words on it goes without.
+- About how many triangles: a person 2,500, a cabin 8,000, a road grader 12,000, a bridge 7,000, a truck body 15 to 30,000.
+
+Look at a new one three ways before it goes in: by itself (`dev/prop.mjs`), where it'll really be (`dev/land.mjs`), and next to a truck.
+
 ## Where it lives in the code
 
 | What | Where |
@@ -80,7 +95,11 @@ How it's put together: a rough one with the big pieces is what you see from outs
 | Hours of the day, and what each map does to the light | `MOODS`, `PLACES` in `art.js` |
 | Sky, clouds, mountains, sun, haze | `makeSky`, `hills`, `makeLight` in `art.js` |
 | Trees, brush, grass, rocks, logs | the `...Geo` functions in `art.js` |
-| Rigs, paint, dirt | `rigview.js` |
+| Rigs, paint, dirt | `rigview.js`, and the shape of each kind of truck in `shapes.js` and `bodies.js` |
+| What holds a rig together | `bolts.js` |
+| People, machines, cabins, buses, mines and tanks | `things.js` |
+| Bridges, gates, culverts, the lookout, the power line | `works.js` |
+| The test yard | `yard.js`. The ground under it is in `terrain.js` |
 | Cabs: the tools for making one, the furniture, and which truck gets what | `cabin.js`, `cabfit.js`, `cabs.js` |
 | The mountain, water, signs, flags | `trail.js` |
 | The garage, which doubles as the test scene for the look | `stage.js` |

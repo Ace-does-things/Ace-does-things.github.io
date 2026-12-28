@@ -267,7 +267,7 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - [x] Brakes: discs or drums, calipers, rotors, pads, what helps your foot and how much goes to the back, on a stand you can watch work. Stop it from 60, or ride it down a mountain till they glow
 - [x] Cooling: the radiator, fans, pump, thermostat, cap and what's in it, sawn in half so you can follow the water. See how hot it runs doing six things on any kind of day, or run it and watch
 - [x] Steering: the box, the rods, the pump, a ram, the wheel and how the front end's lined up, cut open on a stand with the tires on it. See what it can turn sitting on what, how fast, and how much road it takes
-- [ ] Every model, side by side
+- [ ] Every model, side by side. Gone over so far: every truck's body, face, wheels and hubs, the people, the road grader, the cabins, buses, mines and tanks at the end of old roads, bridges, gates, culverts, the lookout, the power line, signs, flags and the test yard. Going over now: trailers, loads, tracks, the benches, and the camp on the opening screen. What they have to live up to is in `ART.md`
 - [ ] Sound
 
 ## How to check a change
