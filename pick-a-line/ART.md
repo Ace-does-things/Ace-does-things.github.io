@@ -83,7 +83,7 @@ How it's put together: a rough one with the big pieces is what you see from outs
 - Things show how old they are and who's used them. Curbs on bridges are painted where trucks hit them. The bus in the woods has moss on the roof and half its glass. The one that still runs is clean, and it's down on the corner with the broken axle.
 - People are the same low poly as the trucks. They stand the way somebody would who's waiting on you: hands in pockets, arms crossed, holding a coffee, sitting down if they're hurt. No two in a row look alike.
 - Words on signs are real lettering you can read. Everything else that would have words on it goes without.
-- About how many triangles: a person 2,500, a cabin 8,000, a road grader 12,000, a bridge 5,000, a truck body 15 to 30,000.
+- About how many triangles: a person 2,500, a cabin 8,000, a road grader 12,000, a bridge 7,000, a truck body 15 to 30,000.
 
 Look at a new one three ways before it goes in: by itself (`dev/prop.mjs`), where it'll really be (`dev/land.mjs`), and next to a truck.
 
