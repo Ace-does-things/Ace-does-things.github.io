@@ -8,7 +8,7 @@ const dice=a=>{const f=()=>{const a=f.s=f.s+0x6D2B79F5|0;let t=Math.imul(a^a>>>1
 const stir=()=>{const J=App.job;if(J)J.fx++};
 class Job{
   constructor(def,o){Object.assign(this,{def,place:`Sheet ${sheetTag(def.sheet)}, ${SHEETS[def.sheet].name}`,from:def.from,truck:def.truck,id:def.id,title:def.title,sheet:def.sheet,hour:def.hour||'morning.clear',pack:[...(o.pack||[])],cargo:structuredClone(def.cargo||[]),pack0:[...(o.pack||[])],rng:dice(hash(def.id+(o.n||0))),log:[],ids:0,fx:0,said:[],lines:[],also:[],goals:[],tasks:[],watch:[],bad:[],bill:[],
-    clock:def.at??8*60,spent:0,jolt:0,jolts:0,leaks:0,drips:0,charge:1,flat:false,torch:0,each:[],marks:[],over:null,mapped0:0,n:o.n||0})}
+    clock:def.at??8*60,spent:0,jolt:0,jolts:0,leaks:0,drips:0,charge:1,flat:false,torch:0,each:[],marks:[],over:null,mapped0:0,n:o.n||0,dt:1/60})}
   /* ---------- the rig, with everything on it ---------- */
   load(o){const stuff=[],d=structuredClone(o),[,y,z]=Hold.bed(o),rack=o.body.parts.some(p=>p.includes('roof rack')),T=o.tires;for(const k of this.pack){const up=['boards','fuel','water','jack'].includes(k)&&rack?o.belly+3.5+o.body.tall+8:y+9;stuff.push({lb:Hold.weigh([k],T),up,back:up>y+9?undefined:z})}for(const c of this.cargo)stuff.push({lb:c.lb*(c.n||1),up:y+(c.high||16),back:z});
     d.extras=[...(d.extras||[]),...Hold.show(o,this.pack,this.cargo)].slice(0,60);this.lb=stuff.reduce((s,x)=>s+x.lb,0);const k=Hold.load(d,stuff);this.o_=k.o;return k}
@@ -28,7 +28,7 @@ class Job{
   keep(k,id,s=this.rng.s,x){if(id<0||this.re)return;const c=this.sim.ch,q=v=>Math.round(v*100)/100;this.log.push([k,id,q(this.run.time),q(c.x[0]),q(c.x[2]),q(Math.atan2(c.R[2],c.R[8])*10)/10,q(c.v[0]),q(c.v[2]),this.still?1:0,s,q(this.T.fire?.t||0),this.bad.map(b=>b.k).join(),...(x?[x]:[])])}
   get x(){return this.sim.ch.x}far(p){return Math.hypot(p.x-this.x[0],p.z-this.x[2])}get still(){return this.re?!!this.still_:Hands.held||Math.hypot(this.sim.ch.v[0],this.sim.ch.v[2])<.12}
   get now(){return this.clock+(this.run?(this.run.time-this.t0)/60:0)}
-  tick(dt){if(!this.on||this.over)return;const S=this.sim;App.thicken(dt);this.radio(dt);
+  tick(dt){if(!this.on||this.over)return;const S=this.sim;this.dt=dt;App.thicken(dt);this.radio(dt);
     if(this.poll('!','?',0,this.main.wait))this.go_(this.main);for(const q of this.side)if(!q.wait){this.keep('!',q.id);this.go_(q)}else if(this.poll('!','?',q.id,q.wait))this.go_(q);this.side=this.side.filter(q=>!q.over);for(let i=this.watch.length-1;i>=0;i--){const w=this.watch[i];if(this.poll('w','u',w.id,w.when)){this.watch.splice(i,1);w.go()}}
     // slow things: a leak, a battery going flat, the ride
     if(this.look_){const g=this.look_,C=App.C;g.t-=dt;if(g.t<=0||!this.still||C.touched){this.look_=null}else{const R=S.ch.R,a=Math.atan2(g.x-this.x[0],g.z-this.x[2])-Math.atan2(R[2],R[8])-C.yaw;C.yaw+=Math.atan2(Math.sin(a),Math.cos(a))*(1-Math.exp(-dt*1.6));C.idle=0;C.pitch+=((C.mode===1?0:.12)-C.pitch)*(1-Math.exp(-dt*1.6))}}
@@ -137,7 +137,8 @@ class Job{
 
   /* ---------- how it ends ---------- */
   pay(name,usd){this.fx++;this.bill.push([name,Math.round(usd)])}
-  done(){if(this.over)return;this.goal('');const paper=this.T.paper,map=paper?Math.max(0,paper.ink-this.mapped0):0;this.over={ok:true,time:Math.round((this.run.time-this.t0)/60),mapped:map,broke:[...new Set(this.run.broke)],dents:this.run.dents||0};Career.finish(this)}
+  // done with somebody still in the back, or a calf: how was the ride?
+  done(){if(this.over)return;if(this.soft?.fine)this.settle('Rough ride down','Easy ride down');this.goal('');const paper=this.T.paper,map=paper?Math.max(0,paper.ink-this.mapped0):0;this.over={ok:true,time:Math.round((this.run.time-this.t0)/60),mapped:map,broke:[...new Set(this.run.broke)],dents:this.run.dents||0};Career.finish(this)}
   fail(why){if(this.over)return;this.lines.length=0;Voice.stop();if(this.line)this.hush();this.over={ok:false,why,time:Math.round((this.run.time-this.t0)/60),mapped:0,broke:[...new Set(this.run.broke)]};Career.finish(this)}
   // how far off the edge of the closest road you are
   get offRoad(){const q=this.W.roadHere(this.x[0],this.x[2]);if(q)return this.W.decks.some(d=>{const a=this.x[0]-d.x,b=this.x[2]-d.z,t=a*d.ux+b*d.uz;return Math.abs(t)<d.l&&this.x[1]<d.y+d.g*t-.4&&Math.abs(a*d.uz-b*d.ux)<d.w+8})?9:q[0]-ROADS[q[4].kind].w;return 9}

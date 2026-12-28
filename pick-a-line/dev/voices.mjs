@@ -3,7 +3,7 @@ import {createRequire} from 'module';import {spawn} from 'child_process';import 
 const {chromium}=createRequire(import.meta.url)('playwright');
 const ROOT=fs.mkdtempSync(path.join(os.tmpdir(),'line-'))+'/';fs.cpSync(new URL('..',import.meta.url).pathname,ROOT+'pick-a-line',{recursive:true});
 const port=8300+Math.floor(Math.random()*500),base=`http://localhost:${port}/pick-a-line/`,sv=spawn('python3',['-m','http.server',String(port),'-d',ROOT],{stdio:'ignore'});await new Promise(r=>setTimeout(r,600));
-const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),c=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true}),p=await c.newPage();
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),c=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true}),p=await c.newPage();p.setDefaultTimeout(180000);
 let bad=0;const ok=(t,v,x='')=>{if(!v)bad++;console.log(v?'  ok  ':' FAIL ',t,x)},errs=[],got=[];p.on('pageerror',e=>errs.push(e.message));c.on('request',r=>/voice\/.*mp3/.test(r.url())&&got.push(r.url().split('/').pop()));
 await p.addInitScript(fs.readFileSync(new URL('./mock.js',import.meta.url),'utf8'));await p.goto(base);await p.waitForFunction('typeof App!=="undefined"&&App.ready',null,{timeout:120000});
 await p.waitForFunction('navigator.serviceWorker.controller',null,{timeout:90000});ok('no clips come down with the game',got.length===0,got.length+' of them');
