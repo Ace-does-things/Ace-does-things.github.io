@@ -46,7 +46,7 @@ So the order is: the creator, then every 3D model, then sound.
 3. ~~Axles~~ done
 4. ~~Frames~~ done
 5. ~~Starting a truck from a bare frame~~ done
-6. Gearbox and transfer case
+6. ~~Gearbox and transfer case~~ done
 7. Tires, brakes, cooling and the rest
 8. Every 3D model, looked at side by side and brought into line with each other
 9. Sound
@@ -135,3 +135,31 @@ New rig, then **Start with a bare frame**. Two rails on red jack stands, and a l
 How it works: an unfinished truck has a `todo`, a list of pages nobody's picked. Each of those still has something ordinary behind it, so the physics always has a whole truck and nothing had to learn about half of one. Finishing it takes the list away, and then it's a truck like any other.
 
 Files: `bare.js` (the list, the weights, what goes with what), `bareview.js` (stands, and leaving out what isn't there), `scratch.js` (the page), `dev/bare.mjs` (tests).
+
+## The gearbox bench, as built
+
+Tap the motor, go to Gearing, then **Build your own**. Everything between the motor and the axles comes out from under the truck and goes on stands with the near side sawn off. All of it turns, at the speeds it would really turn, and the gears doing the work are amber.
+
+| Page | What's there |
+|---|---|
+| Gearbox | Eleven you shift and six that shift themselves, from a T18 to an Allison. Put it in any gear and see which ones it uses |
+| Clutch or Converter | Light, stock, puck or twin disc. For an automatic, how high it lets the motor get before it pulls |
+| Gears | A dial for every pair, by how many teeth. Only on one you shift |
+| Inside | What the gears are made of, and what puts them in gear. For an automatic, the clutch packs |
+| Transfer case | Twelve, with a chain or all gears. Low range, a wider chain, bigger output shafts, one lever or two |
+| Doubler | A second low range ahead of the first one |
+| Driveshafts | How big the joints are, one or two at the transfer case, and the tube. Let the axles hang and watch what the joints have to do about it |
+| Paint | Eight colors |
+
+- **The teeth are real.** Most of these boxes have their tooth counts in a parts catalog, and those are the ones on the stand. For the rest it finds the pair of gears that makes the ratio they're sold with. All 53 pairs come out within a percent.
+- **The shafts can't move.** So a pair of gears always has the same number of teeth between them. A lower first gear means a smaller one underneath it, with a thinner root, and that's the one that breaks.
+- **One chart is how fast every gear goes.** Miles an hour along the bottom, rpm up the side, and how far it falls when you shift. **Run it up** goes through all of them with the truck's own motor.
+- **The other one is what breaks first.** A bar for each piece, as long as what it takes, and a line for the worst it's likely to see. **Drop the clutch** chains all four tires down and does it. Something loses its teeth, a planet falls out on the dirt, a chain ends up in a pile, a driveshaft lands on the floor, or the clutch smokes and saves the rest.
+- **The clutch is the fuse.** It decides the biggest hit anything behind it can get. Hold a light one on the slip and it smells, then it's cooked.
+- **The truck gets all of it.** Lose first and you drive in the others. Lose the chain, the front shaft or the front output and the back keeps pulling. Low range can break and leave you high. All of it can be fixed on the trail, for the right parts and a few minutes.
+- **One nobody's opened is exactly what it was.** No limits, same weight, same drive to the last millimetre. It only starts to matter what breaks once you've had it apart.
+- **It sits the way it would in a truck.** The front driveshaft has to get past the gearbox. If it won't go underneath, the whole transfer case is turned until it runs alongside.
+
+What the numbers come from: a tooth's strength is its width and how thick it is at the root, times how far out it is, all set against what the maker rates that box for in first. Chains go by how wide they are. U-joints and tubes go by what their makers publish, and so does how far each joint bends.
+
+Files: `box.js` (what you can choose and what it comes to), `boxview.js` (the drawing), `boxroom.js` (the page, running it up and breaking it), `dev/box.mjs` (tests; `ONLY=paper`, `room` or `camp` for one part of it). The breaking and the fixing are in `physics.js`, `game.js` and `trouble.js`, next to the axles'.

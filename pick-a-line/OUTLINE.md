@@ -260,7 +260,7 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - [x] Axles: housing, gears, diff, shafts, joints, tubes, tie rod and paint, cut open on stands, and a way to twist one until something breaks
 - [x] Frames: five kinds, how big, how thick, what steel. They twist, you can see it, and a bad landing bends one
 - [x] Starting a truck from a bare frame: two rails on stands, and every piece picked by hand until it's a truck. In the campaign you pay for each one
-- [ ] Gearboxes and transfer cases
+- [x] Gearboxes, transfer cases and driveshafts: every gear by how many teeth, cut open on stands, and a clutch to drop until something breaks
 - [ ] Tires, brakes, cooling and the rest
 - [ ] Every model, side by side
 - [ ] Sound
@@ -277,6 +277,7 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - `node dev/garage.mjs` somebody who's just started, pressing everything in the garage: nothing they can press leaves them with a rig they can't keep, and every page can be put back
 - `node dev/revs.mjs` over-revving: what's safe, what isn't, and what it costs you
 - `node dev/axle.mjs` axles you build: the numbers, every button on the bench, and buying one in the campaign. `ONLY=paper` for just the numbers, which is quick
+- `node dev/box.mjs` the same for gearboxes, transfer cases and driveshafts
 - `node dev/frame.mjs` frames, the same way
 - `node dev/bare.mjs` building a truck from a bare frame, the same way: 1,500 random ones on paper, one built by pressing things, and one paid for a piece at a time
 - `node dev/engine.mjs` engines you build, as numbers. `node dev/room.mjs` the engine room on a pretend phone, dyno and recording included
