@@ -11,10 +11,11 @@ const Keep={
   before(S,j){const l={};for(const k in S)if(!HEAVY.includes(k))l[k]=S[k];const q=S.sheets[j.sheet];return structuredClone({S:l,sheet:j.sheet,page:q?{...q,img:undefined}:null,map:Store.local('sheet-'+j.sheet),rig:Shop.id,hurt:Shop.hurt()||null})},
   // that campaign again. Pictures and anything big come from the one you have now
   as(S,s){const q={...S,...structuredClone(s.S),sheets:{...S.sheets}};for(const k in q)if(!(k in s.S)&&!HEAVY.includes(k))delete q[k];if(s.page)q.sheets[s.sheet]={...structuredClone(s.page),img:S.sheets[s.sheet]?.img};else delete q.sheets[s.sheet];return q},
-  undo(S,H){const s=H.start,q=this.as(S,s);q.runs=(S.runs||[]).filter(r=>r.id!==H.run.id);if(s.map)Store.local('sheet-'+s.sheet,s.map);else this.drop('sheet-'+s.sheet);const a=Shop.hurts();if(s.hurt)a[s.rig]=s.hurt;else delete a[s.rig];Store.local('hurt',a);return q},
+  undo(S,H){const s=H.start,q=this.as(S,s);q.runs=(S.runs||[]).filter(r=>r.id!==H.run.id);if(s.map)Store.put('sheet-'+s.sheet,()=>s.map);else this.drop('sheet-'+s.sheet);const a=Shop.hurts();if(s.hurt)a[s.rig]=s.hurt;else delete a[s.rig];Store.local('hurt',a);return q},
   drop(k){try{localStorage.removeItem('line-'+k)}catch{}},clear(){this.drop('job')},
   // the job you're in the middle of, if there is one and it still belongs to this campaign
-  get(S){const h=Store.local('job');return h&&h.v===1&&S&&S.v===1&&h.n===S.n&&!!h.dev===!!S.dev&&(h.survey||h.odd||JOBS.some(j=>j.id===h.id)&&!S.done[h.id])&&(h.unit||S.rigs.some(r=>r.id===h.rig))?h:null},
+  get(S){return this.fits(Store.local('job'),S)},
+  fits(h,S){return h&&h.v===1&&S&&S.v===1&&h.n===S.n&&!!h.dev===!!S.dev&&(h.survey||h.odd||JOBS.some(j=>j.id===h.id)&&!S.done[h.id])&&(h.unit||S.rigs.some(r=>r.id===h.rig))?h:null},
   def(h){return h.survey?Odd.survey(h.survey):h.odd?Odd.def(h.odd):JOBS.find(j=>j.id===h.id)},
 
   /* ---------- writing it down ---------- */
@@ -30,7 +31,7 @@ const Keep={
       truck:{x:q(c.x[0]),z:q(c.x[2]),a:+Math.atan2(R[2],R[8]).toFixed(4),q:R[4]<.55?c.q.map(v=>+v.toFixed(5)):0,psi:S.psi,s:this.plain(Object.fromEntries(['chains','soaked','temp','amb','cool','hot','boil','brk','had','burn','_b','dead','dry','drown','sway','mode','two'].map(k=>[k,S[k]]))),w:S.wheels.map(w=>this.plain({broke:w.broke,how:w.broke?w.how:undefined,flat:w.flat,cut:w.cut,hole:w.hole,bent:w.bent,snap:w.snap,told:w.told,kp:w.kp})),ax:S.axles.map(a=>this.plain({locked:a.locked,on:a.on,front:a.front,strip:a.strip||undefined,free:a.free||undefined,sag:a.sag?+a.sag.toFixed(4):undefined,known:a.known})),u:S.units.map(u=>this.plain({range:u.range,bent:u.bent||undefined,gone:u.gone||undefined,trued:u.trued})),dirt:[...AIR.slice(24,28)].map(q)},
       land:{rise:W.rise||0,felled:(T.felled||[]).slice(-150).map(f=>[f.t.x,f.t.z,q(f.x),q(f.z),q(f.dx),q(f.dz)]),air:[AIR[3],AIR[80],AIR[81]],haze:App.haze?App.haze.t:null,mood:T.L.mood,burn:W.burn?W.burn.map(b=>this.plain(b)):null,fire:F?{t:F.t}:null,planks:W.planks?.length?{c:W.planks.c,ux:W.planks[0].ux,uz:W.planks[0].uz,at:W.planks.map(p=>[q(p.x),q(p.z)])}:null}};
     // no room: the line you drove is the biggest thing in here that nobody would miss
-    if(Store.local('job',h))return true;h.run.line='';return!!Store.local('job',h)}
+    if(Store.local('job',h))return true;h.run.line='';return Store.put('job',()=>h,'This device is out of room, so your place in this job isn’t saving. Finish it before you close the game.')}
 };
 
 /* set a rig down the way it was lying. place() only knows how to put one on its wheels, so this starts from there, turns the whole thing over and lets it settle */
