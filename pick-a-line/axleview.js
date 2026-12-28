@@ -205,7 +205,7 @@ class AxleCut extends Cutout{
 
   /* where to stand for each page: [what to look at, how tall and how wide a piece, which way from, how high] */
   see(id){const{dx,R,t,xk}=this,far=(this.steers||this.box?xk:t/2-.1),near=dx>0?-1:1;return({
-    house:{at:[0,.01,0],r:.30,w:t/2+.04,yaw:.42,pitch:.42},tubes:{at:[dx*.4+near*far*.42,.03,0],r:.21,w:.40,yaw:.34*near,pitch:.36},gears:{at:[dx+R*.10,0,-R*.50],r:R*1.10,w:R*1.55,yaw:-1.16,pitch:.88},strip:{at:[dx+R*.16,R*.12,-R*.52],r:R*.66,w:R*.98,yaw:-1.04,pitch:.70},wind:{at:[dx+near*(this.hw+far*.16),0,0],r:.095,w:.33,yaw:.22*near,pitch:.50},diff:{at:[dx,0,0],r:R*1.12,w:R*1.75,yaw:.30,pitch:.50},shafts:{at:[0,.01,0],r:.24,w:t/2-.02,yaw:.20,pitch:.40},joint:{at:[near*far,.0,0],r:.135,w:.175,yaw:-.62*near,pitch:.26},steer:{at:[0,.0,-.03],r:.30,w:t/2+.06,yaw:PI-.45,pitch:.46},paint:{at:[0,.01,0],r:.30,w:t/2+.04,yaw:-.5,pitch:.24}})[id]}
+    house:{at:[0,-.02,0],r:.30,w:t/2+.13,yaw:.42,pitch:.36},tubes:{at:[dx*.4+near*far*.42,.03,0],r:.22,w:.44,yaw:.34*near,pitch:.36},gears:{at:[dx+R*.10,0,-R*.50],r:R*1.10,w:R*1.55,yaw:-1.16,pitch:.88},strip:{at:[dx+R*.16,R*.12,-R*.52],r:R*.66,w:R*.98,yaw:-1.04,pitch:.70},wind:{at:[dx+near*(this.hw+far*.16),0,0],r:.095,w:.33,yaw:.22*near,pitch:.50},diff:{at:[dx,0,0],r:R*1.12,w:R*1.75,yaw:.30,pitch:.50},shafts:{at:[0,-.01,0],r:.24,w:t/2+.10,yaw:.20,pitch:.36},joint:{at:[near*far,.0,0],r:.135,w:.175,yaw:-.62*near,pitch:.26},steer:{at:[0,-.02,-.03],r:.30,w:t/2+.14,yaw:PI-.40,pitch:.40},paint:{at:[0,-.02,0],r:.30,w:t/2+.13,yaw:-.42,pitch:.24}})[id]}
 }
 
 /* the parts of it you can see from the ground: its paint, a truss, a fatter tie rod, a flat bottom. K has this axle's own pieces in it and nothing else yet */

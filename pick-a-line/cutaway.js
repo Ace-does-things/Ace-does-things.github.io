@@ -120,8 +120,8 @@ class Cutaway extends Cutout{
   /* what it's sitting on: the back of it's bolted to a head that turns, on the same stand as everything else, in three inch */
   stand(z1){const{K,m,low,bell:R}=this,z=z1-.012,w=.076,g=this.ground=Math.min(low-.40,-.62),zp=z-.150,zn=this.nose||this.zf+.20,x=.24;K.add(m.dark,put(cyl(R*.98,.016,26),0,0,0,PI/2),0,0,z);K.add(m.steel,put(cyl(R*.99,.008,40),0,0,0,PI/2),0,0,z-.009);
     // four arms out to the bell housing's bolts
-    for(let i=0;i<4;i++){const a=(i+.5)/4*TAU,c=Math.cos(a),s=Math.sin(a),r=R*.74;K.add(m.stand,put(cyl(.017,.030,12),0,0,0,PI/2),c*r,s*r,z-.027);Jig.bolt(K,[c*r,s*r,z-.042],'-z',.0110,{washer:1});K.add(m.stand,bar([c*r,s*r,z-.034],[c*.030,s*.030,z-.060],.026,.014))}
-    K.add(m.stand,put(cyl(.052,.014,20),0,0,0,PI/2),0,0,z-.062);K.add(m.steel,put(cyl(.034,.050,18),0,0,0,PI/2),0,0,z-.090);K.add(m.stand,put(cyl(.047,.100,20),0,0,0,PI/2),0,0,zp);const y=Jig.sled(K,{way:'z',a0:zp-.115,a1:zn+.060,b0:-x,b1:x,g,w,cross:[zp]});Jig.post(K,0,zp,y,-.034,{w,on:['x','-x'],s:.12});Jig.bolt(K,[0,.044,zp],'y',.0110,{h:.014})}
+    for(let i=0;i<4;i++){const a=(i+.5)/4*TAU,c=Math.cos(a),s=Math.sin(a),r=R*.70;K.add(m.stand,put(cyl(.013,.030,10),0,0,0,PI/2),c*r,s*r,z-.027);Jig.bolt(K,[c*r,s*r,z-.042],'-z',.0095);K.add(m.stand,bar([c*r,s*r,z-.034],[c*.030,s*.030,z-.060],.026,.014))}
+    K.add(m.stand,put(cyl(.052,.014,20),0,0,0,PI/2),0,0,z-.062);K.add(m.steel,put(cyl(.034,.050,18),0,0,0,PI/2),0,0,z-.090);K.add(m.stand,put(cyl(.047,.100,20),0,0,0,PI/2),0,0,zp);const y=Jig.sled(K,{way:'z',a0:zp-.115,a1:zn+w/2,b0:-x,b1:x,g,w,lift:.029,cross:[zp]});Jig.post(K,0,zp,y,-.034,{w,on:['x','-x'],s:.12});Jig.bolt(K,[0,.044,zp],'y',.0110,{h:.014})}
 
   /* ---------- what moves ---------- */
   moving(){const{d,b,m,W,deck}=this,S=Slice,D=d.fuel==='diesel';this.front=this.banks.map(B=>{const G=B.G,p=new T.Group(),K=new Kit(-.06,.02),R=b*.487,sk=b*.30,up=b*.36;

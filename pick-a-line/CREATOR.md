@@ -126,7 +126,7 @@ Files: `frame.js` (what you can choose and what it comes to), `frameview.js` (th
 
 ## Starting with a bare frame, as built
 
-New rig, then **Start with a bare frame**. Two rails on red jack stands, and a list of what they need: a motor, a gearbox, both axles, suspension at both ends, tires, steering and a body. Pick them in any order. When there's nothing left, name it and put it on the ground.
+New rig, then **Start with a bare frame**. Two rails on jack stands, and a list of what they need: a motor, a gearbox, both axles, suspension at both ends, tires, steering and a body. Pick them in any order. When there's nothing left, name it and put it on the ground.
 
 - **It's the same build screen.** Every page works the way it does on a finished truck. The only difference is that nothing's picked when you get there, and the button in the corner goes to the next thing it needs.
 - **It's put together in front of you.** Nothing you haven't picked is drawn. Axles sit on their own stands until there are tires.
