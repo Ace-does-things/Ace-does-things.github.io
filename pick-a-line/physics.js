@@ -154,9 +154,13 @@ class Sim{
      The same clock watches the tank, and an engine with nothing in the tank is just weight */
   // engine heat, the tank, and wet brakes: things that change slowly, so they're worked out a few dozen times a second
   warm(dt){this._n=0;if(this.deep)this.wade(dt);{const W=this.world;let w=false;if(W.water!=null)for(const q of this.wheels)if(q.c[1]-q.ax.a.wheel.R*.3<(W.level?W.level(q.c[0],q.c[2]):W.water)&&W.isWater(q.c[0],q.c[2])){w=true;break}this.soaked=w?1:this.soaked*Math.exp(-dt*(.02+.075*Math.min(1,Math.hypot(this.ch.v[0],this.ch.v[2])/4)));this.stop=1-(1-(this.P.soak??1))*this.soaked}
-    if(this.P.stops)this.stoke(dt);const used=(this.burn-this._b)/dt;this._b=this.burn;let full=0,rev=0;for(const u of this.units){full+=u.u.Pmax/(u.u.gain||.26);rev=Math.max(rev,u.we/u.u.wR)}const v=this.ch.v,x=clamp(used/full,0,1.3),air=Math.pow(clamp(.10+.32*clamp(rev,0,1)*(this.dead?0:1)+Math.hypot(v[0],v[2])/15,0,1),.6),open=clamp((this.temp-80)/11,.06,1);
-    this.temp+=(1.12*(this.P.heat||1)*x-.0136*(this.P.cooling||1)*(this.P.fans?Math.max(air,.52):air)*open*(.06+.94*this.cool)*(this.temp-this.amb))*dt;if(this.temp<this.amb)this.temp=this.amb;const t=this.temp;this.hot=1-.7*clamp((t-120)/16,0,1);if(t>121&&!this.boil){this.boil=true;this.events.push(['boil'])}else if(t<104)this.boil=false;
+    if(this.P.stops)this.stoke(dt);const used=(this.burn-this._b)/dt;this._b=this.burn;let full=0,rev=0;for(const u of this.units){full+=u.u.Pmax/(u.u.gain||.26);rev=Math.max(rev,u.we/u.u.wR)}const v=this.ch.v,x=clamp(used/full,0,1.3),air=Math.pow(clamp(.10+.32*clamp(rev,0,1)*(this.dead?0:1)+Math.hypot(v[0],v[2])/15,0,1),.6),open=clamp((this.temp-80)/11,.06,1),rad=this.P.rad;
+    if(rad)this.simmer(rad,dt,x,clamp(rev,0,1),Math.hypot(v[0],v[2]));else this.temp+=(1.12*(this.P.heat||1)*x-.0136*(this.P.cooling||1)*(this.P.fans?Math.max(air,.52):air)*open*(.06+.94*this.cool)*(this.temp-this.amb))*dt;if(this.temp<this.amb)this.temp=this.amb;const t=this.temp;this.hot=1-.7*clamp((t-120)/16,0,1);const top=rad?rad.boil:121;if(t>top&&!this.boil){this.boil=true;this.events.push(['boil'])}else if(t<top-17)this.boil=false;
     if(this.burn>=this.had&&!this.dry){this.dry=true;this.dead=true;this.events.push(['dry'])}}
+  /* the same thing for a radiator somebody's picked a piece at a time (cool.js). The fan, the wind, the thermostat and what's in it all count. A fan that's bolted on will grab deep water and bend forward into the
+     core, and one with nothing but water in it can't be left out in the cold */
+  simmer(r,dt,x,rev,v){if(r.belt===''&&r.fan)this.whir=this.temp>r.on||this.whir&&this.temp>r.on-5.5;const V=airThrough(r,rev,v,this.temp,this.whir,this.dead),open=clamp((this.temp-r.stat+2.2)/11,.06,1);this.temp+=(1.12*(this.P.heat||1)*x-.0136*shedding(r,V,rev)*(this.dead&&r.keep?1.5:1)*open*(.06+.94*this.cool)*(this.temp-this.amb))*r.slow*dt;
+    if(r.belt==='fixed'&&!this.bit){const W=this.world,a=this.wet&&W.water!=null?this.ch.at([0,lerp(this.P.belly,this.P.hood,.55),this.P.nose-.42],[0,0,0]):0;this.chop=a&&rev>.38&&a[1]<(W.level?W.level(a[0],a[2]):W.water)&&W.isWater(a[0],a[2])?(this.chop||0)+dt:0;if(this.chop>.5){this.bit=true;this.cool=Math.min(this.cool,.42);this.events.push(['blade'])}}}
   step(c){
     const ch=this.ch,W=this.world,R=ch.R;this.time+=H;this.span_();W.eye=this.span?ch.x[1]:1e9;if(++this._n>=16)this.warm(16*H);if(this.cart&&this.ball.on)this.tow();
     // steering box
@@ -432,7 +436,7 @@ class Drive{
     // a turbo only spins up on exhaust, so it takes a second to build, and the harder the motor's already working the quicker it goes. Off the gas it dumps
     if(u.lag){const want=this.full*clamp(th*1.25-.12,0,1);this.psi+=(want-this.psi)*(1-Math.exp(-H/(want>this.psi?u.lag*(1.55-1.15*Math.min(1,w/u.wR)):.16)))}
     if(s.dead){T=-u.drag*Math.tanh(w/5)*2}
-    else{this.limit=w>u.wR?true:w<u.wR*.965?false:this.limit;T=this.limit?-u.drag:th*this.torqueAt(w)*s.hot*this.well;T+=clamp((idle-w)*u.gov,0,u.Tmax*.75)*this.well;T-=u.drag*(.45+.75*w/u.wR)*(1-th*.6)*Math.tanh(w/8)}
+    else{this.limit=w>u.wR?true:w<u.wR*.965?false:this.limit;T=this.limit?-u.drag:th*this.torqueAt(w)*s.hot*this.well;T+=clamp((idle-w)*u.gov,0,u.Tmax*.75)*this.well;T-=u.drag*(.45+.75*w/u.wR)*(1-th*.6)*Math.tanh(w/8);if(u.fan)T-=u.fan*(w/u.wR)**2}
     // between gears the driver matches revs, so the next gear goes in without a lurch
     if(this.shiftT>0&&!u.fluid&&!s.dead)T=clamp((Math.min(u.wR*.97,Math.max(idle,Math.abs(rpmOut)))-w)*u.J*16,-u.Tmax*2.5,u.Tmax*.9);
     if(!s.dead)s.burn+=(Math.max(0,T+(T>0?u.drag*(.45+.75*w/u.wR)*th*.6:0))+u.drag*(.45+.75*w/u.wR)*(T>0||w<idle*1.25?1:0))*w*H/u.gain;
