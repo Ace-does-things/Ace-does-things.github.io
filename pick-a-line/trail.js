@@ -36,14 +36,14 @@ const ONEMAP=`uniform sampler2D gcol,gnrm,gsun;
 ivec2 cell(vec2 c){return clamp(ivec2(((c-500.)/1.42+128.)*4.+.5),ivec2(0),ivec2(1024));}
 #define COLC(c) texelFetch(gcol,cell(c),0)
 #define NRMC(c) texelFetch(gnrm,cell(c),0)`,
-BIGMAP=`uniform sampler2D g0c,g0n,g1c,g1n,g2c,g2n,gsun,gtree;uniform vec4 gbox[2];int lv;vec4 dq;
+BIGMAP=`uniform sampler2D g0c,g0n,g1c,g1n,g2c,g2n,gsun,gtree;uniform vec4 gbox[2];uniform vec2 gone;int lv;vec4 dq,sg;
 #define PICK(a,b,c,p) (lv==0?textureGrad(a,(p)/256.+.5/1024.,dq.xy/256.,dq.zw/256.):lv==1?textureGrad(b,(p)/512.+.5/512.,dq.xy/512.,dq.zw/512.):textureGrad(c,(p)/2048.+.5/512.,dq.xy/2048.,dq.zw/2048.))
 #define COLA(p) PICK(g0c,g1c,g2c,p)
 #define NRMA(p) PICK(g0n,g1n,g2n,p)
 ivec2 cell(vec2 c){vec2 w=(c-500.)/1.42;return lv==0?ivec2(floor(w*4.+.5))&1023:lv==1?ivec2(floor(w+.5))&511:ivec2(floor(w*.25+.5))&511;}
 #define COLC(c) (lv==0?texelFetch(g0c,cell(c),0):lv==1?texelFetch(g1c,cell(c),0):texelFetch(g2c,cell(c),0))
 #define NRMC(c) (lv==0?texelFetch(g0n,cell(c),0):lv==1?texelFetch(g1n,cell(c),0):texelFetch(g2n,cell(c),0))
-#define SUNS(p) vec4(texture2D(gsun,((p)+1024.)/2048.).r,lv==0?texture2D(gtree,(p)/256.).r:1.,0.,1.)`,
+#define SUNS(p) (sg=texture2D(gsun,((p)+1024.)/2048.),vec4(sg.r,lv==0?texture2D(gtree,(p)/256.).r:1.,0.,1.))`,
 BIGPICK=`
 void level(vec2 p){dq=vec4(dFdx(p),dFdy(p));float m=2.+5.*hq(floor(p*1.9));vec4 a=gbox[0],b=gbox[1];lv=p.x>a.x+m&&p.y>a.y+m&&p.x<a.z-m&&p.y<a.w-m?0:p.x>b.x+m&&p.y>b.y+m&&p.x<b.z-m&&p.y<b.w-m?1:2;}`;
 const groundCloth=(U,red,big='')=>{
@@ -65,16 +65,18 @@ float hard=step(.75,vRock),same=(hard>.5?.8*smoothstep(.55,.88,dot(fn,cn)):smoot
 vec3 gc=vRock<.4&&a1.a<.4?pow(a1.rgb,vec3(2.2)):vColor;gc=mix(gc,pow(ft.rgb,vec3(2.2)),far);
 ${red?`if(hard>.5){float b=wq.y*1.02+2.6*nq(wq.xz*.045)+.5*nq(wq.xz*.21),k=floor(b),q=hq(vec2(k,3.)),e=fract(b),w=clamp(fwidth(b)*1.5,.02,1.),up=mix(fn.y,cn.y,same);vec3 c=q<.3?${band(X(X(HUE.rust,HUE.umber,.36),HUE.taupe,.22))}:q<.56?${band(X(X(HUE.rust,HUE.earth,.22),HUE.taupe,.30))}:q<.8?${band(X(X(HUE.brick,HUE.umber,.50),HUE.taupe,.10))}:${band(X(X(HUE.khaki,HUE.rust,.36),HUE.stone,.34))};c*=1.-.24*(1.-smoothstep(0.,.09+w,e))*(1.-.7*w);gc=mix(c,${band(X(X(HUE.khaki,HUE.rust,.46),HUE.stone,.36))}*(.9+.2*q),.6*smoothstep(.80,.97,up))*(.66+.34*vColor.r/.36);}`:''}
 gc*=.95+.10*t1*(1.-far)+.05*nq(wq.xz*2.3+wq.y*1.7)*(1.-far)+.05*far;
-vec4 sh=SUNS(wq.xz);float gSun=sh.r;
+vec4 sh=SUNS(wq.xz);float gSun=sh.r,brook=0.;
+${big?`{float s=(sg.g*255.-128.)*8./127.,f=max(fwidth(s),.02),w=sg.a*5.;brook=clamp((min(s+.5*f,w)-max(s-.5*f,-w))/f,0.,1.)*smoothstep(.5,.62,sg.b)*smoothstep(gone.x*.7,gone.x,min(length(vRay),distance(wq.xz,air[3].xz)));}
+gc=mix(gc,${band(X(X(HUE.teal,HUE.grey,.3),HUE.coal,.16))}*.7,brook);wet=max(wet*(1.-brook),brook);`:''}
 #ifdef USE_SHADOWMAP
 gSun*=mix(1.,sh.g,smoothstep(.41,.495,shadeRim(vDirectionalShadowCoord[0].xy/vDirectionalShadowCoord[0].w)));
 #else
 gSun*=sh.g;
 #endif
-diffuseColor.rgb*=gc*rigShade(wq)*(1.-.3*wet);
+diffuseColor.rgb*=gc*rigShade(wq)*(1.-.3*wet*(1.-brook));
 float pud=0.,cov=0.;
 if(air[20].x>.01){pud=air[20].x*smoothstep(.56,.66,.62*nq(wq.xz*.21+7.)+.38*nq(wq.xz*.83))*smoothstep(.984,.997,sn.y)*(hard>.5?.45:1.);diffuseColor.rgb*=(1.-air[20].x*(hard>.5?.30:.38))*(1.-.42*pud);}
-if(air[20].y>.01){float up=mix(mix(fn.y,cn.y,same),sn.y,far);cov=.94*smoothstep(1.08-air[20].y*.72,1.24-air[20].y*.56,up*.80+.36*nq(wq.xz*1.1+3.)+.14*nq(wq.xz*4.7));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.78,.84)*rigShade(wq),cov);}`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,.42,wet)*(1.-.40*air[20].x),.08,pud);roughnessFactor=mix(roughnessFactor,.95,cov);').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec3 g=normalize(mix(fn,cn,hard>.5?.20+.38*same:.44+.32*same));normal=normalize((viewMatrix*vec4(normalize(mix(mix(g,sn,far*.82),vec3(0.,1.,0.),pud*.92)),0.)).xyz);}').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nif(pud>.01){float fr=pud*(.03+.72*pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),5.));diffuseColor.rgb*=1.-fr;totalEmissiveRadiance+=fr*.8*pow(air[1].rgb,vec3(2.2));}')};return mat};
+if(air[20].y>.01){float up=mix(mix(fn.y,cn.y,same),sn.y,far);cov=.94*smoothstep(1.08-air[20].y*.72,1.24-air[20].y*.56,up*.80+.36*nq(wq.xz*1.1+3.)+.14*nq(wq.xz*4.7))*(1.-brook);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.78,.84)*rigShade(wq),cov);}`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,.42,wet)*(1.-.40*air[20].x),.08,pud);roughnessFactor=mix(roughnessFactor,.95,cov);').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec3 g=normalize(mix(fn,cn,hard>.5?.20+.38*same:.44+.32*same));normal=normalize((viewMatrix*vec4(normalize(mix(mix(g,sn,far*.82),vec3(0.,1.,0.),max(pud,brook)*.92)),0.)).xyz);}').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nif(pud>.01){float fr=pud*(.03+.72*pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),5.));diffuseColor.rgb*=1.-fr;totalEmissiveRadiance+=fr*.8*pow(air[1].rgb,vec3(2.2));}')};return mat};
 
 class Trail{
   constructor(world,mood){this.w=world;const k=this.kind=world.map,L=this.L=lookOf(k,mood);this.breathe();const s=this.scene=new T.Scene();s.fog=new T.Fog(L.haze,1,2);this.sky=makeSky(L,world.big);s.add(this.sky);this.light=makeLight(s,L);this.light.span(15);this.fall=makeFall(L);if(this.fall)s.add(this.fall);this.t=0;this.q={shade:2,grass:2,wood:2};this.crushed=new Set();this.sunR=1;this.tsun={value:null}}
