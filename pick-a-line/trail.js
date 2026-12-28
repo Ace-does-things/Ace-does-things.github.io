@@ -36,7 +36,7 @@ const ONEMAP=`uniform sampler2D gcol,gnrm,gsun;
 ivec2 cell(vec2 c){return clamp(ivec2(((c-500.)/1.42+128.)*4.+.5),ivec2(0),ivec2(1024));}
 #define COLC(c) texelFetch(gcol,cell(c),0)
 #define NRMC(c) texelFetch(gnrm,cell(c),0)`,
-BIGMAP=`uniform sampler2D g0c,g0n,g1c,g1n,g2c,g2n,gsun,gtree;uniform vec4 gbox[2];uniform vec2 gone;int lv;vec4 dq,sg;
+BIGMAP=`uniform sampler2D g0c,g0n,g1c,g1n,g2c,g2n,gsun,gtree;uniform vec4 gbox[2];uniform vec2 gone;int lv;vec4 dq,sg=vec4(0.);
 #define PICK(a,b,c,p) (lv==0?textureGrad(a,(p)/256.+.5/1024.,dq.xy/256.,dq.zw/256.):lv==1?textureGrad(b,(p)/512.+.5/512.,dq.xy/512.,dq.zw/512.):textureGrad(c,(p)/2048.+.5/512.,dq.xy/2048.,dq.zw/2048.))
 #define COLA(p) PICK(g0c,g1c,g2c,p)
 #define NRMA(p) PICK(g0n,g1n,g2n,p)
@@ -48,24 +48,26 @@ BIGPICK=`
 void level(vec2 p){dq=vec4(dFdx(p),dFdy(p));float m=2.+5.*hq(floor(p*1.9));vec4 a=gbox[0],b=gbox[1];lv=p.x>a.x+m&&p.y>a.y+m&&p.x<a.z-m&&p.y<a.w-m?0:p.x>b.x+m&&p.y>b.y+m&&p.x<b.z-m&&p.y<b.w-m?1:2;}`;
 const groundCloth=(U,red,big='')=>{
     const band=h=>`vec3(${lin(h).map(v=>v.toFixed(3))})`,mat=matte('#ffffff',{vertexColors:true,roughness:.97});mat.defines={...mat.defines,SUNLIT:'gSun',DRY:''};mat.customProgramCacheKey=()=>'ground'+red+big;mat.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
-      s.vertexShader=s.vertexShader.replace('#include <color_pars_vertex>','attribute float rock;flat varying vec3 vColor;flat varying float vRock;varying float vEven;').replace('#include <color_vertex>','vColor=pow(color,vec3(2.2));vRock=vEven=rock;');
+      s.vertexShader=s.vertexShader.replace('#include <color_pars_vertex>','attribute float rock;flat varying vec3 vColor;flat varying float vRock;varying float vEven;').replace('#include <color_vertex>','vColor=pow(color,vec3(2.2));vRock=rock;vEven=rock;');
       s.fragmentShader=s.fragmentShader.replace('#include <color_pars_fragment>',`flat varying vec3 vColor;flat varying float vRock;varying float vEven;${big?BIGMAP:ONEMAP}
 float hq(vec2 p){p=fract(p*vec2(.1031,.1137));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 vec2 hh(vec2 p){vec3 q=fract(p.xyx*vec3(.1031,.1137,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
 float nq(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hq(i),hq(i+vec2(1,0)),f.x),mix(hq(i+vec2(0,1)),hq(i+vec2(1,1)),f.x),f.y);}${big?BIGPICK:''}`).replace('#include <fog_pars_fragment>','#include <fog_pars_fragment>\n'+T.ShaderChunk.rigshade).replace('#include <color_fragment>',`
 vec3 wq=HERE;vec2 gp=wq.xz*1.42+500.;float px=max(length(dFdx(gp)),length(dFdy(gp))),far=smoothstep(.3,1.05,px),two=0.;
 ${big?'level(wq.xz);':''}vec3 fn=normalize(cross(dFdx(vRay),dFdy(vRay)));if(fn.y<0.)fn=-fn;
-vec4 ft=COLA(wq.xz),a1=ft;vec3 sn=vec3(0.,1.,0.),vc=vColor;float t1=.5,hard=step(.75,vRock),spot=1.;bool wall=fn.y<.56&&far<.999;if(far>0.||wall||air[20].x>.01)sn=normalize(NRMA(wq.xz).xyz*2.-1.);vec3 cn=sn;
-vec2 flatly=gp,along,lip;if(wall){float l=length(sn.xz);wall=l>.2;if(wall){bool x=abs(sn.x)>abs(sn.z);gp=(x?wq.zy:wq.xy)*1.42+500.;along=vec2(-sn.z,sn.x)/(x?sn.x:-sn.z);hard=step(.42,vEven);lip=sn.xz/l*(.5-hard);}}
+vec4 ft=COLA(wq.xz),a1=ft;vec3 sn=vec3(0.,1.,0.),vc=vColor;float t1=.5,hard=step(.75,vRock),spot=1.,wet=0.,soft=1.;bool hem=fn.y<.03,wall=!hem&&fn.y<.56&&far<.999;if(far>0.||wall||air[20].x>.01){vec4 n=NRMA(wq.xz);sn=normalize(n.xyz*2.-1.);soft=smoothstep(.9,1.,n.a);}vec3 cn=sn;
+vec2 flatly=gp,along,lip;if(wall){float l=length(sn.xz);wall=l>.2;if(wall){bool x=abs(sn.x)>abs(sn.z);gp=(x?wq.zy:wq.xy)*1.42+500.;along=vec2(-sn.z,sn.x)/(x?sn.x:-sn.z);hard=step(.26,vEven);lip=sn.xz/l*(.5-hard);}}
 if(far<.999){vec2 gi=floor(gp),c1=gi,c2=gi,sd=step(.5,gp-gi)*2.-1.,ot=.62+abs(gp-gi-.5);float d1=9.,d2=9.;ot*=ot;
+#define WET(a) clamp(2.2-12.*abs((a)-.25),0.,1.)
 #define SPOT(i,j) {vec2 q=gi+vec2(i,j),c=q+.12+.76*hh(q),e=c-gp;float d=dot(e,e);if(d<d1){d2=d1;c2=c1;d1=d;c1=c;}else if(d<d2){d2=d;c2=c;}}
 SPOT(0.,0.)SPOT(sd.x,0.)SPOT(0.,sd.y)SPOT(sd.x,sd.y)
 if(ot.x<d2){SPOT(-sd.x,0.)SPOT(-sd.x,sd.y)}if(ot.y<d2){SPOT(0.,-sd.y)SPOT(sd.x,-sd.y)}if(ot.x+ot.y<d2)SPOT(-sd.x,-sd.y)
 two=.5-.5*smoothstep(0.,max(px,.015),dot(.5*(c1+c2)-gp,normalize(c2-c1+1e-5)));t1=hq(floor(c1*7.));
-if(wall){vec2 f=flatly+along*(c1.x-gp.x),o=NRMC(f).xz*2.-1.;float u=hq(floor(c1*5.)+9.);if(two>.004){t1=mix(t1,hq(floor(c2*7.)),two);u=mix(u,hq(floor(c2*5.)+9.),two);}
-float a=(t1-.5)*.44;o/=max(length(o),.01);fn=cn=normalize(vec3(o.x-a*o.y,.06+.36*u,o.y+a*o.x));a1=COLC(f+lip);if(abs(step(.75,a1.a)-hard)>.5)a1=COLC(flatly+lip);if(vEven>.99)a1.rgb=mix(a1.rgb,ft.rgb,.35);vc=pow(a1.rgb,vec3(2.2))*mix(.72,1.,smoothstep(.35,.8,vEven));}
-else{a1=COLC(c1);cn=NRMC(c1).xyz*2.-1.;if(two>.004){vec4 a2=COLC(c2);a1.rgb=mix(a1.rgb,a2.rgb,two);cn=mix(cn,NRMC(c2).xyz*2.-1.,two);t1=mix(t1,hq(floor(c2*7.)),two);}cn=normalize(cn);}spot=mix(.95+.10*t1+.05*nq(wq.xz*2.3+wq.y*1.7),1.,far);}
-float same=(hard>.5?.8*smoothstep(.55,.88,dot(fn,cn)):smoothstep(.45,.80,dot(fn,cn))),wet=1.-smoothstep(.07,.18,ft.a);
+if(wall){vec2 f=flatly+along*(c1.x-gp.x),o=NRMC(f).xz*2.-1.+.7*sn.xz;float u=hq(floor(c1*5.)+9.);if(two>.004){t1=mix(t1,hq(floor(c2*7.)),two);u=mix(u,hq(floor(c2*5.)+9.),two);}
+float a=(t1-.5)*.44;o/=max(length(o),.01);fn=cn=normalize(vec3(o.x-a*o.y,.06+.36*u,o.y+a*o.x));a1=COLC(f+lip);if(abs(step(.75,a1.a)-hard)>.5)a1=COLC(flatly+lip);wet=WET(a1.a);if(vEven>.99)a1.rgb=mix(a1.rgb,ft.rgb,.35);vc=pow(a1.rgb,vec3(2.2))*mix(.72,1.,smoothstep(.13,.73,vEven));}
+else{a1=COLC(c1);wet=WET(a1.a);cn=NRMC(c1).xyz*2.-1.;if(two>.004){vec4 a2=COLC(c2);if(a2.a<.4)a1.rgb=mix(a1.rgb,a2.rgb,two);wet=mix(wet,WET(a2.a),two);cn=mix(cn,NRMC(c2).xyz*2.-1.,two);t1=mix(t1,hq(floor(c2*7.)),two);}cn=normalize(cn);}spot=mix(.95+.10*t1+.05*nq(wq.xz*2.3+wq.y*1.7),1.,far);}
+if(hem)fn=cn;float same=(hard>.5?.8*smoothstep(.55,.88,dot(fn,cn)):smoothstep(.45,.80,dot(fn,cn)));
+if(far>0.)wet=mix(wet,WET(ft.a)*soft,far);wet*=1.-hard;
 vec3 gc=!wall&&vRock<.4&&a1.a<.4?pow(a1.rgb,vec3(2.2)):vc;gc=mix(gc,pow(ft.rgb,vec3(2.2)),far);
 ${red?`if(hard>.5){float b=wq.y*1.02+2.6*nq(wq.xz*.045)+.5*nq(wq.xz*.21),k=floor(b),q=hq(vec2(k,3.)),e=fract(b),w=clamp(fwidth(b)*1.5,.02,1.),up=mix(fn.y,cn.y,same);vec3 c=q<.3?${band(X(X(HUE.rust,HUE.umber,.36),HUE.taupe,.22))}:q<.56?${band(X(X(HUE.rust,HUE.earth,.22),HUE.taupe,.30))}:q<.8?${band(X(X(HUE.brick,HUE.umber,.50),HUE.taupe,.10))}:${band(X(X(HUE.khaki,HUE.rust,.36),HUE.stone,.34))};c*=1.-.24*(1.-smoothstep(0.,.09+w,e))*(1.-.7*w);gc=mix(c,${band(X(X(HUE.khaki,HUE.rust,.46),HUE.stone,.36))}*(.9+.2*q),.6*smoothstep(.80,.97,up))*(.66+.34*vc.r/.36);}`:''}
 gc*=spot;
@@ -101,7 +103,7 @@ class Trail{
         else if(s===SNOW){m=(.66+.38*ao)*lerp(1,wd,.8);c[2]+=3-5*ao}
         else if(s!==CONCRETE){m*=1+.17*big+.07*mid;if(!yard||s!==GRAVEL){if((s===GRASS||s===DIRT)&&!red)mixTo(duff[(q*duff.length)|0],s===GRASS?.62*smooth(-.05,.3,n4(x*.025+33,z*.025)+.22*mid):.25*smooth(0,.3,mid));if(st>.6&&!yard){const t=red?bank[0]:bank[1],r2=red?bank[2]:bank[3];mixTo(t,smooth(.6,.9,st));mixTo(r2,smooth(1.05,1.5,st))}}}
         if(li&&s!==CONCRETE){if(s!==SNOW)mixTo(duff[1],.72*li);m*=1-.36*li*li}
-        const o=k*3,o4=k*4,l=127.5/Math.sqrt(1+st*st);flat[o4]=col[o]=clamp(c[0]*m,0,255);flat[o4+1]=col[o+1]=clamp(c[1]*m,0,255);flat[o4+2]=col[o+2]=clamp(c[2]*m,0,255);flat[o4+3]=s===ROCK?255:s===CONCRETE||s===WOODS||s===GRAVEL?128:s===MUD?0:64;nrm[o4]=127.5-sx*l;nrm[o4+1]=127.5+l;nrm[o4+2]=127.5-sz*l;nrm[o4+3]=255}if(j%128===0)yield .05+.25*j/GW}
+        const o=k*3,o4=k*4,l=127.5/Math.sqrt(1+st*st);flat[o4]=col[o]=clamp(c[0]*m,0,255);flat[o4+1]=col[o+1]=clamp(c[1]*m,0,255);flat[o4+2]=col[o+2]=clamp(c[2]*m,0,255);flat[o4+3]=s===ROCK?255:s===CONCRETE||s===WOODS||s===GRAVEL?128:s===MUD?64:0;nrm[o4]=127.5-sx*l;nrm[o4+1]=127.5+l;nrm[o4+2]=127.5-sz*l;nrm[o4+3]=flat[o4+3]>99?0:255}if(j%128===0)yield .05+.25*j/GW}
     // one kind of ground runs into the next over a couple of feet instead of stopping at a line
     {const S=[];for(let c2=0;c2<3;c2++)S.push(new Float32Array(GW));const soft=(k)=>flat[k*4+3]<200;for(let pass=0;pass<2;pass++){const st=pass?GW:1,ln=pass?1:GW;for(let r=0;r<GW;r++){const o=r*ln;for(let c2=0;c2<3;c2++){const b=S[c2];let sum=0,n=0;for(let i=-3;i<GW;i++){const a=i+3,d=i-4;if(a<GW&&soft(o+a*st)){sum+=flat[(o+a*st)*4+c2];n++}if(d>=0&&soft(o+d*st)){sum-=flat[(o+d*st)*4+c2];n--}if(i>=0)b[i]=n?sum/n:0}}for(let i=0;i<GW;i++){const k=o+i*st;if(!soft(k))continue;flat[k*4]=S[0][i];flat[k*4+1]=S[1][i];flat[k*4+2]=S[2][i]}}yield .31+pass*.02}}
     /* Patches of 16, 32, 64 and 128 m, all with the same number of triangles. Each frame picks the biggest patch that still has the detail that spot needs,
