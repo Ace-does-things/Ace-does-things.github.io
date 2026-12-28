@@ -37,6 +37,21 @@ After this list there's a studio pass, to make it feel like a well-designed phon
 - [ ] "Add better looking clouds"
 - [ ] "Also, add more realistic tire deformation at low pressures"
 
+## Being built right now, and where (Dec 28, 2026)
+
+Several chats work on this at once. Before starting something, look here and at the branches on GitHub. These are close to done in one chat, on their own branches, and go on main as each one passes its tests. Please don't start a second one of any of them.
+
+| What | Branch | Its own files |
+|---|---|---|
+| Chapter three, The high side: all six jobs, a mine, slabs, odd jobs in the fall | `high-side` | `high.js`, `bore.js`, `crags.js`, `dev/high.mjs` |
+| Getting out on foot, and felling a tree with your own cuts | `felling` | `foot.js`, `saw.js`, `sawview.js`, `timber.js`, `dev/foot.mjs`, `dev/tree.mjs` |
+| Firewood, brush, rock fire rings, campfires | `campfire` | `wood.js`, `ember.js`, `flame.js`, `camp.js`, `dev/camp.mjs` |
+| Free roam land that keeps going | `open-country` | `atlas.js`, `folio.js`, `frontier.js`, `tract.js`, `survey.js`, `wilds.js`, `places.js`, `dev/country.mjs` |
+| Speed on every phone down to an iPhone SE 2, and a level above High | `speed` | `joined.js`, `dev/fast.mjs`, `dev/quick.mjs` |
+| Models of trailers, loads, bolt-ons and track kits | `tow-models` | `carts.js`, `freight.js`, `hardware.js`, `hitch.js`, `dev/towed.mjs` |
+| Models on the benches, and the opening camp | `bench-models` | `jig.js`, `outfit.js`, `dev/shop.mjs` |
+| Every other model gone over, body shapes, the test yard, new sounds. Everything above lands here first | `model-pass` | `works.js`, `yard.js`, `things.js`, `shapes.js` |
+
 ## Rules for working on it
 
 1. One step at a time. Each one goes live when it works, then gets ticked off here.
