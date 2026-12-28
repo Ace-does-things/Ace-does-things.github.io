@@ -243,6 +243,7 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 - [x] How that layout looks, gone over top to bottom. Every world and every job has a real picture now, taken in the game with the opening film's camera, and every truck gets its photo taken by the game itself, yours included (`photo.js`). The gauges, readouts, buttons and tabs are one set in `ui.css` that every screen shares. The map's a printed sheet on a table, and June's wall has all forty of hers up
 - [ ] Radio stations in the rigs
 - [x] Pick a rig before each later job: the last one, another you own, or a new build. `node dev/which.mjs`
+- [x] Anything that's a number going up or down is a slider: tire size, air, transfer case and axle gears, shaft splines. A group of choices whose names are all numbers in order turns into one by itself (`Shop.rungs`), so new parts get it for free. Corin asked for this Dec 27
 - [ ] Real interiors, a different one for every rig
 - [ ] Get out and fell a tree with your own cuts
 - [ ] Firewood, brush, rock fire rings, campfires
