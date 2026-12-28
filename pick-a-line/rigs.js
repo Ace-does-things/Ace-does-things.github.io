@@ -249,7 +249,7 @@ const Long={
   behind(o){const b=this.tail(o),P=toPhysics(b),[h,z]=this.pin(o);Object.assign(P,{units:[],coupler:[0,h-P.hs,P.nose+this.LAY[o.body.style].gap*IN-z],kind:'back half',o:b,winch:0,steerMax:0,steerRate:1,sealed:true,fold:9,soft:false,intake:[0,9,0]});return P},
   // the pin: how high it is, and how far behind the front half's back wall
   pin(o){return this.LAY[o.body.style].pin.map(v=>v*IN)},
-  joint(o){const m=o.steerAngle*DEG;return{yaw:m+.04,nod:.60,roll:.70,k:4e5,c:2.4e4,T:2.6e4,rate:.42,lag:.045,cr:900,cn:5200}},
+  joint(o){const m=o.steerAngle*DEG;return{yaw:m+.04,nod:.60,near:.38,less:.36,roll:.70,k:4e5,c:2.4e4,T:2.6e4,rate:.42,lag:.045,cr:900,cn:5200}},
   // what a good shop would tell you about one of these
   notes(o,P,S,n,add){const q=this.LAY[o.body.style],W=o.weight,b=o.tires.belt;
     if(S.tip<37)add(2,`Top heavy. It tips at about ${Math.round(S.tip)}° sideways before the springs even lean.`);else if(S.tip<41)add(1,`Tips at about ${Math.round(S.tip)}° on a side hill, so keep your lines straight up and down.`);
