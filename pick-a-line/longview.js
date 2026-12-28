@@ -34,6 +34,8 @@ const side_=g=>{g.rotateZ(-PI/2);return g},quads=(l)=>{const p=[];for(const[a,b,
 const strip_=(w,h,d)=>{const X=w/2,Y=h/2,Z=d/2;return quads([[[-X,Y,-Z],[-X,Y,Z],[X,Y,Z],[X,Y,-Z]],[[-X,-Y,-Z],[X,-Y,-Z],[X,-Y,Z],[-X,-Y,Z]],[[X,-Y,-Z],[X,Y,-Z],[X,Y,Z],[X,-Y,Z]],[[-X,-Y,-Z],[-X,-Y,Z],[-X,Y,Z],[-X,Y,-Z]]])};
 // a bar that's narrower at the top. a, b: how much of its length and its width are left up there. It sits on something, so it has no bottom
 const ridge_=(w,h,d,a,b)=>{const X=w/2,Z=d/2,v=(x,y,z)=>[x*X*(y?a:1),y*h,z*Z*(y?b:1)];return quads([[v(-1,1,-1),v(-1,1,1),v(1,1,1),v(1,1,-1)],[v(1,0,-1),v(1,1,-1),v(1,1,1),v(1,0,1)],[v(-1,0,1),v(-1,1,1),v(-1,1,-1),v(-1,0,-1)],[v(-1,0,1),v(1,0,1),v(1,1,1),v(-1,1,1)],[v(1,0,-1),v(-1,0,-1),v(-1,1,-1),v(1,1,-1)]])};
+// a flat spot with n sides, and a bolt head with a point on it. Both face away along x, and s says which way
+const spot_=(r,n,s=1)=>{const l=[],v=i=>[0,Math.cos(i/n*TAU)*r,Math.sin(i/n*TAU)*r*s];for(let i=1;i<n-1;i++)l.push(...v(0),...v(i),...v(i+1));return tri3(l)},stud_=(r,h,s=1,n=4)=>{const l=[],v=i=>[0,Math.cos(i/n*TAU)*r,Math.sin(i/n*TAU)*r*s];for(let i=0;i<n;i++)l.push(s*h,0,0,...v(i),...v(i+1));return tri3(l)};
 /* a plate with teeth, standing on edge. r0, r1: the hole and the bottom of the teeth. tip: how far out they go. a, b: how wide a tooth is at the bottom and the top, as a share of the room it has */
 const cogs_=(r0,r1,tip,n,t,a=.46,b=.22)=>{const l=[],X=t/2,at=(q,r,x)=>[x,-Math.cos(q)*r,-Math.sin(q)*r],w=TAU/n;for(let i=0;i<n;i++){const c=(i+.5)*w,q=[c-w/2,c-w*a/2,c+w*a/2,c+w/2],u=[c-w*b/2,c+w*b/2];
     for(const s of[1,-1]){const x=s*X,f=(...p)=>l.push(s>0?p:p.reverse());f(at(q[0],r0,x),at(q[3],r0,x),at(q[2],r1,x),at(q[1],r1,x));f(at(q[0],r0,x),at(q[1],r1,x),at(q[0],r1,x),at(q[0],r1,x));f(at(q[3],r0,x),at(q[3],r1,x),at(q[2],r1,x),at(q[2],r1,x));f(at(q[1],r1,x),at(q[2],r1,x),at(u[1],tip,x),at(u[0],tip,x))}
@@ -48,16 +50,16 @@ Object.assign(RigView.prototype,{
   /* ---------- the pieces ---------- */
   /* one bar of a snowcat's belt. Strips of rubber with gaps between them for the sprocket, a steel grouser bolted across the outside, and two horns on the inside that keep the tires from walking off.
      p: how far to the next one. e: the middle of the belt is this far out from the wheels */
-  grouser(K,L,p,e){const m=this.shoes(),W=L.wid,l=p*1.03,y0=-e,y1=y0+.012,top=L.t-e,a=.145,b=W/2-.012,n=b-a>.27?2:1,w=(b-a-(n-1)*.045)/n,on=(x,q)=>{K.add(m.belt,strip_(q,y1-y0,l),x,(y0+y1)/2,0);K.add(m.steel,ridge_(.022,.006,.022,.7,.7),x,y1+.004,.017);K.add(m.iron,chunk(Math.min(q*.7,.05),.005,.036,.001),x,y0-.002,0)};
-    on(0,.15);for(const s of[1,-1])for(let i=0;i<n;i++)on(s*(a+w/2+i*(w+.045)),w);K.add(m.bar,ridge_(W*.985,.005,.046,.996,.9),0,y1,-.004);K.add(m.bar,ridge_(W*.975,top-y1-.005,.013,.975,.55),0,y1+.005,-.008);
+  grouser(K,L,p,e){const m=this.shoes(),W=L.wid,l=p*1.03,y0=-e,y1=y0+.012,top=L.t-e,a=.145,b=W/2-.012,n=b-a>.27?2:1,w=(b-a-(n-1)*.045)/n,on=(x,q)=>{K.add(m.belt,strip_(q,y1-y0,l),x,(y0+y1)/2,0);K.add(m.steel,put(stud_(.017,.008),0,0,0,0,0,PI/2),x,y1,.020)};
+    on(0,.15);for(const s of[1,-1])for(let i=0;i<n;i++)on(s*(a+w/2+i*(w+.045)),w);K.add(m.bar,ridge_(W*.985,.006,.046,.996,.9),0,y1,-.004);K.add(m.bar,ridge_(W*.975,top-y1-.006,.014,.975,.5),0,y1+.006,-.008);
     for(const s of[1,-1])K.add(m.bar,put(ridge_(.010,.050,.054,1,.5),0,0,0,PI),s*.090,y0+.001,0)},
   /* a small tire on a steel wheel. R, w: how big around and how wide. r: the rim. The dish faces the way it's going to be looked at from */
-  dolly(K,R,w,r,n=18){const m=this.shoes(),h=w/2,L=(M,p)=>K.add(M,side_(wheelOf(p,n)));L(m.tyre,[[r-.004,-h*.80],[lerp(r,R,.45),-h*1.02],[R-.014,-h*.92],[R,-h*.56],[R,h*.56],[R-.014,h*.92],[lerp(r,R,.45),h*1.02],[r-.004,h*.80]]);
-    L(m.accent,[[r+.004,h*.74],[r-.004,h*.90],[r*.90,h*.80],[r*.84,h*.34],[r*.52,h*.02],[r*.44,h*.20],[.02,h*.20]]);L(m.accent,[[.02,-h*.14],[r*.80,-h*.10],[r*.90,-h*.76],[r+.002,-h*.84]]);
-    K.add(m.steel,put(cyl(r*.25,h*.62,8,r*.20),0,0,0,0,0,-PI/2),h*.42,0,0);for(let i=0;i<5;i++){const a=i/5*TAU;K.add(m.steel,put(cyl(.0085,.016,5),0,0,0,0,0,PI/2),h*.10+.004,Math.sin(a)*r*.60,Math.cos(a)*r*.60);const q=a+TAU/10;K.add(m.black,put(cyl(r*.10,.004,7),0,0,0,0,0,PI/2),h*.18,Math.sin(q)*r*.68,Math.cos(q)*r*.68)}},
+  dolly(K,R,w,r,n=16){const m=this.shoes(),h=w/2,L=(M,p)=>K.add(M,side_(wheelOf(p,n)));L(m.tyre,[[r-.004,-h*.84],[R-.020,-h*1.0],[R,-h*.58],[R,h*.58],[R-.020,h*1.0],[r-.004,h*.84]]);
+    L(m.accent,[[r+.004,h*.76],[r*.94,h*.88],[r*.84,h*.34],[r*.50,h*.04],[r*.42,h*.22],[.02,h*.22]]);L(m.accent,[[.02,-h*.14],[r*.80,-h*.10],[r+.002,-h*.82]]);
+    K.add(m.steel,put(cyl(r*.25,h*.62,6,r*.20),0,0,0,0,0,-PI/2),h*.42,0,0);for(let i=0;i<5;i++){const a=i/5*TAU,q=a+TAU/10,c=h*lerp(.04,.34,.30);K.add(m.steel,stud_(.011,.012),h*.10+.004,Math.sin(a)*r*.58,Math.cos(a)*r*.58);K.add(m.black,put(spot_(r*.10,6),0,0,0,0,0,.16),c+.0045,Math.sin(q)*r*.67,Math.cos(q)*r*.67)}},
   // two toothed plates on a drum, and the hub that turns them
-  sprocket(K,L,x=.112){const m=this.shoes(),R=L.drive,e=R-L.wheels[L.cog?L.wheels.length-1:0].r,n=12;for(const s of[1,-1]){K.add(m.bar,cogs_(R*.40,R-e-.004,R+.005,n,.015),s*x,0,0);for(let i=0;i<6;i++){const a=i/6*TAU;K.add(m.steel,put(cyl(.0095,.030,6),0,0,0,0,0,PI/2),s*x,Math.sin(a)*R*.54,Math.cos(a)*R*.54)}}
-    K.add(m.iron,side_(wheelOf([[.03,-x-.05],[R*.40,-x-.04],[R*.44,-x-.008],[R*.62,-x-.008],[R*.62,-x+.010],[R*.36,-x+.03],[R*.36,x-.03],[R*.62,x-.010],[R*.62,x+.008],[R*.44,x+.008],[R*.40,x+.05],[R*.30,x+.075],[.02,x+.080]],14)));K.add(m.steel,put(cyl(R*.10,.02,6),0,0,0,0,0,PI/2),x+.088,0,0)},
+  sprocket(K,L,x=.112){const m=this.shoes(),R=L.drive,e=R-L.wheels[L.cog?L.wheels.length-1:0].r;for(const s of[1,-1])K.add(m.bar,cogs_(R*.40,R-e-.004,R+.005,12,.015),s*x,0,0);for(let i=0;i<6;i++){const a=i/6*TAU;K.add(m.steel,stud_(.013,.014),x+.0085,Math.sin(a)*R*.54,Math.cos(a)*R*.54)}
+    K.add(m.iron,side_(wheelOf([[.03,-x-.05],[R*.42,-x-.03],[R*.62,-x-.008],[R*.60,-x+.012],[R*.36,-x+.03],[R*.36,x-.03],[R*.62,x-.010],[R*.62,x+.008],[R*.42,x+.012],[R*.32,x+.070],[.02,x+.080]],12)));K.add(m.steel,put(cyl(R*.10,.02,6),0,0,0,0,0,PI/2),x+.088,0,0)},
 
   /* ---------- putting it together ----------
      The rest of the game counts wheels, so each belt is two of them, one for each end. They don't have anything in them to draw. All of that's in the crowds */
@@ -67,7 +69,7 @@ Object.assign(RigView.prototype,{
     T_.pads=this.crowd(N*2,-.05,.04,K=>this[G?'cleat':'grouser'](K,L,pitch,e),0);T_.road=this.crowd(row.length*2,-W[1].r,W[1].r*1.6,K=>this[G?'pair':'bogie'](K,L,W[1].r));T_.end=this.crowd(2,-far.r,far.r*1.6,K=>this[G?'pair':'idler'](K,L,far.r,1));T_.teeth=this.crowd(2,-L.drive,L.drive*1.4,K=>this.sprocket(K,L,G?.150:.112));if(tops.length)T_.roll=this.crowd(tops.length*2,-.1,.16,K=>this.pair(K,L,tops[0].r,2));
     P.axles.forEach((a,i)=>{for(const side of[1,-1]){const hub=new T.Group(),spin=new T.Group(),tire=new T.Mesh(),at=()=>({value:V3()});tire.visible=false;spin.add(tire);hub.add(spin);this.root.add(hub);this.wheels.push({hub,spin,side,tire,mat:{transparent:false,opacity:1,userData:{u:{h:at(),n:at(),a:at(),d:{value:1e3}}}},belt:a.wheel.belt,lane:side>0?0:1,end:i})}})},
   // a road wheel on a snowcat, with the spindle it turns on and the eye of its spring
-  bogie(K,L,R){const m=this.m;this.dolly(K,R,.135,.152);K.add(m.steel,put(cyl(.021,.20,8),0,0,0,0,0,PI/2),-.155,0,0);K.add(m.frame,put(cyl(.036,.084,9),0,0,0,0,0,PI/2),-.213,0,0);K.add(m.steel,put(cyl(.026,.020,6),0,0,0,0,0,PI/2),-.268,0,0)},
+  bogie(K,L,R){const m=this.m;this.dolly(K,R,.135,.152);K.add(m.steel,put(cyl(.021,.215,6),0,0,0,0,0,PI/2),-.1625,0,0);K.add(m.frame,put(cyl(.036,.084,8),0,0,0,0,0,PI/2),-.213,0,0)},
   idler(K,L,R){const m=this.m;this.dolly(K,R,.115,.108,16);K.add(m.steel,put(cyl(.022,.24,8),0,0,0,0,0,PI/2),-.17,0,0)},
 
   /* ---------- the two-track's frame ----------
@@ -106,7 +108,7 @@ Object.assign(RigView.prototype,{
   unit_(k,make){return this.strutG[k]??=(()=>{const K=new Kit(-1,2);make(K);const g=new T.Group();K.fuse(g,this.fused);return g.userData.fused.geometry})()},
   springs_(sim){this.struts=[];this.rubber_=[];const{P,S,proto:q,m}=this,L=P.lanes,ch=sim.ch,no={mA:0,mB:0};if(L.beam)return this.slings_(sim);
     // half a leaf spring for every wheel. The fat end's bolted down and the wheel's on the thin end, so the long leaf is on the bottom
-    q.quart??=this.unit_('quart',K=>{for(let i=0;i<5;i++){const l=1-i*.185,h=.0096*i;K.add(i%2?m.frame:m.iron,panel([[-.40,h-.0044],[l,h-.0044],[l,h+.0008],[l-.03,h+.0044],[-.40,h+.0044]],.064))}});
+    q.quart??=this.unit_('quart',K=>{for(let i=0;i<5;i++){const l=1-i*.185,h=.0096*i;K.add(i%2?m.frame:m.iron,panel([[-.40,h-.0044],[l,h-.0044],[l-.02,h+.0044],[-.40,h+.0044]],.064,0))}});
     this.at_=[0,'susp'];L.wheels.forEach((w,j)=>{if(w.road)for(const h of[0,1]){const s=h?-1:1,l=sim.lanes[h];S(q.quart,k=>ch.at([s*.60,P.belly-.070,w.z+.355],k),k=>ch.at([s*.60,w.y+l.s[j],w.z],k),{flat:1,...no})}});
     if(this.tail_){this.at_=[1,'shaft'];const i=L.cog?2:0,A=k=>ch.at(this.tail_,k),B=k=>ch.at(this.pinion_,k),o={...no,spin:i,rate:-(P.axles[L.cog?1:0].gear||6)};S(q.shaft,A,B,o);S(q.yoke,A,B,{...o,cap:.085});S(q.yoke,B,A,{...o,cap:.085,back:1})}this.at_=null},
   // nothing to work out. Everything these hang from is drawn where it goes
