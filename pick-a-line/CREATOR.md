@@ -1,6 +1,6 @@
 # The vehicle creator
 
-This is what Corin asked for on Dec 25, 2026, word for word, and the plan. **Engines, axles, frames, gearboxes, transfer cases, tires, wheels and brakes are built, and you can start a truck from two bare rails** (what they do is at the bottom). Cooling and steering come next.
+This is what Corin asked for on Dec 25, 2026, word for word, and the plan. **Engines, axles, frames, gearboxes, transfer cases, tires, wheels, brakes and cooling are built, and you can start a truck from two bare rails** (what they do is at the bottom). Steering comes next.
 
 ## What he asked for
 
@@ -49,9 +49,10 @@ So the order is: the creator, then every 3D model, then sound.
 6. ~~Gearbox and transfer case~~ done
 7. ~~Tires and wheels~~ done
 8. ~~Brakes~~ done
-9. Cooling, steering and the rest
-10. Every 3D model, looked at side by side and brought into line with each other
-11. Sound
+9. ~~Cooling~~ done
+10. Steering and the rest
+11. Every 3D model, looked at side by side and brought into line with each other
+12. Sound
 
 What things cost and what opens them in the campaign goes in with each one, not at the end.
 
@@ -216,3 +217,25 @@ Tap Steering, then **Build your own brakes**. All of it goes on one stand, the w
 A brake is worked out from how hard the fluid pushes, how much piston there is, how much the pad grabs, and how far out it is. The factory's balance is the most it can send back without the back ones locking first. How fast they cool, how much a pad has left when it's hot, and what a booster's worth are fair guesses.
 
 Files: `brake.js` (what you can choose and what it comes to), `brakeview.js` (the drawing, and what's on the trucks), `brakeroom.js` (the page and the two tests), `dev/brake.mjs` (tests; `ONLY=paper`, `room` or `camp` for one part of it). Heat is in `physics.js` (`stoke`), the warnings are in `game.js`, and the smoke's in `trail.js`.
+
+## The cooling bench, as built
+
+Tap Power, then **Build your own cooling**. The radiator, the fan, the pump and the front of the motor go on one stand, sawn right down the middle, and the near half's gone. You can follow the water all the way around. Blue's cold and red's trouble.
+
+| Page | What you pick |
+| --- | --- |
+| Radiator | How wide, how tall, how many rows of tubes. Copper and brass or aluminum. Behind the grille or in the back |
+| Fan | Bolted on, a clutch fan, one electric, two electrics or nothing. How big, when it comes on, a shroud, louvers in the hood |
+| Water | Three pumps. The pressure cap, the thermostat, and how much antifreeze |
+
+- **The water does what it says.** Every drop goes through the motor, past the thermostat, over to the radiator and down a tube. Until the thermostat opens it takes the short way home. The cap's a valve with a spring on it, and it lifts when it's about to boil.
+- **One chart is how hot it runs** doing six things, on whatever kind of day you want: idling, crawling, the highway, deep sand, up a pass with a trailer, and stuck with your foot in it. What it's asked to do comes from the truck: its weight, its gears and its motor.
+- **The other is ten minutes of one of them.** You can see the fans shut off and come back on. **Run it** plays it on the stand, and if it's going to boil, it boils.
+- **The bench and the sim agree.** A test drives two trucks up a long hill with a foot in it until the needle stops moving. Both ended up on the same degree as the bench.
+- **There isn't one right answer.** Bigger beats thicker. A fourth row's worse when a fan has to pull through it. A shroud's worth a lot stuck and nothing on the highway. A stiffer cap doesn't cool anything, it buys time. A bolted on fan moves the most air, costs horsepower, and eats the radiator in deep water. In the back nothing can poke it, but there's no wind.
+- **It's on the truck.** Every truck shows the radiator it's got, right size, when you're looking at the motor. One in the back stands up in the bed with its fans. Louvers go in the hood. And any truck that boils over steams now.
+- **Ones nobody's touched are exactly what they were.** The bench says about what the game's always done with them.
+
+How much heat there is comes from the fuel the motor's burning. How much leaves is how much air goes through and how much of the heat it can pick up on the way, worked out the way a textbook does it. Where it boils and freezes is real. How much air each fan moves and what a pump's worth are fair guesses, set so a stock truck runs as hot as it always has.
+
+Files: `cool.js` (what you can choose and what it comes to), `coolview.js` (the drawing, and what's on the trucks), `coolroom.js` (the page and the test), `dev/cool.mjs` (tests; `ONLY=paper`, `room` or `camp` for one part of it). The heat itself is in `physics.js` (`simmer`), and the steam's in `trail.js`.
