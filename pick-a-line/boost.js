@@ -91,13 +91,13 @@ Object.assign(Cutaway.prototype,{
     return{p:e,d:[D[0],D[1],0],r}},
 
   /* a turbo that runs off a belt, up high at the front */
-  belt(){const{K,m,d,b,hw,deck,zf,pitch}=this,F=d.layout==='F',I=d.layout==='I',flat=d.head==='flat',odd=d.header==='uneven'&&!flat,R=lerp(.066,.098,d.size),B=this.banks[0],s=I&&!odd?-1:1,z=zf-.36*R-.030;let x,y;
+  belt(){const{K,m,d,b,hw,deck,zf,pitch}=this,F=d.layout==='F',I=d.layout==='I',V=!I&&!F,flat=d.head==='flat',odd=d.header==='uneven'&&!(flat&&I),R=lerp(.066,.098,d.size),B=this.banks[0],s=I&&!odd?-1:1,z=zf-.36*R-.030-(odd&&V&&B.deep?pitch*.5:0);let x,y;
     if(I&&s<0){x=hw+1.30*R+.012;y=deck+B.lid+.30*R}else if(I){y=this.plenum.C[1]+.2*R;x=Math.max(this.plenum.C[0]+Math.max(this.plenum.pw,.062)+1.30*R+.012,this.beside(1,z,1.30*R,y-R,y+R))}else if(F){y=(flat?B.lidw:hw)+1.32*R+.030;x=Math.max(Math.abs(this.port(B,'in').p[0])+this.rr+1.32*R+.02,.28,this.beside(1,z,1.42*R,y-R,y+R,z-R))}
-    else{const q=this.P(B,B.e*hw*.80,deck+B.lid*.86);x=Math.max(Math.abs(q[0])+1.30*R+.014,this.beside(1,z,1.30*R,q[1]-R*.6));y=q[1]+.35*R}
+    else{const q=this.P(B,B.e*hw*.80,deck+B.lid*.86);x=Math.max(Math.abs(q[0])+1.30*R+.014,this.beside(1,z,1.30*R,q[1]-R*.6));y=Math.max(q[1]+.35*R,odd?this.port(B,'ex').p[1]+.45*R+.036:-9)}
     const c=[s*x,y,z],G=.62*R;// a gearbox on the back, a grooved wheel for the belt, and an arm to the head
     this.spun(m.alloy,[[.0001,-.21],[.70,-.21],[.70,-.42],[.58,-.50],[.30,-.52]],c,R);K.add(m.alloy,cyl(.40*R,.24*R,14).rotateX(PI/2),c[0]-s*.30*R,c[1]-.22*R,c[2]-.60*R);K.add(m.steel,put(cyl(.13*R,.30*R,8),0,0,0,PI/2),c[0]-s*.30*R,c[1]-.22*R,c[2]-.80*R);const zp=c[2]-1.02*R;for(let i=0;i<5;i++)K.add(i%2?m.dark:m.black,put(cyl((i%2?.44:.40)*R,.075*R,20),0,0,0,PI/2),c[0]-s*.30*R,c[1]-.22*R,zp+(i-2)*.075*R);K.add(m.steel,put(cyl(.07*R,.05*R,6),0,0,0,PI/2),c[0]-s*.30*R,c[1]-.22*R,zp-.21*R);
     // two bars to a pad on the engine: high on the head, over the exhaust ports, or on the block where there's an intake in the way
-    const zb=c[2]-.36*R,up=flat?.60:.92,e=I?s<0?[-hw,deck+B.hh*up]:[this.xr,.09]:F?[s*(deck+B.hh*(flat?.5:.90)),flat?B.lidw:hw]:this.P(B,B.e*hw,deck+B.hh*up),t=F?[1,0]:I?[0,1]:[Math.sin(B.th),Math.cos(B.th)],a=[c[0]-s*.45*R,c[1]-(F?.72:.45)*R],ze=d.cyl<3?Math.min(zb,B.z-pitch*.5+.012):Array.from({length:this.W.per-1},(_,i)=>B.z-(i+.5)*pitch+(odd?0:.012)).reduce((a,v)=>Math.abs(v-zb)<Math.abs(a-zb)?v:a);
+    const zb=c[2]-.36*R,up=flat?.60:.92,e=I?s<0?[-hw,deck+B.hh*up]:[this.xr,.09]:F?[s*(deck+B.hh*(flat?.5:.90)),flat?B.lidw:hw]:this.P(B,B.e*hw,deck+B.hh*up),t=F?[1,0]:I?[0,1]:[Math.sin(B.th),Math.cos(B.th)],a=[c[0]-s*.45*R,c[1]-(F?.72:.45)*R],ze=d.cyl<3?Math.min(zb,B.z-pitch*.5+.012):Array.from({length:odd&&V?1:this.W.per-1},(_,i)=>B.z-(i+(odd&&V&&B.deep?1:.5))*pitch+(odd?0:.012)).reduce((a,v)=>Math.abs(v-zb)<Math.abs(a-zb)?v:a);
     for(const k of[1,-1])K.add(m.dark,bar([a[0]+(F?s*k*.018:0),a[1]+(F?0:k*.018),zb],[e[0]+t[0]*k*.012,e[1]+t[1]*k*.012,ze],.012,.018));K.add(m.dark,F?chunk(.052,.010,.044,.002):put(chunk(.010,.052,.044,.002),0,0,0,0,0,I?0:-B.th),e[0],e[1],ze);
     return{c,R,s}},
 
@@ -146,7 +146,7 @@ Object.assign(Cutaway.prototype,{
     const x=s*Math.max(s*x_,near);lay([...o,[x,o[o.length-1][1],z],[x,this.leaning([x,0,z],L[0],r,steep),z],...L],r,.034)},
 
   /* a cooler, down low in front where nothing's in the way. Bars across, a tank on each end, and two legs off the stand. Gives back where its pipes go on */
-  cooler(size,both,r,z0){const{K,m,low,zf}=this,big=size>1,w=big?.50:.34,h=big?.19:.13,t=big?.072:.058,z=this.nose=Math.max(zf+.20,z0),y=Math.min(low-.055-h/2,-.30)-(both?.065:0),g=Math.min(low-.40,-.62)+.105,n=Math.round(h/.0185),back=z-t/2-.034,xt=w/2+.028;
+  cooler(size,both,r,z0){const{K,m,low,zf}=this,big=size>1,w=big?.50:.34,h=big?.19:.13,t=big?.072:.058,z=this.nose=Math.max(zf+.20,z0),y=Math.min(low-.055-h/2,-.30)-(both?.065:0),g=Math.min(low-.40,-.62)+.105,n=Math.round(h/.0185),back=z-t/2-.034,xt=w/2+.028;this.chin=y-h/2-.02;
     K.add(m.dark,chunk(w,h,t*.80,.002),0,y,z);for(let i=0;i<n;i++)K.add(m.alloy,chunk(w,.0062,t,.0012),0,y-h/2+h*(i+.5)/n,z);for(const s of[1,-1]){K.add(m.alloy,chunk(w+.02,.010,t*1.06,.002),0,y+s*(h/2+.004),z);
       // tanks, a bit fatter where the pipe goes on
       K.add(m.alloy,chunk(.056,h+.022,t*1.04,.012),s*xt,y,z);K.add(m.alloy,cyl(r*1.32,.030,14).rotateX(PI/2),s*xt,y,z-t/2+.002);this.tube(m.alloy,[[s*xt,y,z-t/2+.012],[s*xt,y,back]],r,{name:'port',group:'charge'});

@@ -1,10 +1,10 @@
-/* Every pipe on the engine you're building: how the air gets in, how the exhaust gets out, turbos, coolers, fuel lines, mufflers.
+/* Every pipe on the engine you're building: how the air gets in, how the exhaust gets out, fuel lines, mufflers. Turbos and coolers are in boost.js.
    A pipe is a list of places it goes through. It runs straight from one to the next and turns on a true radius, the way a bender makes one, so nothing is squashed or
    kinked. Exhaust and intake tubes have a wall, and whatever would stick out in front of the cut is sliced off with the rest of the engine.
    Metres, the same way round as cutaway.js: x across, y up, the front of the engine at +z. */
 "use strict";
 const Plumb=(()=>{
-  const plus=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],less=(a,b)=>plus(a,b,-1),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],far=a=>Math.sqrt(dot(a,a)),unit=a=>{const l=far(a)||1;return[a[0]/l,a[1]/l,a[2]/l]},
+  const plus=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],less=(a,b)=>plus(a,b,-1),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],far=a=>Math.sqrt(dot(a,a)),gap=(a,b)=>far(less(a,b)),unit=a=>{const l=far(a)||1;return[a[0]/l,a[1]/l,a[2]/l]},
     cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],mid=(a,b,k=.5)=>[lerp(a[0],b[0],k),lerp(a[1],b[1],k),lerp(a[2],b[2],k)];
 
   /* Straight runs joined by real bends of radius R, or as near to it as the straights on either side have room for. A place can carry its own radius as a fourth number */
@@ -48,7 +48,7 @@ const Plumb=(()=>{
      Off to one end, the front tube is the lowest and each one after it lies on top. With the collector in the middle they come in from both sides */
   const END={1:[[0,0]],2:[[0,.5],[0,-.5]],3:[[.5,.43],[-.5,.43],[0,-.43]],4:[[.5,.5],[-.5,.5],[.5,-.5],[-.5,-.5]],5:[[.5,.93],[-.5,.93],[.5,-.07],[-.5,-.07],[0,-.93]],6:[[.5,1],[-.5,1],[.5,0],[-.5,0],[.5,-1],[-.5,-1]],8:[[1,.93],[0,.93],[-1,.93],[1,-.07],[0,-.07],[-1,-.07],[.5,-.93],[-.5,-.93]]},
     MIDDLE={1:END[1],2:END[2],3:[[.29,.5],[-.58,0],[.29,-.5]],4:[[.5,.5],[-.5,.5],[-.5,-.5],[.5,-.5]],5:[[.43,1],[-.43,.5],[.43,0],[-.43,-.5],[.43,-1]],6:[[.5,1],[-.5,1],[.5,0],[-.5,0],[-.5,-1],[.5,-1]]};
-  return{plus,less,dot,far,unit,cross,mid,way,along,hoops,skin,lid,rim,behind,edge,hug,round,square,face,END,MIDDLE}})();
+  return{plus,less,dot,far,gap,unit,cross,mid,way,along,hoops,skin,lid,rim,behind,edge,hug,round,square,face,END,MIDDLE}})();
 
 Object.assign(Cutaway.prototype,{
   /* one tube. o: in (size inside, for one that's cut or left open), cut (where the slice is), lining, n (sides), open (see into the end), shut (cap the ends) */
@@ -200,11 +200,11 @@ Object.assign(Cutaway.prototype,{
   header(g,z1,kind){const{K,m,W,ro}=this,{B,z,p,e}=g,n=W.per,th=this.th=.008,q=B.deep?0:ro;this.pads(g,z,m.steel,ro,ro*3.5,ro*3.4,th,!B.deep);if(n>1)K.add(m.steel,chunk(th,ro*1.5,z[0]-z[n-1]-q,.002),p[0]+e[0]*th/2,p[1]+e[1]*th/2,(z[0]+z[n-1]-q)/2-.002,0,0,Math.atan2(e[1],e[0]));
     // a straight eight is two fours, unless it's all going out the back
     const k=Math.ceil(n/2);return(n===8&&kind!=='long'||this.plan?.halves?[[0,k],[k,n]]:[[0,n]]).map(([a,c])=>this.gather(g,z1,kind,a,c-a))},
-  gather(g,z1,kind,i0,n){const{m,d,b,W,ro,re,R,hw,xr,th,plan:T}=this,A=Plumb,{B,q,p,e,s}=g,z=g.z.slice(i0,i0+n),I=d.layout==='I',V=d.layout==='V',F=d.layout==='F',rb=ro*2.9,od=ro*2+.0015,long=kind==='long',side=I&&B.deep,odd=kind==='uneven'&&!F&&!side,x0=Math.abs(p[0]),zl=z[n-1],zm=(z[0]+zl)/2,mids=I&&!long&&!(side&&kind==='uneven'),slots=(mids?A.MIDDLE:A.END)[n].map(([a,o])=>[F&&long&&x0>.205?-a:a,o]),name={group:'bank'+q},
+  gather(g,z1,kind,i0,n){const{m,d,b,W,ro,re,R,hw,xr,th,plan:T}=this,A=Plumb,{B,q,p,e,s}=g,z=g.z.slice(i0,i0+n),I=d.layout==='I',V=d.layout==='V',F=d.layout==='F',rb=ro*2.9,od=ro*2+.0015,long=kind==='long',side=I&&B.deep,odd=kind==='uneven'&&!F&&!side,x0=Math.abs(p[0]),zl=z[n-1],zm=(z[0]+zl)/2,mids=I&&!long&&!(side&&kind==='uneven'&&!T),slots=(mids?A.MIDDLE:A.END)[n].map(([a,o])=>[F&&long&&x0>.205?-a:a,o]),name={group:'bank'+q},
       // a turbo in the back corner wants it pointing straight back. The side that has to come across wants it early
       nook=T?.mode==='corner'&&(T.twin||s<0),cross=T?.mode==='corner'&&!nook||F&&!T&&kind==='uneven'&&s>0,flat_=nook&&V&&!odd,laid=V&&!long&&(n>4||cross&&n>2&&!odd);
-    // uneven ones go up and over first, outside the valve cover, each to its own height. How high comes from how long the simulator has them
-    const wide=odd?(I?x0+rb:this.girth(B)+ro+.016):0,over=od*(I?1.4:1.05),tall=i=>{const l=this.W.s.exhaust.headers,k=l[W.per*q+i0+i],lo=Math.min(...l),hi=Math.max(...l);return(k-lo)/((hi-lo)||1)};
+    // uneven ones: whichever's nearest goes straight in, and the rest go up and over first, outside the valve cover, higher the further off they are. The simulator says how long each one is
+    const wide=odd?(I?x0+rb:this.girth(B)+ro+.016):0,over=od*(I?1.4:1.05),far=i=>mids?Math.ceil(Math.abs(i-(n-1)/2)-.5):n-1-i,inches=[...new Set(W.s.exhaust.headers.slice(0,W.per))].sort((a,b)=>a-b);
     const rows=Math.max(...slots.map(q=>Math.abs(q[1]))),lag=o=>od*.34*(rows-o);let tilt,E;
     if(long){tilt=80*DEG;E=[s*(F?Math.max(.205,xr*.6,x0):Math.max(xr+od*(n>6?1.5:1)+.014,x0+ro*2.4+od*Math.max(...slots.map(q=>Math.abs(q[0]))))),this.deepest+(F?.014:.024)+ro*.3,z1-.05];
       // under a flat one there isn't much height to lose, so it's only as steep as the front port lets it be
@@ -214,8 +214,9 @@ Object.assign(Cutaway.prototype,{
     else{tilt=(nook?88:82)*DEG;E=[s*x0,p[1]-rb*1.15-(n>1?ro:0),zl-rb*1.1]}
     const c=[0,-Math.cos(tilt),-Math.sin(tilt)],w=[0,-Math.sin(tilt),Math.cos(tilt)];
     for(let i=0;i<n;i++){const[a,o]=slots[i],S=A.plus(A.plus(E,[s,0,0],a*od),w,o*od),X=S[0],Z=z[i],P0=[p[0],p[1],Z],P=[P0],tight=ro*1.75;
-      if(odd){const u=s*wide,k=Math.abs(e[0])>.99?0:(wide-x0)/Math.abs(e[0]),low=p[1]+e[1]*k,top=Math.max(p[1]+ro*2.6,low+ro*7)+tall(i)*(I?.15:.22),dx=Math.abs(X-u),dz_=Math.max(I?od*.94:0,Math.sqrt(Math.max(0,(tight*2)**2-dx*dx)))*(I?Math.sign(zm-Z+1e-4):-1),dz=I?clamp(dz_,-Math.abs(Z-S[2]),Math.abs(Z-S[2])):dz_;P.push([u,low,Z,ro*2.2],[u,top,Z,tight],[X,top,Z+dz,tight],...(laid?[A.plus(S,c,(Z+dz-S[2])/c[2])]:[[X,I?S[1]+ro*5:p[1]-ro*.5,Z+dz],A.plus(S,c,-ro*2.2-(I?0:lag(o)))]))}
-      else if(long||flat_||laid)P.push(F?[p[0],p[1]-.034,Z]:I?[X,p[1],Z]:[p[0]+e[0]*rb*.95,p[1]+e[1]*rb*.95,Z],A.plus(A.plus(S,c,(Z-S[2])/c[2]),[s,0,0],F&&long&&n===3&&!i?a*od*.6:0));
+      if(odd&&far(i)){const u=s*wide,k=Math.abs(e[0])>.99?0:(wide-x0)/Math.abs(e[0]),low=p[1]+e[1]*k,dx=Math.abs(X-u),dz_=Math.max(I?od*.94:0,Math.sqrt(Math.max(0,(tight*2)**2-dx*dx)))*(I?Math.sign(zm-Z+1e-4):-1),dz=I?clamp(dz_,-Math.abs(Z-S[2]),Math.abs(Z-S[2])):dz_,
+          last=laid?[A.plus(S,c,(Z+dz-S[2])/c[2])]:[[X,I?S[1]+ro*5:n===3&&i?S[1]+ro*3:p[1]-ro*.5,Z+dz],A.plus(S,c,-ro*2.2-(I?0:lag(o)))],least=Math.max(p[1]+ro*2.6,low+ro*7),rest=A.gap(P0,[u,low,Z])+Math.hypot(dx,dz)+last.reduce((a,v,j)=>a+A.gap(v,last[j+1]||S),0),top=clamp((inches[far(i)]*.0254-rest+low+last[0][1])/2,least+.026*(far(i)-1),least+.24);P.push([u,low,Z,ro*2.2],[u,top,Z,tight],[X,top,Z+dz,tight],...last)}
+      else if(long||flat_||laid||odd&&V)P.push(F?[p[0],p[1]-.034,Z]:I?[X,p[1],Z]:[p[0]+e[0]*rb*.95,p[1]+e[1]*rb*.95,Z],A.plus(A.plus(S,c,(Z-S[2])/c[2]),[s,0,0],F&&long&&n===3&&!i?a*od*.6:0));
       else if(I)P.push([X,p[1],Z],[X,p[1]-ro*2.4,Z],...(mids?[A.plus(S,c,-ro*2.2)]:c[2]<-.3&&Math.abs(Z-S[2]+c[2]*ro*2.2)<ro*1.6?[A.plus(S,c,(Z-S[2])/c[2])]:[[X,Math.min(p[1]-ro*2.4-.004,S[1]+(Z-S[2])*.62),Z],A.plus(S,c,-ro*2.2)]));
       else if(V)P.push([X,p[1]+e[1]*(Math.abs(X)-x0)/Math.abs(e[0]),Z],A.plus(S,c,-ro*2-lag(o)));
       else P.push([X,A.plus(S,c,(Z-S[2])/c[2])[1],Z]);
@@ -266,8 +267,11 @@ Object.assign(Cutaway.prototype,{
     if(pair){const[a,b]=ends;let z0;if(b.k){// off a turbo it comes straight down first if it's got a long way to go
           const[xv,yv,zv]=b.via[b.via.length-1],x=a.k[0],u=.085+R,tall=yv-y>u+rb*1.6,z=zv-Math.abs(x-xv)*.5;z0=z-(tall?u:yv-y)-.012;run(b,[...(tall?[[xv,y+u,zv]]:[]),[x,y,z0+.012],[x,y,z0]],'ends0')}else{const[x,h,z]=b.p,u=clamp(h-y-.012,.02,.085+R*.5);z0=z-.016-u;run(b,[[x,y+u,z-.004],[x,y,z0+.012],[x,y,z0]],'ends0')}a.till=z0-.02;ends=[a]}
     if(ends.length>1&&d.layout==='F'&&d.header==='uneven'&&!this.plan){// one side comes all the way across under the pan to meet the other, which is what gives these their uneven beat
-      const a=ends.find(E=>E.s<0),b=ends.find(E=>E.s>0),l=this.across(b,R,z1),[,yc,zc]=l[l.length-1],k=(a.p[1]-yc)/Math.max(.05,-a.d[1]),K=[a.p[0],yc,a.p[2]-Math.max(.05,Math.min(.10,k))],x=-clamp(Math.abs(K[0]),Math.max(.15,post),.20),zs=K[2]-step(Math.abs(K[0]-x))-.004,zm=Math.min(zc-.14,K[2]-.02),t=clamp((zm-K[2])/(zs-K[2]),0,1);
-      this.tube(m.pipe,A.way([...l,[-.075,yc,zc],[lerp(K[0],x,t),yc,zm]],rb),R,{name:'crossover',group:'ends1'});a.via=[K];a.k=[x,yc,zs];ends=[a];y=yc}
+      const a=ends.find(E=>E.s<0),b=ends.find(E=>E.s>0);
+      if(d.head==='flat'){// a flathead's come out so near the middle there's no room to turn in front of the post, so it crosses behind it
+        const x=Math.max(.15,post),[ka,kb]=[a,b].map(down),u=step(Math.abs(x-Math.abs(kb[0]))),zc=Math.min(kb[2]-u-.02,z1-.216-R+x),zm=zc-x*2,L=A.way([b.p,kb,[x,y,kb[2]-u-.004],[x,y,zc],[-x,y,zm]],rb);this.tube(m.pipe,L,R,{name:'crossover',group:'ends1'});this.hang(L,z1);a.via=[ka,[-x,y,ka[2]-u-.004]];a.k=[-x,y,zm-.03];ends=[a]}
+      else{const l=this.across(b,R,z1),[,yc,zc]=l[l.length-1],k=(a.p[1]-yc)/Math.max(.05,-a.d[1]),K=[a.p[0],yc,a.p[2]-Math.max(.05,Math.min(.10,k))],x=-clamp(Math.abs(K[0]),Math.max(.15,post),.20),zs=K[2]-step(Math.abs(K[0]-x))-.004,zm=Math.min(zc-.14,K[2]-.02),t=clamp((zm-K[2])/(zs-K[2]),0,1);
+        this.tube(m.pipe,A.way([...l,[-.075,yc,zc],[lerp(K[0],x,t),yc,zm]],rb),R,{name:'crossover',group:'ends1'});a.via=[K];a.k=[x,yc,zs];ends=[a];y=yc}}
     if(ends.length>1&&!d.dual){// two into one, right behind the post
       const xm=R*.96,K=ends.map(down),f=K.map(k=>(post-xm)/Math.max(.02,Math.abs(k[0])-xm)),zy=Math.min(z1-.30,...K.map((k,i)=>Math.min(k[2]-(Math.abs(k[0])-xm)*1.35,(zp-clamp(f[i],0,.8)*k[2])/(1-clamp(f[i],0,.8)))));
       ends.forEach((E,i)=>this.hang(run(E,[[K[i][0],y,K[i][2]],[E.s*xm,y,zy],[E.s*xm,y,zy-.035]],'ends'+i),z1));
