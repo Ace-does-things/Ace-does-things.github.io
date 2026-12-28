@@ -216,7 +216,7 @@ Object.assign(Cutaway.prototype,{
     for(let i=0;i<n;i++){const[a,o]=slots[i],S=A.plus(A.plus(E,[s,0,0],a*od),w,o*od),X=S[0],Z=z[i],P0=[p[0],p[1],Z],P=[P0],tight=ro*1.75;
       if(odd){const u=s*wide,k=Math.abs(e[0])>.99?0:(wide-x0)/Math.abs(e[0]),low=p[1]+e[1]*k,top=Math.max(p[1]+ro*2.6,low+ro*7)+tall(i)*(I?.15:.22),dx=Math.abs(X-u),dz_=Math.max(I?od*.94:0,Math.sqrt(Math.max(0,(tight*2)**2-dx*dx)))*(I?Math.sign(zm-Z+1e-4):-1),dz=I?clamp(dz_,-Math.abs(Z-S[2]),Math.abs(Z-S[2])):dz_;P.push([u,low,Z,ro*2.2],[u,top,Z,tight],[X,top,Z+dz,tight],...(laid?[A.plus(S,c,(Z+dz-S[2])/c[2])]:[[X,I?S[1]+ro*5:p[1]-ro*.5,Z+dz],A.plus(S,c,-ro*2.2-(I?0:lag(o)))]))}
       else if(long||flat_||laid)P.push(F?[p[0],p[1]-.034,Z]:I?[X,p[1],Z]:[p[0]+e[0]*rb*.95,p[1]+e[1]*rb*.95,Z],A.plus(A.plus(S,c,(Z-S[2])/c[2]),[s,0,0],F&&long&&n===3&&!i?a*od*.6:0));
-      else if(I)P.push([X,p[1],Z],[X,p[1]-ro*2.4,Z],...(mids?[A.plus(S,c,-ro*2.2)]:Math.abs(Z-S[2]+c[2]*ro*2.2)<ro*1.6?[A.plus(S,c,(Z-S[2])/c[2])]:[[X,Math.min(p[1]-ro*2.4-.004,S[1]+(Z-S[2])*.62),Z],A.plus(S,c,-ro*2.2)]));
+      else if(I)P.push([X,p[1],Z],[X,p[1]-ro*2.4,Z],...(mids?[A.plus(S,c,-ro*2.2)]:c[2]<-.3&&Math.abs(Z-S[2]+c[2]*ro*2.2)<ro*1.6?[A.plus(S,c,(Z-S[2])/c[2])]:[[X,Math.min(p[1]-ro*2.4-.004,S[1]+(Z-S[2])*.62),Z],A.plus(S,c,-ro*2.2)]));
       else if(V)P.push([X,p[1]+e[1]*(Math.abs(X)-x0)/Math.abs(e[0]),Z],A.plus(S,c,-ro*2-lag(o)));
       else P.push([X,A.plus(S,c,(Z-S[2])/c[2])[1],Z]);
       P.push(A.plus(S,c,.012));const L=A.way(P,rb),front=!i&&!i0&&!B.deep,E3=[e[0],e[1],0];if(B.deep)this.outs[q]=[[p[0],p[1]]];
@@ -263,7 +263,8 @@ Object.assign(Cutaway.prototype,{
       // how far back it takes to come round the corner at the bottom and step sideways by x, without a kink
       step=x=>x<.003?0:Math.max(x*1.35,rb+.6*Math.sqrt(rb*x));
     // both of a straight engine's are on the same side, so the back one leans into the front one
-    if(pair){const[a,b]=ends;let z0;if(b.k){const[xv,yv,zv]=b.via[b.via.length-1],x=a.k[0],z=zv-Math.abs(x-xv)*.5;z0=z-(yv-y)-.012;run(b,[[x,y,z0+.012],[x,y,z0]],'ends0')}else{const[x,h,z]=b.p,u=clamp(h-y-.012,.02,.085+R*.5);z0=z-.016-u;run(b,[[x,y+u,z-.004],[x,y,z0+.012],[x,y,z0]],'ends0')}a.till=z0-.02;ends=[a]}
+    if(pair){const[a,b]=ends;let z0;if(b.k){// off a turbo it comes straight down first if it's got a long way to go
+          const[xv,yv,zv]=b.via[b.via.length-1],x=a.k[0],u=.085+R,tall=yv-y>u+rb*1.6,z=zv-Math.abs(x-xv)*.5;z0=z-(tall?u:yv-y)-.012;run(b,[...(tall?[[xv,y+u,zv]]:[]),[x,y,z0+.012],[x,y,z0]],'ends0')}else{const[x,h,z]=b.p,u=clamp(h-y-.012,.02,.085+R*.5);z0=z-.016-u;run(b,[[x,y+u,z-.004],[x,y,z0+.012],[x,y,z0]],'ends0')}a.till=z0-.02;ends=[a]}
     if(ends.length>1&&d.layout==='F'&&d.header==='uneven'&&!this.plan){// one side comes all the way across under the pan to meet the other, which is what gives these their uneven beat
       const a=ends.find(E=>E.s<0),b=ends.find(E=>E.s>0),l=this.across(b,R,z1),[,yc,zc]=l[l.length-1],k=(a.p[1]-yc)/Math.max(.05,-a.d[1]),K=[a.p[0],yc,a.p[2]-Math.max(.05,Math.min(.10,k))],x=-clamp(Math.abs(K[0]),Math.max(.15,post),.20),zs=K[2]-step(Math.abs(K[0]-x))-.004,zm=Math.min(zc-.14,K[2]-.02),t=clamp((zm-K[2])/(zs-K[2]),0,1);
       this.tube(m.pipe,A.way([...l,[-.075,yc,zc],[lerp(K[0],x,t),yc,zm]],rb),R,{name:'crossover',group:'ends1'});a.via=[K];a.k=[x,yc,zs];ends=[a];y=yc}
