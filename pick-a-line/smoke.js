@@ -58,9 +58,9 @@ const tips=v=>v.tips??=(()=>{const o=v.o,e=o.engine,P=v.P,q=v.hung,up=q&&o.body.
   return[v.tail_||{p:[P.half*.6,P.belly+.10,-P.tail+.02],d:[0,-.06,-1],r:.034}]})();
 
 const floorAt=(w,x,z)=>w.height?w.height(x,z):w.ground(x,z);
-const SOOT=[.062,.054,.046],OILY=[.60,.67,.76],MILK=[.86,.87,.88],BREATH=[.93,.94,.95];
+const SOOT=[.062,.054,.046],OILY=[.62,.68,.75],MILK=[.86,.87,.88],BREATH=[.93,.94,.95];
 // how fast it spreads out, for every meter it goes
-const WIDEN=.20;
+const WIDEN=.25;
 class Smoke{
   constructor(tr){this.tr=tr;this.live=[];this.spare=[];this.pipes=[];this.shown=[];this.cards=null;this.thin=.03;this.beat=0;this.v=[0,0,0];this.lamps=[[0,0,0],[0,0,0]];this.quality(tr.q||{})}
   quality(q){[this.reach,this.steps,this.most]=REACH[clamp(q.shade??2,0,3)]}
@@ -83,7 +83,7 @@ class Smoke{
       k.soot=q.soot;k.oil=q.oil;k.milk=q.raw+q.steam;k.fog=q.fog;const all=k.soot+k.oil+k.milk+k.fog,X=k.x[0],Z=k.x[2],x=c.at(tip.p,k.x),v=c.vel(x,k.v),D=k.d;D[0]=F[0]*d[0]+F[1]*d[1]+F[2]*d[2];D[1]=F[3]*d[0]+F[4]*d[1]+F[5]*d[2];D[2]=F[6]*d[0]+F[7]*d[1]+F[8]*d[2];k.r=tip.r;
       // under water it only bubbles
       if(all<.006||w.water!=null&&w.isWater(x[0],x[2])&&x[1]<(w.level?w.level(x[0],x[2]):w.water)){k.on=false;k.last=null;continue}
-      if(!k.on||Math.abs(x[0]-X)+Math.abs(x[2]-Z)>4){k.on=true;k.f=.4;k.last=null}k.K=clamp(q.flow/(Math.PI*tip.r)*.50,.05,2.4);const rate=k.rate=clamp(6+7*k.K,7,15);k.f+=dt*rate;
+      if(!k.on||Math.abs(x[0]-X)+Math.abs(x[2]-Z)>4){k.on=true;k.f=.4;k.last=null}k.K=clamp(q.flow/(Math.PI*tip.r)*.42,.05,2);const rate=k.rate=clamp(6+7*k.K,7,15);k.f+=dt*rate;
       while(k.f>=1){k.f-=1;const p=this.puff(),t=(k.f+.5)/rate,r=Math.sqrt(tip.r*tip.r+2*WIDEN*k.K*t),go=(r-tip.r)/WIDEN,l=k.last,u=.78+.44*Math.random();
         p.x=x[0]+D[0]*go-v[0]*k.f/rate;p.y=x[1]+D[1]*go-v[1]*k.f/rate;p.z=x[2]+D[2]*go-v[2]*k.f/rate;p.dx=D[0]+(Math.random()-.5)*.14;p.dy=D[1]+(Math.random()-.5)*.14;p.dz=D[2]+(Math.random()-.5)*.14;p.K=k.K*(.9+.2*Math.random());p.r=r;p.r0=tip.r;p.ax=v[0];p.ay=v[1];p.az=v[2];p.up=0;p.hot=q.hot;
         p.soot=k.soot/rate*u;p.oil=k.oil/rate*u;p.milk=k.milk/rate*u;p.fog=k.fog/rate*u;p.t=t;p.all=all/rate*u;p.s=Math.random()*9;p.sun=AIR[30];p.g=floorAt(w,p.x,p.z);p.n=k.id;p.dim=l?l.dim:1;p.going=false;p.pipe=k;p.rank=31-Math.clz32(++k.id&-k.id);p.Lx=D[0]*r;p.Ly=D[1]*r;p.Lz=D[2]*r;p.L=r;
@@ -92,10 +92,10 @@ class Smoke{
       half=P.half*1.25,roof=(P.roof||1)+.1,tall=roof-(P.belly||0),fast=Math.hypot(V[0],V[2]);
     for(let i=l.length-1;i>=0;i--){const p=l[i],s=p.K/p.r,dx=p.x-c.x[0],dy=p.y-c.x[1],dz=p.z-c.x[2],X=Math.abs(F[0]*dx+F[3]*dy+F[6]*dz),Y=F[1]*dx+F[4]*dy+F[7]*dz,back=-P.tail-F[2]*dx-F[5]*dy-F[8]*dz;p.t+=dt;
       /* the air right behind a truck gets dragged along with it and rolls up the back of it, which is why the tailgate's always filthy. How much of that this one's in */
-      const in_=back>-.6&&X<half&&Y<roof+.5?(1-X/half*X/half)*clamp((roof+.5-Y)*2,0,1):0,tow=in_*.78/(1+Math.max(0,back-tall*.8)/2.2),roll=in_*fast*.36*clamp(1.15-back/(tall*1.3),0,1)*clamp((roof-Y)/(tall*.4),0,1),turn=.10+.18*Math.min(1,p.r),q=p.s;
+      const in_=back>-.6&&X<half&&Y<roof+.5?(1-X/half*X/half)*clamp((roof+.5-Y)*2,0,1):0,tow=in_*.78/(1+Math.max(0,back-tall*.8)/2.2),roll=in_*fast*.62*clamp(1.2-back/(tall*1.7),0,1)*clamp((roof-Y)/(tall*.4),0,1),turn=.10+.18*Math.min(1,p.r),q=p.s;
       p.ax+=(wx+(V[0]-wx)*tow+turn*Math.sin(p.z*1.9+time*1.7+q*5)-p.ax)*ease;p.ay+=(V[1]*tow*.5+roll+turn*.6*Math.sin(p.x*2.1+time*1.3+q*3)-p.ay)*ease;p.az+=(wz+(V[2]-wz)*tow+turn*Math.sin(p.x*1.7-time*1.5+q*7)-p.az)*ease;
       // hot goes up, until it's mixed with so much cold air that it isn't
-      const warm=p.hot*p.r0/p.r;p.up+=dt*(14*warm/(1+warm)-p.up*(.7+.25*s/p.r));p.x+=dt*(p.dx*s+p.ax);p.y+=dt*(p.dy*s+p.ay+p.up);p.z+=dt*(p.dz*s+p.az);p.r+=dt*(WIDEN*s+.15+breeze+.12*tow*fast);
+      const warm=p.hot*p.r0/p.r;p.up+=dt*(19*warm/(1+warm)-p.up*(.7+.25*s/p.r));p.x+=dt*(p.dx*s+p.ax);p.y+=dt*(p.dy*s+p.ay+p.up);p.z+=dt*(p.dz*s+p.az);p.r+=dt*(WIDEN*s+.20+breeze+.17*tow*fast);
       if(p.n++%6===0)p.g=floorAt(w,p.x,p.z);const f=p.g+p.r*.55;if(p.y<f)p.y+=(f-p.y)*Math.min(1,dt*9);
       p.soot*=old;p.oil*=old;p.milk*=milk;p.fog*=gone;
       // two that have drifted into each other don't need to be two. The junior one gives its smoke to its neighbors a bit at a time, and then it's gone
@@ -119,7 +119,7 @@ class Smoke{
         p.x=k.x[0]+x*u;p.y=k.x[1]+y*u;p.z=k.x[2]+z*u;p.r=r;p.L=L;p.Lx=x*g;p.Ly=y*g;p.Lz=z*g;p.soot=k.soot*m;p.oil=k.oil*m;p.milk=k.milk*m;p.fog=k.fog*m;p.all=p.soot+p.oil+p.milk+p.fog;p.ox=q.ox-x*o;p.oy=q.oy-y*o;p.oz=q.oz-z*o;p.sun=q.sun;p.dim=q.dim;p.g=q.g;p.t=.02}}}
   // how much each one stops, with the faint ones let go, and what the whole lot costs: looks for every dot on the screen. most: the most steps any of them gets
   tally(l,n,most){const lo=this.thin;let sum=0;for(let i=0;i<n;i++){const p=l[i];if(p.k<=lo){p.steps=0;continue}const o=1-Math.exp(-1.2*p.k*smooth(lo,lo*3,p.k));p.steps=1.5+(most-1.5)*smooth(0,.7,o);sum+=p.wide*p.steps}return sum}
-  draw(sim,view,cam){const c=sim.ch,F=c.R,P=sim.P,l=this.shown,ce=cam.position,W=cam.matrixWorldInverse.elements,M=cam.projectionMatrix.elements,e0=M[0],e5=M[5],kx=1/Math.hypot(e0,1),ky=1/Math.hypot(e5,1),lit=view.U?.lit.value>.5,tint=(App.ctl?.brake||0)>.1?.62:.20;let n=0;
+  draw(sim,view,cam){const c=sim.ch,F=c.R,P=sim.P,l=this.shown,ce=cam.position,W=cam.matrixWorldInverse.elements,M=cam.projectionMatrix.elements,e0=M[0],e5=M[5],kx=1/Math.hypot(e0,1),ky=1/Math.hypot(e5,1),lit=view.U?.lit.value>.5,tint=(App.ctl?.brake||0)>.1?.24:.08;let n=0;
     if(lit){const y=lerp(P.belly||0,P.roof||1,.34),v=this.v;v[1]=y;v[2]=.04-P.tail;v[0]=P.half*.72;c.at(v,this.lamps[0]);v[0]=-v[0];c.at(v,this.lamps[1])}
     for(const p of this.live)l[n++]=p;for(const k of this.pipes)if(k.on&&k.last)for(const p of k.parts)l[n++]=p;
     const all=n;n=0;for(let j=0;j<all;j++){const p=l[j],x=p.x-ce.x,y=p.y-ce.y,z=p.z-ce.z,D=x*x+y*y+z*z,far=p.far=Math.sqrt(D);
