@@ -243,6 +243,7 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 - [x] How that layout looks, gone over top to bottom. Every world and every job has a real picture now, taken in the game with the opening film's camera, and every truck gets its photo taken by the game itself, yours included (`photo.js`). The gauges, readouts, buttons and tabs are one set in `ui.css` that every screen shares. The map's a printed sheet on a table, and June's wall has all forty of hers up
 - [ ] Radio stations in the rigs
 - [x] Pick a rig before each later job: the last one, another you own, or a new build. `node dev/which.mjs`
+- [x] Anything that's a number going up or down is a slider: tire size, air, transfer case and axle gears, shaft splines. A group of choices whose names are all numbers in order turns into one by itself (`Shop.rungs`), so new parts get it for free. Corin asked for this Dec 27
 - [ ] Real interiors, a different one for every rig
 - [ ] Get out and fell a tree with your own cuts
 - [ ] Firewood, brush, rock fire rings, campfires
@@ -256,6 +257,7 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - [x] Engine math, checked against real engines. It isn't math, in the end. It's the same simulator the sounds came from, running on the phone
 - [x] An engine bench: pick everything, watch the air and fuel go through it, pull it on a dyno, hear it
 - [x] Turbos and blowers that sound like the size they are
+- [x] Every pipe on the engine you're building, drawn over: manifolds, headers, mufflers, intakes, fuel lines, turbos, coolers and what runs between them, on all thirteen layouts. Each one starts on something, ends on something and goes around whatever's in its way. `plumbing.js` and `boost.js`
 - [x] Over-revving: a money shift hurts the motor, and what goes depends on what you built it with. Bent valves first, a cylinder at a time, then a rod
 - [x] Axles: housing, gears, diff, shafts, joints, tubes, tie rod and paint, cut open on stands, and a way to twist one until something breaks
 - [x] Frames: five kinds, how big, how thick, what steel. They twist, you can see it, and a bad landing bends one
@@ -283,6 +285,7 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - `node dev/frame.mjs` frames, the same way
 - `node dev/bare.mjs` building a truck from a bare frame, the same way: 1,500 random ones on paper, one built by pressing things, and one paid for a piece at a time
 - `node dev/engine.mjs` engines you build, as numbers. `node dev/room.mjs` the engine room on a pretend phone, dyno and recording included
+- `node dev/pipes.mjs check` every pipe on 503 engines, about a minute: every layout with every header and every kind of boost, the rest picked at random. It lists pipes that go through each other or the engine, stop short, kink, stick out in front of the cut or touch the floor. About ten engines still come up, a few millimeters each or on sizes nobody builds. `node dev/pipes.mjs look OUT.jpg '{"d":"Jeep 4.0","v":"f34l"}'` takes a picture of one
 - `node dev/listen.mjs OUT.wav SECONDS "setup" "every frame"` records what the game plays and prints how loud each part is
 - `node dev/shot.mjs OUT.png 874x402 "go('monster','idaho','cedar')"` pictures
 - `node dev/film/stills.mjs p-red,j-first` takes those two pictures again, after the land or the light changes. No names takes all of them, a few minutes. They go in `pics/`: `p-` is a world, `s-` is the same world for the short wide tiles a phone has room for, `j-` is a job, `g-` is any other day by its weather. `dev/film/stills.js` says where each one's taken from. `node dev/wall.mjs` draws June's forty sheets again
