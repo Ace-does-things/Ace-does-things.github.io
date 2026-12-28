@@ -51,7 +51,7 @@ So the order is: the creator, then every 3D model, then sound.
 8. ~~Brakes~~ done
 9. ~~Cooling~~ done
 10. ~~Steering~~ done
-11. Every 3D model, looked at side by side and brought into line with each other
+11. Every 3D model, looked at side by side and brought into line with each other (started: see `OUTLINE.md`, Step 9)
 12. Sound
 
 What things cost and what opens them in the campaign goes in with each one, not at the end.

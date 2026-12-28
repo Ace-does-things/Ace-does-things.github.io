@@ -19,7 +19,7 @@ let W=1,H2=1,dpr=1,world=null,trail=null,sim=null,view=null,cart=null,run=null,r
 const size=()=>{dpr=Math.min(devicePixelRatio||1,gfx.sharp);W=Math.max(1,cv.clientWidth||innerWidth);H2=Math.max(1,cv.clientHeight||innerHeight);gl.setPixelRatio(dpr);gl.setSize(W,H2,false);cam.aspect=W/H2;cam.updateProjectionMatrix()},
   // resizing wipes the picture, so draw it again before anyone can see the gap
   resize=()=>{size();App.frameRig(true);if(App.ready&&!busy)App.draw(.001)};addEventListener('resize',resize);size();new ResizeObserver(()=>{if(cv.clientWidth!==W||cv.clientHeight!==H2)resize()}).observe(cv);
-const quality=()=>{AIR[84]=gfx.shade;if(trail)trail.quality(gfx);if(App.stage?.light)App.stage.light.sun.castShadow=gfx.shade>0;SHADE.stale=2};
+const quality=()=>{AIR[84]=gfx.shade;if(!gfx.shade)noShade();if(trail)trail.quality(gfx);if(App.stage?.light)App.stage.light.sun.castShadow=gfx.shade>0;SHADE.stale=2};
 App.setGfx=o=>{const was=gfx.sharp;Object.assign(gfx,o);pref('gfx',gfx);quality();$('fps').hidden=!gfx.fps||App.mode!=='drive';if(gfx.sharp!==was)resize();else if(App.ready&&!busy)App.draw(.001)};
 if(still)AIR[29]=0;
 
