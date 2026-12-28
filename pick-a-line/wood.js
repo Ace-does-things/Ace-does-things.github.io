@@ -92,3 +92,138 @@ const Grain={
       case'stick':return this.limb((p.d||K.d)/2,p.L||K.L,s,{look:p.look,bare:p.look?0:.22});case'limb':return this.limb((p.d||K.d)/2,p.L||K.L,s,{look:p.look,n:8,bare:p.look?0:.3});
       case'round':return this.sector((p.d||K.d)/2,p.L||K.L,0,TAU,s,{age:p.age??.2,birch:p.look==='birch'});case'split':{const f=p.f||4,r=p.r||(p.d||K.d)*.82;return this.sector(r,p.L||K.L,0,TAU/f,s,{age:p.age??.1})}}return this.limb(.01,.3,s)}
 };
+
+/* Where it lies, what's in your arms and what's in the back. An item is a piece from ember.js with a spot on the ground: {k,x,z,yaw,s,m,d,L,w,wet,look},
+   and a rock has r and rk instead. What lies around is worked out from the word the mountain was made from, ten metres at a time, so it's the same every time
+   and only what you've taken needs remembering. R is the record for this map, and camp.js keeps it. */
+const Wood={
+  CELL:10,cells:new Map(),R:null,taken:new Set(),bed:[],seed:0,
+  // heavier than this and it stays where it is. An armload is this much
+  LIFT:45,ARMS:13,
+  ROCKS:{red:['#9a5f45','#b7835f'],idaho:['#6d7271','#9a9d98'],granite:['#767a78','#a9aca6'],burn:['#4c4a47','#77736c']},
+  cols(){return this.ROCKS[App.world?.map]||this.ROCKS.idaho},
+  rockKg:r=>Math.round(4/3*PI*r*r*r*2650*.7*10)/10,
+  // loose items weigh what's in them plus their water
+  kg(p){return p.k==='rock'?this.rockKg(p.r):p.m+(p.w||0)},
+  // cubic feet in the back, stacked the way people stack things
+  ft(p){return this.kg(p)/(p.k==='rock'?1600:p.k==='round'||p.k==='split'?280:130)*35.3},
+  is:{wood:p=>p.k!=='rock',tinder:p=>Ember.K[p.k]?.tier===0},
+  name(p){return p.k==='rock'?p.r>.14?'big rock':'rock':Ember.K[p.k]?.name||'wood'},
+
+  /* ---------- what's on the ground ---------- */
+  open(R){this.R=R;R.taken||=[];R.loose||=[];R.stacks||=[];this.taken=new Set(R.taken);this.drop_cells();this.seed=hash(App.map+'|'+App.seed);this.dirty=true},
+  drop_cells(){for(const c of this.cells.values())this.free(c.mesh);this.cells.clear()},
+  free(m){if(!m)return;m.removeFromParent();m.geometry.dispose()},
+  // snow that's deep enough to lose a stick in
+  snowed(){return AIR[81]>.55||(App.trail?.L.deep||0)*AIR[81]>.03},
+  hidden(p){return this.snowed()&&!['limb','round','stump','rock'].includes(p.k)||p.k==='rock'&&p.r<.09&&this.snowed()},
+  // a piece, as wet as the day is
+  piece(k,o={}){const hour=App.trail?.L.hour||'midday',D=Ember.damp(k,clamp(AIR[80],0,1),hour,this.snowed()?1:0),mc=o.mc??D.mc*(.85+.3*((o.s||1)*.618%1));return{...Ember.piece(k,{...o,mc}),wet:o.wet??D.wet}},
+  cell(i,j){const K=i+','+j;let c=this.cells.get(K);if(c)return c;const W=App.world,R=rng((this.seed^Math.imul(i+7919,73856093)^Math.imul(j+104729,19349663))>>>0),S=this.CELL,x0=i*S,z0=j*S,L=[];c={items:L,mesh:null,i,j};this.cells.set(K,c);
+    const lim=W.big?1000:W.half-3,red=W.map==='red',yard=W.map==='yard';if(yard||Math.abs(x0+S/2)>lim||Math.abs(z0+S/2)>lim)return c;
+    let n=0;
+    const put=(k,x,z,o={})=>{const id=K+','+(n++),a=R(),b=R();if(this.taken.has(id))return;const s=W.surface(x,z);if(W.water!=null&&W.isWater(x,z)||s===CONCRETE||s===ICE)return;if(k!=='rock'&&(s===ROCK&&(red||a<.8)||W.bare?.(x,z)))return;const p=k==='rock'?{k,r:o.r,rk:o.rk,smooth:o.smooth,wet:o.wet||0,s:1+Math.floor(a*997),m:0,w:0}:k==='stump'?{k,s:1+Math.floor(a*997),m:40,w:6}:this.piece(k,{...o,s:1+Math.floor(a*997)});p.id=id;p.x=x;p.z=z;p.yaw=b*TAU;L.push(p)};
+    const spot=()=>[x0+R()*S,z0+R()*S],burnt=W.burn?W.burnt(x0+S/2,z0+S/2):0,char=burnt>.35?'char':undefined,
+      unit=W.units?.find(u=>Math.hypot(x0+S/2-u.x,z0+S/2-u.z)<u.r*.9),cut=unit?.kind,damp=!red&&W.flat?W.flat.at(x0+S/2,z0+S/2):0;
+    // under the trees: what they've let go of
+    let trees=0;for(const t of W.treesNear(x0+S/2,z0+S/2,S*.71)){if(t.x<x0||t.x>=x0+S||t.z<z0||t.z>=z0+S||trees++>6)continue;const many=1+Math.floor(R()*2.4);for(let q=0;q<many;q++){const a=R()*TAU,r=.45+R()*R()*2.6,x=t.x+Math.cos(a)*r,z=t.z+Math.sin(a)*r,v=R();
+        if(v<.34)put('stick',x,z,{look:char,L:.3+.4*R(),d:.009+.012*R()});else if(v<.56)put('twig',x,z,{look:char});else if(v<.66)put(char?'stick':'cone',x,z,{look:char});else if(v<.77)put(char||red?'stick':'needles',x,z,{look:char});else if(v<.94)put('limb',x,z,{look:char||(v<.82?'silver':undefined),L:.55+.5*R(),d:.035+.035*R()});else if(v<.965&&!char&&!red)put('bark',x,z);else put('pitch',x,z)}}
+    if(burnt>.3){const many=Math.floor(3+burnt*6*R());for(let q=0;q<many;q++){const[x,z]=spot(),v=R();put(v<.45?'limb':'stick',x,z,{look:'char',mc:.08})}}
+    if(cut==='fresh'){for(let q=0,m=6+R()*7;q<m;q++){const[x,z]=spot(),v=R();put(v<.36?'slash':v<.7?'stick':v<.93?'limb':'pitch',x,z,v<.36?{mc:.22+.3*R()}:{})}if(R()<.5)put('stump',...spot())}
+    else if(cut){for(let q=0,m=R()*(cut==='young'?3:4);q<m;q++){const[x,z]=spot(),v=R();put(v<.4?'stick':v<.7?'limb':v<.86?'twig':'pitch',x,z,{look:v<.7?'silver':undefined})}if(R()<.3)put('stump',...spot())}
+    {const[x,z]=spot(),s=W.surface(x,z),wet=W.creekNear?.(x,z)&&W.cd<W.cw+4;
+      // grass in the open, a stick here and there anywhere, an old round or a stump now and then
+      if(s===GRASS)for(let q=0,m=1+R()*3;q<m;q++)put('grass',x+R()*4-2,z+R()*4-2);if(R()<(red?.45:.6))put('stick',...spot(),{look:red?'silver':char,L:.3+.3*R()});if(R()<.035&&!red)put('round',...spot(),{d:.2+.1*R(),look:R()<.3?'silver':undefined,mc:.18+.25*R()});if(R()<.05)put('stump',...spot());if(damp>.3&&R()<.1){const q=spot();put('limb',q[0],q[1],{look:'birch',d:.09,L:1.1});put('bark',q[0]+.4,q[1]+.3)}
+      // rocks: thick in gravel and along the water, few in the duff
+      const many=Math.floor((wet?5:s===GRAVEL?4.5:s===ROCK?2.5:s===MUD||s===DUFF?.8:1.6)*R()+(wet?1:.25));for(let q=0;q<many;q++){const v=R(),r=v<.6?.055+.035*R():v<.9?.1+.05*R():.15+.05*R(),px=x+R()*6-3,pz=z+R()*6-3,creek=W.creekNear?.(px,pz)&&W.cd<W.cw+2.5;put('rock',px,pz,{r,rk:1+Math.floor(R()*23),smooth:creek?1:0,wet:creek?1:0})}}
+    return c},
+  take(p){if(p.id){this.taken.add(p.id);this.R.taken.push(p.id);if(this.R.taken.length>1500)this.taken.delete(this.R.taken.shift());const c=this.cells.get(p.id.split(',').slice(0,2).join(','));if(c){const i=c.items.indexOf(p);if(i>=0)c.items.splice(i,1);this.free(c.mesh);c.mesh=null}}else{const i=this.R.loose.indexOf(p);if(i>=0)this.R.loose.splice(i,1);this.dirty=true}this.save()},
+  save(){Camp.stale=true},
+  // set something down to stay. Too many lying around and the oldest goes
+  lay(p,x,z,yaw=p.yaw||0){const q={...p,x,z,yaw};delete q.id;delete q.y;q.a=0;q.e=0;this.R.loose.push(q);while(this.R.loose.length>90)this.R.loose.shift();this.dirty=true;this.save();return q},
+  // everything you could put your hands on near a spot
+  near(x,z,r=2){const o=[],S=this.CELL;for(let i=Math.floor((x-r)/S);i<=Math.floor((x+r)/S);i++)for(let j=Math.floor((z-r)/S);j<=Math.floor((z+r)/S);j++)for(const p of this.cell(i,j).items)if(Math.hypot(p.x-x,p.z-z)<r&&!this.hidden(p))o.push(p);for(const p of this.R.loose)if(Math.hypot(p.x-x,p.z-z)<r)o.push(p);return o},
+  // where its bottom rests
+  height(p){return p.y??=App.world.ground(p.x,p.z)},
+
+  /* ---------- drawing ---------- */
+  mat(){return this.M??=matte('#ffffff',{vertexColors:true,roughness:.93,side:T.DoubleSide})},
+  geo(p){const g=p.k==='rock'?Grain.rock(p.rk||1,this.cols(),p.smooth,p.cut).scale(p.r*2,p.r*2,p.r*2):p.k==='stump'?Grain.stump(p.s):p.look==='birch'&&p.k==='limb'?Grain.birch(p.s,p.L):Grain.of(p);return g},
+  // how far up off the ground its middle goes
+  lift(p){return p.k==='rock'?p.r*.24:p.k==='stick'?p.d*.55:p.k==='limb'?p.d*.6:p.k==='round'?p.L/2:p.k==='split'?(p.d||.085)*.25:p.k==='pitch'?.008:p.k==='slash'||p.k==='brush'?.03:0},
+  // one shape out of a lot of them. Colours and corners are all any of them need
+  fuse(l){if(!l.length)return null;for(const g of l)for(const k in g.attributes)if(k!=='position'&&k!=='color')g.deleteAttribute(k);const g=T.mergeGeometries(l.map(q=>q.index?q.toNonIndexed():q));g.computeVertexNormals();return g},
+  // on the ground at a spot, tipped the way the ground is
+  place(g,p,x=p.x,y,z=p.z){const W=App.world,up=V3((W.ground(x-.25,z)-W.ground(x+.25,z))*2,1,(W.ground(x,z-.25)-W.ground(x,z+.25))*2).normalize(),Q=new T.Quaternion().setFromUnitVectors(V3(0,1,0),up),Y=new T.Quaternion().setFromAxisAngle(V3(0,1,0),p.yaw||0);if(p.k==='round'&&!p.flat){Y.multiply(new T.Quaternion().setFromAxisAngle(V3(1,0,0),PI/2))}
+    return g.applyMatrix4(new T.Matrix4().compose(V3(x,y??this.height(p)+this.lift(p)*(this.snowed()?.4:1),z),Q.multiply(Y),V3(1,1,1)))},
+  mesh(l,shadow=true){const g=this.fuse(l);if(!g)return null;const m=new T.Mesh(g,this.mat());m.castShadow=false;m.receiveShadow=shadow;m.matrixAutoUpdate=false;g.computeBoundingSphere();return m},
+  // the litter around you while you're on foot, and everything that's been set down, always
+  draw(scene,x,z,afoot){if(this.scene!==scene){this.drop_cells();this.free(this.loose);this.loose=null;this.scene=scene;this.dirty=true}
+    const white=this.snowed();if(white!==this.white){this.white=white;this.drop_cells();this.dirty=true}
+    if(afoot){const S=this.CELL,r=23,need=[];for(let i=Math.floor((x-r)/S);i<=Math.floor((x+r)/S);i++)for(let j=Math.floor((z-r)/S);j<=Math.floor((z+r)/S);j++)if(Math.hypot((i+.5)*S-x,(j+.5)*S-z)<r){const c=this.cells.get(i+','+j);if(!c||!c.mesh&&c.items.length)need.push([Math.hypot((i+.5)*S-x,(j+.5)*S-z),i,j])}
+      // a couple a frame, nearest first, so getting out doesn't stall
+      need.sort((a,b)=>a[0]-b[0]);for(const[,i,j]of need.slice(0,2)){const c=this.cell(i,j);if(!c.mesh&&c.items.length){c.mesh=this.mesh(c.items.filter(p=>!this.hidden(p)).map(p=>this.place(this.geo(p),p)));if(c.mesh)scene.add(c.mesh)}}
+      for(const[k,c]of this.cells)if(Math.hypot((c.i+.5)*S-x,(c.j+.5)*S-z)>r+14){this.free(c.mesh);this.cells.delete(k)}}
+    else if(this.cells.size)this.drop_cells();
+    if(this.dirty&&this.R){this.dirty=false;this.free(this.loose);const l=this.R.loose.filter(p=>Math.abs(p.x-x)<400&&Math.abs(p.z-z)<400).map(p=>this.place(this.geo(p),p));for(const s of this.R.stacks)this.pile(l,s);this.loose=this.mesh(l);if(this.loose)scene.add(this.loose)}},
+
+  /* ---------- stacks ---------- */
+  // where each one sits: rows of them, every other course turned across the last
+  pile(out,s){const W=App.world,y0=W.ground(s.x,s.z);let y=y0,i=0,course=0;const l=s.items;while(i<l.length){const d=Math.max(.05,...l.slice(i,i+4).map(p=>this.thick(p))),row=l.slice(i,i+Math.max(2,Math.min(6,Math.floor(.5/d)))),turn=(s.yaw||0)+(course&1?PI/2:0),ux=Math.cos(turn),uz=-Math.sin(turn);row.forEach((p,k)=>{const o=(k-(row.length-1)/2)*d*1.06,g=this.geo(p);g.applyMatrix4(new T.Matrix4().makeRotationY(turn));g.translate(s.x+ux*o,y+d*.5,s.z+uz*o);out.push(g)});y+=d*.92;i+=row.length;course++}s.top=y-y0},
+  thick(p){return p.k==='round'?p.d:p.k==='split'?p.d||.085:p.k==='limb'?p.d*1.3:p.k==='stick'?p.d*2.2:.07},
+  stack(items,x,z,yaw){const R=this.R;let s=R.stacks.find(s=>Math.hypot(s.x-x,s.z-z)<1.1);if(!s){s={x,z,yaw,items:[]};R.stacks.push(s);while(R.stacks.length>6)R.stacks.shift()}for(const p of items){const q={...p};delete q.id;delete q.x;delete q.z;delete q.y;s.items.push(q)}while(s.items.length>60)s.items.shift();this.dirty=true;this.save();return s},
+
+  /* ---------- your arms ---------- */
+  get mine(){const h=Foot.hands;return h?.wood?h:null},
+  free_(){return!Foot.hands||!!Foot.hands.wood},
+  // will this go in with what you've got already?
+  fits(p){const h=this.mine;if(Foot.hands&&!h)return false;const kg=this.kg(p);if(!h)return kg<=this.LIFT;if((h.kind==='rock')!==(p.k==='rock'))return false;return h.kg+kg<=this.ARMS&&h.items.length<24},
+  arms(items){if(!items.length){Foot.hands=null;this.show();return}const kg=items.reduce((s,p)=>s+this.kg(p),0),rock=items[0].k==='rock';
+    // tinder on top, then sticks, then the heavy stuff, so what goes on the fire first is what you'd reach for first
+    if(!rock)items.sort((a,b)=>Ember.K[a.k].tier-Ember.K[b.k].tier||this.kg(a)-this.kg(b));
+    Foot.hands={wood:true,kind:rock?'rock':'wood',n:items.length,kg,items,down:at=>this.down(at)};this.show()},
+  // put the lot down where you're standing
+  down(at){const l=this.mine?.items||Foot.hands?.items||this.held||[];if(!l.length)return;const rock=l[0].k==='rock';if(rock)for(const p of l)this.lay(p,at[0]+(Math.random()-.5)*.5,at[2]+(Math.random()-.5)*.5);else this.stack(l,at[0]+Math.sin(Foot.yaw)*.6,at[2]+Math.cos(Foot.yaw)*.6,Foot.yaw);Foot.hands=null;this.show()},
+  // pick something up, and whatever else like it is lying right there
+  pick(p){if(p.k==='stump')return;const tier=q=>q.k==='rock'?q.r>.09?9:8:Ember.K[q.k].tier,l=[...(this.mine?.items||[])];if(!this.fits(p))return;this.take(p);l.push(p);
+    let kg=l.reduce((s,q)=>s+this.kg(q),0);if(tier(p)<9)for(const q of this.near(p.x,p.z,p.k==='rock'?.4:.8)){if(q.k==='stump'||tier(q)!==tier(p)||l.length>=(p.k==='rock'?6:14)||kg+this.kg(q)>this.ARMS)continue;this.take(q);l.push(q);kg+=this.kg(q)}
+    this.arms(l);Sound.play(p.k==='rock'?'rockroll':'crate',{vol:p.k==='rock'?.25:.3,rate:p.k==='rock'?1.5:1.6,len:.35,bus:Foot.bus()});Coach.once?.(p.k==='rock'?'rock':'wood',p.k==='rock'?'Set rocks down close together and they make a ring.':'Carry it where you want the fire. Tinder goes down first.')},
+  // hand over one, off the top
+  one(){const h=this.mine;if(!h)return null;const l=[...h.items],p=l.shift();this.arms(l);return p},
+  all(){const h=this.mine;if(!h)return[];const l=h.items;Foot.hands=null;this.show();return l},
+  // what you see in your arms
+  show(){const rig=Foot.rig;if(this.view){this.free(this.view);this.view=null}const h=this.mine;this.held=h?.items||null;if(!h||!rig)return;const l=[],rock=h.kind==='rock';
+    h.items.slice(0,9).forEach((p,i)=>{const g=this.geo(p);if(rock)g.translate((i%3-1)*p.r*1.7+(h.n>1?0:-.02),(i/3|0)*p.r*1.2-Math.max(0,p.r-.1),(i%2)*.05);else{g.rotateY(PI/2+(h2(i,p.s)-.5)*.5);g.translate((h2(p.s,i,2)-.5)*.14,(i/3|0)*.055+(i%3)*.012,(i%3-1)*.075)}l.push(g)});
+    const m=this.mesh(l,false);if(!m)return;m.position.set(-.06,rock?-.52:-.5,rock?.66:.7);m.rotation.set(0,rock?0:-.15,0);m.matrixAutoUpdate=true;rig.add(m);this.view=m},
+
+  /* ---------- cutting it up, over in the trees ---------- */
+  // rounds or brush off a felled tree. kg: what all of it weighs, green
+  drop(kind,n=1,kg,at){if(!this.R||!at)return;const x0=at[0]??at.x,z0=at[2]??at.z;n=clamp(Math.round(n)||1,1,24);const each=(kg||n*(kind==='rounds'?9:6))/n;
+    for(let i=0;i<n;i++){const a=i*2.4+h2(i,x0)*.6,r=.25+.22*Math.sqrt(i),s=1+Math.floor(h2(i,x0,z0)*997);
+      if(kind==='rounds'){const mc=.6,L=.4,d=clamp(Math.sqrt(each/(1+mc)/(430*L*PI/4)),.1,.6);this.lay({...Ember.piece('round',{d,L,mc,s}),green:1},x0+Math.cos(a)*r,z0+Math.sin(a)*r,h2(i,7,s)*TAU)}
+      else this.lay({...Ember.piece('brush',{m:each/2.05,mc:1.05,s}),green:1},x0+Math.cos(a)*r,z0+Math.sin(a)*r,h2(i,7,s)*TAU)}},
+  // how many swings this round wants
+  swings(p){return 1+(p.d>.23?1:0)+(p.w/p.m>.45?1:0)+(p.d>.34?1:0)+(h2(p.s,3)<.25?1:0)},
+  // one swing of the axe. True when it goes through: the round's gone and there are splits where it stood
+  split(p){p.hit=(p.hit||0)+1;if(p.hit<this.swings(p)){this.save();return false}this.take(p);const n=p.d>.3?8:p.d>.15?4:2,x=p.x,z=p.z;
+    for(let i=0;i<n;i++){const a=(i+.5)/n*TAU+(p.yaw||0),m=p.m/n,q={...Ember.piece('split',{d:Math.max(.04,p.d*Math.sqrt(1.27/n)*.8),L:p.L,m:m/(1+0),mc:p.w/p.m,s:p.s*11+i,look:p.look}),wet:p.wet*.3,f:n,r:p.d/2};q.m=q.m0=m;q.w=p.w/n;const R=p.d*.5+.14;this.lay(q,x+Math.cos(a)*R,z+Math.sin(a)*R,-a+PI/2+(h2(p.s,i)-.5)*.6)}
+    return true},
+
+  /* ---------- in the back ---------- */
+  // cubic feet the bed will take, less what you packed
+  room(){const o=App.view?.spec||Shop.o;return Math.max(4,Hold.room(o)-(App.job?Hold.space(App.job.pack,o.tires):0))},
+  used(l=this.bed){return l.reduce((s,p)=>s+this.ft(p),0)},
+  get lb(){return this.bed.reduce((s,p)=>s+this.kg(p),0)/LB},
+  // the floor of it, in the truck's own metres
+  floor(P,o){const[hw,y,z]=Hold.bed(o);return{hw:Math.max(.3,hw*IN),y:y*IN-P.hs,z:P.xs-z*IN}},
+  open_(o){return['pickup','kei','flatfender','buggy','cat','tub','bare'].includes(o.body.style)||o.body.parts.some(p=>p.includes('roof rack'))},
+  /* the weight of it, on the truck you've got right now: its mass goes on, and gravity pulls on it where it sits. The springs are the same springs, so it squats */
+  weigh(S,o){let G=S.hauling;const kg=this.bed.reduce((s,p)=>s+this.kg(p),0);if(!G){if(!kg)return;G=S.hauling={kg:0,l:[0,0,0],m0:S.ch.m,I0:[...S.ch.I]};const step=S.step,A=[0,0,0];S.step=function(c){const H=this.hauling;if(H.kg){const x=this.ch.x,F=H.kg*GRAV;this.ch.at(H.l,A);this.ch.push(0,-F,0,A);this.ch.push(0,F,0,x)}return step.call(this,c)}}
+    const F=this.floor(S.P,o);G.kg=kg;G.l=[0,F.y+.2,F.z];S.ch.m=G.m0+kg;const[,y,z]=G.l;S.ch.I=[G.I0[0]+kg*(y*y+z*z),G.I0[1]+kg*(z*z+.1),G.I0[2]+kg*(y*y+.1)]},
+  // and the look of it: whatever it is, stacked from the front of the bed back
+  load(view,o){if(this.cargo&&this.cargo.parent!==view.body){this.free(this.cargo);this.cargo=null}const key=this.bed.length+':'+this.bed.reduce((s,p)=>s+this.kg(p),0).toFixed(1);if(this.cargo&&this.cargo.key===key)return;this.free(this.cargo);this.cargo=null;if(!this.bed.length)return;
+    const F=this.floor(view.P,o),l=[];let x=-F.hw+.08,y=0,zed=0,row=0;for(const p of this.bed.slice(-60)){const d=p.k==='rock'?p.r*1.7:this.thick(p)*1.1,L=p.k==='rock'?d:p.k==='round'?p.d:Math.min(.55,p.L||.4);if(x+d>F.hw-.04){x=-F.hw+.08;y+=row*.9;row=0;if(y>.34){y=0;zed+=.45}}const g=this.geo(p);g.translate(x+d/2,F.y+y+d*(p.k==='rock'?.2:.5),F.z-zed+(h2(p.s,4)-.5)*.06);x+=d;row=Math.max(row,d);l.push(g)}
+    const m=this.mesh(l);if(!m)return;m.key=key;view.body.add(m);this.cargo=m},
+  // over she goes, and it goes with her: out on the ground beside the truck
+  spill(S,o){if(!this.bed.length||!this.open_(o))return false;const R=S.ch.R,x=S.ch.x,side=R[3]<0?1:-1,hx=R[0]*side,hz=R[6]*side,l=Math.hypot(hx,hz)||1;let i=0;for(const p of this.bed){const d=S.P.half+.5+h2(i,p.s)*1.8,along=(h2(p.s,i,2)-.5)*2.4;this.lay(p,x[0]+hx/l*d-hz/l*along,x[2]+hz/l*d+hx/l*along,h2(i,3,p.s)*TAU);i++}this.bed.length=0;this.save();return true}
+};

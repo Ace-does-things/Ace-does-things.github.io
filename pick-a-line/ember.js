@@ -16,7 +16,7 @@ const Ember={
     needles:{name:'needles',tier:0,kg:.03,sv:4.6,vol:.8,oil:.15,punk:1},
     bark:{name:'birch bark',tier:0,kg:.016,sv:4.4,vol:.86,oil:.75,hv:1.25},
     shave:{name:'shavings',tier:0,kg:.012,sv:7,vol:.83},
-    pitch:{name:'pitch wood',tier:0,d:.013,L:.18,dens:880,vol:.86,oil:1,hv:1.45,soot:1},
+    pitch:{name:'pitch wood',tier:0,d:.006,L:.17,dens:880,vol:.86,oil:1,hv:1.45,soot:1},
     cone:{name:'cones',tier:0,kg:.028,sv:1.9,vol:.8,oil:.3,punk:1},
     twig:{name:'twigs',tier:1,kg:.04,sv:2.2,d:.004},
     stick:{name:'sticks',tier:1,d:.013,L:.45,dens:450},
@@ -55,7 +55,7 @@ const Ember={
   // a shovel of dirt. It shuts the air off. It doesn't take the heat out
   bury(H,kg=4){H.dirt+=kg;for(const p of H.P)if(p.a)p.a*=.45;return this},
   // turn it over: ash off the coals, water and dirt down into them
-  stir(H){H.bank=0;H.stirT=40;if(H.dirt>0&&H.wet<=0)H.dirt*=.8;return this},
+  stir(H){H.bank=0;H.stirT=40;/* stirring water down into the dirt is what gets the heat out of it */if(H.wet>.1)H.Tg+=(H.T-H.Tg)*.6;if(H.dirt>0&&H.wet<=0)H.dirt*=.8;return this},
   mass(H){return 60+900*H.coal+700*H.ash+800*H.dirt+4186*H.wet},
   // what a hand held over it says: 0 cold, 1 warm, 2 hot, 3 burning
   feel(H){const t=Math.max(H.T,H.Tg);return H.Qf>20||H.glow>.15?3:t>58?2:t>36?1:0},
@@ -85,9 +85,9 @@ const Ember={
       p.j=j;/* a log that's mostly charcoal by the time it stops flaming falls into the bed */if(!p.fl&&k.tier>1&&u>.5&&hotBed&&H.wet<.02&&p.wet<.3){char+=.5*p.m;ashed+=.02*p.m;p.m=0}if(p.m<p.m0*.02||p.m<2e-4){p.m=0}else if(k.tier>1){const u=1-p.m/p.m0,n=u>.82?3:u>.55?2:u>.28?1:0;if(n>(p.n||0)){p.n=n;H.ev.push(['settle',p.s,n])}}}
     // the match, held to whatever's easiest
     if(H.match>0){H.match-=dt;let b=null,be=1e12;for(const p of P)if(p.A-p.a>1e-5){const n=this.need(p,Ta);if(n<be){be=n;b=p}}if(b&&!b.a){b.e+=Math.max(0,48e3-rainQ*.6-2e3*w)*dt;if(b.e>=be){b.a=Math.min(b.A,7e-4);b.e=be*.4;H.ev.push(['catch',b.s])}}}
-    /* What isn't alight yet gets cooked by what is. A flame reaches around about as much as it's burning, the smallest stuff first, and it can't hand over more heat than it's making.
+    /* What isn't alight yet gets cooked by what is. A flame reaches around about as much as it's burning, whatever catches easiest first, and it can't hand over more heat than it's making.
        So one handful of grass under an armload of sticks warms all of them a little and lights none of them */
-    {const wet_=H.Qg>0?.3:0,Xb=.8*aL+aC+wet_,Xe=Math.min(aU,Xb),qi=Xe>0?Math.min(46e3,(Math.min(46e3*(.8*aL+wet_),.35*(was+H.Qg))+.5*bed*Math.min(aC,aU))/Xe):0,crit=1e4,ord=P.filter(p=>p.A-p.a>1e-6).sort((a,b)=>this.skin(a)-this.skin(b));let left=Xb;
+    {const wet_=H.Qg>0?.3:0,Xb=.8*aL+aC+wet_,Xe=Math.min(aU,Xb),qi=Xe>0?Math.min(46e3,(Math.min(46e3*(.8*aL+wet_),.35*(was+H.Qg))+.5*bed*Math.min(aC,aU))/Xe):0,crit=1e4,ord=P.filter(p=>p.A-p.a>1e-6).map(p=>[this.need(p,Ta),p]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);let left=Xb;
       for(const p of ord){const U=p.A-p.a,k=K[p.k],oil=k.oil||0,ex=Math.min(U,left),x=ex/U;left-=ex;const net=x>0?qi-crit*(1-.55*oil)-rainQ*(1-.5*sh)*.6:-crit;
         if(x>0&&qi>1500){const ev=Math.min(p.w,.15*qi*ex*dt/this.LW);p.w-=ev;dry+=ev;p.wet=Math.max(0,p.wet-x*qi*dt/2.5e5)}
         if(net>0){p.e+=net*dt;const n=this.need(p,Ta);if(p.e>=n){const first=!p.a;p.a+=Math.min(U,Math.max(.25*p.A,ex,5e-4));p.e=n*.5;if(first)H.ev.push(['catch',p.s])}}else p.e=Math.max(0,p.e+net*.02*dt);
@@ -123,6 +123,6 @@ const Ember={
   rock(H,r,dt,far=.45){if(H.Qf<500&&H.T<300)r.T=Math.max(15,(r.T||15)-dt*.02*((r.T||15)-15));else{const q=.3*(H.Qf+H.Qc)/(4*Math.PI*far*far);r.T=(r.T||15)+dt*(q-12*((r.T||15)-15))/(2.2e6*(r.r||.12));r.soot=Math.min(1,(r.soot||0)+dt*H.Qf/9e7)}
     if(r.wet>0&&r.T>100){r.wet-=dt/(260+900*(r.r||.12));if(r.T>(r.pop??(r.pop=118+70*(r.s%1||.5)))&&!r.broke){r.broke=1;r.wet=0;return true}if(r.wet<0)r.wet=0}return false},
   // what the fuel on the ground is like. wet: 0 to 1 from the weather. hour: night and dawn put dew on it
-  damp(k,wet=0,hour='midday',snow=0){const dew=hour==='night'?.06:hour==='dawn'?.09:0,base={grass:.08,needles:.11,bark:.12,shave:.12,pitch:.05,cone:.1,twig:.12,stick:.13,slash:.14,brush:1.05,limb:.16,split:.15,round:.2}[k]??.15,fine=this.K[k].sv?1:this.K[k].tier<2?.6:.25;return{mc:base+dew*fine+wet*fine*.55+snow*.2*fine,wet:clamp(wet*(.5+.5*fine)+dew*fine*3+snow*.6,0,1)}}
+  damp(k,wet=0,hour='midday',snow=0){const dew=hour==='night'?.06:hour==='dawn'?.09:0,base={grass:.08,needles:.11,bark:.12,shave:.12,pitch:.05,cone:.1,twig:.12,stick:.13,slash:.14,brush:1.05,limb:.16,split:.15,round:.2}[k]??.15,K=this.K[k],fine=K.sv?1:K.tier<2?.6:.25,soak=fine*(1-.9*(K.oil||0));return{mc:base+(dew+wet*.36+snow*.14)*soak,wet:clamp((wet*(.5+.5*fine)+dew*fine*3+snow*.6)*(1-.9*(K.oil||0)),0,1)}}
 };
 if(typeof module!=='undefined')module.exports={Ember};
