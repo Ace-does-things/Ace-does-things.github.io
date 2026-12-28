@@ -503,6 +503,8 @@ class Drive{
     T-=rub*(1-th*.6)*Math.tanh(w/8);if(u.fan)T-=u.fan*x*x;if(s.winch.on&&c.reel)T-=Math.min(u.Tmax*.14,3200*(.35+.65*clamp(s.winch.T/(s.P.winch||1),0,1))/Math.max(w,60));
     // foot off, and the wheels are turning it: now it's an air pump, and it holds you back
     return T-k.vac*(1-this.air)*clamp((w-idle*1.05)/(idle*.65),0,1)*(.75+.35*x)}
+  // the head gasket lets go, and some of the coolant leaves with it
+  pop(){this.blown=1;this.sim.cool=Math.min(this.sim.cool,.86);this.sim.events.push(['gasket',this])}
   // it quit. why: lug, flood, over
   quit(why){if(this.off||this.sim.dead||this.u.servo)return;this.off=why;this.crank=this.pin=0;this.hush=.45;this.sim.events.push(['stall',this,why])}
   // touch the gas and the starter turns it over until it catches. One that's full of gas takes a while. One the wheels are already turning catches by itself. Stopped in gear, it holds the truck like a brake, up to a point
@@ -524,8 +526,8 @@ class Drive{
     // the last of the tank comes in gulps
     const last=s.had<Infinity?clamp((1-s.burn/s.had)/.005,0,1):1,f=clamp((this.flood-.2)/.8,0,1),gulp=last<1&&Math.sin(s.time*9)+Math.sin(s.time*5.3)>1.2*last?.8:0;this.miss=on?Math.max(.6*f*f*(3-2*f),gulp):0;
     // it'll boil for a while and forgive you. Keep it there and the head moves, and then it's drinking its own coolant
-    if(on&&s.temp>top){this.cook+=dt*clamp((s.temp-top)/5,.15,1.6);if(this.cook>k.seal*.55&&!this.told){this.told=true;s.events.push(['cooking',this])}if(this.cook>k.seal&&this.blown<1){this.blown=1;s.events.push(['gasket',this])}}else{this.cook=Math.max(0,this.cook-dt*.25);if(!this.cook)this.told=false}
-    if(on&&this.blown>.5)s.cool=Math.max(.24,s.cool-dt*.0021);
+    if(on&&s.temp>top){this.cook+=dt*clamp((s.temp-top)/5,.15,1.6);if(this.cook>k.seal*.55&&!this.told){this.told=true;s.events.push(['cooking',this])}if(this.cook>k.seal&&this.blown<1)this.pop()}else{this.cook=Math.max(0,this.cook-dt*.25);if(!this.cook)this.told=false}
+    if(on&&this.blown>.5)s.cool=Math.min(s.cool,Math.max(.24,s.cool-dt*.0021));
     if(!on||this.born<0){for(const q in p)p[q]*=Math.exp(-dt*(q==='hot'?.05:5));return}
     // fuel, in grams a second, and how much of the motor's working
     const g=this.gas,x=w=>clamp(w,0,1),load=x(g*4.3e4*u.gain/u.Pmax),oil=Math.min(5,s.oily/5);s.oily=Math.max(0,s.oily-oil*dt);const dead=this.bent/n,wake=Math.exp(-this.born/.45);

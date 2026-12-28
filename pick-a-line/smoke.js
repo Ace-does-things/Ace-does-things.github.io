@@ -71,10 +71,10 @@ class Smoke{
       const wet=w.water!=null&&w.isWater(p[0],p[2])&&p[1]<(w.level?w.level(p[0],p[2]):w.water);if(all<.006||wet){k.cut=true;k.f=0;k.on=false;continue}
       if(k.cut){k.last=null;k.cut=false;k.f=.4}k.on=true;const K=k.K=clamp(q.flow/(Math.PI*tip.r)*.62,.05,3.4),rate=k.rate=clamp(9+14*K,10,32);k.f+=dt*rate;k.age=0;
       while(k.f>=1){k.f-=1;const t=(k.f+.5)/rate,r=Math.sqrt(tip.r*tip.r+.34*K*t),x=(r-tip.r)/.17,j=.9+.2*Math.random(),wob=()=>(Math.random()-.5)*.16;
-        const o={x:p[0]+D[0]*x-k.v[0]*(k.f/rate),y:p[1]+D[1]*x-k.v[1]*(k.f/rate),z:p[2]+D[2]*x-k.v[2]*(k.f/rate),d:[D[0]+wob(),D[1]+wob(),D[2]+wob()],K:K*j,r,r0:tip.r,a:[k.v[0],k.v[1],k.v[2]],up:0,hot:q.hot,m:A.map(v=>v/rate*(.75+.5*Math.random())),t,seed:Math.random()*9,pipe:k.id,prev:null,sun:AIR[30],g:floorAt(w,p[0],p[2])};
+        const o={x:p[0]+D[0]*x-k.v[0]*(k.f/rate),y:p[1]+D[1]*x-k.v[1]*(k.f/rate),z:p[2]+D[2]*x-k.v[2]*(k.f/rate),d:[D[0]+wob(),D[1]+wob(),D[2]+wob()],K:K*j,r,r0:tip.r,a:[k.v[0],k.v[1],k.v[2]],up:0,hot:q.hot,m:A.map(v=>v/rate*(.75+.5*Math.random())),t,seed:Math.random()*9,of:e,prev:null,sun:AIR[30],g:floorAt(w,p[0],p[2])};
         const l=k.last;if(l?.off&&!l.dead){const q=1/(l.r+o.r);o.off=[l.off[0]-(l.x-o.x)*q,l.off[1]-(l.y-o.y)*q,l.off[2]-(l.z-o.z)*q]}else o.off=[o.seed,o.seed*7.3,o.seed*3.1];if(l)l.prev=o;k.last=o;this.add(o)}}}
   // steam off the motor, or anything else that isn't coming out of a pipe
-  waft(x,y,z,v,m,r=.16,hot=.5,K=.16){return this.add({x,y,z,d:[(Math.random()-.5)*.7,1,(Math.random()-.5)*.7],K,r,r0:r,a:[v[0]*.4,v[1]*.4,v[2]*.4],up:0,hot,m,t:0,seed:Math.random()*9,off:[Math.random()*9,Math.random()*9,Math.random()*9],pipe:0,prev:null,sun:AIR[30],g:floorAt(this.tr.w,x,z)})}
+  waft(x,y,z,v,m,r=.16,hot=.5,K=.16){return this.add({x,y,z,d:[(Math.random()-.5)*.7,1,(Math.random()-.5)*.7],K,r,r0:r,a:[v[0]*.4,v[1]*.4,v[2]*.4],up:0,hot,m,t:0,seed:Math.random()*9,off:[Math.random()*9,Math.random()*9,Math.random()*9],of:null,prev:null,sun:AIR[30],g:floorAt(this.tr.w,x,z)})}
   drift(dt,sim){const c=sim.ch,F=c.R,V=c.v,P=sim.P,w=this.tr.w,G=AIR[29],b=w.burn?.at(-1),wx=(b?.x??.8)*G*.75,wz=(b?.z??.6)*G*.75,time=AIR[28],cold=clamp((12-sim.amb)/24,0,1),gone=Math.exp(-dt/lerp(.40,2.6,cold)),old=Math.exp(-dt/7.5),mid=(P.nose-P.tail)/2,len=(P.nose+P.tail)/2,top=(P.roof||1)+.05,low=(P.belly||0)-.1;let n=0;
     for(const p of this.P){p.t+=dt;const s=p.K/p.r,dx=p.x-c.x[0],dy=p.y-c.x[1],dz=p.z-c.x[2],X=F[0]*dx+F[3]*dy+F[6]*dz,Z=F[2]*dx+F[5]*dy+F[8]*dz,back=-P.tail-Z;
       // air behind a moving truck gets dragged along with it for a few lengths
@@ -88,10 +88,10 @@ class Smoke{
     this.P.length=n}
   draw(sim,view,cam){const Q=this.P,c=sim.ch,F=c.R,P=sim.P,ce=cam.position,S=SUN,list=this.list??=[],[a,b,cc,d,f]=this.at.map(q=>q.array);list.length=0;
     // the first bit, from the end of the pipe to the newest puff. There's always some of it there while it's running
-    for(const k of this.pipes.values()){if(!k.on||!k.last||k.last.dead)continue;const l=k.last,x=l.x-k.p[0],y=l.y-k.p[1],z=l.z-k.p[2],h=Math.hypot(x,y,z);if(h<.01)continue;for(let i=0;i<3;i++){const u=(i+.5)/3,r=lerp(k.r,l.r,u),m=k.A.map(v=>v*Math.min(l.t,1.5/k.rate)/3),L=h*.27+r*.4;list.push({x:k.p[0]+x*u,y:k.p[1]+y*u,z:k.p[2]+z*u,r,m,L:L>r?[x/h*L,y/h*L,z/h*L]:null,len:L,off:l.off&&[l.off[0]-x*(1-u)/r*.5,l.off[1]-y*(1-u)/r*.5,l.off[2]-z*(1-u)/r*.5],sun:l.sun,g:l.g,t:.02,thick:.8*(m[0]+m[1]+m[2]+m[3])/(r*r),root:true})}}
+    for(const k of this.pipes.values()){if(!k.on||!k.last||k.last.dead)continue;const l=k.last,x=l.x-k.p[0],y=l.y-k.p[1],z=l.z-k.p[2],h=Math.hypot(x,y,z);if(h<.01)continue;for(let i=0;i<3;i++){const u=(i+.5)/3,r=lerp(k.r,l.r,u),m=k.A.map(v=>v*Math.min(l.t,1.5/k.rate)/3),L=h*.42;list.push({x:k.p[0]+x*u,y:k.p[1]+y*u,z:k.p[2]+z*u,r,m,L:L>r?[x/h*L,y/h*L,z/h*L]:null,len:L,off:l.off&&[l.off[0]-x*(1-u)/r*.5,l.off[1]-y*(1-u)/r*.5,l.off[2]-z*(1-u)/r*.5],sun:l.sun,g:l.g,t:.02,thick:.8*(m[0]+m[1]+m[2]+m[3])/(r*r),root:true})}}
     const lamps=view.U?.lit.value>.5,braking=(App.ctl?.brake||0)>.1;
-    for(const p of Q){// stretch each one back to the one behind it, so a fast jet is a rope and not a string of beads
-      const y=p.prev&&!p.prev.dead?p.prev:null;p.L=null;if(y){const x=y.x-p.x,h=y.y-p.y,z=y.z-p.z,l=Math.hypot(x,h,z),want=l*.85+p.r*.35;if(want>p.r*1.02&&l<5){const k=want/l;p.L=[x*k,h*k,z*k];p.len=want}}list.push(p)}
+    for(const p of Q){// stretch each one back to the one behind it, so a fast jet is a rope and not a string of beads. The newest one reaches for the end of the pipe. A quarter longer than the gap is what lies flattest
+      const y=p.prev&&!p.prev.dead?p.prev:null,k=y?null:this.pipes.get(p.of);p.L=null;if(y||k?.on&&k.last===p){const e=y?[y.x,y.y,y.z]:k.p,x=e[0]-p.x,h=e[1]-p.y,z=e[2]-p.z,l=Math.hypot(x,h,z),gap=y?l:l/Math.max(.5,p.t*k.rate),u=clamp(p.t*2.5,0,1),want=gap*(1.25-.35*u)+p.r*.35*u;if(want>p.r*1.02&&gap<5&&l>.01){const q=want/l;p.L=[x*q,h*q,z*q];p.len=want}}list.push(p)}
     for(let i=Q.length-1;i>=0;i--){const p=Q[i],y=p.prev&&!p.prev.dead&&p.prev.off?p.prev:null;if(y){const k=1/(p.r+y.r);p.off=[y.off[0]+(p.x-y.x)*k,y.off[1]+(p.y-y.y)*k,y.off[2]+(p.z-y.z)*k]}}
     for(const p of list){p.far=(p.x-ce.x)**2+(p.y-ce.y)**2+(p.z-ce.z)**2;
       // is the truck in the way of the sun
