@@ -2,7 +2,7 @@
 import {createRequire} from 'module';import {spawn,execFileSync} from 'child_process';import fs from 'fs';import path from 'path';import os from 'os';
 const {chromium}=createRequire('/opt/npm-tools/')('playwright'),E=process.env,[out,...views]=process.argv.slice(2),[W,H]=(E.WH||'640x460').split('x').map(Number),site=path.resolve(new URL('..',import.meta.url).pathname),port=9300+Math.floor(Math.random()*600);
 const sv=spawn('python3',['-m','http.server',String(port),'-d',site],{stdio:'ignore'});await new Promise(r=>setTimeout(r,500));
-const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await(await b.newContext({viewport:{width:W,height:H},deviceScaleFactor:+(E.DPR||1.5)})).newPage();
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await(await b.newContext({viewport:{width:W,height:H},deviceScaleFactor:+(E.DPR||1.5)})).newPage();p.setDefaultTimeout(180000);
 p.on('pageerror',e=>console.log('PAGE ERROR',e.message,(e.stack||'').split('\n').slice(1,5).join(' | ')));p.on('console',m=>/error/.test(m.type())&&!/GL Driver|ERR_|Failed to load|GPU stall/.test(m.text())&&console.log(m.text().slice(0,500)));
 await p.addInitScript(fs.readFileSync(site+'/dev/mine.js','utf8'));await p.goto(`http://localhost:${port}/page.html#garage`);await p.waitForFunction('typeof App!=="undefined"&&App.ready',{timeout:120000});await p.evaluate('App.frozen=true;1');
 await p.addStyleTag({content:'body>*:not(#view){visibility:hidden!important}body>*:not(#view) *{visibility:hidden!important}'});

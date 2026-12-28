@@ -4,7 +4,7 @@ const {chromium}=createRequire('/opt/npm-tools/')('playwright');
 const [out,wh,...steps]=process.argv.slice(2),[w,h]=wh.split('x').map(Number),E=process.env,site=path.resolve(E.SITE||new URL('..',import.meta.url).pathname),port=8100+Math.floor(Math.random()*800);
 const sv=spawn('python3',['-m','http.server',String(port),'-d',site],{stdio:'ignore'});await new Promise(r=>setTimeout(r,500));
 const b=await chromium.launch({channel:'chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}).catch(()=>chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}));
-const ctx=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:+(E.SCALE||1),...(E.TOUCH?{hasTouch:true,isMobile:true}:{})}),p=await ctx.newPage();
+const ctx=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:+(E.SCALE||1),...(E.TOUCH?{hasTouch:true,isMobile:true}:{})}),p=await ctx.newPage();p.setDefaultTimeout(180000);
 p.on('console',m=>/error|warn/.test(m.type())&&!/GL Driver|GPU stall|AudioContext|ERR_|Failed to load resource/.test(m.text())&&console.log(m.type(),m.text().slice(0,900)));p.on('pageerror',e=>console.log('ERR',e.message,(e.stack||'').split('\n').slice(1,4).join(' | ')));
 await p.route(/googleapis|gstatic/,r=>r.abort());
 await p.addInitScript(fs.readFileSync(E.MOCK||new URL('./mock.js',import.meta.url),'utf8'));await p.addInitScript(fs.readFileSync(new URL('./mine.js',import.meta.url),'utf8'));if(E.SEEDJS)await p.addInitScript(E.SEEDJS);

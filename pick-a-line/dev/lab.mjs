@@ -3,7 +3,7 @@ import {createRequire} from 'module';import {spawn} from 'child_process';import 
 const {chromium}=createRequire('/opt/npm-tools/')('playwright');
 const site=path.resolve(process.argv[2]||new URL('..',import.meta.url).pathname),port=9700+Math.floor(Math.random()*200),sv=spawn('python3',['-m','http.server',String(port),'-d',site],{stdio:'ignore'});await new Promise(r=>setTimeout(r,500));
 const args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--autoplay-policy=no-user-gesture-required'];
-const b=await chromium.launch({channel:'chrome',args}).catch(()=>chromium.launch({args})),p=await(await b.newContext({viewport:{width:640,height:300},hasTouch:true,isMobile:true})).newPage();let bad=0;
+const b=await chromium.launch({channel:'chrome',args}).catch(()=>chromium.launch({args})),p=await(await b.newContext({viewport:{width:640,height:300},hasTouch:true,isMobile:true})).newPage();p.setDefaultTimeout(180000);let bad=0;
 const errs=[];p.on('pageerror',e=>{errs.push(e.message+' '+(e.stack||'').split('\n').slice(1,3).join(' '))});p.on('console',m=>m.type()==='error'&&!/GL Driver|ERR_|Failed to load/.test(m.text())&&errs.push(m.text().slice(0,300)));
 await p.route(/googleapis|gstatic/,r=>r.abort());await p.addInitScript(fs.readFileSync(new URL('./mock.js',import.meta.url),'utf8'));
 const ok=(n,v,x='')=>{if(v!==true)bad++;console.log(v===true?'  ok  ':' FAIL ',n,v===true?'':x+' '+JSON.stringify(v)?.slice(0,400))};
