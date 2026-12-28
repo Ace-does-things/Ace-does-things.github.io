@@ -110,13 +110,13 @@ class Sim{
   settleLinks(b,L){let K=0,C=0;for(const l of L){const p=[b.home[0]+l.B[0]-l.A[0],b.home[1]+l.B[1]-l.A[1],b.home[2]+l.B[2]-l.A[2]],n=p.map(v=>v/(l.L||1)),r=l.B,x=r[1]*n[2]-r[2]*n[1],y=r[2]*n[0]-r[0]*n[2],z=r[0]*n[1]-r[1]*n[0];l.w=1/b.m+x*x/b.I[0]+y*y/b.I[1]+z*z/b.I[2];K+=l.k*l.w}
     const f=Math.min(1,.8/(K*H*H));for(const l of L){l.k*=f;l.c=.28*Math.sqrt(l.k/l.w);C+=l.c*l.w}const g=.9/(C*H);if(g<1)for(const l of L)l.c*=g}
 
-  setPsi(psi){this.psi=psi;const seen=new Map();
+  setPsi(psi){this.psi=psi;const seen=new Map(),q=this.P.rubber,carc=q?q.carc:5,stiff=q?q.stiff:1;
     for(const w of this.wheels){const o=w.ax.a.wheel,p=w.flat?0:psi;if(o.belt){w.kL=3e5*o.wid/.38;w.kB=2.4e5*o.wid/.38;continue}const F=4500*(o.wid/.318)*(o.R/.47);let v=seen.get(o.R*1e3+p+o.wid);
-      if(!v){const kv=8500*(p+5)*(o.wid/.318)*Math.sqrt(o.R/.47),d=Math.min(F/kv,o.R*.25);let S=0;for(let i=0;i<RAYS;i++){const e=o.R-(o.R-d)/RC[i];if(RC[i]>.3&&e>0)S+=3*e/RC[i]}v={k:F/S,kv};seen.set(o.R*1e3+p+o.wid,v)}
-      w.k=v.k;w.cN=v.k*.0055;w.kL=2.3e5*(o.wid/.318)*(.75+.25*Math.min(1,p/25));w.kB=1.6e5*(o.wid/.318)*(.55+.45*Math.min(1,p/25))}
-    const soft=clamp((22-psi)/18,-.5,1);const wk=i=>(1+(WET[i]-1)*this.damp)*(1+(WHITE[i]-1)*this.white);this.grip=SURF.map((s,i)=>wk(i)*(this.chains?CHAIN[i]:1)*s.mu*TREAD[this.P.tread][i]*(1+(i===0||i===8?.13:i===2||i===5||i===4?.3:.17)*soft));
+      if(!v){const kv=8500*(p+carc)*(o.wid/.318)*Math.sqrt(o.R/.47)*stiff,d=Math.min(F/kv,o.R*.25);let S=0;for(let i=0;i<RAYS;i++){const e=o.R-(o.R-d)/RC[i];if(RC[i]>.3&&e>0)S+=3*e/RC[i]}v={k:F/S,kv};seen.set(o.R*1e3+p+o.wid,v)}
+      w.k=v.k;w.cN=v.k*.0055;w.kL=2.3e5*(o.wid/.318)*(.75+.25*Math.min(1,p/25));w.kB=1.6e5*(o.wid/.318)*(.55+.45*Math.min(1,p/25))*(q?q.side:1)}if(q)q.hold=q.bead(psi);
+    const soft=clamp((22-(psi+carc-5))/18,-.5,1);const wk=i=>(1+(WET[i]-1)*this.damp)*(1+(WHITE[i]-1)*this.white);this.grip=SURF.map((s,i)=>wk(i)*(this.chains?CHAIN[i]:1)*s.mu*TREAD[this.P.tread][i]*(q?q.g[i]:1)*(1+(i===0||i===8?.13:i===2||i===5||i===4?.3:.17)*soft));
     this.gripB=SURF.map((s,i)=>Math.pow(wk(i),.6)*s.mu*(BELT.mu[i]??1));this.dragB=SURF.map((s,i)=>(BELT.rr[i]??.045)+(i===5?0:.008*this.white));
-    this.drag=SURF.map((s,i)=>(1+(WETRR[i]-1)*this.damp)*(s.rr+(i===5?0:.022*this.white))*(i===2||i===5||i===4?1-.45*soft:1+.35*Math.max(0,soft)))}
+    this.drag=SURF.map((s,i)=>(1+(WETRR[i]-1)*this.damp)*(s.rr+(i===5?0:.022*this.white))*(q?q.drag:1)*(i===2||i===5||i===4?1-.45*soft:1+.35*Math.max(0,soft)))}
 
   // the weather's grip on things: 0 dry to 1 soaked, 0 bare to 1 white
   weather(damp,white,deep=0){this.damp=damp;this.white=white;this.deep=deep;if(!deep){for(const w of this.wheels)w.sink=w.plow=0;this.under=this.hull=0}this.setPsi(this.psi)}
@@ -236,7 +236,7 @@ class Sim{
     let dx=a[0]*a[1],dy=a[1]*a[1]-1,dz=a[2]*a[1],q=Math.sqrt(dx*dx+dy*dy+dz*dz);if(q<.05){dx=S[1];dy=S[4];dz=S[7];q=1}dx/=q;dy/=q;dz/=q;
     const ex=a[1]*dz-a[2]*dy,ey=a[2]*dx-a[0]*dz,ez=a[0]*dy-a[1]*dx; // the way the tread moves at the bottom when rolling forward
     const wa=b.w[0]*a[0]+b.w[1]*a[1]+b.w[2]*a[2],rel=w.om-wa,sk=w.sink||0,rim=o.rim,soft=(Rt-rim)*.8,Rr=Rt-w.defl*.33; // the belt keeps its length, so a squashed tire still rolls near full radius
-    w.Tg=0;let m=0,N=0,cap=0,vL=0,vB=0,nx=0,ny=0,nz=0,big=0,rr=0,sf=0,sfN=0;g.eye=this.span?this.from(c[1],c[0],c[2]):1e9;
+    w.Tg=0;let m=0,N=0,cap=0,vL=0,vB=0,nx=0,ny=0,nz=0,big=0,rr=0,sf=0,sfN=0,lip=0;g.eye=this.span?this.from(c[1],c[0],c[2]):1e9;
     if(c[1]-Rt<g.top)for(let r=0;r<3;r++){const off=ROWS[r]*o.wid,bx=c[0]+a[0]*off,by=c[1]+a[1]*off,bz=c[2]+a[2]*off;B[0]=bx;B[1]=by;B[2]=bz;b.vel(B,C);
       for(let i=0;i<RAYS;i++){const co=RC[i],si=RS[i],rx=dx*co+ex*si,ry=dy*co+ey*si,rz=dz*co+ez*si,hy=g.ground(bx+rx*Rt,bz+rz*Rt)-sk,py=by+ry*Rt;if(py>=hy)continue;
         // walk back along the ray to where it goes into the ground
@@ -244,7 +244,7 @@ class Sim{
         for(let k=0;k<5;k++){if(!(t>lo&&t<hi))t=(lo+hi)/2;f=by+ry*t-g.ground(bx+rx*t,bz+rz*t)+sk;gx=g.gx;gz=g.gz;if(f<0)hi=t;else lo=t;if(f<4e-4&&f>-4e-4)break;df=ry-gx*rx-gz*rz;t=df<-.05?t-f/df:(lo+hi)/2}
         if(t<lo)t=lo;if(t>hi)t=hi;
         const il=1/Math.sqrt(1+gx*gx+gz*gz),mx=-gx*il,my=il,mz=-gz*il,cphi=Math.max(.35,-(rx*mx+ry*my+rz*mz)),d=Rt-t,rate=-(C[0]*mx+C[1]*my+C[2]*mz)/cphi;
-        let Fn=w.k*d+w.cN*rate;if(d>soft)Fn+=w.k*9*(d-soft)+w.cN*2*rate;Fn/=cphi;if(Fn<=0)continue;
+        let Fn=w.k*d+w.cN*rate;if(d>soft){Fn+=w.k*9*(d-soft)+w.cN*2*rate;lip+=w.k*9*(d-soft)}Fn/=cphi;if(Fn<=0)continue;
         const qx=bx+rx*t,qy=by+ry*t,qz=bz+rz*t;D[0]=qx;D[1]=qy;D[2]=qz;b.vel(D,E);
         let tx=ex*co-dx*si,ty=ey*co-dy*si,tz=ez*co-dz*si;const tn=tx*mx+ty*my+tz*mz;tx-=tn*mx;ty-=tn*my;tz-=tn*mz;
         const tl=Math.sqrt(tx*tx+ty*ty+tz*tz);if(tl<.02)continue;tx/=tl;ty/=tl;tz/=tl;const lx=ty*mz-tz*my,ly=tz*mx-tx*mz,lz=tx*my-ty*mx,sid=g.surface(qx,qz);
@@ -266,8 +266,15 @@ class Sim{
     // the hub carries everything but the part that turns the wheel
     const X=b.x;b.spin(tx-ta*a[0]+(c[1]-X[1])*fz-(c[2]-X[2])*fy,ty-ta*a[1]+(c[2]-X[2])*fx-(c[0]-X[0])*fz,tz-ta*a[2]+(c[0]-X[0])*fy-(c[1]-X[1])*fx);
     w.Tg=FL*Rr-rr*Rt*Math.tanh(rel/.25);if(w.ax.a.steer)this.knuckle(w,-(fx*ex+fy*ey+fz*ez));
+    if(this.P.rubber)return this.wear(w,Math.abs(fB)*N,N,big/soft,sp,sf,lip);
     // no beadlocks and hardly any air: a hard side load can roll the tire off the rim
     if(!this.P.beadlock&&!w.flat&&this.psi<10&&Math.abs(fB)*N>.8*cap&&N>o.rated*1.1&&sp>.25){w.bead=(w.bead||0)+H;if(w.bead>.35){w.flat=true;w.bead=0;this.setPsi(this.psi);this.events.push(['bead',w])}}else w.bead=0}
+
+  /* what can happen to a tire somebody picked by hand. side: how hard it's being shoved over. fold: how close the rim is to the ground, 1 when it's there. lip: how hard the rim's hit it */
+  wear(w,side,N,fold,sp,sf,lip){const q=this.P.rubber;if(w.flat){w.bead=w.scuff=0;return}const gone=(ev,k)=>{w.flat=true;if(k)w[k]=true;w.bead=w.scuff=0;this.setPsi(this.psi);this.events.push([ev,w])};
+    if(lip>q.rim)return gone('rim','rim');if(!q.locked&&side>q.hold){w.bead=(w.bead||0)+H;if(w.bead>.22)return gone('bead')}else w.bead=0;
+    // sliding across something sharp while the sidewall's folded under
+    const s=sf===0&&fold>.35?N*Math.min(1.2,fold)*Math.min(1,sp/1.5)/q.cut:0;w.scuff=s>1?(w.scuff||0)+H*s:Math.max(0,(w.scuff||0)-H*.3);if(w.scuff>.6)gone('cut','cut')}
 
   /* ---------- a track: a belt with a flat bottom, hung on the hub ----------
      Feels the ground the way a tire does, from spots along the belt instead of spokes out of the middle. It rocks to sit flat on whatever's under it, up to its stops.
