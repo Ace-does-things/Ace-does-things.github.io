@@ -61,7 +61,7 @@ const tips=v=>v.tips??=(()=>{const o=v.o,e=o.engine,P=v.P,q=v.hung,up=q&&o.body.
 
 const floorAt=(w,x,z)=>w.height?w.height(x,z):w.ground(x,z);
 const /* what color a thick cloud of each is. They mix the way paint does, not the way light does: a little black in the white and it's gray. So what gets added up is how much each one soaks up for what it bounces */
-  soaks=c=>c.map(v=>(1-v)*(1-v)/(2*v)),SOOT=soaks([.062,.054,.046]),OILY=soaks([.44,.54,.68]),MILK=soaks([.86,.87,.88]),BREATH=soaks([.93,.94,.95]);
+  soaks=c=>c.map(v=>(1-v)*(1-v)/(2*v)),SOOT=soaks([.062,.054,.046]),OILY=soaks([.36,.46,.62]),MILK=soaks([.86,.87,.88]),BREATH=soaks([.93,.94,.95]);
 // how fast it spreads out, for every meter it goes
 const WIDEN=.25;
 class Smoke{
