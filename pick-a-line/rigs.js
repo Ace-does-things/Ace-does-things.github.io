@@ -231,7 +231,7 @@ const Long={
     const S=1e6,spots=[],spot=(j,f,l,len)=>{const s=1/(1/(S*l)+(len?len*f*(1-f)/T:0))/3;spots.push({j,f,k:s,c:s*.0105,h:len&&f>.01?9:4})};for(const f of[.12,.4,.7,1])spot(-1,f,(W[0].r+t)*.45);for(let j=0;j<n-1;j++){const len=run(j),end=!W[j].road||!W[j+1].road;for(const f of end?[.1,.3,.5,.7,.9]:[0,1/3,2/3])spot(j,f,len/(end?5:3),len);if(j===n-3)spot(j,1,len/3)}for(const f of[.12,.4,.7,1])spot(n-1,f,(W[n-1].r+t)*.45);
     // the belt squashes a little more under some wheels than others, and the springs make up the difference
     const press=W.map(()=>0);for(const p of spots)if(p.j>0&&W[p.j].road&&(!p.f||W[p.j+1].road)){press[p.j]+=3*p.k*(1-p.f);if(p.f)press[p.j+1]+=3*p.k*p.f}
-    for(const j of row)Object.assign(W[j],{F0:F0(j)+kw*((F0(j)-lift[j])/press[j]-.012),k:kw,cb:(B?.14:.36)*cc*d,cr:(B?.18:.52)*cc*d,fr:B?0:160,up:(B?q.up:sus[0].up)*k,down:(B?q.down:sus[0].down)*k,m:mw});
+    for(const j of row)Object.assign(W[j],{F0:F0(j)+kw*((F0(j)-lift[j])/press[j]-.012),k:kw,cb:(B?.14:.62)*cc*d,cr:(B?.18:.86)*cc*d,fr:B?0:160,up:(B?q.up:sus[0].up)*k,down:(B?q.down:sus[0].down)*k,m:mw});
     const I=.5*(L.beltKg*L.drive**2+(n-2)*q.wheel*LB*.5*L.drive**2+1.2),K0=clamp(12700*Math.pow(o.axles[q.cog].shaft/5000,4/3),7000,90000),len=L.len;
     const lanes={x:L.x,wid,t,drive:L.drive,T,pitch:Math.abs(W[1].z-W[2].z),wrap:1.83,dig:.2,far:Math.max(W[0].y,W[n-1].y)+hs+.4,kz:2.1e5*Math.sqrt(wid/.62),cz:950,spots,wheels:W,cog:q.cog,
       ...(B?{beam:{m:half,I:[half*(L.wb*L.wb*1.15+.12)/12,half*(L.wb*L.wb*1.15+.3)/12,half*.075],y:B.y*k-hs,z:zb,in:.17,up:.02,at:at.map(z=>z-zb),links:[...at.flatMap(z=>[.10,-.10].map(y=>({A:[.10,B.y*k-hs+y,z],B:[-.12,y,z-zb],k:3e6}))),{A:[L.x-.2,B.y*k-hs+.02,zb+.72],B:[-.2,.02,0],k:3e6}]}}:{})};

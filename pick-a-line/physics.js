@@ -385,7 +385,7 @@ class Sim{
   water(){const W=this.world;this.wet=0;if(W.water==null)return;const c=this.ch,P=this.P;let deep=0;
     for(const p of P.float){c.at(p,A);const d=(W.level?W.level(A[0],A[2]):W.water)-A[1]+(P.boat?.16:0);if(d>0&&this.world.isWater(A[0],A[2])){const k=Math.min(1,d/(P.boat?.42:.6));deep+=k;c.vel(A,C);const n=P.float.length,D=P.boat?.34:1;c.push(-C[0]*k*P.drag*D/n,(P.total*GRAV*(P.boat?1.75:.34*P.mass/P.total)*k-C[1]*k*P.drag*(P.boat?1.6:1))/n,-C[2]*k*P.drag*D/n,A)}}
     // afloat, the tires are paddles, and not good ones
-    if(P.boat&&deep>1)for(const w of this.wheels){const l=W.level?W.level(w.c[0],w.c[2]):W.water,o=w.ax.a.wheel;if(w.c[1]-o.R>l||!W.isWater(w.c[0],w.c[2]))continue;const R=c.R,v=w.b.v[0]*R[2]+w.b.v[1]*R[5]+w.b.v[2]*R[8],s=(w.om*(o.belt?.drive||o.R)-v),F=clamp(s*Math.abs(s)*95*o.wid*o.R,-420,420);w.b.push(R[2]*F,R[5]*F,R[8]*F,w.c)}
+    if(P.boat&&deep>1)for(const w of this.wheels){const l=W.level?W.level(w.c[0],w.c[2]):W.water,o=w.ax.a.wheel;if(w.c[1]-o.R>l||!W.isWater(w.c[0],w.c[2]))continue;const R=c.R,v=w.b.v[0]*R[2]+w.b.v[1]*R[5]+w.b.v[2]*R[8],s=(w.om*(o.belt?.drive||o.R)-v),F=clamp(s*Math.abs(s)*95*o.wid*o.R,-420,420)*(w.lane?.55:1);w.b.push(R[2]*F,R[5]*F,R[8]*F,w.c)}
     this.wet=deep/P.float.length;c.at(P.intake,A);if(!P.sealed&&!P.boat&&A[1]<(W.level?W.level(A[0],A[2]):W.water)&&W.isWater(A[0],A[2])){this.drown+=H;if(this.drown>.7&&!this.dead){this.dead=true;this.events.push(['drown'])}}else this.drown=0}
 
   /* ---------- winch ---------- */
@@ -482,7 +482,7 @@ class Drive{
   autoShift(c){/* a gear with no teeth on it isn't one you'd leave it in */if(this.lost?.[this.gear]&&!this.reverse&&this.auto){const N=this.u.gears.length;for(let g=1;g<=N;g++)if(!this.lost[g]&&(g>this.gear||g===N)){this.gear=g;this.shiftT=.22;break}}if(!this.auto||this.u.gears.length<2||this.shiftT>0)return;this.wait-=H;if(this.wait>0||this.reverse)return;const u=this.u,g=this.gear,r=this.we/u.wR;
     // the wheels are turning the motor faster than it should go, down a hill. Holding it back only goes so far
     if(g<u.gears.length&&r>.985&&c.throttle<.2&&(u.fluid||!this.slipping)){this.shift(1);this.wait=.5}
-    else if(g<u.gears.length&&r>(c.throttle>.7?.86:.62)&&(u.fluid||!this.slipping)&&this.ready(c)){this.shift(1);this.wait=.9}else if(g>1&&this.we<Math.max(u.idle*1.35,u.wR*(c.throttle>.6?.42:.26))){this.shift(-1);this.wait=.5}}
+    else if(g<u.gears.length&&r>(c.throttle>.7?.86:.62)&&(u.fluid||!this.slipping)&&this.ready(c)){this.shift(1);this.wait=.9}else if(g>1&&(this.we<Math.max(u.idle*1.35,u.wR*(c.throttle>.6?.42:.26))||u.eased&&Math.abs(this.out*this.G)<u.idle)){this.shift(-1);this.wait=.5}}
   // is the next gear up a good idea? Judged by ground speed, so wheelspin doesn't fool it
   ready(c){const u=this.u,s=this.sim,g=this.gear,ch=s.ch,A=this.ax[0].a,v=Math.abs(ch.v[0]*ch.R[2]+ch.v[1]*ch.R[5]+ch.v[2]*ch.R[8]),G=u.gears[g]*u.cases[this.range]*A.gear,nose=ch.R[5];
     if(v/(A.wheel.belt?.drive||A.wheel.R)*G<Math.max(u.idle*1.5,u.wR*.3))return false;
@@ -500,7 +500,7 @@ class Drive{
    P.lanes: x (middle of the rig to the middle of a belt), wid, t (how thick), drive (the sprocket's radius), T (how tight), pitch (between road wheels), wrap (how far around the ends it feels), spots, and
    wheels, front to back: z, y, r, and for the ones on springs F0, k, cb, cr, fr, up, down, m. beam: when each side's wheels hang on a beam of their own */
 const LN=132,lN=new Float64Array(LN),lP=new Float64Array(LN*3),lT=new Float64Array(LN*3),lB=new Float64Array(LN*3),lM=new Float64Array(LN*3),lF=new Float64Array(LN),lX=new Float64Array(LN),lJ=new Int8Array(LN),lZ=new Int8Array(LN);
-const ZN=12,zone=()=>new Float64Array(ZN),zN=zone(),zC=zone(),zL=zone(),zB=zone(),zR=zone(),zS=zone(),zQ=zone(),zX=zone(),zP=zone(),zMx=zone(),zMy=zone(),zMz=zone(),zD=zone(),zTop=zone(),zSf=new Int8Array(ZN);
+const ZN=12,zAll=new Float64Array(ZN*14),[zN,zC,zL,zB,zR,zS,zQ,zX,zP,zMx,zMy,zMz,zD,zTop]=Array.from({length:14},(_,i)=>zAll.subarray(i*ZN,i*ZN+ZN)),zSf=new Int8Array(ZN);
 Object.assign(Sim.prototype,{
   lay(P){const K=P.lanes,G=K.beam,on=[],last=P.axles.length-1;
     if(P.rear){this.cart=new Sim(P.rear,this.world);this.cart.after=this;this.ball.on=true;for(const a of this.cart.axles)a.own=this.cart}
@@ -510,33 +510,37 @@ Object.assign(Sim.prototype,{
       [1,-1].forEach((q,h)=>{const b=on[h],w={b,ax,l:G?[0,a.y-G.y,a.z-G.z]:[q*K.x,a.y,a.z],side:q,om:0,uL:0,uB:0,N:0,defl:0,n:[0,1,0],slip:0,air:0,surf:0,steer:0,T:0,broke:false,brake:{u:0},flat:false,c:[0,0,0],a:[1,0,0],roll:0,mudT:0,load:0,Tg:0};this.wheels.push(w);ax.w.push(w);
         if(G){const l=[-q*G.in,G.up,G.at[i]],sp={b,l,y:b.home[1]+l[1],k:s.k,F0:s.F0,up:s.up,down:s.down,cb:s.cb,cr:s.cr,rise:s.rise??.6,bump:false,e:0,tie:0,fr:s.friction||0,fu:{u:0},s:0,v:0,F:0,ax,side:q};this.springs.push(sp);ax.sp.push(sp)}});this.axles.push(ax)});
     const n=K.wheels.length,o=G?[G.y,G.z]:[0,0],f=()=>new Float64Array(n);
-    this.lanes=on.map((b,h)=>{const L={b,x:G?0:(h?-1:1)*K.x,Q:K.wheels.map(w=>({...w,y:w.y-o[0],z:w.z-o[1]})),ws:[this.axles[0].w[h],this.axles[last].w[h]],s:f(),v:f(),F:f(),uL:f(),uB:f(),nz:f(),ny:f(),z0:f(),y0:f(),len:f(),pull:0,fu:K.wheels.map(()=>({u:0}))};for(const w of L.ws)w.lane=L;return L});this.cog=this.axles.find(a=>a.a.driven)},
+    this.lanes=on.map((b,h)=>{const L={b,x:G?0:(h?-1:1)*K.x,Q:K.wheels.map(w=>({...w,y:w.y-o[0],z:w.z-o[1]})),ws:[this.axles[0].w[h],this.axles[last].w[h]],s:f(),v:f(),F:f(),uL:f(),uB:f(),nz:f(),ny:f(),z0:f(),y0:f(),len:f(),pull:0,fu:K.wheels.map(()=>({u:0})),at:new Float64Array(K.spots.length*3).fill(-1),nap:new Uint8Array(K.spots.length*3),on:new Uint8Array(K.spots.length*3)};for(const w of L.ws)w.lane=L;return L});this.cog=this.axles.find(a=>a.a.driven)},
   // how high the rig has to sit so the lowest wheel's just touching
   perch(b){const K=this.P.lanes,g=this.world;let t=-1e9;for(const q of[1,-1])for(const w of K.wheels){b.at([q*K.x,w.y,w.z],A);t=Math.max(t,g.ground(A[0],A[2])+w.r+K.t-A[1])}return t},
 
   lane(w){const L=w.lane,f=L.ws[0],r=L.ws[1];if(w!==f)return;const K=this.P.lanes,b=L.b,S=b.R,X=b.x,g=this.world,Q=L.Q,n=Q.length,s=L.s,v=L.v,uL=L.uL,uB=L.uB,G=K.dig;
-    if(f.tip==null||r.tip==null){f.tip=r.tip=0;s.fill(0);v.fill(0);uL.fill(0);uB.fill(0);L.pull=0;for(const q of L.fu)q.u=0}
+    if(f.tip==null||r.tip==null){f.tip=r.tip=0;s.fill(0);v.fill(0);uL.fill(0);uB.fill(0);L.pull=0;L.at.fill(-1);L.nap.fill(0);for(const q of L.fu)q.u=0}
     const om=(f.om+r.om)/2;f.om=r.om=om;r.roll=f.roll;
     const ax=S[0],ay=S[3],az=S[6],ux=S[1],uy=S[4],uz=S[7],px=S[2],py=S[5],pz=S[8],rel=om-(b.w[0]*ax+b.w[1]*ay+b.w[2]*az),run=rel*K.drive;
     for(const q of L.ws){q.a[0]=ax;q.a[1]=ay;q.a[2]=az;q.Tg=0;b.at(q.l,q.c)}
     // the bottom of the belt, now that the road wheels have moved: a straight run from each wheel to the next
     for(let j=0;j<n-1;j++){const F=Q[j],R=Q[j+1],ya=F.y+s[j],dz=R.z-F.z,dy=R.y+s[j+1]-ya,d=Math.sqrt(dz*dz+dy*dy),ez=dz/d,ey=dy/d,sb=(F.r-R.r)/d,cb=Math.sqrt(1-sb*sb),nz=-ey*cb+ez*sb,ny=ez*cb+ey*sb;L.nz[j]=nz;L.ny[j]=ny;L.z0[j]=F.z+(F.r+K.t)*nz;L.y0[j]=ya+(F.r+K.t)*ny;L.len[j]=d*cb}
     const fa=Math.atan2(L.nz[0],-L.ny[0]),ba=Math.atan2(L.nz[n-2],-L.ny[n-2]),fs=f.sink||0,rs=r.sink||0,zf=Q[0].z,zi=1/(Q[n-1].z-zf);
-    for(const q of[zN,zC,zL,zB,zR,zS,zQ,zX,zP,zMx,zMy,zMz,zD,zTop])q.fill(0);let m=0;g.eye=this.span?this.from(Math.max(f.c[1],r.c[1]),X[0],X[2]):1e9;
-    if(Math.min(f.c[1],r.c[1])-K.far<g.top)for(const p of K.spots){const j=p.j,e=p.f;let nz,ny,z,y,z_,J=j,fr=e;
+    zAll.fill(0);let m=0;g.eye=this.span?this.from(Math.max(f.c[1],r.c[1]),X[0],X[2]):1e9;
+    /* most of the belt is nowhere near the ground, and it can't get there in one step. So a spot that's clear of it takes a nap, for as long as it would take to get there or to go the width of your thumb */
+    const at=L.at,nap=L.nap,on=L.on;let bump=0;for(let j=0;j<n;j++)bump=Math.max(bump,Math.abs(v[j]));const X0=X[0],X1=X[1],X2=X[2],V0=b.v[0],V1=b.v[1],V2=b.v[2],w0=b.w[0],w1=b.w[1],w2=b.w[2],vm=Math.sqrt(V0*V0+V1*V1+V2*V2),wm=Math.sqrt(w0*w0+w1*w1+w2*w2),gripB=this.gripB,dragB=this.dragB,wide=K.wid,near=1/(H*(vm*2.5+wm*5+bump+1)),most=Math.min(12,.02/(H*(vm+wm*1.5+.1)))|0;let si=-3;
+    if(Math.min(f.c[1],r.c[1])-K.far<g.top)for(const p of K.spots){si+=3;if(nap[si]&&nap[si+1]&&nap[si+2]){nap[si]--;nap[si+1]--;nap[si+2]--;continue}const j=p.j,e=p.f;let nz,ny,z,y,z_,J=j,fr=e;
       if(j<0){const a=fa+(K.wrap-fa)*e;nz=Math.sin(a);ny=-Math.cos(a);z=Q[0].z+(Q[0].r+K.t)*nz;y=Q[0].y+(Q[0].r+K.t)*ny;z_=J=fr=0}
       else if(j===n-1){const a=ba-(K.wrap+ba)*e;nz=Math.sin(a);ny=-Math.cos(a);z=Q[j].z+(Q[j].r+K.t)*nz;y=Q[j].y+(Q[j].r+K.t)*ny;z_=j;J=n-2;fr=1}
       else{nz=L.nz[j];ny=L.ny[j];const q=e*L.len[j];z=L.z0[j]+q*ny;y=L.y0[j]-q*nz;z_=e<.5?j:j+1}
       // rx: straight out of the belt. tx: the way it moves there when you're rolling forward
-      const rx=px*nz+ux*ny,ry=py*nz+uy*ny,rz=pz*nz+uz*ny,Tx=px*ny-ux*nz,Ty=py*ny-uy*nz,Tz=pz*ny-uz*nz,sk=fs+(rs-fs)*clamp((z-zf)*zi,0,1),vs=(1-fr)*v[J]+fr*v[J+1],bx=X[0]+ax*L.x+ux*y+px*z-rx*G,by=X[1]+ay*L.x+uy*y+py*z-ry*G,bz=X[2]+az*L.x+uz*y+pz*z-rz*G;
-      for(let i=0;i<3;i++){const xo=ROWS[i]*K.wid,ox=bx+ax*xo,oy=by+ay*xo,oz=bz+az*xo,hy=g.ground(ox+rx*G,oz+rz*G)-sk,qy0=oy+ry*G;if(qy0>=hy)continue;
-        let lo=0,hi=G,h=qy0-hy,df=ry-g.gx*rx-g.gz*rz,t=df<-.05?G-h/df:G/2,gx=g.gx,gz=g.gz;
-        for(let q=0;q<5;q++){if(!(t>lo&&t<hi))t=(lo+hi)/2;h=oy+ry*t-g.ground(ox+rx*t,oz+rz*t)+sk;gx=g.gx;gz=g.gz;if(h<0)hi=t;else lo=t;if(h<4e-4&&h>-4e-4)break;df=ry-gx*rx-gz*rz;t=df<-.05?t-h/df:(lo+hi)/2}
-        if(t<lo)t=lo;if(t>hi)t=hi;const il=1/Math.sqrt(1+gx*gx+gz*gz),mx=-gx*il,my=il,mz=-gz*il,cphi=Math.max(.35,-(rx*mx+ry*my+rz*mz)),d=G-t,qx=ox+rx*t,qy=oy+ry*t,qz=oz+rz*t;D[0]=qx;D[1]=qy;D[2]=qz;b.vel(D,E);E[0]+=ux*vs;E[1]+=uy*vs;E[2]+=uz*vs;
-        let Fn=p.k*d-p.c*(E[0]*mx+E[1]*my+E[2]*mz)/cphi;if(d>.05)Fn+=p.k*p.h*(d-.05);Fn/=cphi;if(Fn<=0)continue;
-        const tn=Tx*mx+Ty*my+Tz*mz;let tx=Tx-tn*mx,ty=Ty-tn*my,tz=Tz-tn*mz;const tl=Math.sqrt(tx*tx+ty*ty+tz*tz);if(tl<.02)continue;tx/=tl;ty/=tl;tz/=tl;const lx=ty*mz-tz*my,ly=tz*mx-tx*mz,lz=tx*my-ty*mx,sid=g.surface(qx,qz),c=m*3;
-        lN[m]=Fn;lP[c]=qx;lP[c+1]=qy;lP[c+2]=qz;lT[c]=tx;lT[c+1]=ty;lT[c+2]=tz;lB[c]=lx;lB[c+1]=ly;lB[c+2]=lz;lM[c]=mx;lM[c+1]=my;lM[c+2]=mz;lJ[m]=J;lF[m]=fr;lX[m]=xo;lZ[m]=z_;m++;
-        zN[z_]+=Fn;zC[z_]+=Fn*this.gripB[sid];zR[z_]+=Fn*this.dragB[sid];zL[z_]+=Fn*(E[0]*tx+E[1]*ty+E[2]*tz+run);zB[z_]+=Fn*(E[0]*lx+E[1]*ly+E[2]*lz);zMx[z_]+=Fn*mx;zMy[z_]+=Fn*my;zMz[z_]+=Fn*mz;if(d>zD[z_])zD[z_]=d;if(Fn>zTop[z_]){zTop[z_]=Fn;zSf[z_]=sid}}}
+      const rx=px*nz+ux*ny,ry=py*nz+uy*ny,rz=pz*nz+uz*ny,Tx=px*ny-ux*nz,Ty=py*ny-uy*nz,Tz=pz*ny-uz*nz,sk=fs+(rs-fs)*clamp((z-zf)*zi,0,1),vs=(1-fr)*v[J]+fr*v[J+1],bx=X0+ax*L.x+ux*y+px*z-rx*G,by=X1+ay*L.x+uy*y+py*z-ry*G,bz=X2+az*L.x+uz*y+pz*z-rz*G;
+      for(let i=0;i<3;i++){const k=si+i;if(nap[k]){nap[k]--;continue}const xo=ROWS[i]*wide,ox=bx+ax*xo,oy=by+ay*xo,oz=bz+az*xo,fresh=at[k]<0;
+        // out along the spot from inside the belt to where the dirt is, starting from where it was last time. G is the outside of the belt
+        let lo=0,hi=G,t=fresh?G:at[k],edge=false,h=0,gx=0,gz=0;
+        for(let q=0;q<6;q++){h=oy+ry*t-g.ground(ox+rx*t,oz+rz*t)+sk;gx=g.gx;gz=g.gz;if(t===G){if(h>=0){lo=9;break}edge=true}if(h<4e-4&&h>-4e-4)break;if(h<0)hi=t;else lo=t;const df=ry-gx*rx-gz*rz;t=df<-.05?t-h/df:(lo+hi)/2;if(t>=G&&!edge)t=G;else if(!(t>lo&&t<hi))t=(lo+hi)/2}
+        if(lo>1){at[k]=-1;nap[k]=Math.min(most,h*near);continue}at[k]=t;const il=1/Math.sqrt(1+gx*gx+gz*gz),mx=-gx*il,my=il,mz=-gz*il,cphi=Math.max(.35,-(rx*mx+ry*my+rz*mz)),d=G-t,qx=ox+rx*t,qy=oy+ry*t,qz=oz+rz*t,ex=qx-X0,ey=qy-X1,ez=qz-X2,e0=V0+w1*ez-w2*ey+ux*vs,e1=V1+w2*ex-w0*ez+uy*vs,e2=V2+w0*ey-w1*ex+uz*vs;
+        let Fn=p.k*d-p.c*(e0*mx+e1*my+e2*mz)/cphi;if(d>.05)Fn+=p.k*p.h*(d-.05);Fn/=cphi;if(Fn<=0)continue;
+        const tn=Tx*mx+Ty*my+Tz*mz;let tx=Tx-tn*mx,ty=Ty-tn*my,tz=Tz-tn*mz;const tl=Math.sqrt(tx*tx+ty*ty+tz*tz);if(tl<.02)continue;tx/=tl;ty/=tl;tz/=tl;const lx=ty*mz-tz*my,ly=tz*mx-tx*mz,lz=tx*my-ty*mx,c=m*3;
+        // what it's standing on doesn't change in four thousandths of a second
+        if(fresh||(k+this._n&3)===0)on[k]=g.surface(qx,qz);const sid=on[k];lN[m]=Fn;lP[c]=qx;lP[c+1]=qy;lP[c+2]=qz;lT[c]=tx;lT[c+1]=ty;lT[c+2]=tz;lB[c]=lx;lB[c+1]=ly;lB[c+2]=lz;lM[c]=mx;lM[c+1]=my;lM[c+2]=mz;lJ[m]=J;lF[m]=fr;lX[m]=xo;lZ[m]=z_;m++;
+        zN[z_]+=Fn;zC[z_]+=Fn*gripB[sid];zR[z_]+=Fn*dragB[sid];zL[z_]+=Fn*(e0*tx+e1*ty+e2*tz+run);zB[z_]+=Fn*(e0*lx+e1*ly+e2*lz);zMx[z_]+=Fn*mx;zMy[z_]+=Fn*my;zMz[z_]+=Fn*mz;if(d>zD[z_])zD[z_]=d;if(Fn>zTop[z_]){zTop[z_]=Fn;zSf[z_]=sid}}}
     /* grip, a patch at a time. The belt carries whatever it's been stretched back with it to the next patch, and the first one in line gets fresh belt. That's why a track that's only just slipping still pulls
        hardest at the back */
     const go=Math.min(.5,Math.abs(run)*H/K.pitch);if(run>0)for(let j=n-1;j>=0;j--){uL[j]+=go*((j?uL[j-1]:0)-uL[j]);uB[j]+=go*((j?uB[j-1]:0)-uB[j])}else for(let j=0;j<n;j++){uL[j]+=go*((j<n-1?uL[j+1]:0)-uL[j]);uB[j]+=go*((j<n-1?uB[j+1]:0)-uB[j])}
@@ -546,14 +550,16 @@ Object.assign(Sim.prototype,{
       FL+=fL;rr+=zR[j];zL[j]=fL*iN;zB[j]=fB*iN;if(N>zS[q===f?0:1]){zS[q===f?0:1]=N;q.surf=zSf[j];q.uL=uL[j];q.uB=uB[j]}q.N+=N;q.cap+=cap;q.fL+=fL;q.fB+=fB;q.slip+=N*sp;if(zD[j]>q.defl)q.defl=zD[j]}
     // what each spot pushes with. The up part goes through the road wheels it's between, everything else goes straight to whatever they hang on
     let Fx=0,Fy=0,Fz=0,tx=0,ty=0,tz=0;for(let i=0;i<m;i++){const c=i*3,z_=lZ[i],N=lN[i],a=zL[z_],e=zB[z_],J=lJ[i],k1=lF[i];let hx=N*(lT[c]*a+lB[c]*e+lM[c]),hy=N*(lT[c+1]*a+lB[c+1]*e+lM[c+1]),hz=N*(lT[c+2]*a+lB[c+2]*e+lM[c+2]);const up=hx*ux+hy*uy+hz*uz,a0=Q[J].k?up*(1-k1):0,a1=Q[J+1].k?up*k1:0,k=a0+a1;
-      zQ[J]+=a0;zX[J]+=a0*lX[i];zQ[J+1]+=a1;zX[J+1]+=a1*lX[i];hx-=k*ux;hy-=k*uy;hz-=k*uz;const x=lP[c]-X[0],y=lP[c+1]-X[1],z=lP[c+2]-X[2];Fx+=hx;Fy+=hy;Fz+=hz;tx+=y*hz-z*hy;ty+=z*hx-x*hz;tz+=x*hy-y*hx}
+      zQ[J]+=a0;zX[J]+=a0*lX[i];zQ[J+1]+=a1;zX[J+1]+=a1*lX[i];hx-=k*ux;hy-=k*uy;hz-=k*uz;const x=lP[c]-X0,y=lP[c+1]-X1,z=lP[c+2]-X2;Fx+=hx;Fy+=hy;Fz+=hz;tx+=y*hz-z*hy;ty+=z*hx-x*hz;tz+=x*hy-y*hx}
     // a tight belt pulls a wheel that's lower than its neighbors back up, and pulls the neighbors down. Pulling hard makes it tighter behind, and holding back makes it tighter in front
     const push=(xo,j,F)=>{const x=ax*(L.x+xo)+ux*Q[j].y+px*Q[j].z,y=ay*(L.x+xo)+uy*Q[j].y+py*Q[j].z,z=az*(L.x+xo)+uz*Q[j].y+pz*Q[j].z,hx=F*ux,hy=F*uy,hz=F*uz;Fx+=hx;Fy+=hy;Fz+=hz;tx+=y*hz-z*hy;ty+=z*hx-x*hz;tz+=x*hy-y*hx};
-    const pull=L.pull+=(-FL-L.pull)*.02;for(let j=0;j<n-1;j++){const e=(j+.5)/(n-1),q=(K.T+(pull>0?pull*e:-pull*(1-e)))*(Q[j].y+s[j]-Q[j].r-Q[j+1].y-s[j+1]+Q[j+1].r)/L.len[j];zP[j]-=q;zP[j+1]+=q}
-    for(let j=0;j<n;j++){const q=Q[j];if(!q.k){push(0,j,zP[j]);continue}const e=s[j];let F=Math.max(0,q.F0+q.k*e*(e>0?1+.6*e/q.up:1)+(v[j]>0?q.cb:q.cr)*v[j]);if(q.fr)F+=slip(L.fu[j],v[j],1.5e5,250,q.fr);const hi=s[j]-q.up,lo=-s[j]-q.down;if(hi>0)F+=Math.max(0,3.2e5*hi+4e6*hi*hi+3e3*v[j]);if(lo>0)F-=Math.max(0,2.4e5*lo-3e3*v[j]);
+    const pull=L.pull+=(-FL-L.pull)*.02;let kink=0;for(let j=0;j<n-1;j++){const e=(j+.5)/(n-1),q=(K.T+(pull>0?pull*e:-pull*(1-e)))*(Q[j].y+s[j]-Q[j].r-Q[j+1].y-s[j+1]+Q[j+1].r)/L.len[j];zP[j]-=q;zP[j+1]+=q;kink+=q*(Q[j].z-Q[j+1].z)}
+    // it pulls along its own length, so between them two wheels never turn the rig. This is the part that isn't up and down
+    tx-=kink*ax;ty-=kink*ay;tz-=kink*az;
+    for(let j=0;j<n;j++){const q=Q[j];if(!q.k){push(0,j,zP[j]);continue}const e=s[j];let F=Math.max(0,q.F0+q.k*e*(e>0?1+.6*e/q.up:1)+(v[j]>0?q.cb:q.cr)*v[j]);if(q.fr)F+=slip(L.fu[j],v[j],1.5e5,250,q.fr);const hi=s[j]-q.up,lo=-s[j]-q.down;if(hi>0)F+=Math.max(0,5e5*hi+1.2e7*hi*hi+4e3*v[j]);if(lo>0)F-=Math.max(0,2.4e5*lo-3e3*v[j]);
       L.F[j]=F;push(zQ[j]>1?clamp(zX[j]/zQ[j],-.4*K.wid,.4*K.wid):0,j,F);v[j]=clamp(v[j]+(zQ[j]+zP[j]-F)/q.m*H,-12,12);s[j]+=v[j]*H}
     // the sprocket gets what the belt's pulling, and the rig gets the rest of the twist
-    const k=FL*K.drive;b.f[0]+=Fx;b.f[1]+=Fy;b.f[2]+=Fz;b.spin(tx-k*ax,ty-k*ay,tz-k*az);const Tg=k-rr*K.drive*Math.tanh(rel/.25);f.Tg=r.Tg=Tg/2;
+    const rub=rr*K.drive*Math.tanh(rel/.25),Tg=FL*K.drive-rub;b.f[0]+=Fx;b.f[1]+=Fy;b.f[2]+=Fz;b.spin(tx-Tg*ax,ty-Tg*ay,tz-Tg*az);f.Tg=r.Tg=Tg/2;
     for(const q of L.ws){const N=q.N;q.load+=(N-q.load)*.02;if(N<1){q.air+=H;q.slip=0;continue}q.air=0;q.slip/=N;let x=0,y=0,z=0;for(let j=q===f?0:half,e=q===f?half:n;j<e;j++){x+=zMx[j];y+=zMy[j];z+=zMz[j]}const l=1/Math.sqrt(x*x+y*y+z*z||1);q.n[0]=x*l;q.n[1]=y*l;q.n[2]=z*l}},
 
   /* Two levers and a differential that can't quite let go. Pull one and a band grabs a drum in there, and that side has to turn slower than the other by the same share, whatever the speed. The slow side
