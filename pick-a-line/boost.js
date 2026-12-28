@@ -39,7 +39,7 @@ Object.assign(Cutaway.prototype,{
   spun(mat,l,c,R=1,n=20){this.K.add(mat,put(wheelOf(l.map(v=>[Math.max(.0001,v[0]*R),v[1]*R]),n),0,0,0,PI/2),...c)},
 
   /* the hot half, on its foot, and the shaft. The other half goes on once we know which way the air's leaving */
-  turbo({f,up,s,q},z1){const{K,m,plan:{R,mode}}=this,A=Plumb,c=[f[0]+s*.82*R,f[1]+up*1.22*R,f[2]],on=(M,g,x,y,z)=>K.add(M,g,c[0]+x,c[1]+y,c[2]+z);
+  turbo({f,up,s,q},z1){const{K,m,plan:{R,mode}}=this,c=[f[0]+s*.82*R,f[1]+up*1.22*R,f[2]],on=(M,g,x,y,z)=>K.add(M,g,c[0]+x,c[1]+y,c[2]+z);
     // a square foot on a square flange, four bolts
     for(const k of[1,-1])K.add(k>0?m.iron:m.steel,chunk(.80*R,.0105,.95*R,.003),f[0],f[1]+k*up*.0056,f[2]);for(const x of[1,-1])for(const z of[1,-1])K.add(m.steel,cyl(.0050,.034,6),f[0]+x*.31*R,f[1],f[2]+z*.385*R);
     this.snail(m.iron,c,[0,-up],s*up,.50*R,.32*R,1.22*R-.010,.345*R,'turbine'+q);
@@ -91,10 +91,10 @@ Object.assign(Cutaway.prototype,{
     return{p:e,d:[D[0],D[1],0],r}},
 
   /* a turbo that runs off a belt, up high at the front */
-  belt(){const{K,m,d,b,hw,deck,zf,pitch}=this,F=d.layout==='F',I=d.layout==='I',V=!I&&!F,flat=d.head==='flat',odd=d.header==='uneven'&&!(flat&&I),R=lerp(.066,.098,d.size),B=this.banks[0],s=I&&!odd?-1:1,z=zf-.36*R-.030-(odd&&V&&B.deep?pitch*.5:0);let x,y;
+  belt(){const{K,m,d,hw,deck,zf,pitch}=this,F=d.layout==='F',I=d.layout==='I',V=!I&&!F,flat=d.head==='flat',odd=d.header==='uneven'&&!(flat&&I),R=lerp(.066,.098,d.size),B=this.banks[0],s=I&&!odd?-1:1,z=zf-.36*R-.030-(odd&&V&&B.deep?pitch*.5:0);let x,y;
     if(I&&s<0){x=hw+1.30*R+.012;y=deck+B.lid+.30*R}else if(I){y=this.plenum.C[1]+.2*R;x=Math.max(this.plenum.C[0]+Math.max(this.plenum.pw,.062)+1.30*R+.012,this.beside(1,z,1.30*R,y-R,y+R))}else if(F){y=(flat?B.lidw:hw)+1.32*R+.030;x=Math.max(Math.abs(this.port(B,'in').p[0])+this.rr+1.32*R+.02,.28,this.beside(1,z,1.42*R,y-R,y+R,z-R))}
     else{const q=this.P(B,B.e*hw*.80,deck+B.lid*.86);x=Math.max(Math.abs(q[0])+1.30*R+.014,this.beside(1,z,1.30*R,q[1]-R*.6));y=Math.max(q[1]+.35*R,odd?this.port(B,'ex').p[1]+.45*R+.036:-9)}
-    const c=[s*x,y,z],G=.62*R;// a gearbox on the back, a grooved wheel for the belt, and an arm to the head
+    const c=[s*x,y,z];// a gearbox on the back, a grooved wheel for the belt, and an arm to the head
     this.spun(m.alloy,[[.0001,-.21],[.70,-.21],[.70,-.42],[.58,-.50],[.30,-.52]],c,R);K.add(m.alloy,cyl(.40*R,.24*R,14).rotateX(PI/2),c[0]-s*.30*R,c[1]-.22*R,c[2]-.60*R);K.add(m.steel,put(cyl(.13*R,.30*R,8),0,0,0,PI/2),c[0]-s*.30*R,c[1]-.22*R,c[2]-.80*R);const zp=c[2]-1.02*R;for(let i=0;i<5;i++)K.add(i%2?m.dark:m.black,put(cyl((i%2?.44:.40)*R,.075*R,20),0,0,0,PI/2),c[0]-s*.30*R,c[1]-.22*R,zp+(i-2)*.075*R);K.add(m.steel,put(cyl(.07*R,.05*R,6),0,0,0,PI/2),c[0]-s*.30*R,c[1]-.22*R,zp-.21*R);
     // two bars to a pad on the engine: high on the head, over the exhaust ports, or on the block where there's an intake in the way
     const zb=c[2]-.36*R,up=flat?.60:.92,e=I?s<0?[-hw,deck+B.hh*up]:[this.xr,.09]:F?[s*(deck+B.hh*(flat?.5:.90)),flat?B.lidw:hw]:this.P(B,B.e*hw,deck+B.hh*up),t=F?[1,0]:I?[0,1]:[Math.sin(B.th),Math.cos(B.th)],a=[c[0]-s*.45*R,c[1]-(F?.72:.45)*R],ze=d.cyl<3?Math.min(zb,B.z-pitch*.5+.012):Array.from({length:odd&&V?1:this.W.per-1},(_,i)=>B.z-(i+(odd&&V&&B.deep?1:.5))*pitch+(odd?0:.012)).reduce((a,v)=>Math.abs(v-zb)<Math.abs(a-zb)?v:a);

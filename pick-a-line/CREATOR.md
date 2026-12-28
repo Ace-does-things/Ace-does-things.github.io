@@ -72,8 +72,9 @@ Motor page, then **Build your own**. The motor in the truck comes out, goes on a
 - **It sounds like itself.** Fire it up and the phone records it at every speed, the same way the stock engines were done. A dozen of those are kept. The turbo or blower on top of that is made live (`wind.js`), from how fast its shaft would really be turning.
 - **The campaign sells it to you a piece at a time.** Every choice has a price and a place on the shelf. In the garage, what you've opened up out there is what you can build with.
 - **All 35 motors in the catalog are made of the same choices**, tuned until each one makes what the real one makes.
+- **The pipes go where pipes go.** A header's tubes come off the ports, bend the way a bender makes them and stack into a collector, and uneven ones are as uneven as the simulator has them. A turbo sits on the end of the exhaust with its own oil lines, and its air goes down through the cooler and back up. You can see the air come in on both sides of a V.
 
-Files: `forge.js` (what you can choose and what it comes to), `guess.js` (the guess), `cutaway.js` (the drawing), `room.js` (the page, the dyno, the recordings), `wind.js` (turbos and blowers), `sim/` (the simulator), `dev/engines` (how all of it was made), `dev/engine.mjs` and `dev/room.mjs` (tests).
+Files: `forge.js` (what you can choose and what it comes to), `guess.js` (the guess), `cutaway.js` (the drawing), `plumbing.js` (every pipe on it), `boost.js` (turbos, blowers and coolers), `room.js` (the page, the dyno, the recordings), `wind.js` (turbos and blowers), `sim/` (the simulator), `dev/engines` (how all of it was made), `dev/engine.mjs`, `dev/room.mjs` and `dev/pipes.mjs` (tests).
 
 ## The axle bench, as built
 

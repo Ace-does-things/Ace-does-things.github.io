@@ -70,7 +70,7 @@ Object.assign(Cutaway.prototype,{
   joint(p,d,r,l=.046){this.band(this.m.hose,p,d,r+.0045,l);for(const s of[1,-1])this.band(this.m.steel,Plumb.plus(p,d,s*(l/2-.008)),d,r+.0062,.007,{screw:1})},
 
   /* ---------- the way in ---------- */
-  breathing(z1){const z=(this.zf+z1)/2,A=AIRS_[this.d.air];this.pipes=[];this.oily=[];this.chest(z1);this.squirters(z1);const to=this.mouthful(z1,z);this.out(z1,z);if(A.kind&&to)this.charge(to,z1);for(const q of this.oily)this.oiling(...q)},
+  breathing(z1){const z=(this.zf+z1)/2,A=AIRS_[this.d.air];this.pipes=[];this.oily=[];this.chest(z1);this.squirters(z1);const to=this.mouthful(z1,z);this.out(z1);if(A.kind&&to)this.charge(to,z1);for(const q of this.oily)this.oiling(...q)},
 
   /* a box with an arm to every cylinder. Each side of it is cut off where that side's front cylinder is, so you can see the air going to both */
   chest(z1){const{K,m,d,b,W,pitch,zf}=this,S=Slice,A=Plumb,k=b/.1,t=.005,I=d.layout==='I',F=d.layout==='F',V=!I&&!F,long=d.intake==='long',short=d.intake==='short',slim=this.banks[0].slim,rr=this.rr=slim?slim-t:b*(d.head==='flat'?.14:.185)*(short?1.06:long?.94:1),ro=rr+t,c=.006*k,G=this.banks.map(B=>({B,...this.port(B,'in')})),p0=G[0].p,px=Math.abs(p0[0]),lean=slim?.045*k:0;
@@ -151,7 +151,7 @@ Object.assign(Cutaway.prototype,{
     // injected, or a diesel: a throttle and an elbow
     K.add(m.alloy,chunk(.088,.009,.088,.003),x,top+.0045,z);K.add(m.alloy,cyl(.036,.034,14),x,top+.024,z);if(!D){K.add(m.black,chunk(.022,.026,.034,.004),x+.043,top+.024,z);K.add(m.dark,put(cyl(.017,.005,12),0,0,0,0,0,PI/2),x-.040,top+.024,z);K.add(m.steel,put(cyl(.004,.090,6),0,0,0,0,0,PI/2),x,top+.024,z)}
     const y=top+.041;if(A.kind)return{x,y,z,r:.034};this.coneFilter(x,y,z);return null},
-  coneFilter(x,y,z){const{K,m,d}=this,s=d.layout==='I'?.30:0,A=Plumb,L=A.way([[x,y-.010,z],[x,y+.062,z],[x+s*.13,y+.062,z-.13]],.052),e=L[L.length-1],t=A.unit(A.less(e,L[L.length-2])),paper=m.red??=this.paper('#b0563f');this.tube(m.hose,L,.0385,{name:'elbow',group:'inlet',n:12});this.band(m.steel,[x,y+.004,z],[0,1,0],.0402,.008,{screw:1,x:[1,0,0]});this.band(m.steel,A.plus(e,t,-.008),t,.0402,.008,{screw:1});
+  coneFilter(x,y,z){const{m,d}=this,s=d.layout==='I'?.30:0,A=Plumb,L=A.way([[x,y-.010,z],[x,y+.062,z],[x+s*.13,y+.062,z-.13]],.052),e=L[L.length-1],t=A.unit(A.less(e,L[L.length-2])),paper=m.red??=this.paper('#b0563f');this.tube(m.hose,L,.0385,{name:'elbow',group:'inlet',n:12});this.band(m.steel,[x,y+.004,z],[0,1,0],.0402,.008,{screw:1,x:[1,0,0]});this.band(m.steel,A.plus(e,t,-.008),t,.0402,.008,{screw:1});
     const q=(k)=>A.plus(e,t,k);this.band(m.black,q(.006),t,.055,.016,{n:18});this.tube(paper,[q(.012),q(.118)],k=>lerp(.0535,.040,k),{n:18,name:'filter',group:'inlet'});for(let i=0;i<5;i++)this.band(m.steel,q(.026+i*.019),t,lerp(.0535,.040,(.014+i*.019)/.106)+.0012,.0022,{n:18});this.tube(m.steel,[q(.116),q(.124),q(.130)],[.042,.041,.026],{n:18,shut:1,name:'cap',group:'inlet'})},
   paper(c){return new T.MeshStandardMaterial({color:c,roughness:.95,flatShading:true,vertexColors:true,side:T.DoubleSide,envMapIntensity:.3})},
   cleaner(x,y,z,n){const{K,m}=this,R=n===4?.150:n===1?.105:.128,h=.044;K.add(m.black,cyl(R*.62,.010,24,R*.94),x,y+.003,z);K.add(m.black,cyl(R*.96,.007,26),x,y+.011,z);K.add(m.pap??=this.paper('#d9cba8'),cyl(R*.93,h,26),x,y+.014+h/2,z);K.add(m.cover,cyl(R,.011,26,R*.95),x,y+.019+h,z);K.add(m.cover,cyl(R*.30,.005,20,R*.26),x,y+.027+h,z);K.add(m.steel,cyl(.009,.012,6),x,y+.034+h,z);K.add(m.steel,chunk(.030,.004,.007,.001),x,y+.041+h,z)},
@@ -172,7 +172,7 @@ Object.assign(Cutaway.prototype,{
   bonnet(x,y,z,n){const{K,m}=this,w=n===1?.080:.108,l=n===4?.128:.100;K.add(m.alloy,cyl(n===4?.056:.044,.012,18),x,y+.004,z);K.add(m.alloy,chunk(w,.058,l,.014),x,y+.036,z);K.add(m.steel,cyl(.007,.012,6),x,y+.069,z);return{x,y:y+.036,z,r:.032,box:w/2,deep:l/2}},
 
   /* a blower is a box with two rotors in it. The slice goes right through them */
-  blower(z1,y,n){const{K,m,d,b,zf}=this,S=Slice,screw=d.air==='screw',R=.040+.012*clamp(Forge.litres(d)/6,0,1)+.022*d.size,cx=this.plenum.C[0],gap=R*(screw?1.62:1.50),x=gap/2,back=Math.max(z1+.04,zf-(.62+.3*d.size)*(zf-z1)),Z=Math.min(...this.banks.map(B=>B.z)),y0=y;
+  blower(z1,y,n){const{K,m,d,zf}=this,S=Slice,screw=d.air==='screw',R=.040+.012*clamp(Forge.litres(d)/6,0,1)+.022*d.size,cx=this.plenum.C[0],gap=R*(screw?1.62:1.50),x=gap/2,back=Math.max(z1+.04,zf-(.62+.3*d.size)*(zf-z1)),Z=Math.min(...this.banks.map(B=>B.z)),y0=y;
     for(const p of this.pipes)if(p.group==='fuel')for(const v of p.P)if(Math.abs(v[0]-cx)<x+R+.024&&v[2]>back-.02)y=Math.max(y,v[1]+p.r+.005);if(d.layout==='I'&&cx-x-R-.020<this.hw*.9)y=Math.max(y,this.deck+this.banks[0].lid+.008);
     if(y>y0+.002){const w=Math.min(this.plenum.pw,x+R*.6),q=(u,a,e)=>[[cx-u,a],[cx+u,a],[cx+u,e],[cx-u,e]];K.add(m.alloy,S.side(q(w,y0-.002,y+.001),Z,back));K.add(m.alloy,S.face(q(w,y0-.002,y+.001),[],back));for(const s of[1,-1])K.add(m.cut,S.face([[cx+s*w,y0-.002],[cx+s*w,y],[cx+s*(w-.006),y],[cx+s*(w-.006),y0-.002]],[],Z));K.add(m.air,S.side(q(w-.006,y0-.002,y),Z,Z-.05));K.add(m.air,S.face(q(w-.006,y0-.002,y),[],Z-.05))}
     const cy=y+R+.012,a=Math.acos(clamp(x/R,-1,1)),hole=(r,g)=>{const c=Math.acos(clamp(g/r,-1,1));return[...S.arc(g,0,r,-(PI-c),PI-c,16),...S.arc(-g,0,r,c,TAU-c,16)]},inn=hole(R,x),out=[[-x-R-.012,-R-.014],[x+R+.012,-R-.014],[x+R+.016,-R*.2],[x+R*.86,R+.012],[-x-R*.86,R+.012],[-x-R-.016,-R*.2]],mv=l=>l.map(([u,v])=>[u+cx,v+cy]);
@@ -184,7 +184,7 @@ Object.assign(Cutaway.prototype,{
 
   /* ---------- the way out ---------- */
   /* everything the exhaust goes through on the way out */
-  out(z1,zc){const{K,m,d,b,W,low}=this,A=AIRS_[d.air],R=d.pipe*.0254/2,kind=d.header;this.outs=[];this.R=R;
+  out(z1){const{d,b,W,low}=this,A=AIRS_[d.air],R=d.pipe*.0254/2,kind=d.header;this.outs=[];this.R=R;
     this.t=.0035;this.re=clamp(b*.165,.012,.023);this.ro=this.re+this.t;this.deepest=low-R-.020;const T=this.plan=A.kind==='turbo'?this.perch():null;
     const ends=this.banks.map((B,q)=>{const{p,e}=this.port(B,'ex'),s=Math.sign(p[0]+e[0]*.02)||-1,g={B,q,p,e,s,z:Array.from({length:W.per},(_,i)=>B.z-(i+(B.deep?.5:0))*this.pitch)};return kind==='log'?this.cast(g,z1):this.header(g,z1,kind)}).flat();
     this.tails(T?this.spool(ends,z1):ends,z1)},
@@ -200,7 +200,7 @@ Object.assign(Cutaway.prototype,{
   header(g,z1,kind){const{K,m,W,ro}=this,{B,z,p,e}=g,n=W.per,th=this.th=.008,q=B.deep?0:ro;this.pads(g,z,m.steel,ro,ro*3.5,ro*3.4,th,!B.deep);if(n>1)K.add(m.steel,chunk(th,ro*1.5,z[0]-z[n-1]-q,.002),p[0]+e[0]*th/2,p[1]+e[1]*th/2,(z[0]+z[n-1]-q)/2-.002,0,0,Math.atan2(e[1],e[0]));
     // a straight eight is two fours, unless it's all going out the back
     const k=Math.ceil(n/2);return(n===8&&kind!=='long'||this.plan?.halves?[[0,k],[k,n]]:[[0,n]]).map(([a,c])=>this.gather(g,z1,kind,a,c-a))},
-  gather(g,z1,kind,i0,n){const{m,d,b,W,ro,re,R,hw,xr,th,plan:T}=this,A=Plumb,{B,q,p,e,s}=g,z=g.z.slice(i0,i0+n),I=d.layout==='I',V=d.layout==='V',F=d.layout==='F',rb=ro*2.9,od=ro*2+.0015,long=kind==='long',side=I&&B.deep,odd=kind==='uneven'&&!F&&!side,x0=Math.abs(p[0]),zl=z[n-1],zm=(z[0]+zl)/2,mids=I&&!long&&!(side&&kind==='uneven'&&!T),slots=(mids?A.MIDDLE:A.END)[n].map(([a,o])=>[F&&long&&x0>.205?-a:a,o]),name={group:'bank'+q},
+  gather(g,z1,kind,i0,n){const{m,d,b,W,ro,re,R,xr,th,plan:T}=this,A=Plumb,{B,q,p,e,s}=g,z=g.z.slice(i0,i0+n),I=d.layout==='I',V=d.layout==='V',F=d.layout==='F',rb=ro*2.9,od=ro*2+.0015,long=kind==='long',side=I&&B.deep,odd=kind==='uneven'&&!F&&!side,x0=Math.abs(p[0]),zl=z[n-1],zm=(z[0]+zl)/2,mids=I&&!long&&!(side&&kind==='uneven'&&!T),slots=(mids?A.MIDDLE:A.END)[n].map(([a,o])=>[F&&long&&x0>.205?-a:a,o]),name={group:'bank'+q},
       // a turbo in the back corner wants it pointing straight back. The side that has to come across wants it early
       nook=T?.mode==='corner'&&(T.twin||s<0),cross=T?.mode==='corner'&&!nook||F&&!T&&kind==='uneven'&&s>0,flat_=nook&&V&&!odd,laid=V&&!long&&(n>4||cross&&n>2&&!odd);
     // uneven ones: whichever's nearest goes straight in, and the rest go up and over first, outside the valve cover, higher the further off they are. The simulator says how long each one is
@@ -232,7 +232,7 @@ Object.assign(Cutaway.prototype,{
 
   /* iron, poured. The front port's arm turns the corner and becomes the big pipe, and the rest sweep into it on the way past */
   cast(g,z1){const{m,b,W,plan:T}=this,n=W.per,k=Math.ceil(n/2),ro=clamp(b*.165,.012,.023)+.0062;this.pads(g,g.z,m.iron,ro,ro*3.1,ro*3.3,.011,!g.B.deep);return(T?.halves?[[0,k],[k,n]]:[[0,n]]).map(([a,c])=>this.pour(g,z1,a,c-a))},
-  pour(g,z1,i0,n){const{m,d,re,R,xr,plan:T}=this,A=Plumb,{B,q,p,e,s}=g,z=g.z.slice(i0,i0+n),I=d.layout==='I',F=d.layout==='F',w=.0062,ro=re+w,RR=re*1.42,Ro=this.logR=RR+w,th=.011,E=[e[0],e[1],0],reach=th+Ro*1.55,L=[p[0]+e[0]*reach,p[1]+e[1]*reach],zl=z[n-1],zm=(z[0]+zl)/2,name={group:'bank'+q},
+  pour(g,z1,i0,n){const{m,d,re,R,xr,plan:T}=this,A=Plumb,{B,q,p,e,s}=g,z=g.z.slice(i0,i0+n),I=d.layout==='I',F=d.layout==='F',w=.0062,ro=re+w,RR=re*1.42,Ro=this.logR=RR+w,th=.011,reach=th+Ro*1.55,L=[p[0]+e[0]*reach,p[1]+e[1]*reach],zl=z[n-1],zm=(z[0]+zl)/2,name={group:'bank'+q},
       // with a turbo: a neck out of the top of it on a straight engine, or it runs on back and turns up into the foot in the corner of a V
       top=T?.mode==='top',nook=T?.mode==='corner'&&(T.twin||s<0),cross=T?.mode==='corner'&&!nook,xf=nook?Math.max(Math.abs(L[0]),F?0:this.girth(B)+.40*T.R+.012):0,zt=nook?Math.min(zl-reach*1.15-Ro*1.5-.03,F?z1-.052-1.04*T.R:9):0,rf=T?.36*T.R+.003:0;
     // round where it meets the head, and a bit square after that, the way castings are
@@ -284,7 +284,7 @@ Object.assign(Cutaway.prototype,{
       if(a[2]>z&&b[2]<=z){const p=A.mid(a,b,(a[2]-z)/(a[2]-b[2])),up=p[1]+R+.016;if(up<.02&&Math.abs(p[0])>.06){const s=Math.sign(p[0]);this.band(m.dark,p,t,R+.0035,.016);K.add(m.black,bar([s*.03,up,z],[p[0]+s*.012,up,z],.016,.010));K.add(m.dark,chunk(.014,.020,.014,.003),p[0],up-.008,z);return}}
       if(t[1]<-.86){const y=clamp(-.06,b[1],a[1]),p=A.mid(a,b,(a[1]-y)/(a[1]-b[1]));if(y<.01&&Math.abs(p[0])>.06+R&&(!q||Math.abs(y+.06)<Math.abs(q.p[1]+.06)))q={p,t}}}
     if(!q)return;const{p,t}=q,s=Math.sign(p[0]),o=[s*.030,p[1],clamp(p[2],z,z1-.142)],u=A.unit(A.less(p,o));this.band(m.dark,p,t,R+.0035,.018);K.add(m.black,bar(o,A.plus(p,u,-R),.012,.016));K.add(m.dark,chunk(.012,.044,.026,.003),o[0]+s*.007,o[1],o[2])},
-  muffler(x,y,z,R){const{K,m,d}=this,k=d.muffler,A=Plumb,p0=[x,y,z],dn=[0,0,-1];
+  muffler(x,y,z,R){const{K,m,d}=this,k=d.muffler,A=Plumb;
     // a can: a shell with rolled ends, wider than it's tall if it's that kind
     const can=(r0,l,mt,wide=1)=>{const r=Math.max(r0,R+.012),q=[[R*1.02,0],[R*1.06,.012],[r*.80,.024],[r*.97,.030],[r,.040],[r,l-.040],[r*.97,l-.030],[r*.80,l-.024],[R*1.06,l-.012],[R*1.02,l]].map(v=>[v[0],v[1]]),g=wheelOf(q,18);K.add(mt,put(g,0,0,0,-PI/2),x,y,z,0,0,0,[wide,1,1]);for(const s of[.036,l-.036])K.add(m.steel,put(cyl(r+.0022,.007,18),0,0,0,PI/2),x,y,z-s,0,0,0,[wide,1,1]);return l},
       hw=k==='comfort'?.42:k==='muffled'?.24:k==='street'?.28:k==='race'?.22:.36;let l=0;
