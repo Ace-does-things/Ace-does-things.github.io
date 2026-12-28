@@ -38,7 +38,9 @@ class Ruts{
     if(s===SAND){o.k=LOOSE;o.d=.10;o.p=60}else if(s===SNOW){o.k=DRIFT;o.d=o.low=.16;o.p=60}return o}
 
   /* ---------- the squares ---------- */
-  sq(a,b,make){const K=(a+2048)*4096+b+2048,q=this.m.get(K);if(q)return q;const z=this.far.get(K);if(!z&&!make)return null;const n={K,a,b,c:new Float32Array(4096),t:null,x0:64,x1:-1,z0:64,z1:-1};if(z){this.far.delete(K);Ruts.open(z,n)}this.m.set(K,n);return n}
+  // which square, as one number. Good for 80 miles any way you go
+  static key(a,b){return(a&32767)<<15|b&32767}
+  sq(a,b,make){const K=Ruts.key(a,b),q=this.m.get(K);if(q)return q;const z=this.far.get(K);if(!z&&!make)return null;const n={K,a,b,c:new Float32Array(4096),t:null,x0:64,x1:-1,z0:64,z1:-1};if(z){this.far.delete(K);Ruts.open(z,n)}this.m.set(K,n);return n}
   at_(a,b){if(a===this.a&&b===this.b)return this.q;this.a=a;this.b=b;return this.q=this.sq(a,b)}
   at(i,j){const q=this.at_(i>>6,j>>6);return q?q.c[i&63|(j&63)<<6]:0}
   put(i,j,v){let q=this.at_(i>>6,j>>6);if(!q)q=this.q=this.sq(i>>6,j>>6,true);const x=i&63,z=j&63,k=x|z<<6,d=v-q.c[k];if(!d)return;q.c[k]=v;if(x<q.x0)q.x0=x;if(x>q.x1)q.x1=x;if(z<q.z0)q.z0=z;if(z>q.z1)q.z1=z;this.hit.add(q);this.n++;this.W.dent(i,j,d)}
@@ -59,7 +61,7 @@ class Ruts{
   // and everything that's been done to it back again
   down(){this.a=this.b=1e9;this.q=null;this.close();for(const q of this.m.values())this.each(q,(i,j,v)=>this.W.dent(i,j,v));this.fresh=true;this.v++;this.n++}
   // unfold the ones near enough to matter. On a small map that's all of them
-  close(){const N=this.W.near;for(const K of[...this.far.keys()]){const a=(K/4096|0)-2048,b=K%4096-2048;if(!N||a*32+32>N.i0&&a*32<N.i1&&b*32+32>N.j0&&b*32<N.j1)this.sq(a,b)}}
+  close(){const N=this.W.near;for(const K of[...this.far.keys()]){const a=K<<2>>17,b=K<<17>>17;if(!N||a*32+32>N.i0&&a*32<N.i1&&b*32+32>N.j0&&b*32<N.j1)this.sq(a,b)}}
   // smooth all of it over, like nobody was ever here
   clear(){this.lift();this.m=new Map();this.far=new Map();this.kept=null;if(this.snowed)this.snowed=[new Map(),new Map()];this.down()}
   get any(){return this.m.size+this.far.size>0||!!this.snowed&&this.snowed[0].size+this.snowed[1].size>0}
