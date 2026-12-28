@@ -65,7 +65,7 @@ const SLAB=.62,slab=(d,x,y,z,eye)=>{const a=x-d.x,b=z-d.z,t=a*d.ux+b*d.uz,s=a*d.
 class Sim{
   constructor(P,world){
     this.P=P;this.world=world;this.time=0;this.ch=new Body(P.mass,P.I);this.cars=[];this.wheels=[];this.springs=[];this.links=[];this.wraps=[];this.pins=[];this.ties=P.ties?.length?P.ties:null;this.axles=[];this.units=[];
-    this.skid=P.points.map(p=>({l:p.at,mu:p.mu??.42,k:p.k??1.6e5,u:[0,0,0],part:p.part,deep:0,soft:SOFT[p.part]}));this.steer=0;this.mode=0;this.psi=P.psi;this.events=[];this.scrape=0;this.bang=0;
+    this.skid=P.points.map(p=>({l:p.at,mu:p.mu??.42,k:p.k??1.6e5,u:[0,0,0],part:p.part,deep:0,soft:SOFT[p.part]}));this.steer=0;this.hs=P.helm?{rate:P.helm.rate[2],psi:0,shove:0,off:0,amp:0,t:0,want:0}:null;this.mode=0;this.psi=P.psi;this.events=[];this.scrape=0;this.bang=0;
     this.level=[0,0,0,0];this.winch={on:false,L:0,T:0,at:[0,0,0],dbl:false};this.chains=false;this.near=[];this.wet=0;this.drown=0;this.dead=false;this.sway=true;this.damp=0;this.white=0;this.burn=0;this.had=P.fuel?.kind==='reactor'||!P.fuel?.joules?Infinity:P.fuel.joules;this.temp=88;this.amb=16;this.cool=1;this.hot=1;this.brk=1;this.stop=1;this.soaked=0;this._b=0;this._n=0;this.cart=null;this.ball={on:false,ease:0,off:[0,0,0],ang:0};this.bumps=new Map();
     P.axles.forEach((a,i)=>this.addAxle(a,i));P.units.forEach(u=>this.units.push(new Drive(u,this)));this.kBrake=clamp(P.brake*12,6e4,1.6e5);this.setPsi(P.psi);
     // linked axles share their load in pairs, the way an equalizer or a hydraulic cross-link does
@@ -144,7 +144,7 @@ class Sim{
     const b=this.ch;b.q=q;b.frame();b.x=[x,0,z];b.v=[0,0,0];b.w=[0,0,0];this.tw=0;
     P.axles.forEach(a=>{for(const w of[1,-1]){b.at([w*a.track/2,a.y,a.z],A);for(const[dx,dz]of[[0,0],[a.wheel.R*.6*s,a.wheel.R*.6*c],[-a.wheel.R*.6*s,-a.wheel.R*.6*c]])top=Math.max(top,g.ground(A[0]+dx,A[2]+dz)+a.wheel.R*(dx||dz?.8:1)-A[1])}});b.x[1]=top+.01;g.eye=1e9;
     for(const c2 of this.cars){c2.q=[...q];c2.frame();c2.v=[0,0,0];c2.w=[0,0,0];b.at(c2.home,c2.x)}
-    for(const w of this.wheels){w.om=0;w.uL=w.uB=0;w.brake.u=0;if(w.tip!=null){w.tip=undefined;w.tv=0}}for(const a of this.axles){a.twist=0;a.cu.u=0}for(const u of this.units)u.reset();this.winch.on=false;this.winch.T=0;this.steer=0;this.dead=false;this.drown=0;this.level.fill(0);
+    for(const w of this.wheels){w.om=0;w.uL=w.uB=0;w.brake.u=0;if(w.tip!=null){w.tip=undefined;w.tv=0}}for(const a of this.axles){a.twist=0;a.cu.u=0}for(const u of this.units)u.reset();this.winch.on=false;this.winch.T=0;this.steer=0;if(this.hs)Object.assign(this.hs,{want:0,shove:0,off:0,amp:0,stuck:0});this.dead=false;this.drown=0;this.level.fill(0);
     this.scrape=0;if(this.cart&&this.ball.on&&settle){const t=this.cart,h=this.P.hitch,l=h[2]-t.P.coupler[2];t.place(x+s*l,z+c*l,yaw,0);this.latch()}
     const hold={throttle:0,brake:1,steer:0,park:true};for(let i=0;i<settle*HZ;i++)this.step(hold);this.events.length=0;this.bang=0;if(this.cart)this.cart.events.length=0;return this}
 
@@ -153,10 +153,22 @@ class Sim{
      and past the top of the gauge it gives up power to save itself. cool is how well the radiator is doing: 1 is fine, 0 is a hole in it.
      The same clock watches the tank, and an engine with nothing in the tank is just weight */
   // engine heat, the tank, and wet brakes: things that change slowly, so they're worked out a few dozen times a second
-  warm(dt){this._n=0;if(this.deep)this.wade(dt);{const W=this.world;let w=false;if(W.water!=null)for(const q of this.wheels)if(q.c[1]-q.ax.a.wheel.R*.3<(W.level?W.level(q.c[0],q.c[2]):W.water)&&W.isWater(q.c[0],q.c[2])){w=true;break}this.soaked=w?1:this.soaked*Math.exp(-dt*(.02+.075*Math.min(1,Math.hypot(this.ch.v[0],this.ch.v[2])/4)));this.stop=1-(1-(this.P.soak??1))*this.soaked}
+  warm(dt){this._n=0;if(this.hs)this.helming(dt);if(this.deep)this.wade(dt);{const W=this.world;let w=false;if(W.water!=null)for(const q of this.wheels)if(q.c[1]-q.ax.a.wheel.R*.3<(W.level?W.level(q.c[0],q.c[2]):W.water)&&W.isWater(q.c[0],q.c[2])){w=true;break}this.soaked=w?1:this.soaked*Math.exp(-dt*(.02+.075*Math.min(1,Math.hypot(this.ch.v[0],this.ch.v[2])/4)));this.stop=1-(1-(this.P.soak??1))*this.soaked}
     if(this.P.stops)this.stoke(dt);const used=(this.burn-this._b)/dt;this._b=this.burn;let full=0,rev=0;for(const u of this.units){full+=u.u.Pmax/(u.u.gain||.26);rev=Math.max(rev,u.we/u.u.wR)}const v=this.ch.v,x=clamp(used/full,0,1.3),air=Math.pow(clamp(.10+.32*clamp(rev,0,1)*(this.dead?0:1)+Math.hypot(v[0],v[2])/15,0,1),.6),open=clamp((this.temp-80)/11,.06,1),rad=this.P.rad;
     if(rad)this.simmer(rad,dt,x,clamp(rev,0,1),Math.hypot(v[0],v[2]));else this.temp+=(1.12*(this.P.heat||1)*x-.0136*(this.P.cooling||1)*(this.P.fans?Math.max(air,.52):air)*open*(.06+.94*this.cool)*(this.temp-this.amb))*dt;if(this.temp<this.amb)this.temp=this.amb;const t=this.temp;this.hot=1-.7*clamp((t-120)/16,0,1);const top=rad?rad.boil:121;if(t>top&&!this.boil){this.boil=true;this.events.push(['boil'])}else if(t<top-17)this.boil=false;
     if(this.burn>=this.had&&!this.dry){this.dry=true;this.dead=true;this.events.push(['dry'])}}
+  /* steering somebody picked a piece at a time (steer.js). How fast the tires come around depends on the pump and the motor, and they only come around if there's more push than they're holding back.
+     A tire that isn't rolling holds on a lot harder. One that's shoved back by a rock tries to turn itself, and if you can't hold it, it does.
+     rate: radians a second. psi: how hard it's working, 0 to 1. shove: how fast it's being turned for you. off: what the axle moving and death wobble do to where the tires point */
+  helming(dt){const P=this.P,K=P.helm,q=this.hs;let rev=0;for(const u of this.units)rev=Math.max(rev,this.dead?0:u.we/u.u.wR);rev=clamp(rev,0,1);const on=K.pump&&(K.volt||!this.dead),r=K.rate,i=rev<.45?rev/.15:rev<.7?3+(rev-.45)/.25:4+(rev-.7)/.3,j=Math.min(4,i|0);let M=0,E=0,ax=null;
+    for(const w of this.wheels){const a=w.ax.a;if(!a.steer)continue;ax??=w.ax;const v=w.om*a.wheel.R;M+=(.16+.84*Math.exp(-v*v*3))*SURF[w.surf].mu*w.N*K.scrub*Math.pow(clamp(w.N/K.load,.05,6),.35);E+=(w.kp||0)*w.side*K.arm}M*=K.lock*K.cast;
+    const have=K.hands+(on?lerp(K.oil[0],K.oil[1],clamp(rev*4,0,1)):0),left=clamp(q.want||0,-1,1)*P.steerMax-this.steer,go=Math.abs(left)>.004?Math.sign(left):0,need=Math.max(0,M-go*E),k=clamp((have-need)/(.22*have),0,1);
+    q.rate=lerp(r[j],r[j+1],i-j)*(on||!K.pump?1:.45)*k;q.psi+=((go?clamp(need/have,.06,1):.05)*(on?1:0)-q.psi)*Math.min(1,dt*14);const over=Math.abs(E)-M-have*1.08;q.shove=over>0?Math.sign(E)*Math.min(.7,over/have*2.2):0;if(q.shove*go<=0&&q.shove)q.rate=0;
+    // turning it as hard as it goes and the tires still won't come around
+    q.stuck=go&&k<.06&&Math.abs(left)>.10&&Math.abs(this.ch.v[0])+Math.abs(this.ch.v[2])<.5?(q.stuck||0)+dt:0;if(q.stuck>1&&!q.said){q.said=true;this.events.push(['heavy',on||!K.pump?'':'off'])}
+    // death wobble. Nothing starts it but a bump at speed, and nothing stops it but slowing down
+    const R=this.ch.R,V=this.ch.v,v=V[0]*R[2]+V[1]*R[5]+V[2]*R[8];let up=0;if(ax){for(const s of ax.sp)up+=(s.s-(s.was??s.s))/dt/ax.sp.length,s.was=s.s}if(K.wob>1&&v>17.5&&v<30&&(q.amp>.004||Math.abs(up)>.28)){q.amp=Math.min(.02+.09*Math.min(1,K.wob-.75),q.amp+(.05+q.amp*4)*dt);if(q.amp>.03&&!q.shook){q.shook=true;this.events.push(['wobble'])}}else{q.amp*=Math.exp(-dt*(v<17.5?3:1.2));if(q.amp<.002){q.amp=0;q.shook=false}}
+    q.t+=dt*40.2;q.off=(ax&&K.bump?clamp(K.bump*ax.sp.reduce((s,p)=>s+p.s,0)/ax.sp.length,-.09,.09):0)+(q.amp?q.amp*Math.sin(q.t):0)}
   /* the same thing for a radiator somebody's picked a piece at a time (cool.js). The fan, the wind, the thermostat and what's in it all count. A fan that's bolted on will grab deep water and bend forward into the
      core, and one with nothing but water in it can't be left out in the cold */
   simmer(r,dt,x,rev,v){if(r.belt===''&&r.fan)this.whir=this.temp>r.on||this.whir&&this.temp>r.on-5.5;const V=airThrough(r,rev,v,this.temp,this.whir,this.dead),open=clamp((this.temp-r.stat+2.2)/11,.06,1);this.temp+=(1.12*(this.P.heat||1)*x-.0136*shedding(r,V,rev)*(this.dead&&r.keep?1.5:1)*open*(.06+.94*this.cool)*(this.temp-this.amb))*r.slow*dt;
@@ -164,7 +176,7 @@ class Sim{
   step(c){
     const ch=this.ch,W=this.world,R=ch.R;this.time+=H;this.span_();W.eye=this.span?ch.x[1]:1e9;if(++this._n>=16)this.warm(16*H);if(this.cart&&this.ball.on)this.tow();
     // steering box
-    const max=this.P.steerMax,rate=this.P.steerRate*H;this.steer+=clamp(clamp(c.steer,-1,1)*max-this.steer,-rate,rate);
+    const max=this.P.steerMax,hs=this.hs,rate=(hs?hs.rate:this.P.steerRate)*H;this.steer+=clamp(clamp(c.steer,-1,1)*max-this.steer,-rate,rate);if(hs){hs.want=c.steer;if(hs.shove)this.steer=clamp(this.steer+hs.shove*H,-max,max)}
     // links
     for(const l of this.links){ch.at(l.A,A);l.b.at(l.B,B);const x=B[0]-A[0],y=B[1]-A[1],z=B[2]-A[2],d=Math.sqrt(x*x+y*y+z*z),i=1/d;ch.vel(A,C);l.b.vel(B,D);
       const v=((D[0]-C[0])*x+(D[1]-C[1])*y+(D[2]-C[2])*z)*i;let F;if(l.slack){const e=d-l.L,o=Math.abs(e)-l.slack;F=o>0?Math.sign(e)*(l.soft*l.slack+l.k*o)+l.c*v:l.soft*e+l.c*.04*v}else F=l.k*(d-l.L)+l.c*v;const fx=F*x*i,fy=F*y*i,fz=F*z*i;l.F=F;ch.push(fx,fy,fz,A);l.b.push(-fx,-fy,-fz,B)}
@@ -322,7 +334,7 @@ class Sim{
   right(){this.bow=this.shook=this.lean=0;for(const a of this.axles){a.strip=a.free=false;a.cut=null;a.sag=a.chew=a.felt=a.shoved=0}}
   // a wheel shoved back hard enough bends the tie rod, and from then on that tire points somewhere of its own
   knuckle(w,F){w.kp=(w.kp||0)+(F-(w.kp||0))*.05;const o=Math.abs(w.kp)/w.ax.a.tie-1;if(o<=0){w.give=Math.max(0,(w.give||0)-H*.5);return}w.give=(w.give||0)+o*H;if(w.give>.0035){w.give=-.12;const was=w.bent||0;w.bent=clamp(was-Math.sign(w.kp)*w.side*clamp(.035+.05*o,.035,.09),-.15,.15);if(Math.abs(w.bent-was)>.004)this.events.push(['bent',w])}}
-  wheelAngle(w){return this.aimed(w)+(w.bent||0)}
+  wheelAngle(w){return this.aimed(w)+(w.bent||0)+(this.hs?this.hs.off:0)}
   aimed(w){const a=w.ax.a,r=this.mode===1&&a.crab!=null?a.crab:this.mode===2?(a.lead?a.steer:0):a.steer,d=this.steer*r;if(Math.abs(d)<1e-4)return 0;
     // the inside wheel turns tighter, so every tire points around the same centre
     const L=Math.max(1,Math.abs(a.z-this.P.pivot)),inner=w.side===Math.sign(this.steer)?1:-1;return Math.sign(d)*Math.atan(1/Math.max(.35,1/Math.tan(Math.abs(d))-inner*a.track/2/L))}
