@@ -56,7 +56,9 @@ class Cutaway{
     /* ---- the bottom end: skirt, main bearing walls, pan ---- */
     const yr=this.yr=d.layout==='F'?hw+.004:b*.5+.012,xr=this.xr=d.layout==='V'?Math.max(hw/Math.cos(lean),sweep+.016):d.layout==='F'?sweep+.012:sweep+.016,t=wa,zq=this.banks[0].z;
     const wall=(l,t,mat,z=zq,back=z1,edge=m.cut)=>{const o=S.off(l,t);K.add(edge,S.face([...l,...o.slice().reverse()]),0,0,z);K.add(mat,S.side(o,z,back,false));K.add(mat,S.side(l,z,Math.max(back,z-pitch*.5),false))};this.wall=wall;
-    if(d.layout==='V'){const v0=hw*Math.tan(lean);for(const s of[1,-1]){const j=[s*(hw*Math.cos(lean)+v0*Math.sin(lean)),0];wall([[s*(xr-t),-yr],[s*(xr-t),0],[s*(Math.abs(j[0])-t*.6),t*.5]],-s*t,m.block)}const top=this.P({th:lean},-hw,Math.max(lo,hw/Math.tan(lean)));K.add(m.block,S.side([[-.001,top[1]],[.001,top[1]]],zq,z1,false))}
+    if(d.layout==='V'){const v0=hw*Math.tan(lean);for(const s of[1,-1]){const j=[s*(hw*Math.cos(lean)+v0*Math.sin(lean)),0];wall([[s*(xr-t),-yr],[s*(xr-t),0],[s*(Math.abs(j[0])-t*.6),t*.5]],-s*t,m.block)}
+      // the floor of the valley, from the foot of one bank to the foot of the other. Each half's cut off where its own bank is
+      const[x,y]=this.P({th:lean},-hw,Math.max(lo,hw/Math.tan(lean))),x2=x+wa*Math.cos(lean),y2=y-wa*Math.sin(lean),zs=this.banks.map(B=>B.z),[za_,zb_]=[Math.max(...zs),Math.min(...zs)];this.valley=y;for(const B of this.banks){const s=B.e;K.add(m.cut,S.face([[0,y],[s*x,y],[s*x2,y2],[0,y2]]),0,0,B.z);K.add(m.block,S.side([[0,y],[s*x,y]],B.z,z1,false));K.add(m.block,S.side([[0,y2],[s*x2,y2]],B.z,z1,false))}{const g=S.face([[zb_,y2],[za_,y2],[za_,y],[zb_,y]]);g.rotateY(-PI/2);K.add(m.cut,g)}}
     else if(d.layout==='I')for(const s of[1,-1])wall([[s*(xr-t),-yr],[s*(xr-t),Math.max(.01,lo-b*.30)],[s*(hw-t),Math.max(.03,lo-b*.12)]],-s*t,m.block);
     else{wall([[-sweep-.012,hw-t],[sweep+.012,hw-t]],t,m.block);for(const s of[1,-1])wall([[s*(sweep*.95+.002),-hw],[s*(sweep+.012),-hw+t]],-s*t*.5,m.block)}
     // the wall behind the first throw, and the cap that holds the crank up
