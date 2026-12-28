@@ -2,7 +2,7 @@
    They sit in the seat that's really in there, at the height you see out from, with their hands on whatever steers it and their feet on the pedals it came with. Nothing here is typed in for any one truck. The cab says where it put things (chairs, sw, pads, levers, grips) and they work it out.
    It's all one shape. Every corner is pinned to a frame, which is a place on somebody: a ring around the forearm, a knuckle, the hat. pose() moves the frames and the corners go along. That's a draw and a few thousand sums, and there's nothing in here that makes garbage while you drive.
    From their own eyes you get everything but the head and the hat, because those would be in the way.
-   new Driver(view) seats one. .tick(sim) every frame. .on(false) gets them out. In x, plus is their left; y is up; z is ahead */
+   Driver.board(view) seats one, and view.update() moves them from there. They get out when you do. In x, plus is their left; y is up; z is ahead */
 "use strict";
 const Driver=(()=>{
 const{sin,cos,sqrt,hypot,atan2,abs,min,max,exp}=Math;
@@ -59,6 +59,8 @@ const CLOTHES=()=>({hat:[X(HUE.bone,HUE.straw,.34),.90],band:[X(HUE.umber,HUE.co
 
 let UNSEEN;
 class Driver{
+  // all of the cab, and somebody to drive it. The next frame puts away whatever you can't see from where you are
+  static board(v){v.sit(true);return v.driver=new Driver(v)}
   /* hold: how far down from the top of the wheel each hand goes, in radians. arms: only those, which is all the film wants when it looks out through somebody's eyes */
   constructor(v,{hold=1.22,arms=false}={}){this.v=v;this.F=new Float32Array(FRAMES*12);this.hold=hold;this.hands=[1,-1].map(s=>({s,P:V(),ax:V(),out:V(),near:V(),P0:V(),ax0:V(),near0:V(),E:V(),W:V(),pole:V(),rt:.012,rt0:.012,t:1,dur:.2,g:s*hold,on:'wheel',open:0}));this.feet=[1,-1].map(s=>({s,P:V(),K:V(),A:V(),tip:.6,yaw:s*.10,pole:V()}));
     this.q={turn:0,side:0,back:0,sit:0,bob:0,yaw:0,nod:0,roll:0,gas:0,brake:0,clutch:0};this.hip=V();this.fit();this.pose();this.build(arms);this.turn(0)}
@@ -178,7 +180,7 @@ class Driver{
   on(is){if(this.mesh.visible!==is){this.mesh.visible=is;if(this.ghost)this.ghost.visible=is}}
   /* ---------- driving ----------
      Every frame, or every other one from outside. What the wheel, the pedals and the levers are doing is already decided. This is just somebody doing it */
-  tick(s){if(!this.mesh.visible)return;const v=this.v,on=!!v.seated;this.sit(on);const first=this.t==null;let dt=s.time-(first?s.time:this.t);if(!first&&dt<=0||!on&&!this.eager&&(this.nap=!this.nap)&&!first)return;this.t=s.time;dt=min(dt,.06);
+  tick(s){/* on foot, that's you standing out there */this.on(!App.walking);if(!this.mesh.visible)return;const v=this.v,on=!!v.seated;this.sit(on);const first=this.t==null;let dt=s.time-(first?s.time:this.t);if(!first&&dt<=0||!on&&!this.eager&&(this.nap=!this.nap)&&!first)return;this.t=s.time;dt=min(dt,.06);
     const q=this.q,z=this.z??={side:0,back:0,bob:0,x:0,y:0,z:0},c=s.ch,R=c.R,H=Hands.ctl,u=s.units[0],m=this.now??={},ease=(k,to,t)=>{q[k]+=(to-q[k])*(1-exp(-dt/t))},give=(k,to,K,D)=>{for(let i=0;i<3;i++){z[k]+=((to-q[k])*K-z[k]*D)*dt/3;q[k]+=z[k]*dt/3}};
     const W=v.sw?-v.sw.rotation.z:0,spin=dt?clamp((W-this.at)/dt,-9,9):0,turn=clamp(s.steer/(s.P.steerMax||1),-1,1);this.at=W;this.steer=s.steer;m.s=s;m.u=u;m.dt=dt;m.low=u?.range||0;m.two=!!s.two;m.cutting=H.cut||0;m.park=!!H.park;m.mph=abs(c.v[0]*R[2]+c.v[1]*R[5]+c.v[2]*R[8])*2.237;m.brake=H.brake||0;
     // feet
