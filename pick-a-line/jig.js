@@ -55,7 +55,7 @@ const Jig=(()=>{const{X,Z,turn,ring}=Cog,Y=V3(0,1,0),WAY={x:[1,0,0],'-x':[-1,0,0
   mat=(c,r,o={})=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:0,flatShading:true,vertexColors:true,side:T.DoubleSide,envMapIntensity:.5,...o});
   /* What everything's made of. A bench only makes its own paint for what's painted. These get made once, all of them share, and nobody throws them out */
   let M=null;const stock=()=>M??={
-    cut:mat('#b2503f',.72),                       // wherever the saw went, on anything, moving or not. Rubber stays black
+    cut:mat('#a5513f',.74),                       // wherever the saw went, on anything, moving or not. Rubber stays black
     steel:mat('#a7adb0',.34,BRIGHT),              // bolts, pins, shafts, tube
     raw:mat('#d4d8d7',.40,BRIGHT),                // ground or polished: balls, rollers, rods with a seal around them, plungers
     dark:mat('#5d6265',.50,BRIGHT),               // forged, and not cleaned up
@@ -75,7 +75,7 @@ const Jig=(()=>{const{X,Z,turn,ring}=Cog,Y=V3(0,1,0),WAY={x:[1,0,0],'-x':[-1,0,0
     face:mat('#20262a',.60),cream:mat('#e6dcc4',.60),amber:mat('#dca047',.50),green:mat('#7f9b73',.50),red:mat('#a64b3c',.50)}; // dials
 
   /* Cold to hot, and nothing behind it to all it's got. The same few colors either way, for water and for oil. Red's only ever trouble */
-  const RAMP=['#3a6d95','#4890a4','#86ad8c','#dcb45e','#e07a2e','#d2452a','#bd2822'].map(c=>new T.Color(c)),at_=(c,u)=>{u=clamp(u,0,RAMP.length-1.001);const i=u|0;return c.copy(RAMP[i]).lerp(RAMP[i+1],u-i)},
+  const RAMP=['#3a6d95','#4890a4','#86ad8c','#dcb45e','#e07a2e','#db3a22','#e32a1c'].map(c=>new T.Color(c)),at_=(c,u)=>{u=clamp(u,0,RAMP.length-1.001);const i=u|0;return c.copy(RAMP[i]).lerp(RAMP[i+1],u-i)},
     WARM=[20,58,78,92,108,121,140],warmth=(t,c)=>{let i=0;while(i<WARM.length-2&&t>WARM[i+1])i++;return at_(c,i+clamp((t-WARM[i])/(WARM[i+1]-WARM[i]),0,1))},
     // w: 0 on its way home, 1 as hard as it can push
     push=(w,c)=>c.copy(RAMP[1]).lerp(RAMP[3],smooth(.01,.14,w)).lerp(RAMP[4],smooth(.10,.85,w));
