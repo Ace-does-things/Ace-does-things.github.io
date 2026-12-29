@@ -55,9 +55,9 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-## The lettering on the 4Runner
+## The lettering on JT's 4Runner
 
-Its badges, stickers and windshield letters are drawn from the outlines of two typefaces, **Russo One** and **Archivo Black**, both under the SIL Open Font License 1.1. The licenses
-are `fonts/LICENSE-russo-one.txt` and `fonts/LICENSE-archivo-black.txt`. The fonts themselves aren't in the game.
+Its badges and stickers are drawn from the outlines of three typefaces, **Russo One**, **Archivo Black** and **Montserrat**, all under the SIL Open Font License 1.1. The licenses
+are `fonts/LICENSE-russo-one.txt`, `fonts/LICENSE-archivo-black.txt` and `fonts/LICENSE-montserrat.txt`. The fonts themselves aren't in the game.
 
-Toyota, 4Runner, Bilstein, BFGoodrich, Method Race Wheels and onX belong to the companies that own them. None of them made or endorses this game.
+Toyota, 4Runner, TRD, Bilstein, BFGoodrich, Method Race Wheels, onX, Hooke Road and TOPOAK belong to the companies that own them. None of them made or endorses this game.
