@@ -9,7 +9,7 @@
 const Upclose=(()=>{
 /* By the Trees setting: how many metres off a bough turns into its first step, the same for the closest one, and the most boughs each will draw.
    Any more than that around you and the line gets pulled in closer until they fit */
-const WOOD=[{far:2.8,top:0,most:90,best:0},{far:3.8,top:1.5,most:150,best:20},{far:4.8,top:2.1,most:230,best:40},{far:5.6,top:2.5,most:300,best:56}],SOFT=.3;
+const WOOD=[{far:2.8,top:0,most:70,best:0},{far:3.8,top:1.5,most:110,best:14},{far:4.8,top:2.1,most:170,best:26},{far:5.6,top:2.5,most:260,best:44}],SOFT=.3;
 // the same for plants and stones, by the Grass setting: how far off grass turns, and the closest, and how many of each kind. Brush, ferns and stones are bigger, so theirs are WIDE times as far
 const LOW=[{far:2,top:0,most:[0,10,8],best:[0,0,0]},{far:2.5,top:.95,most:[36,16,12],best:[5,3,2]},{far:3.4,top:1.45,most:[80,36,24],best:[14,6,5]}],WIDE=[1,1.35,1.35];
 const HOLES='float holes(){vec2 q=mod(floor(gl_FragCoord.xy),4.);return fract((q.x*5.+q.y*3.+floor(q.x*.5)*2.+floor(q.y*.5)*7.)/16.)+.03;}\n';
@@ -211,15 +211,15 @@ const standAside=(m,nigh,big)=>{const own=m.onBeforeCompile,key=m.customProgramC
 /* ---------- boulders, ledges and bare ground ----------
    These are all the ground itself, so there's nothing to swap and nothing more to draw. What changes is how finely it's cut: every face breaks up into smaller ones, each tipped a little by how high its corners stand, the way a chisel leaves it.
    Each little face goes by how far off it is, and each dot of it picks the plain ground or the fine by the same holes as everything else. SHARDS and land() go in the ground's own paint (groundCloth, trail.js).
-   crag: how close rock has to be, and dirt and grass. Rock has a second, smaller cut for when you're right up on it.
+   crag: how close rock has to be, and dirt and grass. Rock has a second, smaller cut for when you're right up on it, and the ground's own big facets each lean their own way (t1), so what you saw from farther off is still there.
    shard: which triangle a spot's in, out of a net of uneven ones. Gives which way it's tipped, how high it stands, and mid, where its middle is. A corner can wander outside its own patch of the net, so if the spot turns out to be over an edge it steps across to the next one. px: how wide a dot is there. Edges blend over one dot, so nothing crawls */
 const CRAG={value:{x:0,y:0}},SHARDS=`uniform vec2 crag;
-vec2 peg(vec2 i){return i-dot(i,vec2(.2113249))+(hh(i+91.)-.5)*.62;}
+vec3 peg(vec2 i){vec3 q=fract(i.xyx*vec3(.1031,.1137,.0973)+.37);q+=dot(q,q.yzx+33.33);q=fract((q.xxy+q.yzz)*q.zyx);return vec3(i-dot(i,vec2(.2113249))+(q.xy-.5)*.62,q.z);}
 float over(vec2 a,vec2 b){return a.x*b.y-a.y*b.x;}
-vec3 face(vec2 a,vec2 b,vec2 d){vec2 A=peg(a),u=peg(b)-A,v=peg(d)-A;float h=hq(a+7.),y=hq(b+7.)-h,z=hq(d+7.)-h,q=over(u,v);q=abs(q)<.15?.15*(q<0.?-1.:1.):q;return vec3(vec2(y*v.y-z*u.y,z*u.x-y*v.x)/q,h+(y+z)/3.);}
-vec3 shard(vec2 p,float px,out vec2 mid){vec2 a=floor(p+dot(p,vec2(.3660254))),x=p-a+dot(a,vec2(.2113249)),d=a+1.,b=a+(x.x>x.y?vec2(1.,0.):vec2(0.,1.)),A=peg(a),B=peg(b),D=peg(d);vec3 e;
-for(int n=0;n<4;n++){float f=over(B-A,D-A)<0.?-1.:1.;e=f*vec3(over(B-A,p-A)/length(B-A),over(D-B,p-B)/length(D-B),over(A-D,p-D)/length(A-D));if(e.x<0.){d=a+b-d;D=peg(d);}else if(e.y<0.){a=b+d-a;A=peg(a);}else if(e.z<0.){b=a+d-b;B=peg(b);}else break;}
-mid=(A+B+D)/3.;vec3 f=face(a,b,d);float r=max(0.,min(e.x,min(e.y,e.z)));if(r<px){vec3 g=e.x<=r?face(a,b,a+b-d):e.y<=r?face(d,b,b+d-a):face(a,d,a+d-b);f=mix(g,f,.5+.5*r/px);}return f;}
+vec3 tilt(vec3 A,vec3 B,vec3 D){vec3 u=B-A,v=D-A;float q=over(u.xy,v.xy);q=abs(q)<.15?(q<0.?-.15:.15):q;return vec3(vec2(u.z*v.y-v.z*u.y,v.z*u.x-u.z*v.x)/q,A.z+(u.z+v.z)/3.);}
+vec3 shard(vec2 p,float px,out vec2 mid){vec2 a=floor(p+dot(p,vec2(.3660254))),x=p-a+dot(a,vec2(.2113249)),d=a+1.,b=a+(x.x>x.y?vec2(1.,0.):vec2(0.,1.));vec3 A=peg(a),B=peg(b),D=peg(d),e;
+for(int n=0;n<4;n++){vec2 u=B.xy-A.xy,v=D.xy-B.xy,w=A.xy-D.xy;e=vec3(over(u,p-A.xy),over(v,p-B.xy),over(w,p-D.xy));if(over(w,u)<0.)e=-e;if(e.x<0.){d=a+b-d;D=peg(d);}else if(e.y<0.){a=b+d-a;A=peg(a);}else if(e.z<0.){b=a+d-b;B=peg(b);}else{e*=inversesqrt(vec3(dot(u,u),dot(v,v),dot(w,w)));break;}}
+mid=(A.xy+B.xy+D.xy)/3.;vec3 f=tilt(A,B,D);float r=max(0.,min(e.x,min(e.y,e.z)));if(r<px)f=mix(e.x<=r?tilt(A,B,peg(a+b-d)):e.y<=r?tilt(D,B,peg(b+d-a)):tilt(A,D,peg(a+d-b)),f,.5+.5*r/px);return f;}
 ${HOLES}`;
 const land=(s,red)=>{s.uniforms.crag=CRAG;const c=h=>`vec3(${lin(h).map(v=>v.toFixed(3))})`;return`
 {vec3 ex=dFdx(vRay),ey=dFdy(vRay);float n=length(vRay);bool rk=hard>.5;if(n<(rk?crag.x:crag.y)&&(rk||a1.a<.15)){
@@ -228,7 +228,7 @@ vec3 G=normalize(cross(ex,ey)),an=abs(G);if(G.y<0.)G=-G;float pm=max(length(ex),
 #define NEARBY(R,S) (1.-smoothstep(0.,.3,length(vRay+FLAT(o-p*S)/S)-(R)*(.74+.26*r)+.3)>holes())
 vec2 p=A==0?wq.xz:A==1?wq.zy:wq.xy,o;vec3 f=shard(p*S,pm*S,o);float r=hq(floor(o*9.));
 if(NEARBY(rk?crag.x:crag.y,S)){
-if(rk){vec2 q;vec3 b=shard(p*1.9+3.,pm*1.9,q);vec2 tip=f.xy*${red?'.13':'.30'}+b.xy*${red?'.12':'.24'};float tone=${red?'.87+.26':'.83+.34'}*f.z;
+if(rk){vec2 tip=f.xy*${red?'.13':'.26'}+vec2(t1-.5,.5-abs(2.*t1-1.))*${red?'.32':'.85'};float tone=${red?'.87+.26':'.85+.30'}*f.z;
 ${red?`if(an.y<.75){float y=wq.y*15.+1.6*nq(p*1.3);tone*=.95+.10*hq(vec2(floor(y),7.));}`:`float l=nq(o/S*2.3+40.);if(l+.16*r>.74)gc=mix(gc,${c(X(HUE.sage,_s,.45))}*(.8+.4*f.z),.5);`}
 if(n<crag.x*.45){f=shard(p*15.,pm*15.,o);r=hq(floor(o*9.));if(NEARBY(crag.x*.45,15.)){tip+=f.xy*${red?'.09':'.22'};tone*=${red?'.93+.14':'.90+.20'}*f.z;}}
 fn=cn=normalize((wall?fn:normalize(mix(fn,G,.6)))-FLAT(tip));gc*=tone;
