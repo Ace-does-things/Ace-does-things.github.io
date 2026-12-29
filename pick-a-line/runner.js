@@ -26,17 +26,22 @@ class Form{
   // how much of each corner of a triangle there is at a spot
   mix(t,u,v){const[a,b,c]=t.q,d=(b.v-c.v)*(a.u-c.u)+(c.u-b.u)*(a.v-c.v),p=((b.v-c.v)*(u-c.u)+(c.u-b.u)*(v-c.v))/d,q=((c.v-a.v)*(u-c.u)+(a.u-c.u)*(v-c.v))/d;return[p,q,1-p-q]}
   // which triangle a spot's in, or the closest one if it's off the edge
-  find(u,v){let best=null,far=-1e9;for(const t of this.T){const b=t.box;if(u<b[0]-9||u>b[2]+9||v<b[1]-9||v>b[3]+9)continue;const w=this.mix(t,u,v),m=Math.min(w[0]*t.h[0],w[1]*t.h[1],w[2]*t.h[2]);if(m>far){far=m;best=t;if(m>=0)break}}return best}
+  find(u,v){for(const t of this.T){const b=t.box;if(u<b[0]||u>b[2]||v<b[1]||v>b[3])continue;const w=this.mix(t,u,v);if(w[0]>=0&&w[1]>=0&&w[2]>=0)return t}
+    let best=null,far=-1e9;for(const t of this.T){const b=t.box;if(u<b[0]-9||u>b[2]+9||v<b[1]-9||v>b[3]+9)continue;const w=this.mix(t,u,v),m=Math.min(w[0]*t.h[0],w[1]*t.h[1],w[2]*t.h[2]);if(m>far){far=m;best=t;if(m>=0)break}}return best}
   // that spot on the truck. d: how far off the surface
   lay(t,u,v,d=0){const w=this.mix(t,u,v),o=[0,0,0],n=[0,0,0];for(let i=0;i<3;i++)for(let k=0;k<3;k++){o[k]+=w[i]*t.q[i].p[k];n[k]+=w[i]*t.q[i].n[k]}if(d){const l=Math.hypot(...n)||1;for(let k=0;k<3;k++)o[k]+=n[k]/l*d}return o}
   at(u,v,d=0){return this.lay(this.find(u,v),u,v,d)}
   // a panel: the outline, holes in it, and how far off the surface it stands. Comes back as loose triangles, in inches
-  cut(loop,holes=[],d=0){const all=[loop,...holes].flat(),F=T.ShapeUtils.triangulateShape(loop.map(p=>new T.Vector2(...p)),holes.map(h=>h.map(p=>new T.Vector2(...p)))),out=[],by=new Map();
-    for(const f of F){const t=f.map(i=>all[i]),x0=Math.min(t[0][0],t[1][0],t[2][0]),x1=Math.max(t[0][0],t[1][0],t[2][0]),y0=Math.min(t[0][1],t[1][1],t[2][1]),y1=Math.max(t[0][1],t[1][1],t[2][1]);
-      for(const q of this.T){if(q.box[0]>x1||q.box[2]<x0||q.box[1]>y1||q.box[3]<y0)continue;let P=t;for(let i=0;i<3&&P.length;i++){const a=q.q[i],b=q.q[(i+1)%3],side=p=>(b.u-a.u)*(p[1]-a.v)-(b.v-a.v)*(p[0]-a.u),N=[];for(let j=0;j<P.length;j++){const p=P[j],r=P[(j+1)%P.length],s=side(p),e=side(r),S=Math.abs(s)<1e-7?0:s,E=Math.abs(e)<1e-7?0:e;if(S>=0)N.push(p);if(S*E<0){const k=S/(S-E);N.push([p[0]+(r[0]-p[0])*k,p[1]+(r[1]-p[1])*k])}}P=N}
+  cut(loop,holes=[],d=0){const all=[loop,...holes].flat(),v2=L=>L.map(p=>new T.Vector2(...p)),U=T.ShapeUtils,out=[],by=new Map(),us=loop.map(p=>p[0]),vs=loop.map(p=>p[1]),u0=Math.min(...us),u1=Math.max(...us),v0=Math.min(...vs),v1=Math.max(...vs),
+      // the only part of the pattern it could touch
+      here=this.T.filter(q=>q.box[0]<=u1&&q.box[2]>=u0&&q.box[1]<=v1&&q.box[3]>=v0),
+      // the same corner worked out from both sides of a line comes out a hair different, and you'd see daylight through that
+      put=(q,p)=>this.lay(q,p[0],p[1],d).map(k=>Math.round(k*2048)/2048);
+    // all of it on one flat, the way nearly every letter is: nothing to split and nothing to sew
+    if(here.length&&here.every(q=>q.r===here[0].r)){const in_=all.map(p=>here.find(q=>this.mix(q,p[0],p[1]).every(k=>k>-1e-6)));if(in_.every(Boolean)){for(const f of U.triangulateShape(v2(loop),holes.map(v2)))if(Math.abs(area2(f.map(i=>all[i])))>2e-5)for(const i of f)out.push(...put(in_[i],all[i]));return out}}
+    for(const f of (U.rough||U.triangulateShape).call(U,v2(loop),holes.map(v2))){const t=f.map(i=>all[i]),x0=Math.min(t[0][0],t[1][0],t[2][0]),x1=Math.max(t[0][0],t[1][0],t[2][0]),y0=Math.min(t[0][1],t[1][1],t[2][1]),y1=Math.max(t[0][1],t[1][1],t[2][1]);
+      for(const q of here){if(q.box[0]>x1||q.box[2]<x0||q.box[1]>y1||q.box[3]<y0)continue;let P=t;for(let i=0;i<3&&P.length;i++){const a=q.q[i],b=q.q[(i+1)%3],side=p=>(b.u-a.u)*(p[1]-a.v)-(b.v-a.v)*(p[0]-a.u),N=[];for(let j=0;j<P.length;j++){const p=P[j],r=P[(j+1)%P.length],s=side(p),e=side(r),S=Math.abs(s)<1e-7?0:s,E=Math.abs(e)<1e-7?0:e;if(S>=0)N.push(p);if(S*E<0){const k=S/(S-E);N.push([p[0]+(r[0]-p[0])*k,p[1]+(r[1]-p[1])*k])}}P=N}
         if(P.length>2)by.has(q.r)?by.get(q.r).push([q,P]):by.set(q.r,[[q,P]])}}
-    // the same corner worked out from both sides of a line comes out a hair different, and you'd see daylight through that
-    const put=(q,p)=>this.lay(q,p[0],p[1],d).map(k=>Math.round(k*2048)/2048);
     for(const l of by.values()){const w=this.sew(l,all);if(w){for(const p of w)out.push(...put(p.q,p));continue}
       for(const[q,P]of l){if(Math.abs(area2(P))<2e-5)continue;const W=P.map(p=>put(q,p));for(let j=1;j<W.length-1;j++)out.push(...W[0],...W[j],...W[j+1])}}
     return out}
@@ -45,20 +50,25 @@ class Form{
     for(const[q,P]of l){const A=area2(P);all+=Math.abs(A);const I=P.map(p=>id(q,p)).filter((k,i,L)=>k!==L[(i+L.length-1)%L.length]);if(A<0)I.reverse();if(I.length>2)I.forEach((a,i)=>{const b=I[(i+1)%I.length],back=E.get(b);if(back?.includes(a)){back.splice(back.indexOf(a),1)}else E.has(a)?E.get(a).push(b):E.set(a,[b])})}
     const loops=[];for(const[a,L]of E)while(L.length){const P=[a];let i=L.pop();while(i!==a){P.push(i);const n=E.get(i);if(!n?.length||P.length>999)return null;const p=at[P.at(-2)],c=at[i],turn=k=>{const e=[c[0]-p[0],c[1]-p[1]],f=[at[k][0]-c[0],at[k][1]-c[1]];return Math.atan2(e[0]*f[1]-e[1]*f[0],e[0]*f[0]+e[1]*f[1])};let j=0;for(let k=1;k<n.length;k++)if(turn(n[k])>turn(n[j]))j=k;i=n.splice(j,1)[0]}
       // a corner in the middle of a straight line goes, unless it's one of the panel's own or three flats meet there
-      for(let k=0;k<P.length&&P.length>3;){const p=at[P[(k+P.length-1)%P.length]],c=at[P[k]],n=at[P[(k+1)%P.length]],x=(c[0]-p[0])*(n[1]-c[1])-(c[1]-p[1])*(n[0]-c[0]);if(Math.abs(x)<4e-4*Math.hypot(n[0]-p[0],n[1]-p[1])&&!keep.some(q=>near(q,c))&&!this.V.some(w=>w.r.size>2&&near([w.u,w.v],c)))P.splice(k,1);else k++}
+      for(let k=0;k<P.length&&P.length>3;){const p=at[P[(k+P.length-1)%P.length]],c=at[P[k]],n=at[P[(k+1)%P.length]],x=(c[0]-p[0])*(n[1]-c[1])-(c[1]-p[1])*(n[0]-c[0]);if(Math.abs(x)<4e-4*Math.hypot(n[0]-p[0],n[1]-p[1])&&!keep.some(q=>near(q,c))&&!(this.meet??=this.V.filter(w=>w.r.size>2)).some(w=>near([w.u,w.v],c)))P.splice(k,1);else k++}
       loops.push(P.map(i=>at[i]))}
     const big=loops.filter(P=>area2(P)>1e-5),gone=loops.filter(P=>area2(P)<-1e-5),within=(p,L)=>{let c=false;for(let i=0,j=L.length-1;i<L.length;j=i++)if((L[i][1]>p[1])!==(L[j][1]>p[1])&&p[0]<(L[j][0]-L[i][0])*(p[1]-L[i][1])/(L[j][1]-L[i][1])+L[i][0])c=!c;return c},v2=L=>L.map(p=>new T.Vector2(...p));
     for(const P of big){const H=gone.filter(h=>within([(h[0][0]+h[1][0])/2,(h[0][1]+h[1][1])/2],P)),a=[P,...H].flat();for(const f of T.ShapeUtils.triangulateShape(v2(P),H.map(v2))){const t=f.map(i=>a[i]),A=Math.abs(area2(t));got+=A;if(A>2e-5)out.push(...t)}}
     return Math.abs(got-all)<2e-4+all*2e-4?out:null}
   // where a line from a to b crosses the creases, as shares of the way along
   marks(a,b){const l=[0,1],du=b[0]-a[0],dv=b[1]-a[1];for(const t of this.T){if(t.box[0]>Math.max(a[0],b[0])||t.box[2]<Math.min(a[0],b[0])||t.box[1]>Math.max(a[1],b[1])||t.box[3]<Math.min(a[1],b[1]))continue;for(let i=0;i<3;i++){if(!t.bend[i])continue;const p=t.q[i],q=t.q[(i+1)%3],eu=q.u-p.u,ev=q.v-p.v,D=du*ev-dv*eu;if(Math.abs(D)<1e-9)continue;const k=((p.u-a[0])*ev-(p.v-a[1])*eu)/D,s=((p.u-a[0])*dv-(p.v-a[1])*du)/D;if(k>.001&&k<.999&&s>-.001&&s<1.001)l.push(k)}}return l.sort((x,y)=>x-y).filter((k,i)=>!i||k-l[i-1]>.0015)}
-  // a strip between two lines with the same number of corners. da, db: how far off the surface each one is
-  band(A,B,da,db,shut=true,G=this){const o=[],n=A.length;for(let i=0;i<(shut?n:n-1);i++){const a=A[i],b=A[(i+1)%n],c=B[i],d=B[(i+1)%n],m=[...new Set([...this.marks(a,b),...G.marks(c,d)])].sort((x,y)=>x-y).filter((k,j,l)=>!j||k-l[j-1]>.0015),on=(p,q,k)=>[p[0]+(q[0]-p[0])*k,p[1]+(q[1]-p[1])*k];let P=null;for(const k of m){const q=[this.at(...on(a,b,k),da),G.at(...on(c,d,k),db)];if(P)o.push(...P[0],...q[0],...q[1],...P[0],...q[1],...P[1]);P=q}}return o}
+  // a strip between two lines with the same number of corners. da, db: how far off the surface each one is. Where a crease runs across both, it gets one cut from the one line to the other, right along the crease. slack: how far it's allowed to cut a corner, for what's down in a gap
+  band(A,B,da,db,shut=true,G=this,slack=0){const o=[],n=A.length,on=(p,q,k)=>[p[0]+(q[0]-p[0])*k,p[1]+(q[1]-p[1])*k];for(let i=0;i<(shut?n:n-1);i++){const a=A[i],b=A[(i+1)%n],c=B[i],d=B[(i+1)%n],s=this.marks(a,b),t=G.marks(c,d),l=Math.hypot(b[0]-a[0],b[1]-a[1]),
+      m=s.length===t.length&&s.every((k,j)=>Math.abs(k-t[j])*l<2)?s.map((k,j)=>[k,t[j]]):[...new Set([...s,...t])].sort((x,y)=>x-y).filter((k,j,l)=>!j||k-l[j-1]>.0015).map(k=>[k,k]);
+      let R=m.map(([k,h])=>[this.at(...on(a,b,k),da),G.at(...on(c,d,h),db)]);if(slack)for(let j=1;j<R.length-1;)[0,1].every(e=>{const x=R[j-1][e],y=R[j][e],z=R[j+1][e],u=[0,1,2].map(k=>z[k]-x[k]),w=[0,1,2].map(k=>y[k]-x[k]),L2=u[0]*u[0]+u[1]*u[1]+u[2]*u[2]||1,t=(u[0]*w[0]+u[1]*w[1]+u[2]*w[2])/L2;return Math.hypot(w[0]-u[0]*t,w[1]-u[1]*t,w[2]-u[2]*t)<slack})?R.splice(j,1):j++;
+      for(let j=1;j<R.length;j++){const P=R[j-1],q=R[j];o.push(...P[0],...q[0],...q[1],...P[0],...q[1],...P[1])}}return o}
   // the same line, laid on the truck, with a corner everywhere it crosses a crease
   line(A,d=0,shut=false){const o=[],n=A.length;for(let i=0;i<(shut?n:n-1);i++){const a=A[i],b=A[(i+1)%n];for(const k of this.marks(a,b))if(k<1)o.push(this.at(a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,d))}if(!shut)o.push(this.at(...A[n-1],d));return o}
 }
 // an outline pulled in by d all the way around, or let out if d is less than nothing
 const inset=(L,d)=>{const n=L.length;let A=0;for(let i=0;i<n;i++){const a=L[i],b=L[(i+1)%n];A+=a[0]*b[1]-b[0]*a[1]}const s=A>0?1:-1;return L.map((p,i)=>{const a=L[(i-1+n)%n],b=L[(i+1)%n],e=(q,r)=>{const l=Math.hypot(r[0]-q[0],r[1]-q[1])||1;return[-(r[1]-q[1])/l*s,(r[0]-q[0])/l*s]},m=e(a,p),k=e(p,b),x=m[0]+k[0],y=m[1]+k[1],g=2/Math.max(.55,x*x+y*y);return[p[0]+x*g*d/1,p[1]+y*g*d/1]})};
+// the same outline with fewer corners. It never gets further than e from where it was
+const slim=(L,e)=>{const n=L.length;if(n<5)return L;const on=new Uint8Array(n);let b=0,far=-1;for(let i=1;i<n;i++){const d=Math.hypot(L[i][0]-L[0][0],L[i][1]-L[0][1]);if(d>far){far=d;b=i}}on[0]=on[b]=1;const go=(i,j)=>{const A=L[i%n],B=L[j%n],x=B[0]-A[0],y=B[1]-A[1],l=Math.hypot(x,y)||1e-9;let m=e,k=-1;for(let q=i+1;q<j;q++){const P=L[q%n],d=Math.abs(x*(P[1]-A[1])-y*(P[0]-A[0]))/l;if(d>m){m=d;k=q}}if(k>=0){on[k%n]=1;go(i,k);go(k,j)}};go(0,b);go(b,n);return L.filter((_,i)=>on[i])};
 // straight between the numbers in a list of [at, how much]
 const along=(l,t)=>{const up=l[0][0]<l.at(-1)[0],L=up?l:[...l].reverse();if(t<=L[0][0])return L[0][1];for(let i=1;i<L.length;i++)if(t<=L[i][0])return lerp(L[i-1][1],L[i][1],(t-L[i-1][0])/(L[i][0]-L[i-1][0]));return L.at(-1)[1]};
 // loose triangles, over on the other side of the truck. both: on this side and that one
@@ -86,7 +96,7 @@ let FACE_;const FACE=()=>FACE_??={
 // a word as a list of shapes, each [outline, holes], starting from nothing, with how wide it came out
 const word=(face,text,gap=0)=>{const turn=l=>{let a=0;for(let i=0,n=l.length;i<n;i+=2)a+=l[i]*l[(i+3)%n]-l[(i+2)%n]*l[i+1];return a},o=[];let x=0;for(const ch of text){if(ch===' '){x+=38;continue}const[w,...L]=FACE()[face][ch],s=turn(L[0]);for(const l of L){const P=[];for(let i=0;i<l.length;i+=2)P.push([x+l[i],l[i+1]]);if(turn(l)*s>0)o.push([P,[]]);else o.at(-1)[1].push(P)}x+=w+gap}return{w:x-gap,o}};
 /* that word on a surface. at: where the middle of it goes. h: how tall. way: 1 if the pattern runs the way you read it, -1 if it runs backwards. tilt: how much it climbs. lean: how much the letters slant. thick: with sides on them, for letters cut out of something */
-const spell=(F,face,text,at,h,{d=.06,way=1,tilt=0,lean=0,gap=0,wide=1,thick}={})=>{const W=word(face,text,gap),k=h/100,q=([x,y])=>{const a=(x-W.w/2+lean*(y-50))*k*wide,b=(y-50)*k;return[at[0]+way*a,at[1]+b+tilt*a]};return W.o.flatMap(([L,H])=>{const l=L.map(q);return[...F.cut(l,H.map(l=>l.map(q)),d),...thick?F.band(l,l,d,0):[]]})};
+const spell=(F,face,text,at,h,{d=.06,way=1,tilt=0,lean=0,gap=0,wide=1,thick}={})=>{const W=word(face,text,gap),k=h/100,q=([x,y])=>{const a=(x-W.w/2+lean*(y-50))*k*wide,b=(y-50)*k;return[at[0]+way*a,at[1]+b+tilt*a]};/* small letters get fewer corners. A hair off is all it ever comes to */const e=Math.min(4,1.3/h);return W.o.flatMap(([L,H])=>{const l=slim(L,e).map(q);return[...F.cut(l,H.map(l=>slim(l,e).map(q)),d),...thick?F.band(l,l,d,0):[]]})};
 /* ---------- the side of it ----------
    ROW: the creases down the side, as [how high it is at the middle post, how much it climbs for each inch back, how far out, and how much it climbs once it's past the back wheel]. BEND: how much narrower it gets toward each end. HIP: how much the back fender swells over the wheel */
 const ROW=[[17.4,0,35.55,0],[21.6,0,35.75,0],[24.5,.018,35.10,.018],[33,.022,35.55,.022],[40.3,.030,35.85,.012],[44.6,.034,35.35,-.027],[47.3,.035,34.40,-.030],[48.9,.035,33.0,-.015]],
@@ -198,7 +208,7 @@ function make(v){const{K,m,W,yr,zf,zl,tall,o,P}=v,TX=W/37.9,TY=tall/50.7,kN=(v.z
     // something made from a shape in art.js, where it goes in inches. s: 1 left, -1 right, 0 both
     put_=(M,g,x,y,z,rx=0,ry=0,rz=0,s=0)=>{for(const k of s?[s]:[1,-1])K.add(M,s?g:g.clone(),k*X(x),Y(y),Z(z),rx,k*ry,k*rz)},
     // a panel: a gap around it, a rolled edge, and some depth, over something black so you can't see through the gaps
-    piece=(F,L,{holes=[],gap=.13,lip=.2,deep=.7,d=0,M=m.paint,one,back=1}={})=>{const a=inset(L,gap),b=inset(L,gap+lip);add(M,F.cut(b,holes,d),one,1);add(M,[...F.band(b,a,d,d-lip*.55),...F.band(a,a,d-lip*.55,d-deep)],one);if(back)add(m.black,F.band(inset(L,.9),inset(L,-.2),d-.62,d-.62),one)};
+    piece=(F,L,{holes=[],gap=.13,lip=.2,deep=.7,d=0,M=m.paint,one,back=1}={})=>{const a=inset(L,gap),b=inset(L,gap+lip);add(M,F.cut(b,holes,d),one,1);add(M,[...F.band(b,a,d,d-lip*.55),...F.band(a,a,d-lip*.55,d-deep)],one);if(back){const l=slim(L,.12);add(m.black,F.band(inset(l,.9),inset(l,-.2),d-.62,d-.62,true,F,.2),one)}};
   // whatever color this truck needs that the others don't. Every one of them gets baked into the one body, so another color doesn't cost another draw
   const mat=(k,c,r,o,w)=>m[k]??=weather(std(c,r,o),{low:P.rock,high:P.rock+1,hold:.6,fade:.2,...w}),gloss=mat('gloss','#17181a',.3),flat_=mat('flat','#1f2022',.86,{},{hold:.22}),
     // a license plate, 11 and a half by 5 inside its frame, on something flat. It isn't from any state, and the number's made up. If somebody else builds one of these it isn't JT's, so it gets another one
@@ -582,7 +592,7 @@ function make(v){const{K,m,W,yr,zf,zl,tall,o,P}=v,TX=W/37.9,TY=tall/50.7,kN=(v.z
 /* ---------- the inside ----------
    Off Toyota's own picture of a 2018 SR5's dash: a silver frame around the vents and the screen, a big silver knob at the top of each leg of it, a brushed band across the passenger's side, and silver down both sides of the wheel */
 // silver from the thumb pads down to the bottom of the rim, one piece a side, and the badge in the middle
-const wheel=(C,r,t)=>{const c=C.c,p=[],n=C.all?34:32,f=r/.19,q=L=>L.map(([x,y])=>[x*f,y*f]);for(let i=0;i<n;i++){const a=i/n*TAU;p.push([-Math.sin(a)*r,Math.cos(a)*r,0])}C.rod(c.grip,p,t,C.all?8:7,true);
+const wheel=(C,r,t)=>{const c=C.c,p=[],n=C.all?34:22,f=r/.19,q=L=>L.map(([x,y])=>[x*f,y*f]);for(let i=0;i<n;i++){const a=i/n*TAU;p.push([-Math.sin(a)*r,Math.cos(a)*r,0])}C.rod(c.grip,p,t,C.all?8:7,true);
   for(const s of[1,-1]){C.cut(c.bright,q([[s*.176,.030],[s*.150,.034],[s*.086,.038],[s*.078,-.034],[s*.074,-.096],[s*.050,-.114],[s*.062,-.180],[s*.106,-.158],[s*.113,-.098],[s*.114,-.050],[s*.150,-.030],[s*.178,-.026]]),.014,0,0,.005,.003);
     C.plate(c.black,.054*f,.050*f,.004,s*.119*f,.002,-.0035,.012,0);C.at([s*.119*f,.002,-.0060],[0,0,PI/4],()=>C.plate(c.trim,.027,.027,.002,0,0,0,.004,0));C.box(c.black,.022,.012,.003,s*.104*f,-.038*f,-.0030,0)}
   C.cut(c.hub,q([[-.066,.046],[.066,.046],[.086,.036],[.085,-.046],[.074,-.088],[.050,-.108],[-.050,-.108],[-.074,-.088],[-.085,-.046],[-.086,.036]]),.046,0,0,.008,.014);
@@ -637,7 +647,7 @@ cab={nod:.10,eye:[.295,.80],head:.15,make(C){const o=C.o,D=Math.abs(C.x),H=C.hw,
     for(const z of[C.z-.500,C.z-.596]){C.add(c.black,cyl(.040,.005,18),0,y+.003,z);C.add(c.bright,put(wheelOf([[.040,0],[.045,0],[.045,.006],[.040,.006],[.040,0]],18),0,0,0),0,y+.001,z)}});C.mug(0,y+.002,C.z-.596,c.trim);
   C.sticks({x:auto?-.036:-.010,z:-.300,h:auto?.262:.300,shift:{y:y+.005,boot:'leather',knob:auto?'flat':'ball',K:c.hide,wide:.026,lean:[0,.045]},case:{x:.060,z:.040,y:y+.004,h:.150,side:1,boot:'leather',knob:'ball',K:c.hide,wide:.024,lean:[0,.030]},gap:0});C.pedals();
   // cloth seats, then a bench for three
-  const ys=C.f+.300,zs=C.track(d.seat.z-.200);for(const s of[1,-1])C.seat('bucket',s*D,ys,zs,{w:.520,d:.50,h:.625,th:.145,n:5,bol:.034,lean:.23});for(const r of d.rears||[])C.seat('bench',0,r.y+.115,r.z-.200,{w:r.w,d:.47,h:.585,heads:[.335,0,-.335],floor:r.floor,lean:.24,n:12});
+  const ys=C.f+.300,zs=C.track(d.seat.z-.200);for(const s of[1,-1])C.seat('bucket',s*D,ys,zs,{w:.520,d:.50,h:.625,th:.145,n:C.all?5:3,bol:.034,lean:.23});for(const r of d.rears||[])C.seat('bench',0,r.y+.115,r.z-.200,{w:r.w,d:.47,h:.585,heads:[.335,0,-.335],floor:r.floor,lean:.24,n:C.all?12:4});
   C.closed({door:{power:1,arm:.03,mid:c.hide},over:{grab:2,mirror:1,lamp:.46}});C.fine(()=>C.v.lining?.(C));
   // two lamps to read a map by, and a door for your sunglasses
   C.fine(()=>{const Z=C.g.zw1-.215;C.box(c.liner,.190,.030,.210,0,C.yt-.084,Z,.012);C.box(c.visor,.130,.006,.090,0,C.yt-.101,Z-.036,.003);for(const s of[1,-1])C.box(c.lens_??=C.v.m.in_lens??=weather(std('#e9e3d2',.35),{hold:.05}),.046,.006,.034,s*.050,C.yt-.101,Z+.052,.003)});C.map(-.50*C.s,C.b+.0185,C.z+.002,.12,.21,.135,.04);if(C.blown())C.pods(['boost','egt'])}};
