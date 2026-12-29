@@ -389,10 +389,19 @@ Notes for whoever works on this next.
 - `happen.js` is what can happen to a place after it's made: slides, trees, floods, bridges. It also answers questions about the road map, like "is there another way home."
 - `gear.js` is everything you can pack: size, weight, price, and what it lets you do. If it's for sale, it does what it says.
 - `odd.js` writes the odd jobs and holds their scripts. `deck.js` is what can go wrong on the way, each with a `plan` that finds a fair spot and a `go` that does it. `sheets.js` is what's on each of the forty sheets, measured by `dev/sheets.mjs`. `props.js` is people, parked rigs, boulders and old things in the woods.
-- `bore.js` is ground a sheet can ask for in its brief: a tunnel, slabs, a boulder field, meadows, level spots. It also has ropes that tie a truck to something. `crags.js` draws what's up there, elk included. `high.js` is chapter three.
-- Lines nobody's recorded yet: `node tools/clips.mjs FOLDER high.js` writes them down for `tools/voices.py`. Until then you just read them.
 - `career.js` is the save, the money, the shop and the screens between drives. It never touches the free garage.
 - Places in a job are asked for, not typed in: "the far landing," "the second bridge," "the third pipe." So a script mostly works on any sheet, and the contract writer can make new ones.
 - Before a job blocks a road it checks the road map for another way home. If there isn't one a rig like yours could take, it picks different trouble.
 - `dev/odd.mjs` sends the same robot on odd jobs. `node dev/odd.mjs . 14 7` is fourteen of them from seed 7.
 - `dev/career.mjs` drives every job start to finish with a careful robot (`dev/hand.js`) that only knows what the game tells a player.
+
+### Chapter three, for somebody who's never seen it
+
+Six jobs on six sheets of their own, in three files.
+
+- `high.js` is the chapter: the sheets, the six jobs, what each one opens, the odd jobs people up there call about, and the talk around the table. The sheets are numbers 101 to 106 inside, and `sheetTag(no)` is what gets printed, H1 to H6. Each one's brief asks for the ground it needs.
+- `bore.js` makes that ground, with no drawing in it. `bore` is a mine tunnel: a second floor under the hill, with walls and timbers that push on the real truck. `slabs` are clean granite along a line, `field` is boulders with a gap in them, `clear` is a meadow, `flats` are level spots. Ropes are in here too (`sim.ropes`).
+- `crags.js` draws it: the hut and everything that rides up there in a truck (`LOADS`), the tunnel, the elk (`Herd`), Walt's camp. `tipped()` is Cole's truck, and it's a real one, with its own weight and springs, lying on the real ground.
+- The numbers on the screen are measured off your truck the way it's sitting: how far it leans before it goes (`J.tips`), how tall it is (`Bore.tall`), how hard it's pressing on a meadow. If a job stands you in something soft, it says how deep with `J.wallow(metres)`.
+- When you come back to a job, its script runs again with nobody watching (`J.re`). So anything that has to come back goes in a `when`, a task, or on `J` itself. Write what the campaign's supposed to remember straight to `Career.S`, and don't hang on to it, because it's only a copy while that's going on.
+- `node dev/high.mjs` plays all six, both ways through every choice. `node tools/clips.mjs FOLDER high.js` lists every line that hasn't got a voice yet, the way `tools/voices.py FOLDER --add` wants it. Until it has one, you read it.

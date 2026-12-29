@@ -56,6 +56,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `trail.js` | Draws a World: the mountain, everything growing on it, water, flags, dust, tire tracks and the winch line. |
 | `country.js` | Draws a Country: two kilometres of it, sharp under the tires and simpler the farther off it gets. Dust, tracks, grass and flags are the same ones the mountains use |
 | `happen.js` | What happens to a place after it's been made, and a way to ask its road map questions. The land is only numbers. |
+| `bore.js` | A mine tunnel: a floor under a hill that's still there on top of it. The land is one height for every spot, so a tunnel is a second floor kept to one side, and a truck is either in it or it isn't. |
 | `props.js` | People, and what they leave in the woods. Everything stands on the real ground and gets in the way of the real truck. |
 | `fire.js` | A wildfire. A ragged line of flame that walks across the hills with the wind. It climbs into the trees where they're thick, stays low in the grass, and won't cross a road or a creek by itself. |
 | `paper.js` | The paper map of a big country. It starts with the lay of the land and nothing on it: contours every forty feet, and where the water goes. |
@@ -89,10 +90,12 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `deck.js` | The deck: things that happen to a road while you're on it. An odd job draws from here. |
 | `odd.js` | Odd jobs: the work between the big ones. Nobody writes these by hand. |
 | `dry.js` | Chapter two: Dry. August, and it's on fire. Written the same way as jobs.js: each job says what you know going in, and its script says what you find out. |
+| `high.js` | Chapter three: The high side. September and October, up in the granite, where there's hardly a road. Written the same way as jobs.js and dry.js. None of this is on the forty sheets. |
 | `keep.js` | Where you were. Close the game in the middle of a job and it comes back to the same spot, with the same things done and the same things wrong. |
 | `guide.js` | Telling you what to do. In a job there are always three things on the screen: the goal says what, the line under it says what to do about it right here and right now, and a tag hangs over the spot and says how… |
 | `things.js` | People, and the machines and buildings they left in the woods, drawn as carefully as the trucks are. Each one's a single mesh, so a whole camp costs a handful of draws. |
 | `works.js` | What the county, the power company and the Forest Service left out there: bridges, gates, culverts, the lookout and the line. country.js says where, this says what they look like |
+| `crags.js` | What people have put up in the high country, and what they left there. Drawn the way things.js draws: each one a single mesh, x to its left, y up, z the way it faces. |
 | `yard.js` | The test yard, finished: concrete poured in forms, dirt with a clean edge on it, and a shop at the far end. The ground itself is in terrain.js, and that's what the tires feel. Nothing here moves a surface. |
 | `career.js` | The campaign: its own save, its own money, its own rigs. It borrows the garage's screens for changing a rig and gives them back when you leave, so nothing here ever touches your free garage. |
 | `intro.js` | The opening film. It plays once, the first time you open the campaign, and again any time you ask for it in Settings. |
@@ -115,7 +118,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/box.mjs` | the gearbox bench: do the teeth make the ratios in the catalog, does anything already saved change, do the right things break, and does the bench work when you press things. node dev/box.mjs [DIR]. |
 | `dev/brake.mjs` | the brake bench: do the numbers add up, does anything already saved change, does the sim do what the bench says, and does the bench work when you press things. node dev/brake.mjs [DIR]. |
 | `dev/cab.mjs` | the cabs: does every rig get its own, is anything missing or sticking out, do the needles and levers move, can you see out, and does it come and go cleanly. node dev/cab.mjs [DIR] |
-| `dev/career.mjs` | plays the campaign by itself, with no picture: can every job be finished, and does what's supposed to go wrong go wrong? node dev/career.mjs [DIR] [job,job] |
+| `dev/career.mjs` | plays the campaign by itself, with no picture: can every job be finished, and does what's supposed to go wrong go wrong? node dev/career.mjs [DIR] [job,job] env WARP=1 checks the story and skips the driving |
 | `dev/check.sh` | Tests a commit on a copy of it, in the background, so you can keep working: dev/check.sh NAME "lab.mjs;room.mjs;career.mjs . posted" [commit] What each one said ends up in /tmp/check-NAME.txt. |
 | `dev/clash.mjs` | node dev/clash.mjs every script shares one set of names. This says if two of them want the same one |
 | `dev/cool.mjs` | the cooling bench: do the numbers add up, does anything already saved change, does the sim get as hot as the bench says, and does the bench work when you press things. node dev/cool.mjs [DIR]. |
@@ -129,10 +132,12 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/garage.mjs` | somebody who's just started, in the garage, pressing everything: nothing that can be pressed should leave you with a rig you can't keep, and every page can be put back. node dev/garage.mjs [DIR] |
 | `dev/hand.js` | a careful driver for the campaign. It only knows what the game tells a player: where the goal is, what's on the map, and what it can do when it gets out. |
 | `dev/helpers.js` | things the test pictures need: park the rig part way up the line, let it settle, draw a frame |
+| `dev/high.mjs` | chapter three. node dev/high.mjs the story of all six jobs, both ways through each choice. |
 | `dev/inclaude.mjs` | node dev/inclaude.mjs the same files the way they run inside Claude: saved data, asking Claude for a rig, keys on a desktop |
 | `dev/keep.mjs` | close the game in the middle of a job, open it again, and see if anything's different. The robot plays each job once and keeps copies of the save along the way. |
 | `dev/lab.mjs` | the dev screen: the lock, every button on every page of it, and that your own save comes back. node dev/lab.mjs [DIR] |
 | `dev/land.mjs` | node dev/land.mjs OUT.png "maporseedorhour" "js" ... out in the real country with a camera that goes anywhere. Each js gives back {x,z,yaw,r,pitch,h}: look at that spot from r meters away. |
+| `dev/lines.js` | lines across open ground for the test robot. Nobody playing ever sees one. The first spot on each is on a road |
 | `dev/listen.mjs` | node dev/listen.mjs OUT.wav SECONDS "setup js" "js run every frame, t is seconds" what the game actually plays, recorded without speakers. SOLO=worldorskyormusorui to hear one part. Prints loudness as it goes |
 | `dev/mine.js` | how the game looks to somebody who's put the dev password in: all eleven of Corin's rigs in the garage. It only sets what lab.js already checks against |
 | `dev/mock.js` | tips out of the way so pictures are clean |
@@ -161,6 +166,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 
 | File | What it is |
 |---|---|
+| `tools/clips.mjs` | Lists every line somebody says that hasn't been recorded yet, the way tools/voices.py wants it. |
 | `tools/dialfont.py` | Makes fonts/dial.woff2, the lit numbers in the menus. |
 | `tools/files.py` | Writes FILES.md: every script in the game and every tool, with what it says about itself in its own first line. python3 tools/files.py run it after adding a script |
 | `tools/radio.py` | Makes clean takes sound like they came over the radio, the same way all the others do. |

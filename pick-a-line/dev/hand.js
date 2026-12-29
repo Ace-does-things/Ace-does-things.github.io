@@ -40,6 +40,8 @@ window.carryOn=async(J,id,o={})=>{const nap=ms=>new Promise(r=>setTimeout(r,ms))
     if(id==='water'&&J.now_!==H.said_){H.said_=J.now_;const W=App.world,X=App.sim.ch.x,run=l=>{let s=0;return l.map((p,i)=>{if(i)s+=Math.hypot(p.x-l[i-1].x,p.z-l[i-1].z);return{x:p.x,z:p.z,s}})};
       if(/^Get back across/.test(J.now_)){const m=W.roads[0],b=m.hits.filter(h=>h.t==='bridge').flatMap(h=>[-34,34].map(d=>{const p=W.on_(m,h.s+d);return{w:W.way({x:X[0],z:X[2]},p)}})).filter(q=>q.w).sort((a,b)=>a.w.cost-b.w.cost)[0];if(b)H.path=run(b.w.pts.map(([x,z])=>({x,z})))}
       }
+    // nobody said where, only what to look for: it's along the main road, so go up it and look
+    if(!App.goal&&/^Find the rock/.test(J.now_)){const m=App.world.roads[0],q=App.world.on_(m,500);if(o.warp){jump(q.x,q.z,Math.atan2(q.ux,q.uz));H.free();H.rest(.5);continue}if(H.held!==m){H.held=m;H.plan({x:q.x,z:q.z});H.path=H.P}const k=H.step(o.mph||11);if(k.stuck>14&&!jam++)H.note('   stuck looking');continue}
     if(!App.goal){H.rest(.5);calm+=.5;if(calm>90)return{err:'nothing to do',log:H.log};continue}calm=0;
     // on the other end of a line from a truck that's lying down: pull till it isn't
     if(/^Stand his/.test(J.now_)&&(App.sim.winch.on||App.sim.ropes?.length)){const w=App.sim.winch.on;for(let i=0;i<30;i++){App.step(1/60,w?{throttle:0,brake:1,steer:0,park:true,reel:1}:{throttle:.5,brake:0,steer:0,park:false,reel:0});App.trail.update(1/60,App.sim,App.view,App.cam)}continue}
