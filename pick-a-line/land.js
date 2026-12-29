@@ -45,7 +45,7 @@ const RANK={jeep:0,old:1,rough:2,good:3,main:4};
 const swell=w=>clamp((w-.9)/1.1,.05,1);
 class Country{
   constructor(map,seed,brief){this.map=MAPS[map]?map:'forest';this.big=true;this.half=SPAN/2;this.size=SPAN;this.seed=String(seed);const r=this.R=rng(hash(this.seed+'|'+this.map));this.name=nameOf(this.map,r);this.brief={...BRIEF,...(this.map==='granite'?HIGH:null),...brief};if(this.map==='granite')this.gold=(x,z,t)=>this.n(x*.009+80,z*.009)+.5*(t-.5)>.13;if(brief?.name)this.name=brief.name;
-    const p=new Uint8Array(512),a=[...Array(256).keys()];for(let i=255;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}for(let i=0;i<512;i++)p[i]=a[i&255];this.p=p;this.seedN=hash(this.seed+'|stones');this.blocks=new Map();this.gx=this.gz=0;this.eye=1e9;this.top=1e6;this.roads=[];this.creeks=[];this.spots=[];this.pads=[];this.builds=[];this.ruts=new Ruts(this)}
+    const p=new Uint8Array(512),a=[...Array(256).keys()];for(let i=255;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}for(let i=0;i<512;i++)p[i]=a[i&255];this.p=p;this.seedN=hash(this.seed+'|stones');this.blocks=new Map();this.gx=this.gz=0;this.eye=1e9;this.top=1e6;this.roads=[];this.creeks=[];this.spots=[];this.pads=[];this.builds=[]}
 
   /* burned country. burn is a list of fires. Each one has the way it's headed (x, z), how far along that it's got (front), and if it's one tongue and not a whole front:
      where it started (u, s), how fast it narrows (curve) and where its back end is (tail). Patches of green get skipped, the way they do. 0 is untouched, 1 is black */
@@ -259,6 +259,8 @@ class Country{
   bare(x,z){const W=this.near;return W.has(x,z)&&W.on[W.id(x,z)]>0}
   level(x,z){const W=this.near.has(x,z)?this.near:this.mid.has(x,z)?this.mid:this.far,v=W.w[W.id(x,z)];if(!(this.rise>.01))return v>-3e3?v:-1e9;if(v<-1e6)return-1e9;const up=this.rise*(this.creekNear(x,z)?swell(this.cw):1);return v>-3e3?v+up:up>.05?v+4e3+up:-1e9}
   isWater(x,z){return this.ground(x,z)<this.level(x,z)}
+  // what's been done to the ground. Made the first time anything asks
+  get ruts(){return this.ruts_??=new Ruts(this)}
   // somebody pushed a spot down. Under a deck, the deck stays where it is
   dent(i,j,d){const F=this.fine;if(!F||i<F.i0||j<F.j0||i>=F.i1||j>=F.j1)return;const k=(i&511)|((j&511)<<9);if(F.lid[k]>0)F.lid[k]+=d;else F.f[k]-=d}
   // a tree that's down is a log, whatever it's lying on

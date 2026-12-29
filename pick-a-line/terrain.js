@@ -137,20 +137,22 @@ class World{
   constructor(map,seed){this.map=MAPS[map]?map:'idaho';this.seed=String(seed);const r=rng(hash(this.seed+'|'+this.map));this.R=r;this.name=nameOf(this.map,r);
     const p=new Uint8Array(512),a=[...Array(256).keys()];for(let i=255;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}for(let i=0;i<512;i++)p[i]=a[i&255];this.p=p;
     this.h=new Float32Array(GW*GW);this.surf=new Uint8Array(GW*GW);this.shade=new Uint8Array(GW*GW).fill(128);this.jx=new Float32Array(GW*GW);this.jz=new Float32Array(GW*GW);this.f=new Float32Array(FW*FW);
-    this.gx=0;this.gz=0;this.top=1e6;this.water=null;this.half=HALF;this.size=MAP;this.trees=[];this.plants=[];this.spots=[];this.route=[];this.grid=new Map();this.builds=[];this.ruts=new Ruts(this)}
+    this.gx=0;this.gz=0;this.top=1e6;this.water=null;this.half=HALF;this.size=MAP;this.trees=[];this.plants=[];this.spots=[];this.route=[];this.grid=new Map();this.builds=[]}
   n(x,y){const p=this.p,X=Math.floor(x),Y=Math.floor(y),u=x-X,v=y-Y,a=X&255,b=Y&255,U=u*u*u*(u*(u*6-15)+10),V=v*v*v*(v*(v*6-15)+10),A=p[a]+b,B=p[a+1&255]+b,h0=p[A&511]&7,h1=p[B&511]&7,h2=p[A+1&511]&7,h3=p[B+1&511]&7,u1=u-1,v1=v-1,l0=NX[h0]*u+NY[h0]*v,l2=NX[h2]*u+NY[h2]*v1,m=l0+U*(NX[h1]*u1+NY[h1]*v-l0);return m+V*(l2+U*(NX[h3]*u1+NY[h3]*v1-l2)-m)}
   fbm(x,y,o){let s=0,a=1,t=0;for(let i=0;i<o;i++){s+=a*this.n(x+i*17.3,y-i*9.1);t+=a;a*=.5;x*=2.03;y*=2.03}return s/t}
   ridge(x,y,o){let s=0,a=1,t=0;for(let i=0;i<o;i++){const q=1-Math.abs(this.n(x+i*31.7,y+i*11.9))*1.75;s+=a*q*q;t+=a;a*=.5;x*=2.1;y*=2.1}return s/t}
+  // what's been done to the ground. Made the first time anything asks
+  get ruts(){return this.ruts_??=new Ruts(this)}
+  // somebody pushed a spot down
+  dent(i,j,d){i+=GN;j+=GN;if(i>=0&&j>=0&&i<FW&&j<FW)this.f[i+j*FW]-=d}
+  // ground that's deep all the way down, whatever the weather. o: what Ruts.soil fills in
+  bog(x,z,o){for(const b of this.bogs||[]){const e=Math.min(x-b.x0,b.x1-x,z-b.z0,b.z1-z);if(e<=0)continue;const u=(z-b.z0)/(b.z1-b.z0),q=1+.10*this.n(x*.5+7,z*.5);o.k=b.k;o.d=lerp(b.d[0],b.d[1],smooth(0,.7,u))*smooth(0,.9,e);o.p=lerp(b.p[0],b.p[1],u)*q;o.t=smooth(.06,.14,o.d);if(b.k===MIRE){o.s=MUD;o.r=.009;o.low=o.d+.1}else{o.s=GRASS;o.r=.002;o.low=.3}return true}return false}
 
   /* ---------- what physics asks ---------- */
   ground(x,z){let u=(x+HALF)/FC,v=(z+HALF)/FC;u=u<0?0:u>FN-.001?FN-.001:u;v=v<0?0:v>FN-.001?FN-.001:v;const i=u|0,j=v|0,a=u-i,b=v-j,k=i+j*FW,f=this.f,h0=f[k],h1=f[k+1],h2=f[k+FW],h3=f[k+FW+1],p=h1-h0,q=h3-h2;this.gx=(p+(q-p)*b)/FC;const l=h0+p*a,m=h2+q*a;this.gz=(m-l)/FC;return l+(m-l)*b}
   surface(x,z){const i=clamp(Math.round((x+HALF)/CELL),0,GN),j=clamp(Math.round((z+HALF)/CELL),0,GN);return this.surf[i+j*GW]}
   level(){return this.water??-1e9} // how high the water stands at a spot
-  // somebody pushed a spot down
-  dent(i,j,d){i+=GN;j+=GN;if(i>=0&&j>=0&&i<FW&&j<FW)this.f[i+j*FW]-=d}
-  isWater(x,z){const p=this.pool;return this.water!=null&&(!p||x>p.x0&&x<p.x1&&z>p.z0&&z<p.z1)&&this.ground(x,z)<this.water}
-  // ground that's deep all the way down, whatever the weather. o: what Ruts.soil fills in
-  bog(x,z,o){for(const b of this.bogs||[]){const e=Math.min(x-b.x0,b.x1-x,z-b.z0,b.z1-z);if(e<=0)continue;const u=(z-b.z0)/(b.z1-b.z0),q=1+.10*this.n(x*.5+7,z*.5);o.k=b.k;o.d=lerp(b.d[0],b.d[1],smooth(0,.7,u))*smooth(0,.9,e);o.p=lerp(b.p[0],b.p[1],u)*q;o.t=smooth(.06,.14,o.d);if(b.k===MIRE){o.s=MUD;o.r=.009;o.low=o.d+.1}else{o.s=GRASS;o.r=.002;o.low=.3}return true}return false}
+  isWater(x,z){return this.water!=null&&this.ground(x,z)<this.water}
   treesNear(x,z,r){const o=[];for(let i=Math.floor((x-r)/8);i<=Math.floor((x+r)/8);i++)for(let j=Math.floor((z-r)/8);j<=Math.floor((z+r)/8);j++){const c=this.grid.get(i+','+j);if(c)for(const t of c)if(!t.down&&Math.hypot(t.x-x,t.z-z)<r)o.push(t)}return o}
 
   /* ---------- the long shape of the land, usable past the edge of the map for scenery ---------- */
@@ -258,7 +260,7 @@ class World{
     box('Side hill, 20 to 38 degrees',36,44,-24,24,(x,z)=>(x-36)*T((20+18*clamp((z+24)/44,0,1))*d)*smooth(-24,-19,z)*(1-smooth(20,24,z)),DIRT);
     for(let i=0;i<12;i++)box('Whoops',-46,-40,-24+i*4,-20+i*4,(x,z)=>.42*Math.sin((z+24-i*4)/4*Math.PI)**2,DIRT);
     box('Stairs',26,30.5,-24,-12,(x,z)=>clamp(Math.floor((z+24)/.29)+1,0,10)*.178);
-    box('Water pit, 34 inches',-20,-9,-52,-38,(x,z)=>-1.14*smooth(0,3.2,Math.min(z+52,-38-z))*smooth(0,1.2,Math.min(x+20,-9-x)),MUD);this.pool={x0:-21,x1:-8,z0:-53,z1:-37};
+    box('Water pit, 34 inches',-20,-9,-52,-38,(x,z)=>-1.14*smooth(0,3.2,Math.min(z+52,-38-z))*smooth(0,1.2,Math.min(x+20,-9-x)),MUD);/* that's the only water there is. Anything else that gets dug that far down is just a hole */this.isWater=(x,z)=>x>-21&&x<-8&&z>-53&&z<-37&&World.prototype.isWater.call(this,x,z);
     // two places to get stuck on purpose. The mud's a foot deep where you drive in and better than two at the far end, and softer the farther you go. The muskeg holds you up until it doesn't
     this.bogs=[{x0:-36,x1:-26,z0:-60,z1:-36,k:MIRE,d:[.30,.66],p:[42,30]},{x0:31,x1:41,z0:-60,z1:-36,k:MAT,d:[1.2,1.2],p:[5,5]}];for(const[b,n]of[[this.bogs[0],'Mud pit, 1 to 2 feet'],[this.bogs[1],'Muskeg']])box(n,b.x0,b.x1,b.z0,b.z1,(x,z)=>(-.055+.02*this.n(x*.9,z*.9))*smooth(0,.6,Math.min(x-b.x0,b.x1-x,z-b.z0,b.z1-z)),b.k===MAT?GRASS:MUD);
     for(let j=0;j<GW;j++){for(let i=0;i<GW;i++){const x=i*CELL-HALF,z=j*CELL-HALF,k=i+j*GW,lot=Math.max(Math.abs(x)-56,Math.abs(z)-70),g=smooth(0,10,lot);let y=g*(1.1*this.fbm(x*.03,z*.03,3)+.5),s=lot>1.5+2*this.n(x*.1,z*.1)?(this.n(x*.08,z*.08)>.1?DIRT:GRASS):GRAVEL;if(lot<0)y+=.012*this.n(x*.9,z*.9);for(const b of B)if(x>=b.x0-1e-6&&x<=b.x1+1e-6&&z>=b.z0-1e-6&&z<=b.z1+1e-6){const v=b.f(x,z);if(v>.004||v<-.01){y=v;s=b.s}}h[k]=y;S[k]=s}if(j%128===0)yield .1+.3*j/GW}

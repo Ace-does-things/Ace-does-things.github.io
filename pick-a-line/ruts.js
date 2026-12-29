@@ -19,10 +19,12 @@ class Rutwork{
   constructor(trail,U){const w=trail.w;this.T=trail;this.w=w;this.R=w.ruts;this.big=!!w.near;this.mat=rutCloth(U,trail.kind,this.big?'big':'');this.live=new Map();this.pool=[];this.todo=[];this.short=[];this.wet=[];this.dirty=new Set();this.marked=new Map();this.at=null;this.v=-1;this.p=[0,0,0,0,0,0,0];
     this.X=new Float32Array(25);this.Y=new Float32Array(25);this.Z=new Float32Array(25);this.K=new Int32Array(25);this.c=new Float32Array(PANE);this.b=new Float32Array(121);const pic=this.big?null:{n:GW,m:2047,bits:0,tc:trail.tcol,tn:trail.tnrm,col:trail.tcol.image.data,nrm:trail.tnrm.image.data};this.pic=()=>pic||w.near;
     // one to start with, so the phone gets the paint ready while the map's loading and not when you first leave a mark
-    this.pool.push(this.sheet_());
+    this.pool.push(this.sheet_());$('smooth').onclick=()=>this.rake();
     // a square of land that doesn't get made till somebody looks at it gets its ruts then
     if(!this.big)for(const L of[0,1]){const l=trail.land.level[L],n=GN/64>>L;l.forEach((t,k)=>{const own=t.cut;if(own)t.cut=()=>{const m=own();this.dress(L,k%n-n/2,(k/n|0)-n/2);return m}})}}
   free(){for(const o of[...this.live.values(),...this.pool])o.g.dispose();this.mat.dispose()}
+  // the button on the pause screen. It's not there till there's something to smooth over, and never on a job
+  rake(){App.sim.rise(()=>this.R.clear());this.keep();App.draw(.001);$('smooth').hidden=this.none=true;Lay.tight();Sound.play('dig',{vol:.6,bus:'ui'});App.toastG('Like nobody was ever here.');$('resume').focus()}
 
   /* ---------- the land the way it was made ---------- */
   // a corner of the land: i and j are in 25 cm steps from the middle of the map. Goes in slot k. False past the edge of what there is
@@ -102,7 +104,7 @@ class Rutwork{
   over(){for(const K of[...this.marked.keys()])this.clean(K);const all=new Set([...this.R.hit,...[...this.live.values()].map(o=>o.q)]);for(const o of this.live.values()){o.m.visible=false;this.pool.push(o)}this.live.clear();this.todo.length=this.short.length=0;for(const q of all)for(let j=q.b*32;j<=q.b*32+32;j++)for(let i=q.a*32;i<=q.a*32+32;i++)this.low(i,j);for(const q of this.R.m.values()){this.sag(q);this.stain(q)}this.R.hit.clear();this.at=null}
   // all of it at once: when a map opens with ruts already in it
   all(){const R=this.R;R.close();for(const q of R.m.values()){this.sag(q);this.stain(q)}R.hit.clear();R.fresh=false;this.wrote=R.n;if(this.blur)this.mip()}
-  tick(dt,p,cam){const R=this.R,c=cam.position,far=SHARP[this.T.q.land??2],gap=(a,b)=>{const x=a*8+4,z=b*8+4;return Math.min(Math.max(Math.abs(x-p[0]),Math.abs(z-p[2])),Math.max(Math.abs(x-c.x),Math.abs(z-c.z)))};if(this.T.shown)this.built(this.T.shown);if(R.fresh){R.fresh=false;this.over()}if(this.wet.length&&!this.w.job)this.dry()
+  tick(dt,p,cam){const R=this.R,c=cam.position,far=SHARP[this.T.q.land??2],gap=(a,b)=>{const x=a*8+4,z=b*8+4;return Math.min(Math.max(Math.abs(x-p[0]),Math.abs(z-p[2])),Math.max(Math.abs(x-c.x),Math.abs(z-c.z)))};if(this.T.shown)this.built(this.T.shown);if(R.fresh){R.fresh=false;this.over()}if(this.wet.length&&!this.w.job)this.dry();const none=!!App.job||!R.any;if(none!==this.none)$('smooth').hidden=this.none=none;
     // plants go under as the snow comes up, and come back when it melts
     if(Math.abs(R.deep-(this.sown||0))>.12){this.sown=R.deep;if(this.T.at)this.T.at=[1e9,1e9]}
     if(R.hit.size){const D=this.dirty;D.clear();for(const q of R.hit){if(q.x1<q.x0)continue;const x0=q.a*8+(q.x0-2>>3),x1=q.a*8+(q.x1+2>>3),z0=q.b*8+(q.z0-2>>3),z1=q.b*8+(q.z1+2>>3);q.x0=q.z0=64;q.x1=q.z1=-1;for(let j=z0;j<=z1;j++)for(let i=x0;i<=x1;i++)D.add((i+WAY)*WAY*2+j+WAY)}R.hit.clear();
