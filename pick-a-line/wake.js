@@ -126,7 +126,7 @@ class Wake{
     // a hot motor, and cold water
     if(!P.lanes&&S.on&&!sim.P.boat){const u=sim.under(),y=c.at([0,lerp(P.belly,P.hood,.35),P.axles[0].z],this.sa)[1],w=u>y;if(w&&!this.doused&&sim.temp>60)this.hiss=1.8;this.doused=w;if(this.hiss>0){this.hiss-=dt;if(Math.random()<dt*22*this.hiss&&T_.P.length<150){const A=c.at([(Math.random()-.5)*P.half*1.7,P.hood-.02,P.axles[0].z+(Math.random()-.4)*.7],this.sa),g=226+24*Math.random();T_.P.push({x:A[0],y:A[1],z:A[2],vx:c.v[0]*.4+(Math.random()-.5)*.5,vy:.9+Math.random(),vz:c.v[2]*.4+(Math.random()-.5)*.5,s:.2+.3*Math.random(),t:0,l:.8+.9*Math.random(),c:[g,g,g]})}}}else this.doused=false}
 }
-// how much mud comes up off each kind of bottom
+// is a spot inside a cab? One for the truck, and one for whatever it's pulling
 Wake.CAB=`uniform mat4 cabM[2];uniform vec4 cabA[2],cabB[2];
 bool inCab(vec3 p,int i){vec4 a=i==0?cabA[0]:cabA[1],b=i==0?cabB[0]:cabB[1];if(b.w<.5)return false;vec3 c=((i==0?cabM[0]:cabM[1])*vec4(p,1.)).xyz;return abs(c.x)<a.x&&c.z<a.y&&c.z>a.z&&c.y>(c.z<a.w?b.y:b.x)&&c.y<b.z;}
 `;
