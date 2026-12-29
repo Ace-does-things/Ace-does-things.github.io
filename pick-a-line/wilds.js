@@ -38,7 +38,7 @@ class Free extends Win{
 }
 
 class Wilds extends Country{
-  constructor(word,was){super('open',word);const A=this.atlas=new Atlas(word);this.open_=true;this.p=A.p;this.seedN=hash(A.word+'|open|stones');this.half=Infinity;this.size=ASPAN;this.name=nameOf('open',rng(hash(this.seed+'|open')));this.sheets=new Map();this.waiting=new Map();this.burn=true;this.max=1e5;this.was=was||null;
+  constructor(word,was){super('open',word);const A=this.atlas=new Atlas(word);this.open_=true;this.p=A.p;this.seedN=hash(A.word+'|open|stones');this.half=Infinity;this.size=ASPAN;this.name=nameOf('open',rng(hash(this.seed+'|open')));this.sheets=new Map();this.waiting=new Map();/* some of it's burned over, and nothing's burning */this.burn=[];this.max=1e5;this.was=was||null;
     this.crew=new Crew(A.word,A);this.wide=new Vista(16,9,3);this.vast=new Vista(128,8,1);
     const via=(k,none)=>({at:(x,z)=>{const t=this.tract(x,z);return t?t[k].at(x,z):none}});for(const[k,v]of[['steep',.4],['flat',0],['hollow',0],['woods',.5],['stand',1],['stony',0]])this[k]=via(k,v);
     // blocks of trees are kept on the sheet they stand on. A block's number says which

@@ -33,7 +33,7 @@ const Foot={on:false,p:[0,0,0],yaw:0,pitch:0,hands:null,why:'',tall:1.66,r:.26,v
   can(){const S=App.sim,J=App.job;this.spot=null;this.why=!S||App.mode!=='drive'?'Not from here.':this.on?'You’re already out.':App.flight?'Bring the drone back first.':J?.busy||J?.over?'Not in the middle of that.':!Hands.held&&Math.hypot(S.ch.v[0],S.ch.v[2])>.15?'Stop first.':(this.spot=this.door())?'':this.why_;return!this.why},
   // half as wide as the truck is where a person has to go around it: the body, or the tires if they stick out
   wide(S){const A=[0,0,0];let w=S.P.half;for(const q of S.wheels){S.ch.toLocal(q.c,A);w=Math.max(w,Math.abs(A[0])+q.ax.a.wheel.wid/2)}return w},
-  edge(W){return W.big?1000:W.half-2},
+  edge(W){return W.open_?1e9:W.big?1000:W.half-2},
   // somewhere to stand beside it: the driver's door if there's room to open it, then the other side, then either end
   door(){const S=App.sim,P=S.P,c=S.ch,W=App.world,e=App.view?.eye||[P.half*.5,0,0],s=e[0]<0?-1:1,hw=(this.hw=this.wide(S))+.5,A=[0,0,0],eye=c.x[1]+.5,y0=this.under(c.x[0],c.x[2],eye);let wet=false;
     for(const[lx,lz]of[[s*hw,e[2]],[s*hw,e[2]-.9],[s*hw,e[2]+.9],[-s*hw,e[2]],[-s*hw,e[2]-.9],[-s*hw,e[2]+.9],[0,P.nose+.75],[0,-P.tail-.75],[s*(hw+.7),e[2]],[-s*(hw+.7),e[2]]]){c.at([lx,0,lz],A);const x=A[0],z=A[2];if(Math.max(Math.abs(x),Math.abs(z))>this.edge(W))continue;
