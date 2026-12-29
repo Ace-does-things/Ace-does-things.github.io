@@ -48,7 +48,7 @@ class Ruts{
   cut(x,z){const u=x*8,v=z*8,i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,p=this.at(i,j),q=this.at(i,j+1),l=p+(this.at(i+1,j)-p)*a;return l+(q+(this.at(i+1,j+1)-q)*a-l)*b}
   // muskeg: how close the mat is to letting go, 0 to 1
   worn(i,j){const q=this.at_(i>>6,j>>6);return q&&q.t?q.t[i&63|(j&63)<<6]:0}
-  tear(i,j,d){let q=this.at_(i>>6,j>>6);if(!q)q=this.q=this.sq(i>>6,j>>6,true);const t=q.t??=new Float32Array(4096),x=i&63,z=j&63,k=x|z<<6,was=t[k];if((t[k]=Math.min(1,was+d))>=1&&was<1){if(x<q.x0)q.x0=x;if(x>q.x1)q.x1=x;if(z<q.z0)q.z0=z;if(z>q.z1)q.z1=z;this.hit.add(q);this.n++}}
+  tear(i,j,d){if(!(d>0))return;let q=this.at_(i>>6,j>>6);if(!q)q=this.q=this.sq(i>>6,j>>6,true);const t=q.t??=new Float32Array(4096),x=i&63,z=j&63,k=x|z<<6,was=t[k];if((t[k]=Math.min(1,was+d))>=1&&was<1){if(x<q.x0)q.x0=x;if(x>q.x1)q.x1=x;if(z<q.z0)q.z0=z;if(z>q.z1)q.z1=z;this.hit.add(q);this.n++}}
   tore(x,z){return this.worn(Math.round(x*8),Math.round(z*8))>=1}
 
   /* ---------- the weather ---------- */
@@ -91,7 +91,7 @@ class Ruts{
 
   /* ---------- digging ---------- */
   /* a tire that's turning and not going anywhere. It takes a little off the ground under it with every lug and throws it out behind, and a pile starts there. whirl: how fast the tread's going by. q: the tire's own patch, if it has one */
-  dig(c,fx,fz,lx,lz,wid,L,whirl,rate,low,q){const amt=Math.min(.02,Math.abs(whirl)*rate),hw=wid/2,W=this.W,R=Math.hypot(L,hw+.08);let out=0;
+  dig(c,fx,fz,lx,lz,wid,L,whirl,rate,low,q){const amt=Math.min(.02,Math.abs(whirl)*rate),hw=wid/2,W=this.W,R=Math.hypot(L,hw+.08);let out=0;if(!(amt>0))return;
     for(let j=Math.ceil((c[2]-R)*8);j<=(c[2]+R)*8;j++)for(let i=Math.ceil((c[0]-R)*8);i<=(c[0]+R)*8;i++){const x=i/8-c[0],z=j/8-c[2],s=(x*fx+z*fz)/L,t=Math.abs(x*lx+z*lz);if(s*s>=1||t>hw+.08||!DIGS[W.surface(i/8,j/8)])continue;const was=this.at(i,j),d=amt*(1-s*s)*(1-smooth(hw-.05,hw+.08,t))*(was>low?0:1);if(d<1e-6)continue;this.put(i,j,was+d);out+=d;q?.took(i,j,d)}
     if(!out)return;const b=whirl>0?-1:1,X=c[0]+fx*b*(L+.30),Z=c[2]+fz*b*(L+.30),r=.36,l=[];let sum=0;for(let j=Math.ceil((Z-r)*8);j<=(Z+r)*8;j++)for(let i=Math.ceil((X-r)*8);i<=(X+r)*8;i++){const d=((i/8-X)**2+(j/8-Z)**2)/r/r,w=(1-d)*(.5+h_(i,j));if(d<1&&W.surface(i/8,j/8)!==WOODS){l.push(i,j,w);sum+=w}}
     for(let k=0;k<l.length;k+=3){const was=this.at(l[k],l[k+1]);if(was>-.17)this.put(l[k],l[k+1],Math.max(-.17,was-.5*out*l[k+2]/sum))}}
@@ -138,6 +138,8 @@ class World{
     const p=new Uint8Array(512),a=[...Array(256).keys()];for(let i=255;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}for(let i=0;i<512;i++)p[i]=a[i&255];this.p=p;
     this.h=new Float32Array(GW*GW);this.surf=new Uint8Array(GW*GW);this.shade=new Uint8Array(GW*GW).fill(128);this.jx=new Float32Array(GW*GW);this.jz=new Float32Array(GW*GW);this.f=new Float32Array(FW*FW);
     this.gx=0;this.gz=0;this.top=1e6;this.water=null;this.half=HALF;this.size=MAP;this.trees=[];this.plants=[];this.spots=[];this.route=[];this.grid=new Map();this.builds=[]}
+  // some places only want the noise it rolls, and not 30 MB of empty land to go with it
+  noiseOnly(){for(const k of['h','surf','shade','jx','jz','f'])this[k]=null;return this}
   n(x,y){const p=this.p,X=Math.floor(x),Y=Math.floor(y),u=x-X,v=y-Y,a=X&255,b=Y&255,U=u*u*u*(u*(u*6-15)+10),V=v*v*v*(v*(v*6-15)+10),A=p[a]+b,B=p[a+1&255]+b,h0=p[A&511]&7,h1=p[B&511]&7,h2=p[A+1&511]&7,h3=p[B+1&511]&7,u1=u-1,v1=v-1,l0=NX[h0]*u+NY[h0]*v,l2=NX[h2]*u+NY[h2]*v1,m=l0+U*(NX[h1]*u1+NY[h1]*v-l0);return m+V*(l2+U*(NX[h3]*u1+NY[h3]*v1-l2)-m)}
   fbm(x,y,o){let s=0,a=1,t=0;for(let i=0;i<o;i++){s+=a*this.n(x+i*17.3,y-i*9.1);t+=a;a*=.5;x*=2.03;y*=2.03}return s/t}
   ridge(x,y,o){let s=0,a=1,t=0;for(let i=0;i<o;i++){const q=1-Math.abs(this.n(x+i*31.7,y+i*11.9))*1.75;s+=a*q*q;t+=a;a*=.5;x*=2.1;y*=2.1}return s/t}

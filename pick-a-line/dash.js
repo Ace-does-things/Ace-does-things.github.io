@@ -33,6 +33,8 @@ const Dash={
     g.font=this.type(9.8,700);const say=(t,y,on)=>{g.fillStyle=on;g.fillText(t,128,y)};if(s.range)say(s.range.toUpperCase(),40.6,s.low?INST.amber:INST.green);say(s.word||'HOLD',50.6,s.word?s.bad?INST.red:INST.amber:INST.off);say('WINCH',60.4,s.winch?INST.amber:INST.off);
     const col=(x,k,f)=>{const m=Math.ceil(clamp(k,0,1)*8-.001);for(let i=0;i<m;i++){g.fillStyle=f(i,m);g.fillRect(x,44.6-i*5.3,11,4)}};
     if(s.fuel!=null)col(184,s.fuel,(i,m)=>m<2?INST.red:m<3?INST.amber:INST.green);const m=clamp((s.temp-48)/82,.1,1);if(m<.8||s.blink)col(205,m,i=>i>5?INST.red:i>4?INST.amber:INST.green)},
+  // it quit, or it's about to. That goes over the top of whatever was in the slot
+  word(c,t,on){const r=this.fits.get(c),g=r.g;r.key='';g.clearRect(127,42.2,47,10.2);g.font=this.type(9.8,700);g.fillStyle=on;g.fillText(t,128,50.6)},
 
   /* the drivetrain from above: how much each tire is carrying, which ones are spinning, what's locked */
   train(c,sim){const P=sim.P,A=P.axles,n=A.length,mid=(A[0].z+A[n-1].z)/2,s=(n>2?46:36)/(A[0].z-A[n-1].z||1),st=P.total*GRAV/(2*n),tw=10,th=n>3?10:n>2?13:20,xw=17,Y=z=>33-(z-mid)*s,g=this.fit(c,54,66);
