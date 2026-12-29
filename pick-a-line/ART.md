@@ -98,9 +98,9 @@ How it's put together: a rough one with the big pieces is what you see from outs
 | Sky, clouds, mountains, sun, haze | `makeSky`, `hills`, `makeLight` in `art.js` |
 | Trees, brush, grass, rocks, logs | the `...Geo` functions in `art.js` |
 | Rigs, paint, dirt | `rigview.js` |
-| The 4Runner, which is a skin cut out of measured corners instead of boxes and panels | `runner.js` |
 | Cabs: the tools for making one, the furniture, and which truck gets what | `cabin.js`, `cabfit.js`, `cabs.js` |
 | Whoever's driving: what they're cut from, what they've got on, how they sit and steer | `driver.js` |
+| The 4Runner, which is a skin cut out of measured corners instead of boxes and panels | `runner.js` |
 | The mountain, water, signs, flags | `trail.js` |
 | The ground up close and far off, its walls and its marks | `groundCloth` in `trail.js` |
 | Far creeks, and the land past the edge of a big map | `brooklines` and `beyond` in `country.js` |
