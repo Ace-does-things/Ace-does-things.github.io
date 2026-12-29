@@ -13,7 +13,7 @@ const FANS={fixed:{name:'Bolted on',belt:1,go:1.02,lb:7,cost:20,say:'Always turn
 const PUMPS={stock:{name:'Stock pump',low:0,high:0,cost:0,say:'It turns with the motor, so at an idle it’s barely moving any.'},high:{name:'High flow pump',low:.13,high:.06,lb:2,cost:90,say:'Better vanes and more of them. Helps most down low.'},electric:{name:'Electric pump',low:.24,high:.08,lb:4,cost:320,tier:1,say:'Runs flat out no matter what the motor’s doing, and it keeps going after you shut it off. There’s no pulley on it, so the fan has to be electric too.'}};
 const SPOTS_={front:{name:'Up front',say:'Right behind the grille, where the air is. So are the rocks and the sticks.'},back:{name:'In the back',cost:260,lb:26,tier:1,say:'Nothing can poke it, and there’s room for a big one. It hardly gets any wind back there, so it lives on its fans.'}};
 // how big an opening each body's got up front: part of how wide it is, and inches tall
-const GRILLES={pickup:[.47,18],wagon:[.45,15],flatfender:[.34,20],kei:[.42,15],suv:[.43,20],cabover:[.46,28],buggy:[.42,18],cat:[.46,28],tub:[.42,18],bare:[.42,19],deckcat:[.40,17],jointed:[.30,18]};
+const GRILLES={pickup:[.47,18],wagon:[.45,15],flatfender:[.34,20],kei:[.42,15],suv:[.43,20],cabover:[.46,28],buggy:[.42,18],cat:[.46,28],tub:[.42,18],bare:[.42,19],deckcat:[.40,17],jointed:[.275,18]};
 const C_=f=>(f-32)/1.8,F_=c=>c*1.8+32;
 
 /* how fast the air's going through it, in metres a second. r: from Cool.phys. t: how hot the water is. on: whether the electric ones are running */

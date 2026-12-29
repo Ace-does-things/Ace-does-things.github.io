@@ -151,18 +151,22 @@ Object.assign(RigView.prototype,{
     if(front)this.haul_(y1,Z,z0);K.deep=false},
   /* What makes it go, in the front half. The motor's between the front seats, the automatic's behind it, and a set of drop gears hands it down to the shaft in the beam. That's one way to the front gears and
      the other way out the back, through the joint */
-  haul_(y1,Z,z0){const{K,m}=this,o=this.o,F=m.frame,y=y1+.092,back=this.mill_(y,Z+.36,this.P.hood-.10),a=y+.075;K.deep=true;
-    for(const s of[1,-1]){K.add(F,bar([s*.21,y-.02,Z+.36],[s*.080,y+.08,Z+.36],.05,.05));K.add(m.black,chunk(.05,.04,.06,.01),s*.21,y-.045,Z+.36)}
+  haul_(y1,Z,z0){const{K,m}=this,o=this.o,F=m.frame,y=y1+.092,back=this.mill_(y,Z+.36,this.P.hood-.10,.560,[-.150,.262]),e=(this.block.z0+this.block.z1)/2,a=y+.075;K.deep=true;
+    for(const s of[1,-1]){K.add(F,bar([s*.21,y-.02,e],[s*.080,y+.08,e],.05,.05));K.add(m.black,chunk(.05,.04,.06,.01),s*.21,y-.045,e)}
     if(o.transmission.kind!=='none'){K.add(m.steel,put(cyl(.115,.15,12,.165),0,0,0,PI/2),0,a,back-.065);K.add(m.steel,bar([0,a-.01,back-.13],[0,a-.02,back-.42],.21,.20));K.add(m.iron,chunk(.22,.04,.26,.015),0,a-.112,back-.29);for(let i=0;i<3;i++)K.add(m.steel,chunk(.222,.212,.012,.005),0,a-.012,back-.18-.10*i)}
     // the drop case goes down through the floor and sits on the beam
     const zc=back-.52;K.add(m.iron,panel([[zc-.085,y1-.090],[zc+.085,y1-.090],[zc+.105,a+.060],[zc+.060,a+.110],[zc-.060,a+.110],[zc-.105,a+.060]],.250,.018));for(const s of[1,-1]){K.add(m.iron,put(cyl(.078,.020,12),0,0,0,0,0,PI/2),s*.128,a,zc);K.add(m.iron,put(cyl(.070,.020,12),0,0,0,0,0,PI/2),s*.128,y1-.030,zc)}},
   // a tube across, from x on one side to x on the other
   beam_(x,y,z,h){this.K.add(this.m.frame,chunk(x*2,h,h,.005),0,y,z)},
   /* motor, automatic, shaft, and the big differential in back that does the steering. It's bolted down, so nothing back there moves but what's turning */
-  // y0: how high its crank is. e: the middle of it, front to back. room: how tall it can stand. Returns where the back of it is
-  mill_(y0,e,room){const E=this.o.engine,K0=this.K,k=this.K=new Kit(K0.lo,K0.hi);k.deep=true;const back=this.motor(y0,e),big=clamp(Math.sqrt(E.torque/(E.cylinders||8)/36),.82,1.22),f=!E.cylinders?1:clamp((room-y0)/(.03+.56*big),.4,1),B=this.block={x:0,x0:9,x1:-9,top:-9,z0:9,z1:-9};this.K=K0;
-    for(const[M,gs]of k.b)for(const g of gs){put(g,0,y0*(1-f),0,0,0,0,[1,f,1]);g.computeBoundingBox();const b=g.boundingBox;B.x0=Math.min(B.x0,b.min.x);B.x1=Math.max(B.x1,b.max.x);B.x=Math.max(B.x1,-B.x0);B.top=Math.max(B.top,b.max.y);B.z0=Math.min(B.z0,b.min.z);B.z1=Math.max(B.z1,b.max.z);K0.b.has(M)||K0.b.set(M,[]);K0.b.get(M).push(g)}return back},
-  guts_(y,C){const{K,m,P,rx}=this,o=this.o,F=m.frame,y0=P.belly+.135,e=clamp(P.nose-.90,.6,1.4),back=this.mill_(y0,e,P.hood-.12);
+  // y0: how high its crank is. e: the middle of it, front to back. room: how tall it can stand. front: where the nose of it goes, if there's a radiator right there. tub: how high the sides of the tub it hangs down in are, and how far out. Returns where the back of it is
+  mill_(y0,e,room,front,tub){const K0=this.K,k=this.K=new Kit(K0.lo,K0.hi);k.deep=true;const back=this.motor(y0,e),B=this.block={x:0,x0:9,x1:-9,top:-9,z0:9,z1:-9},all=[...k.b].flatMap(([M,l])=>l.map(g=>[M,g]));this.K=K0;
+    for(const[,g]of all){g.computeBoundingBox();const b=g.boundingBox;B.x0=Math.min(B.x0,b.min.x);B.x1=Math.max(B.x1,b.max.x);B.top=Math.max(B.top,b.max.y);B.z0=Math.min(B.z0,b.min.z);B.z1=Math.max(B.z1,b.max.z)}
+    const f=Math.min(1,(room-y0)/(B.top-y0)),d=front==null?0:front-B.z1;B.x=Math.max(B.x1,-B.x0);B.top=Math.min(B.top,room);B.z0+=d;B.z1+=d;for(const[M,g]of all){put(g,0,y0*(1-f),d,0,0,0,[1,f,1]);K0.b.has(M)||K0.b.set(M,[]);K0.b.get(M).push(g)}
+    // pipes that hang down past the top of the tub get tucked in
+    if(tub){const[Y,X]=tub,X0=X-.07,low=y=>1-clamp((y-Y)/.07,0,1),each=fn=>{for(const[,g]of all){const p=g.attributes.position;for(let i=0;i<p.count;i++)if(p.getY(i)<Y+.07)fn(p,i,Math.abs(p.getX(i)))}};let most=X;each((p,i,x)=>{if(p.getY(i)<Y)most=Math.max(most,x)});if(most>X)each((p,i,x)=>{if(x>X0)p.setX(i,Math.sign(p.getX(i))*lerp(x,X0+(x-X0)*(X-X0)/(most-X0),low(p.getY(i))))})}
+    return back+d},
+  guts_(y,C){const{K,m,P,rx}=this,o=this.o,F=m.frame,y0=P.belly+.135,e=clamp(P.nose-.90,.6,1.4),back=this.mill_(y0,e,P.hood-.165);
     for(const s of[1,-1]){K.add(F,bar([s*(rx-.02),y,e],[s*.075,y0+.09,e],.05,.06));K.add(m.black,chunk(.05,.05,.07,.01),s*.18,lerp(y,y0+.09,.6),e)}
     // the gearbox gets thinner the farther back it goes
     const a=y0+.10,t=back-.72,tail=[0,y0+.06,t];if(o.transmission.kind!=='none'){K.add(m.steel,put(cyl(.125,.17,12,.185),0,0,0,PI/2),0,a,back-.075);K.add(m.steel,bar([0,a-.01,back-.15],[0,a-.02,back-.50],.24,.22));K.add(m.iron,chunk(.25,.05,.30,.02),0,a-.125,back-.34);for(let i=0;i<3;i++)K.add(m.steel,chunk(.256,.236,.014,.006),0,a-.012,back-.20-.12*i);K.add(m.steel,put(cyl(.052,.20,10,.085),0,0,0,PI/2),0,y0+.065,back-.60);K.add(F,chunk(rx*2,.045,.06,.006),0,a-.165,back-.58);K.add(m.black,chunk(.12,.04,.06,.008),0,a-.125,back-.58)}
@@ -193,7 +197,7 @@ Object.assign(RigView.prototype,{
   // nothing to work out. Everything these hang from is drawn where it goes
   bolts_(){this.tabs=[]},
   // where the rails are. The bodies ask, so what goes on top knows where to sit
-  beams_(){const P=this.P,L=P.lanes,C=L.wheels[L.cog?L.wheels.length-1:0];this.rx=L.beam?.24:.29;this.rz=[-(P.tail-.05),P.nose-.09];this.rb=L.beam?P.belly+.11:C.y+.121;this.kick=[0,0];this.ry=()=>this.rb;this.rs=[this.rz[1],this.rz[0]];this.xm=[]},
+  beams_(){const P=this.P,L=P.lanes,C=L.wheels[L.cog?L.wheels.length-1:0];this.rx=L.beam?.24:.29;this.rz=[-(P.tail-.05),P.nose-.09];this.rb=L.beam?P.belly+.11:C.y+.121;this.kick=[0,0];this.ry=()=>L.beam?P.belly+.165:this.rb;this.rs=[this.rz[1],this.rz[0]];this.xm=[]},
   chassis_(){return this.P.lanes.beam?this.keel_():this.ladder_()},
 
   // where everything is right now
