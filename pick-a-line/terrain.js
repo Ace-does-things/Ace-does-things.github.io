@@ -164,7 +164,7 @@ class World{
   surface(x,z){const i=clamp(Math.round((x+HALF)/CELL),0,GN),j=clamp(Math.round((z+HALF)/CELL),0,GN);return this.surf[i+j*GW]}
   level(){return this.water??-1e9} // how high the water stands at a spot
   // which way the water's going at a spot d metres deep, and how fast, in metres a second. The pit in the yard just sits there
-  flow(x,z,d,o){o[0]=o[1]=0;const r=this.race;if(r){if(x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1)o[0]=creekSpeed(d,.03)*smooth(r.x0,r.x0+3,x)}else if(this.map==='idaho'){const k=(this.creekAt(x+2)-this.creekAt(x-2))/4,v=creekSpeed(d,.012)/Math.sqrt(1+k*k);o[0]=v;o[1]=v*k}return o}
+  flow(x,z,d,o){o[0]=o[1]=0;const r=this.race;if(r){if(x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1)o[1]=creekSpeed(d,.03)*(.5+.5*smooth(r.z0,r.z0+3,z))}else if(this.map==='idaho'){const k=(this.creekAt(x+2)-this.creekAt(x-2))/4,v=creekSpeed(d,.012)/Math.sqrt(1+k*k);o[0]=v;o[1]=v*k}return o}
   isWater(x,z){return this.water!=null&&this.ground(x,z)<this.water}
   treesNear(x,z,r){const o=[];for(let i=Math.floor((x-r)/8);i<=Math.floor((x+r)/8);i++)for(let j=Math.floor((z-r)/8);j<=Math.floor((z+r)/8);j++){const c=this.grid.get(i+','+j);if(c)for(const t of c)if(!t.down&&Math.hypot(t.x-x,t.z-z)<r)o.push(t)}if(this.posts)for(const t of this.posts)if(Math.hypot(t.x-x,t.z-z)<r)o.push(t);return o}
 
@@ -274,9 +274,10 @@ class World{
     for(let i=0;i<12;i++)box('Whoops',-46,-40,-24+i*4,-20+i*4,(x,z)=>.42*Math.sin((z+24-i*4)/4*Math.PI)**2,DIRT);
     box('Stairs',26,30.5,-24,-12,(x,z)=>clamp(Math.floor((z+24)/.29)+1,0,10)*.178);
     box('Water pit, 34 inches',-20,-9,-52,-38,(x,z)=>-1.14*smooth(0,3.2,Math.min(z+52,-38-z))*smooth(0,1.2,Math.min(x+20,-9-x)),MUD);
-    /* Four crossings side by side on one creek, each a foot deeper than the last, and it runs as fast as a real one that deep. Gravel all the way across, and banks anything can climb. Whoever doesn't make it across ends up on the bar at the bottom end */
-    const r=this.race={x0:6,x1:51,z0:40,z1:60},deep=x=>{const t=(x-14)/8,i=Math.floor(t);return x<10?lerp(-11,12,(x-6)/4):x>41?lerp(48,-12,(x-41)/9):12+12*clamp(i+smooth(.25,.75,t-i),0,3)},bed=(x,z)=>Math.min(0,-.28-deep(x)*IN+Math.max(0,Math.abs(z-50)-2.5)*.27+.05*this.n(x*.8,z*.8));
-    for(let i=0;i<4;i++)box(`Running water, ${12+i*12} inches`,10+i*8,18+i*8,40,60,bed,GRAVEL);box(B[B.length-4].name,6,10,40,60,bed,GRAVEL);box(B[B.length-2].name,42,50.5,40,60,bed,GRAVEL);
+    /* Four crossings side by side on one creek, each a foot deeper than the last, and it runs as fast as a real one that deep. Gravel all the way across, and banks anything can climb. It comes out of one pipe and goes down another,
+       and whoever doesn't make it across ends up on the bar at the bottom end. You drive these across the yard instead of up it, so the signs are around on that side. x: the middle of it */
+    const r=this.race={x0:27,x1:47,z0:30,z1:69,x:37},deep=(x,z)=>{const t=(z-36.75)/7.5,i=Math.floor(t),p=1-smooth(1,2.2,Math.abs(x-r.x));return z<33?lerp(lerp(-11,9,p),12,(z-30)/3):z>62.5?lerp(48,lerp(-12,9,p),(z-62.5)/6.5):12+12*clamp(i+smooth(.25,.75,t-i),0,3)},bed=(x,z)=>Math.min(0,-.28-deep(x,z)*IN+Math.max(0,Math.abs(x-r.x)-2.5)*.27+.05*this.n(x*.8,z*.8));
+    for(let i=0;i<4;i++){const z0=33+i*7.5,n=`Running water, ${12+i*12} inches`;box(n,r.x0,r.x1,i?z0:r.z0,i<3?z0+7.5:r.z1,bed,GRAVEL);B[B.length-1].sign=[r.x0-1,z0+1.5,Math.PI/2,.36,1.3]}
     // that's all the water there is. Anything else that gets dug that far down is just a hole
     this.isWater=(x,z)=>(x>-21&&x<-8&&z>-53&&z<-37||x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1)&&World.prototype.isWater.call(this,x,z);
     // two places to get stuck on purpose. The mud's a foot deep where you drive in and better than two at the far end, and softer the farther you go. The muskeg holds you up until it doesn't
