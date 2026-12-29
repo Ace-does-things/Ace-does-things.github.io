@@ -89,7 +89,7 @@ class Wilds extends Country{
 
   /* call every frame with where you are and how long it may take */
   follow(x,z,ms=2){const t=performance.now(),v=this.pace_??={x,z,t,vx:0,vz:0},dt=(t-v.t)/1e3;if(dt>.4){const k=Math.min(1,dt);v.vx+=((x-v.x)/dt-v.vx)*k;v.vz+=((z-v.z)/dt-v.vz)*k;if(Math.hypot(v.vx,v.vz)>45)v.vx=v.vz=0;v.x=x;v.z=z;v.t=t;this.want(x,z,v.vx,v.vz);this.vast.ask(x,z,this.crew);if(!this.waiting.size){this.wide.ask(x,z,this.crew,this.wide.i1>this.wide.i0?0:128);if(!this.wide.slips&&!this.vast.slips)this.vast.polish(x,z,this.crew)}}
-    this.crew.tick(ms*1.6);if(!this.job){const m=this.near.due(x,z)?this.near:this.mid.due(x,z)?this.mid:null;if(!m&&this.settle(ms)){this.feel(x,z);return false}const w=m||(this.far.due(x,z)?this.far:null);if(w){this.job=w.move(x,z);this.jobOf=w}}
+    this.crew.tick(ms*1.6);if(!this.job){/* a sheet that's come back goes first. It only takes a few milliseconds, and nothing else can go past its edge until it's in */if(this.settle(ms)){this.feel(x,z);return false}const w=this.near.due(x,z)?this.near:this.mid.due(x,z)?this.mid:this.far.due(x,z)?this.far:null;if(w){this.job=w.move(x,z);this.jobOf=w}}
     const t1=performance.now();this.feel(x,z);if(!this.job)return false;while(performance.now()-t1<ms){if(this.job.next().done){const m=this.jobOf;this.job=null;this.feel(x,z);return m}}return false}
   // is the ground here ready to be driven on?
   ready(x,z,r=60){return this.reach(x,z,r).every(([I,J])=>this.sheets.has(aKey(I,J)))}

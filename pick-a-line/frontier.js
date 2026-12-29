@@ -163,7 +163,7 @@ class Frontier extends Backcountry{
   // new colors on the same plants
   *regreen(){const B=BRUSH.open,K=this.sc,put=(o,g)=>{const a=o.geometry.attributes.color,b=g.attributes.color;if(a&&b&&a.count===b.count){a.array.set(b.array);a.needsUpdate=true}g.dispose()};for(const[o,f]of[[K.tuft,()=>tuftGeo(15,1.05,B.tuft)],[K.dry,()=>tuftGeo(11,1.15,B.dry,1.3)],[K.bush,()=>bushGeo(B.bush,2,64)],[this.plain_[2],()=>bushGeo(B.bush,2,64,0)],[K.stone,()=>boulderGeo(7,B.rock,null,.7,1)],[this.plain_[4],()=>boulderGeo(7,B.rock,null,.7,0)]]){if(o)put(o,f());yield}}
 
-  update(dt,sim,view,cam){const w=this.w,p=App.roam||sim.ch.x,O=this.org,c=cam.position,t0=performance.now();if(cam.far<2e4){cam.far=26e3;cam.updateProjectionMatrix()}if(Math.max(Math.abs(c.x-O.x),Math.abs(c.z-O.z))>ASPAN*.8)this.slideTo(c.x,c.z);
+  update(dt,sim,view,cam){const w=this.w,p=App.roam||sim.ch.x,O=this.org,c=cam.position,t0=performance.now();if(Math.max(Math.abs(c.x-O.x),Math.abs(c.z-O.z))>ASPAN*.8)this.slideTo(c.x,c.z);
     const W=w.follow(p[0],p[2],2);this.slid(W);if(w.job)this.box();this.tend(dt);
     // whatever's left of a couple of milliseconds goes to putting up scenery, far hills, and trees across the valley. One step of it happens no matter what, or a slow phone would get to a bridge before the bridge did
     for(let n=0;!n||performance.now()-t0<3.4;n++){const g=this.todo[0];if(g){if(g.next().done)this.todo.shift();continue}const V=this.vistas.find(V=>!V.busy&&V.slips&&V.slips.every(s=>s.ready));if(V){this.todo.push(this.arrive(V));continue}if(w.vast.better?.ready&&!w.vast.busy){this.better(w.vast);continue}if(this.shading){if(this.shading.next().done)this.shading=null;continue}if(this.paper.work())continue;if((this.tick_=(this.tick_||0)+1)%3||!this.acrossFrom(p[0],p[2]))break}
@@ -173,5 +173,5 @@ class Frontier extends Backcountry{
   // how high the low ground is around here, which is where mist lies. It follows you from one valley to the next
   dew(on){if(this.floor_==null)this.floor_=this.valley(this.org.x,this.org.z);super.dew(on)}
   valley(x,z){const l=[];for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++)l.push(this.w.land.at(x+i*170,z+j*170));return l.sort((a,b)=>a-b)[9]+2}
-  free(){super.free();for(const W of this.vistas){W.tc.dispose();W.tn.dispose()}this.awayT?.value.dispose();for(const L of this.signs_?.values()||[]){L.map.dispose();L.m.dispose()}this.w.free();if(App.cam)App.cam.far=4e3}
+  free(){super.free();for(const W of this.vistas){W.tc.dispose();W.tn.dispose()}this.awayT?.value.dispose();for(const L of this.signs_?.values()||[]){L.map.dispose();L.m.dispose()}this.w.free()}
 }
