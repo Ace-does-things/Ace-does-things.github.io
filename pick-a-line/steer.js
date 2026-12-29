@@ -28,7 +28,7 @@ const ASKING=[{id:'roll',name:'Rolling',say:'rolling along',mu:.72,still:.16},{i
 
 const Steer={
   // a skid steer hasn't got any, and tracks and floating tubs turn some other way
-  open:o=>o.steering!=='skid'&&o.tires.track!=='all'&&o.body.style!=='tub'&&o.axles.some(a=>a.steer),made:o=>!!o.helm,
+  open:o=>o.steering!=='skid'&&!/all|long/.test(o.tires.track)&&o.body.style!=='tub'&&o.axles.some(a=>a.steer),made:o=>!!o.helm,
   // the axle it turns, how long the arms on its knuckles are, and what one front tire's carrying
   axle:o=>o.axles.find(a=>a.steer>0)||o.axles.find(a=>a.steer)||o.axles[0],arm(o){return{'toyota 8':6,'dana 30':6,'dana 44':6.5,'dana 60':7.25,rockwell:9,portal:7.5,'dana 80':7.5}[axleKind(this.axle(o).name)]||6.5},
   turned:o=>o.axles.filter((a,i)=>a.steer&&(i<o.axles.length/2)),on(o){const n=Math.ceil(o.axles.length/2);return o.weight*o.frontWeight/100/n/2},

@@ -162,6 +162,7 @@ const REALS={/*reals*/
   '4.0 stroker, turbo':[{jets:1,layout:'I',cyl:6,bore:99.2,stroke:98.9,head:'push',cr:8.6,cam:204,feed:'port',air:'turbo',psi:8,size:0.45,cooler:1,guts:'forged',pipe:3,muffler:'street',red:5400,idle:800},[1.55,1.155]],
   'Twin turbo 1UZ':[{fuel:'91',jets:1,layout:'V',cyl:8,bore:87.5,stroke:82.5,head:'dohc',cr:9,cam:212,feed:'port',block:'alloy',air:'twin',psi:12,size:0.5,cooler:2,guts:'forged',header:'short',pipe:3,muffler:'street',red:6800,idle:800},[1.365,1.081]],
   'OM617 turbo diesel':[{fuel:'diesel',layout:'I',cyl:5,bore:90.9,stroke:92.4,head:'idi',cr:21.5,cam:182,air:'turbo',psi:11,size:0.35,pipe:2.5,muffler:'stock',red:4800,idle:750,pump:1},[1.55,0.846]],
+  'Mercedes turbodiesel six':[{fuel:'diesel',layout:'I',cyl:6,bore:87,stroke:84,head:'idi',cr:22,cam:182,air:'turbo',psi:11,size:0.4,pipe:2.5,muffler:'stock',red:5000,idle:900,pump:1},[1.215,0.915]],
   'Vortec 8.1':[{layout:'V',cyl:8,bore:107.95,stroke:111,head:'port',cr:9.1,cam:196,feed:'port',pipe:2.5,muffler:'stock',red:5200,idle:600},[1.123,0.819]],
   'Cummins 4BT':[{fuel:'diesel',layout:'I',cyl:4,bore:102,stroke:120,head:'di',cr:17.5,cam:182,air:'turbo',psi:16,size:0.4,pipe:3,muffler:'street',red:2800,idle:800},[1.023,0.92]],
   '12-valve Cummins':[{fuel:'diesel',layout:'I',cyl:6,bore:102,stroke:120,head:'di',cr:17.5,cam:182,air:'turbo',psi:18,size:0.45,pipe:3,muffler:'street',red:2900,idle:800},[0.948,0.939]],

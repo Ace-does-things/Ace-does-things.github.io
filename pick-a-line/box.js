@@ -76,7 +76,7 @@ const jointFor=o=>o.weight>15000?1550:o.weight>10500?1480:o.weight>7600?1410:o.w
 const Box={
   /* ---------- what's in there now ---------- */
   // can you build this one? One motor, with gears behind it that somebody could take apart
-  open:o=>o.engine.motors==='one'&&o.transmission.kind!=='none'&&o.engine.kind!=='electric'&&o.engine.kind!=='hydraulic'&&!/belt|cvt|vw/i.test(o.transmission.name)&&o.transmission.gears.length>1&&o.body.style!=='tub',
+  open:o=>o.engine.motors==='one'&&o.transmission.kind!=='none'&&o.engine.kind!=='electric'&&o.engine.kind!=='hydraulic'&&!/belt|cvt|vw/i.test(o.transmission.name)&&o.transmission.gears.length>1&&o.body.style!=='tub'&&o.tires.track!=='long',
   auto:o=>o.transmission.kind==='automatic',
   // what kind it is. One nobody's heard of gets worked out from its ratios
   spec(t){const k=TRANS[t.name];if(k&&t.kind!=='automatic')return k;if(t.kind==='automatic')return AUTOS[t.name]||{most:Math.max(300,t.most||0),sets:Math.min(4,Math.ceil(t.gears.length/2)+1),say:'An automatic.'};return this.solve(t.design?.base?.[0]||t.gears,t.design?.base?.[1]||t.reverse)},
