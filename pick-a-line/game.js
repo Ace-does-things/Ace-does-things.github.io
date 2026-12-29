@@ -366,6 +366,7 @@ Chart.wire();Way.wire({pref});Coach.wire({pref});Book.wire({pref});Lab.wire({pre
 App.env=env;Object.defineProperties(App,{sim:{get:()=>sim},world:{get:()=>world},trail:{get:()=>trail},view:{get:()=>view},cart:{get:()=>cart},run:{get:()=>run},cam:{get:()=>cam},gl:{get:()=>gl},C:{get:()=>C},D:{get:()=>D},G:{get:()=>G},act:{get:()=>act},ctl:{get:()=>ctl},L:{get:()=>L}});
 
 Smoke.hook();
+Upclose.hook();
 
 /* ---------- open the doors ---------- */
 (async()=>{const t0=performance.now(),step=k=>[...$('boot').querySelectorAll('i')].forEach((e,i)=>e.classList.toggle('on',i<k*10));if(still)document.body.classList.add('still');screen('load');step(.15);await nap(60);Reel.init();await Promise.race([Promise.all([document.fonts.load('40px "Permanent Marker"'),document.fonts.load('700 20px Overpass'),document.fonts.load('650 condensed 20px Saira'),document.fonts.load('650 20px Saira')]),nap(2500)]).catch(()=>{});step(.35);await frame();
