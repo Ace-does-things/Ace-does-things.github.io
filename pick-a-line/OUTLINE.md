@@ -291,7 +291,7 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - [x] Brakes: discs or drums, calipers, rotors, pads, what helps your foot and how much goes to the back, on a stand you can watch work. Stop it from 60, or ride it down a mountain till they glow
 - [x] Cooling: the radiator, fans, pump, thermostat, cap and what's in it, sawn in half so you can follow the water. See how hot it runs doing six things on any kind of day, or run it and watch
 - [x] Steering: the box, the rods, the pump, a ram, the wheel and how the front end's lined up, cut open on a stand with the tires on it. See what it can turn sitting on what, how fast, and how much road it takes
-- [ ] Every model, side by side. Gone over so far: every truck's body, face, wheels and hubs, the people, the road grader, the cabins, buses, mines and tanks at the end of old roads, bridges, gates, culverts, the lookout, the power line, signs, flags and the test yard. Going over now: trailers, loads, tracks, the benches, and the camp on the opening screen. What they have to live up to is in `ART.md`
+- [ ] Every model, side by side. Gone over so far: every truck's body, face, wheels and hubs, the people, the road grader, the cabins, buses, mines and tanks at the end of old roads, bridges, gates, culverts, the lookout, the power line, signs, flags, the test yard, every bench in the vehicle creator, and the camp on the opening screen. Going over now: trailers, loads and tracks. What they have to live up to is in `ART.md`
 - [ ] Sound
 
 ## How to check a change
@@ -308,6 +308,7 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - `node dev/axle.mjs` axles you build: the numbers, every button on the bench, and buying one in the campaign. `ONLY=paper` for just the numbers, which is quick
 - `node dev/box.mjs` the same for gearboxes, transfer cases and driveshafts
 - `node dev/tire.mjs` tires and wheels, the same way. `node dev/brake.mjs` brakes, and that the sim gets as hot as the bench says. `node dev/cool.mjs` cooling, the same way
+- `node dev/shop.mjs` every bench with every kind of part on it, no browser needed, about ten minutes: nothing floats, nothing goes through the floor, nothing's too heavy for an old phone. `ONLY=axle` for one bench, `SAY=1` to name what's loose. The parts are in `jig.js`, and `ART.md` says how to use them
 - `node dev/frame.mjs` frames, the same way
 - `node dev/bare.mjs` building a truck from a bare frame, the same way: 1,500 random ones on paper, one built by pressing things, and one paid for a piece at a time
 - `node dev/engine.mjs` engines you build, as numbers. `node dev/room.mjs` the engine room on a pretend phone, dyno and recording included

@@ -40,7 +40,7 @@ const SteerRoom={on:false,sec:STEERING_[0],run:null,view:null,key:'',doing:'rock
   pages(){return STEERING_.filter(s=>!s.if||s.if(this))},
 
   /* ---------- in and out ---------- */
-  open(){if(this.on||!Steer.open(Shop.o))return;this.on=true;this.sec=STEERING_[0];this.tab='';this.want='';this.doing='rock';this.run=this.last=this.hand=null;this.sway=0;document.body.classList.add('atbench','atbox');$('dyno').hidden=false;Bench.heard=null;App.stage.flex(0);this.sync(true);this.look();Bench.render();$('bbody').scrollTop=0},
+  open(){if(this.on||!Steer.open(Shop.o))return;this.on=true;this.sec=STEERING_[0];this.tab='';this.want='';this.doing='rock';this.run=this.last=this.hand=null;this.sway=0;document.body.classList.add('atbench','atbox');$('dyno').hidden=false;Bench.heard=null;App.stage.flex(0);Jig.walkUp(this);this.sync(true);this.look();Bench.render();$('bbody').scrollTop=0},
   close(){if(!this.on)return;this.hush();this.on=false;this.whine(0);document.body.classList.remove('atbench','atbox');$('dyno').hidden=true;this.strike();Bench.put(Shop.draft||normalize(Shop.ver().build),{quiet:true,keep:true});Bench.pick('control')},
   fresh(){this.d_=this.g_=this.p_=this.h_=this.n_=this.w_=null},
   sync(first){this.fresh();const o=Shop.o;if(!Steer.open(o))return this.close();const k=JSON.stringify([this.d,this.lock,o.body.accent,o.tires,o.wheels]);if(!first&&k===this.key){this.last=null;return}this.key=k;this.last=null;this.hush();this.stand(!first&&Bench.grip)},
@@ -48,7 +48,7 @@ const SteerRoom={on:false,sec:STEERING_[0],run:null,view:null,key:'',doing:'rock
 
   /* ---------- the stand ---------- */
   stand(quick){const t=performance.now();if(quick&&t-(this.built||0)<170){clearTimeout(this.again);this.again=setTimeout(()=>this.on&&this.stand(),180);return}clearTimeout(this.again);this.built=t;const S=App.stage,was=this.view;S.group.visible=false;const v=this.view=new SteerCut(Shop.o,this.d);v.root.position.y=-v.ground;S.scene.add(v.root);v.on_(this.doing);if(was){v.spin=was.spin;v.is=was.is;v.now=was.now;S.scene.remove(was.root);was.free()}v.lean_(this.sec.see==='caster');v.step(.001);SHADE.stale=2;this.look(true)},
-  look(keep){const v=this.view;if(!v)return;v.lean_(!this.run&&this.sec.see==='caster');const s=v.see(this.run?'all':this.sec.see);App.aim={at:[s.at[0],s.at[1]-v.ground,s.at[2]],r:s.r,w:s.w,yaw:s.yaw,pitch:s.pitch,go:!keep};App.frameRig(true)},
+  look(keep){const v=this.view;if(!v)return;v.lean_(!this.run&&this.sec.see==='caster');const s=Jig.from(this,v.see(this.run?'all':this.sec.see));App.aim={at:[s.at[0],s.at[1]-v.ground,s.at[2]],r:s.r,w:s.w,yaw:s.yaw,pitch:s.pitch,go:!keep};App.frameRig(true)},
   // how fast it comes around, in radians a second, if there's this much push behind it. None at all if there isn't enough
   goes(rev,off){const n=this.need(this.doing),h=off?this.has[0]:lerp(this.has[1],this.has[2],clamp(rev*4,0,1)),k=clamp((h-n)/(.22*h),0,1);return[Steer.speed(this.o,rev,this.d)*(off&&!SQUEEZE[this.d.pump].psi?1:off?.45:1)*k,clamp(n/h,0,1)]},
   // turn the wheel on the stand some amount of the way to one side, no faster than it can really go. Gives back whether it got there

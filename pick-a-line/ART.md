@@ -67,6 +67,55 @@ It should not look like *Over the Hill*: no bright cyan skies, no oversized blac
 - Leave the view alone. From their own eyes there's no head, no hat and not much of a chest, and nothing of theirs is ever in front of the windshield.
 - They have to stay close to free. The steering wheel is drawn as part of them and their shadow is part of the truck's, so a driver takes no more draws than an empty seat. A part of them only gets sent to the graphics chip when it's moved enough to see.
 
+## The shop
+
+Every bench in the vehicle creator gets its parts from one file, `jig.js`, so an axle, a gearbox and a radiator all look like they came out of the same place. If you're making something for a bench, look in there before you draw anything. If one of its parts is wrong for what you need, fix it there, for all of them.
+
+**The three things in it**
+
+- `Slice` is flat shapes and what a saw leaves: `face`, `side`, `solid` (a flat shape with thickness and holes), `off` (a line pushed sideways), `arc`, `ring`, `coil` (a spring), `hull` (a belt around pulleys).
+- `Cog` is round shapes and teeth. `turn` spins an outline of `[along, out from the middle]` part of the way around and gives back `skin` (what's painted) and `cut` (what the saw left). `ring`, `lean`, `spur`, `inner`, `cone` and `splines` are teeth. They run along x unless you give them `Cog.Z`.
+- `Jig` is parts you'd find in a drawer, and what color they are. It adds them to whatever `Kit` you hand it. The comment over each one in the file says what its numbers are.
+
+| You need | Use |
+|---|---|
+| Paint | `Jig.stock()`: `cut`, `steel`, `raw` (ground or polished), `dark` (forged), `iron`, `alloy`, `brass`, `gear`, `hot` (a gear that's working right now), `weld`, `black`, `rubber`, `stripe` (a line on something round, so you can see it turn), `stand`, `oil`, `swept`. A bench only makes its own for what's painted, with `this.paints({...})` |
+| A bolt, or a circle of them | `bolt`, `bolts`. The way it points is where its head is. `washer` puts one under it, `stud` makes it a nut on a stud |
+| A weld | `bead` |
+| A bearing | `cup` stays in the housing and gets sawn with it. `race` is the inside, the cage and what rolls, and it goes in whatever turns. Give both the same sizes. `taper` for tapered rollers |
+| A seal | `seal` |
+| A gear | `gear` |
+| A driveshaft joint | `ujoint` for a whole one. `fork`, `cross`, `forked` and `tail` for one that has to bend |
+| What a wheel bolts to | `hub`, `disc`, `caliper` |
+| The end of a front axle | `cee` is welded to the tube, `knuckle` turns in it |
+| A tie rod or a drag link | `rod`. It has a real ball joint on each end, and its stud goes up or down through what it's holding |
+| A hose | `hose`. Say where each end screws on and which way that hole faces, and it leaves both of them straight |
+| A dial | `dial` and `needle` |
+| Hot and cold, or oil being pushed | `warmth(degrees, color)`, `push(how hard, color)` |
+
+**What holds it up**
+
+- One stand: two inch square tube, welded, in one color, on four round feet that screw up and down. The engine gets three inch. Nothing on a stand is orange, yellow or red.
+- `sled` is the bottom of it and gives back how high its top is. `post` goes up from there. `saddle` holds something round, `chock` holds something round that's been sawn in half, `pad` holds something flat, and `plate` bolts to a face. Each of those gives back where the post has to stop, so nothing's guessed: `Jig.post(K,x,z,y,Jig.pad(K,x,bottom,z))`.
+- A post stands on a runner or a crosspiece. Name the crosspieces you need with `cross`. A gusset only goes on a side that has tube under it.
+- Size it to what it's holding, and keep the legs out of the way of anything that swings.
+
+**Rules**
+
+- Sawn faces are one color, on everything, moving or not. Rubber stays black. Red is only for the saw, and for trouble. Boiling water is a brighter red than either.
+- Everything that turns has something it turns in, and every hose, belt and wire has two ends that go to something. If the real part goes to something that isn't on the bench, put a small version of that on the stand: a vacuum can, a pump, a motor for the belt.
+- Put it together the way it goes together. A stud goes through what it holds and has a nut on the other side. A rod never comes out of its cylinder. A lever's bolted to the case it works.
+- Sizes come from the math file, not from what looks good. If the picture and the numbers disagree, the picture's wrong.
+- Under about 45,000 triangles with everything on it. Bearings, teeth and splines are where they go. Don't draw the end of a shaft that's inside something.
+
+**Making a new one**
+
+- `class ThingCut extends Cutout`, in its own `thingview.js`, loaded after `jig.js`. `Cutout` has `root`, `paints`, `bit` (a lump of parts that moves together), `back` (the half that's away from you), `along`, `coil`, `bolt` and `free`. Set `ground` to how high the floor is, and give it `see(page)` for where to stand and `step(dt)` for what moves.
+- The room calls `Jig.walkUp(this)` when it opens and `Jig.from(this, ...)` in `look()`. That starts every bench from the same spot with all of it in the picture, then walks you up to the first page. Chart words are 11.5 or 12.5.
+- Add it to `dev/shop.mjs`. That makes every bench with every kind of part on it and finds anything that floats, goes through the floor or weighs too much. `SAY=1` tells you the line that drew the loose piece.
+
+The camp on the opening screen is in `outfit.js`: the chair, the cooler, the pot, the wood, the tracks behind the truck and the big pines.
+
 ## Inside a cab
 
 - Every rig gets its own, and you should know which truck you're in without looking out the window. The Cherokee has a square dash with a hooded cluster. The Willys has one round cluster in the middle of a flat piece of steel. The army truck has a tag on everything, because the army does. Midnight has screens. The gap year truck has books, a plant and a map that's mostly pencil.
@@ -112,6 +161,7 @@ Look at a new one three ways before it goes in: by itself (`dev/prop.mjs`), wher
 | Whoever's driving: what they're cut from, what they've got on, how they sit and steer | `driver.js` |
 | The mountain, water, signs, flags | `trail.js` |
 | The garage, which doubles as the test scene for the look | `stage.js` |
-| The opening scene | `overlook.js`, and `MOODS.dusk` in it |
+| The benches: shared parts, bearings, bolts, stands | `jig.js`, and one `...view.js` for each bench |
+| The opening scene | `overlook.js`, and `MOODS.dusk` in it. What's sitting around camp is in `outfit.js` |
 | The loading film | `FILM` in `reel.js`, shown in `#loading` in `page.html` |
 | Interface colors | `:root` at the top of `page.html` |
