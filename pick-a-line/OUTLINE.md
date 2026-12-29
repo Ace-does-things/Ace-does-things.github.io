@@ -37,6 +37,21 @@ After this list there's a studio pass, to make it feel like a well-designed phon
 - [ ] "Add better looking clouds"
 - [ ] "Also, add more realistic tire deformation at low pressures"
 
+## Being built right now, and where (Dec 28, 2026)
+
+Several chats work on this at once. Before starting something, look here and at the branches on GitHub. These are close to done in one chat, on their own branches, and go on main as each one passes its tests. Please don't start a second one of any of them.
+
+| What | Branch | Its own files |
+|---|---|---|
+| Chapter three, The high side: all six jobs, a mine, slabs, odd jobs in the fall | `high-side` | `high.js`, `bore.js`, `crags.js`, `dev/high.mjs` |
+| Getting out on foot, and felling a tree with your own cuts | `felling` | `foot.js`, `saw.js`, `sawview.js`, `timber.js`, `dev/foot.mjs`, `dev/tree.mjs` |
+| Firewood, brush, rock fire rings, campfires | `campfire` | `wood.js`, `ember.js`, `flame.js`, `camp.js`, `dev/camp.mjs` |
+| Free roam land that keeps going | `open-country` | `atlas.js`, `folio.js`, `frontier.js`, `tract.js`, `survey.js`, `wilds.js`, `places.js`, `dev/country.mjs` |
+| Speed on every phone down to an iPhone SE 2, and a level above High | `speed` | `joined.js`, `dev/fast.mjs`, `dev/quick.mjs` |
+| Models of trailers, loads, bolt-ons and track kits | `tow-models` | `carts.js`, `freight.js`, `hardware.js`, `hitch.js`, `dev/towed.mjs` |
+| Models on the benches, and the opening camp | `bench-models` | `jig.js`, `outfit.js`, `dev/shop.mjs` |
+| Every other model gone over, body shapes, the test yard, new sounds. Everything above lands here first | `model-pass` | `works.js`, `yard.js`, `things.js`, `shapes.js` |
+
 ## Rules for working on it
 
 1. One step at a time. Each one goes live when it works, then gets ticked off here.
@@ -165,7 +180,7 @@ Its own mode on the opening screen, with its own save. The whole plot and every 
 - [ ] What still touches, by a centimeter or so (`node dev/studio.mjs through`): shocks on a few leaf trucks and the kei trucks, the amphibian's stub axles, and control arms that run along a rail. The arms follow the physics, so the geometry has to move, not the drawing
 - [x] What breaks stays broken: flipping a truck back over doesn't revive a drowned, blown or empty engine, and one-time gear is gone once you've used it. Coming back to a job puts every piece of the truck exactly where it was
 - [x] Songs come off the tape a few seconds at a time (`tape.js`), and a finished job lets go of its land, so a phone holds a lot less
-- [ ] A driver in the seat. The film has one, cut out of flat triangles the way Corin wanted (`dev/film/driver.js`): hands on the wheel, arms that follow it, head that looks where he's going. The game doesn't yet
+- [x] A driver in the seat, in the game as well as the film (`driver.js`). Cut out of flat triangles the way Corin wanted, in down south cowboy clothes: straw hat, pearl snap shirt, jeans, big buckle, boots. They sit in whatever seat the rig's really got, sized to fit under its roof, with their hands on the wheel and their feet on the pedals. One hand does the shifting. They look into a turn, and over their shoulder backing up. From their own eyes you see arms and knees and never the hat. They take the same number of draws as an empty seat, and they get out when you do. `dev/driver.mjs` checks all of that in every rig
 
 - [x] Hired: Long Draw Field Company, Harlow, Idaho. A company truck, forty blank sheets from 1986, and a first job
 - [x] Chapter one, "Thaw": six jobs you can play start to finish. Every one of them changes on you partway through: a hillside goes, a pipe blows out, a bridge knows what you weigh, trees come down at night, somebody's hurt, the creek takes the bridges
