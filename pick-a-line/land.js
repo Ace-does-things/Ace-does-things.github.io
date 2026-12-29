@@ -290,7 +290,7 @@ class Win{constructor(C,q,bits,r){this.C=C;this.q=q;const n=this.n=1<<bits;this.
     if(q<=1)for(const t of C.stones(X*q,Z*q,(X+w)*q,(Z+h)*q,q<.5)){const R=t.R,r=t.r,K=5+Math.floor(R()*3),a0=R()*6.28,str=.72+R()*.5,side=[],tops=[];for(let k=0;k<K;k++){const a=a0+(k+(R()-.5)*.5)/K*6.283,st=1.5+R()*2.4;side.push([Math.cos(a),Math.sin(a)*str,r*(.74+R()*.3),st])}for(let k=0;k<3;k++)tops.push([(R()-.5)*.6,(R()-.5)*.6,t.h*(.82+R()*.22)]);const base=t.y-r*.1,tone=60+Math.floor(R()*150),e=r*1.35;
       for(let j=Math.max(0,Math.floor((t.z-e)/q)-Z);j<=Math.min(h-1,Math.ceil((t.z+e)/q)-Z);j++)for(let i=Math.max(0,Math.floor((t.x-e)/q)-X);i<=Math.min(w-1,Math.ceil((t.x+e)/q)-X);i++){const dx=(X+i)*q-t.x,dz=(Z+j)*q-t.z;let v=1e9;for(const p of tops)v=Math.min(v,p[2]+p[0]*dx+p[1]*dz);for(const p of side)v=Math.min(v,(p[2]-dx*p[0]-dz*p[1])*p[3]);const k=i+j*w;if(v>0&&base+v>H[k]){H[k]=base+v;S[k]=ROCK;T.t[k]=tone}}}
     const n=this.bits,m=this.m;for(let j=G;j<h-G;j++)for(let i=G;i<w-G;i++){const k=i+j*w,o=(X+i&m)|((Z+j&m)<<n);this.h[o]=H[k];this.s[o]=S[k];this.w[o]=W[k];this.on[o]=T.r[k]}
-    C.tint?.(this,T,X,Z,w,h,G)}
+    C.tint?.(this,T,X,Z,w,h,G);C.dirtwork?.(this,T,X,Z,w,h,G)}
 }
 /* where each corner of a 25 cm cell really sits. Nudged off the grid, so the land is loose triangles and not a sheet of graph paper */
 const nudge=(i,j)=>{let h=Math.imul(i,374761393)+Math.imul(j,668265263)|0;h=Math.imul(h^h>>>13,1274126177);h^=h>>>16;nudge.x=((h&1023)/1023-.5)*.62;nudge.z=((h>>>10&1023)/1023-.5)*.62};
