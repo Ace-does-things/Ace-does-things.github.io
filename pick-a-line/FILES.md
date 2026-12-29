@@ -152,6 +152,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/bare.mjs` | building a truck from a bare frame: do the pieces add up to what real trucks weigh, does it cost what it says, and can you get from two rails to driving it by pressing things. node dev/bare.mjs [DIR]. |
 | `dev/box.mjs` | the gearbox bench: do the teeth make the ratios in the catalog, does anything already saved change, do the right things break, and does the bench work when you press things. node dev/box.mjs [DIR]. |
 | `dev/brake.mjs` | the brake bench: do the numbers add up, does anything already saved change, does the sim do what the bench says, and does the bench work when you press things. node dev/brake.mjs [DIR]. |
+| `dev/bumps.mjs` | can you see it coming? The three bumps that roll trucks and are made of the same dirt as the road (waterbars, berms, washouts), from the chase camera on a phone, 14 m out, both ways. |
 | `dev/cab.mjs` | the cabs: does every rig get its own, is anything missing or sticking out, do the needles and levers move, can you see out, and does it come and go cleanly. node dev/cab.mjs [DIR] |
 | `dev/camp.mjs` | node dev/camp.mjs [only] firewood, rock rings and campfires. only: paper (no browser), game or dry The fire on paper first, in plain node. |
 | `dev/career.mjs` | plays the campaign by itself, with no picture: can every job be finished, and does what's supposed to go wrong go wrong? node dev/career.mjs [DIR] [job,job] env WARP=1 checks the story and skips the driving |
@@ -174,6 +175,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/frame.mjs` | frames: do they weigh, twist and bend about what real ones do, does anything already saved change, and does the page work when you press things. node dev/frame.mjs [DIR]. ONLY=paper, room or camp does one part |
 | `dev/fuzz.mjs` | node dev/fuzz.mjs [how many] [first seed] builds rigs nobody would build and makes sure none of them blows up: parked, flat out, over bumps, dropped, reversed |
 | `dev/garage.mjs` | somebody who's just started, in the garage, pressing everything: nothing that can be pressed should leave you with a rig you can't keep, and every page can be put back. node dev/garage.mjs [DIR] |
+| `dev/getout.mjs` | is Get out there every time you stop, whatever you pressed on the way? At the size of an iPhone 16 Pro and an SE 2, touch and keys. node dev/getout.mjs [DIR] |
 | `dev/grit.mjs` | tires on every kind of ground, and the truck (grit.js and the end of mill.js): is it all there, does it go quiet when you stop, does it ever repeat, do knocks and splashes come through, does it let go of… |
 | `dev/hand.js` | a careful driver for the campaign. It only knows what the game tells a player: where the goal is, what's on the map, and what it can do when it gets out. |
 | `dev/helpers.js` | things the test pictures need: park the rig part way up the line, let it settle, draw a frame |
@@ -185,6 +187,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/land.mjs` | node dev/land.mjs OUT.png "maporseedorhour" "js" ... out in the real country with a camera that goes anywhere. Each js gives back {x,z,yaw,r,pitch,h}: look at that spot from r meters away. |
 | `dev/lines.js` | lines across open ground for the test robot. Nobody playing ever sees one. The first spot on each is on a road |
 | `dev/listen.mjs` | node dev/listen.mjs OUT.wav SECONDS "setup js" "js run every frame, t is seconds" what the game actually plays, recorded without speakers. SOLO=worldorskyormusorui to hear one part. Prints loudness as it goes |
+| `dev/mends.mjs` | does a repair's button go away once you've done it? Breaks everything that can break in a job, presses each button in the Get out menu, and looks again. node dev/mends.mjs [DIR] |
 | `dev/meter.js` | What a frame asks the graphics chip for, counted at the chip's own door. dev/fast.mjs loads this before the page, so it's there when the game opens its 3D. |
 | `dev/mine.js` | how the game looks to somebody who's put the dev password in: all eleven of Corin's rigs in the garage. It only sets what lab.js already checks against |
 | `dev/mock.js` | tips out of the way so pictures are clean |
@@ -197,7 +200,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/prop.mjs` | node dev/prop.mjs OUT.png "yaw pitch r w yorjs" ... anything that isn't a truck, by itself in the garage's light. |
 | `dev/quick.mjs` | Makes any of the tests here run faster without changing one: nothing gets painted on the screen until a test takes a picture. |
 | `dev/revs.mjs` | what over-revving does. No picture: a stock Cherokee and a few you could build, on a flat place and a steep one. node dev/revs.mjs |
-| `dev/roads.mjs` | does every bridge meet its road, on all forty sheets and a handful of other words? node dev/roads.mjs [DIR] |
+| `dev/roads.mjs` | does every bridge meet its road, and every road the one it runs into, on all forty sheets, June's six up high and a handful of other words? node dev/roads.mjs [DIR] about two minutes. |
 | `dev/room.mjs` | the engine room, on a pretend phone: open it, change things, dyno it for real, hear it, save it, drive it, and buy one in the campaign. node dev/room.mjs [DIR]. ONLY=room, none or camp does one part |
 | `dev/same.mjs` | Drives the same drives with the physics as it is now and the physics as it was, and wants the same numbers to the last digit. No browser. node dev/same.mjs [what to compare with, a commit or a branch. |
 | `dev/score.mjs` | node dev/score.mjs which song plays when: gravel, a day off, the survey cap, night, rain, June on the radio, and the quiet after a song ends |
