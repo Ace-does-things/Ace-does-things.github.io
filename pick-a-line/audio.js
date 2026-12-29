@@ -106,13 +106,11 @@ const Sound={ac:null,lib:null,bufs:new Map(),loops:new Map(),vol:{music:.7,sound
     // the coupler takes up its slack when the load goes from pulling to pushing
     if(T&&sim.ball.F){const F=sim.ball.F,R=sim.ch.R,p=F[0]*R[2]+F[1]*R[5]+F[2]*R[8],s=p>350?1:p<-350?-1:0;if(s&&s!==Z.slack){if(Z.slack)this.play('clunk'+(s>0?1:2),{vol:clamp(Math.abs(p-(Z.pull||0))/14000,.05,.30),rate:.78+.1*Math.random(),bus:'world'});Z.slack=s}Z.pull=p}
     // things that knock, creak and splash
-    if(sim.bang>.3&&!(t<Z.knock)){const b=Math.min(1,sim.bang*.42);Z.knock=t+.11;this.knock(b,Z.part)}sim.bang=0;if(wet>.8&&run>1.2&&!(Z.wet>.8)&&!(t<Z.splash)){Z.splash=t+1.2;const vol=Math.min(.8,.25+run*.09);Grit.hit('splash',vol*.8,.88+.26*Math.random())||this.play('splash',{vol,bus:'world'})}Z.wet=wet;
+    if(sim.bang>.3&&!(t<Z.knock)){const b=Math.min(1,sim.bang*.42);Z.knock=t+.11;Grit.knock(b,Z.part)||this.knock(b,Z.part)}sim.bang=0;if(wet>.8&&run>1.2&&!(Z.wet>.8)&&!(t<Z.splash)){Z.splash=t+1.2;const vol=Math.min(.8,.25+run*.09);Grit.hit('splash',vol*.8,.88+.26*Math.random())||this.play('splash',{vol,bus:'world'})}Z.wet=wet;
     // the winch leans into its load
     const W=sim.winch,k=clamp(W.T/(sim.P.winch||1),0,1);set('winch',W.on&&c.reel?.30+.10*k:0,(c.reel<0?1.18:1.05)-.34*k,.05);if(W.on&&k>.35&&!(t<Z.rope)&&Math.random()<dt*.9*k){Z.rope=t+2.2;this.play('rope',{vol:.16*k,rate:.85+.3*Math.random(),bus:'world'})}
     this.place(world,L,cab,dt,sim.ch.x,Math.hypot(...sim.ch.v))},
-  // the frame and the body hitting things. A small one comes off a pile of different knocks, and a bigger one brings something off the pile along with it
-  knock(b,part){const tree=part==='tree',r=Math.random(),one=(n,k)=>n+(1+Math.floor(Math.random()*k)),vol=.22+.75*b,rate=.88+.24*Math.random(),pan=Math.random()*.5-.25;if(!tree){if(b<=.3&&r<.7&&Grit.hit(r<.4?'stop':'thump',vol*.68,rate*(.8+.4*r),pan))return;if(b>.2&&r<.6)Grit.hit(r<.35?'knock':'tools',vol*.3,.7+.5*Math.random(),pan)}
-    this.play(tree?'tree':b>.75?one('crumple',2):b>.3?one('bang',3):one('thud',2),{vol,rate,pan,bus:'world'})},
+  knock(b,part){const soft=part==='tree',n=soft?'tree':b>.75?'crumple'+(1+Math.floor(Math.random()*2)):b>.3?'bang'+(1+Math.floor(Math.random()*3)):'thud'+(1+Math.floor(Math.random()*2));this.play(n,{vol:.22+.75*b,rate:.88+.24*Math.random(),pan:Math.random()*.5-.25,bus:'world'})},
 
   /* ---------- the place: birds and wind, rain on the leaves and on the roof, water you can walk toward ---------- */
   place(world,L,cab,dt,x,v=0,k=1){const Z=this.last,t=this.ac.currentTime,r=L.rain||0,s=L.flakes||0,fog=L.sky==='fog',hush=1-.75*Math.max(r,s*.8),name=(L.hour==='evening'||L.hour==='dusk')&&(world?.map||L.map)!=='snow'?'evening':AIRS[world?.map||L.map]||'forest',set=(n,g,q=1,a=.6)=>this.bed(n,g*k,q,a,'sky');

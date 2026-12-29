@@ -42,6 +42,8 @@ const Grit={node:null,plain:false,desk:{},files:new Map(),bags:{},q:[],c:Array.f
   // one of these, never the same one twice in a row. False if it isn't open yet, so whoever asked can do something else
   hit(g,vol,rate=1,pan=0,inside=0){if(this.plain){const l=this.OLD[g];if(!l)return false;if(vol>=.012)Sound.play(l[Math.random()*l.length|0],{vol:vol*1.5,rate,pan,bus:'world'});return true}const n=this.WHERE[g],i=this.ac?this.at(n,this.ac.currentTime):-1,l=i>=0&&this.I?.[n].hits[g];if(!l||App.re)return false;if(vol<.012||this.q.length>7)return true;
     let b=this.bags[g];if(!b?.length){const was=this.was_?.[g];b=this.bags[g]=l.map((_,k)=>k).sort(()=>Math.random()-.5);if(b.length>1&&b.at(-1)===was)b.reverse()}const k=b.pop();(this.was_??={})[g]=k;this.q.push([i,l[k][0],l[k][1],vol,rate,pan,inside]);return true},
+  // the frame and the body hitting something. A small one comes off a pile of different knocks. A bigger one brings something off the pile along with it, and still gets its own bang from audio.js
+  knock(b,part){const r=Math.random(),vol=.22+.75*b,pan=Math.random()*.5-.25;if(part==='tree')return false;if(b<=.3&&r<.7)return this.hit(r<.4?'stop':'thump',vol*.68,(.88+.24*Math.random())*(.8+.4*r),pan);if(b>.2&&r<.6)this.hit(r<.35?'knock':'tools',vol*.3,.7+.5*Math.random(),pan);return false},
 
   /* ---------- thirty times a second ---------- */
   // T: the trailer, if there's one on the ball. Hands back what the rest of the sound needs to know: how fast it's rolling, how deep in water, and what the tracks are up to
