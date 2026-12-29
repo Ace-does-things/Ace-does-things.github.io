@@ -65,6 +65,7 @@ const EXTRAS=[
   {id:'flares',name:'Fender flares',part:'flares',lb:16,front:50,up:40,cost:120,tier:0,say:'Keeps mud off the windows.',re:/\b(fender )?flares\b/},
   {id:'mirrors',name:'Mirrors',part:'mirrors',lb:8,front:75,up:50,cost:40,tier:0,say:'See what’s behind you.',re:/(?<!tow )\bmirrors\b/},
   {id:'steps',name:'Side steps',part:'steps',lb:40,front:50,up:20,cost:80,tier:0,say:'Easier to climb in. They catch on rocks.',re:/\bside steps\b/},
+  {id:'tc',name:'Traction control',part:'traction control',lb:14,front:60,up:26,cost:650,tier:2,say:'A box of old ABS parts, talked into it. Drags the brake on whichever tire’s spinning, so the other one gets to work. Wants open diffs.',re:/\btraction control\b/},
   {id:'skid',name:'Skid plate',part:'skid plate',lb:78,front:52,up:17,cost:220,tier:0,say:'Slides over what would have hung you up, and keeps rocks out of the lines.',re:/\b(skid ?plates?|belly pan|full skid)\b/},
   {id:'guards',name:'Diff guards',part:'diff guard',lb:26,front:50,up:14,cost:90,tier:0,say:'The pumpkins slide instead of catch.',re:/\bdiff (guards?|armor)\b/},
   {id:'grille',name:'Grille guard',part:'grille guard',lb:72,front:122,up:36,cost:180,tier:0,say:'Takes the hit so the radiator doesn’t.',re:/\b(grille? guard|brush guard|bull ?bar|push ?bar)\b/},

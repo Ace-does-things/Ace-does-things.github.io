@@ -7,11 +7,11 @@ const dice=a=>{const f=()=>{const a=f.s=f.s+0x6D2B79F5|0;let t=Math.imul(a^a>>>1
 // something about the job just changed. keep.js wants to know, because that's a moment to write down
 const stir=()=>{const J=App.job;if(J)J.fx++};
 class Job{
-  constructor(def,o){Object.assign(this,{def,place:`Sheet ${def.sheet}, ${SHEETS[def.sheet].name}`,from:def.from,truck:def.truck,id:def.id,title:def.title,sheet:def.sheet,hour:def.hour||'morning.clear',pack:[...(o.pack||[])],cargo:structuredClone(def.cargo||[]),pack0:[...(o.pack||[])],rng:dice(hash(def.id+(o.n||0))),log:[],ids:0,fx:0,said:[],lines:[],also:[],goals:[],tasks:[],watch:[],bad:[],bill:[],
+  constructor(def,o){Object.assign(this,{def,place:`Sheet ${sheetTag(def.sheet)}, ${SHEETS[def.sheet].name}`,from:def.from,truck:def.truck,id:def.id,title:def.title,sheet:def.sheet,hour:def.hour||'morning.clear',pack:[...(o.pack||[])],cargo:structuredClone(def.cargo||[]),pack0:[...(o.pack||[])],rng:dice(hash(def.id+(o.n||0))),log:[],ids:0,fx:0,said:[],lines:[],also:[],goals:[],tasks:[],watch:[],bad:[],bill:[],
     clock:def.at??8*60,spent:0,jolt:0,jolts:0,leaks:0,drips:0,charge:1,flat:false,torch:0,each:[],marks:[],over:null,mapped0:0,n:o.n||0,dt:1/60})}
   /* ---------- the rig, with everything on it ---------- */
   load(o){const stuff=[],d=structuredClone(o),[,y,z]=Hold.bed(o),rack=o.body.parts.some(p=>p.includes('roof rack')),T=o.tires;for(const k of this.pack){const up=['boards','fuel','water','jack'].includes(k)&&rack?o.belly+3.5+o.body.tall+8:y+9;stuff.push({lb:Hold.weigh([k],T),up,back:up>y+9?undefined:z})}for(const c of this.cargo)stuff.push({lb:c.lb*(c.n||1),up:y+(c.high||16),back:z});
-    d.extras=[...(d.extras||[]),...Hold.show(o,this.pack,this.cargo)].slice(0,60);this.lb=stuff.reduce((s,x)=>s+x.lb,0);return Hold.load(d,stuff)}
+    d.extras=[...(d.extras||[]),...Hold.show(o,this.pack,this.cargo)].slice(0,60);this.lb=stuff.reduce((s,x)=>s+x.lb,0);const k=Hold.load(d,stuff);this.o_=k.o;return k}
   get weight(){return Math.round(this.sim.P.total/LB)}
   // what you packed, plus what's bolted to the rig and does the same thing
   has(k){return this.pack.includes(k)||{air:'onboard air',bedroll:'roof tent'}[k]&&Shop.o.body.parts.includes({air:'onboard air',bedroll:'roof tent'}[k])}
