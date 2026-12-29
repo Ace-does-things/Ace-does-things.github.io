@@ -31,9 +31,12 @@ const frameLook=V=>{const{K,P,zf,zl,W,rx:x,ry}=V,{d,h,up}=railOf(V),m={...V.m,fr
 const limber=(sim,give)=>{const ch=sim.ch,t=[0,0,0],at=(p,o)=>{const g=give.value;if(!g.x)return ch.at(p,o);const q=g.x*(p[2]-g.y),c=Math.cos(q),s=Math.sin(q),y=p[1]-g.z;t[0]=p[0]*c-y*s;t[1]=p[0]*s+y*c+g.z;t[2]=p[2];return ch.at(t,o)};return Object.create(sim,{ch:{value:Object.create(ch,{at:{value:at}})}})};
 /* one crossmember. y: how high its middle goes. h: how tall whoever asked for it wanted it */
 const crossLook=(V,y,z,h)=>{const{K,rx:x}=V,{d,h:H,up}=railOf(V),m=V.m,F=m.rail||m.frame,w=.065;
-  if(d.kind==='tube'||d.kind==='box'){const r=d.kind==='tube'?d.deep*IN*.56:.029;K.add(F,put(cyl(r,2*x-(d.kind==='box'?w:0),12),0,0,0,0,0,PI/2),0,y+(d.kind==='tube'?up:0),z);if(d.kind==='box')for(const s of[1,-1])K.add(m.steel,put(cyl(r+.007,.010,12),0,0,0,0,0,PI/2),s*(x-w/2-.004),y,z);return}
-  if(d.kind==='uni'){K.add(F,chunk(2*x,Math.min(h,.055),.085,.012),0,y,z);return}
+  /* a driveshaft that would go through it gets a hoop to go through instead. The rest of it is cut in two and welded to that. sides: the pieces, by how far over they start and stop */
+  const yc=y+(d.kind==='tube'||d.kind==='big'?up:0),D=V.shaftAt(z),thru=D&&Math.abs(D[1]-yc)<.093,sides=e=>thru?[[-e,D[0]-.082],[D[0]+.082,e]]:[[-e,e]],round=(r,e,Y=y)=>{for(const[a,b]of sides(e))K.add(F,put(cyl(r,b-a,12),0,0,0,0,0,PI/2),(a+b)/2,Y,z)};
+  if(thru){const n=12,o=D[1]+.008,r=.074;K.add(F,pipe(Array.from({length:n+1},(_,i)=>{const t=i/n*TAU;return[D[0]+Math.cos(t)*(r+.004),o+Math.sin(t)*r,z]}),.012,6));for(const s of[1,-1])K.add(F,chunk(.026,Math.max(.05,Math.abs(yc-o)+.05),.05,.004),D[0]+s*.088,(yc+o)/2,z)}
+  if(d.kind==='tube'||d.kind==='box'){const r=d.kind==='tube'?d.deep*IN*.56:.029;round(r,x-(d.kind==='box'?w/2:0),y+(d.kind==='tube'?up:0));if(d.kind==='box')for(const s of[1,-1])K.add(m.steel,put(cyl(r+.007,.010,12),0,0,0,0,0,PI/2),s*(x-w/2-.004),y,z);return}
+  if(d.kind==='uni'){for(const[a,b]of sides(x))K.add(F,chunk(b-a,Math.min(h,.055),.085,.012),(a+b)/2,y,z);return}
   // a channel on its side, with a gusset top and bottom and four rivets through the rail at each end
-  const big=d.kind==='big',q=big?H*.32:.028;y+=big?up:0;K.add(F,chunk(2*x-w*.4,q*2,.011,.003),0,y,z-.02);for(const e of[1,-1]){K.add(F,chunk(2*x-w*.4,.010,big?.075:.052,.003),0,y+e*q,z+.004);for(const s of[1,-1])K.add(F,chunk(.12,.007,.19,.002),s*(x-.055),y+e*(q+.008),z)}
+  const big=d.kind==='big',q=big?H*.32:.028,E_=x-w*.2;y+=big?up:0;for(const[a,b]of sides(E_))K.add(F,chunk(b-a,q*2,.011,.003),(a+b)/2,y,z-.02);for(const e of[1,-1]){for(const[a,b]of sides(E_))K.add(F,chunk(b-a,.010,big?.075:.052,.003),(a+b)/2,y+e*q,z+.004);for(const s of[1,-1])K.add(F,chunk(.12,.007,.19,.002),s*(x-.055),y+e*(q+.008),z)}
   // where the rail climbs over an axle, the crossmember can hang half below it. A rivet only goes where there's rail to go through
   for(let i=0;i<4;i++){const a=y+(i%2?1:-1)*q*.8,b=z+(i<2?-1:1)*.032;if(Math.abs(a-V.ry(clamp(b,V.rz[0],V.rz[1]))-up)<H/2-.014)for(const s of[1,-1])K.add(m.steel,put(cyl(big?.010:.0075,.010,6),0,0,0,0,0,PI/2),s*(x+w/2+.002),a,b)}};

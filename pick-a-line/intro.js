@@ -15,9 +15,9 @@ const Intro={on:false,job:null,got:null,
     let t;const offer=(ms=2600)=>{V.classList.add('ask');clearTimeout(t);t=setTimeout(()=>V.classList.remove('ask'),ms)};hear(x,'click',e=>{e.stopPropagation();done('skip')});hear(V,'pointerdown',()=>offer());hear(window,'keydown',e=>{if(e.key==='Escape'){e.stopPropagation();done('skip')}else offer()});
     this.lamps=()=>[...L.children].forEach((e,i)=>e.classList.toggle('on',i<(this.part||0)*10));const slow=setTimeout(()=>{V.classList.add('wait');offer(6e4)},700);
     await nap(420);App.cover=true;Sound.still?.();
-    const ac=Sound.ac,open=async b=>new Promise((ok,no)=>{b.arrayBuffer().then(a=>{const q=ac.decodeAudioData(a,ok,no);q?.then?.(ok,no)},no)}),got=await Promise.race([this.load(),end,nap(3e4)]);
+    const ac=Sound.ac,open=async b=>Tape.open(ac,await b.arrayBuffer()),got=await Promise.race([this.load(),end,nap(3e4)]);
     if(Array.isArray(got)){const bufs=ac?await Promise.all([open(got[1]),open(got[2])]).catch(()=>null):null,url=URL.createObjectURL(got[0]);off.push(()=>{v.pause();v.removeAttribute('src');v.load();setTimeout(()=>URL.revokeObjectURL(url),500)});clearTimeout(slow);V.classList.remove('wait','ask');
-      const strike=()=>{if(snd||!bufs)return;const at=v.currentTime;t0=ac.currentTime-at;snd=bufs.map((b,i)=>{const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.connect(g).connect(i?Sound.fx:Sound.mus);s.start(0,at);return{s,g}})};
+      const strike=()=>{if(snd||!bufs)return;const at=v.currentTime;t0=ac.currentTime-at;snd=bufs.map((b,i)=>{const s=b instanceof Tape?b.reel():ac.createBufferSource(),g=ac.createGain();if(!s.reel)s.buffer=b;s.connect(g).connect(i?Sound.fx:Sound.mus);s.start(0,at);return{s,g,long:b.duration}})};
       hear(v,'playing',strike);hear(v,'ended',()=>done('end'));hear(v,'error',()=>done('fail'));
       // the sound keeps time. If the picture falls behind it, the picture catches up
       hear(v,'timeupdate',()=>{if(snd&&ac.state==='running'&&!v.seeking&&!v.paused&&!v.ended){const d=v.currentTime-(ac.currentTime-t0);if(Math.abs(d)>.2)v.currentTime=Math.min(v.duration-.05,ac.currentTime-t0)}});hear(document,'visibilitychange',()=>{document.hidden?v.pause():v.play().catch(()=>{})});
@@ -25,7 +25,7 @@ const Intro={on:false,job:null,got:null,
     else done(got==='skip'?'skip':'fail');
     clearTimeout(slow);clearTimeout(t);V.classList.remove('up','ask','wait');if(how!=='fail')this.seen();
     // let the last chord ring out over the lake. If you left early, it leaves with you
-    if(snd){const q=ac.currentTime,ring=how==='end'?Math.max(.3,snd[0].s.buffer.duration-(q-t0)):.5;for(const{s,g}of snd){if(how!=='end'){g.gain.setValueAtTime(1,q);g.gain.linearRampToValueAtTime(0,q+ring)}s.stop(q+ring+.05);s.onended=()=>g.disconnect()}setTimeout(()=>this.after(),ring*1e3-200)}else this.after();
+    if(snd){const q=ac.currentTime,ring=how==='end'?Math.max(.3,snd[0].long-(q-t0)):.5;for(const{s,g}of snd){if(how!=='end'){g.gain.setValueAtTime(1,q);g.gain.linearRampToValueAtTime(0,q+ring)}s.stop(q+ring+.05);s.onended=()=>g.disconnect()}setTimeout(()=>this.after(),ring*1e3-200)}else this.after();
     if(how==='skip')await nap(380);off.forEach(f=>f());this.job=this.got=this.lamps=null;App.cover=false;this.on=false;return true},
   after(){if(Sound.ac&&!Sound.tune&&['title','garage'].includes(App.mode))Sound.music('garage',{rise:3})},
   lift(){const V=$('film');V.classList.remove('in');setTimeout(()=>{if(!this.on)V.hidden=true},900)},
