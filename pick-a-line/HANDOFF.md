@@ -49,7 +49,7 @@ A test opens a real browser with no graphics chip, and that's slow. Three at onc
 | Any screen, saving, the app itself | `app`, `start`, `garage`, `inclaude`, `stays`, `fingers`, `steady` |
 | Driving, tires, engines, anything in `physics.js` | `drive`, `drive2`, `engine`, `revs`, `smoke`, `mud`, `cats`, `fuzz`, `fell`, and the paper half of every bench |
 | A bench | its own test (`axle`, `frame`, `bare`, `box`, `tire`, `brake`, `cool`, `steer`, `room`), and `shop` for the models on it |
-| The land, roads, bridges | `world`, `roads`, `under`, `edge` for how it's drawn past the map, `upclose` for the plants and rocks around you |
+| The land, roads, bridges | `world`, `country`, `roads`, `under`, `bumps` for whether you can see what's in the road, `edge` for how it's drawn past the map, `upclose` for the plants and rocks around you |
 | A truck's looks | `studio check`, `studio look`, `pipes check`, `stack`, `cab`, `driver`, and `joined`, which is every truck drawn in one piece against the same truck in all its pieces |
 | Trailers, loads, bolt-ons, tracks | `towed` |
 | A job, the radio, the campaign | `career` (plays every job by itself), `mends` (every repair button goes away once it’s done), `odd`, `keep` (closes the game halfway through each one), `which`, `voices`, `high` for chapter three |
@@ -98,10 +98,9 @@ Voices are in `dev/sound/CAST.md`.
 
 ## Branches
 
-As of Dec 29, 11 in the morning, three pull requests from other chats are open. Every one of them clashes on `index.html` and `sw.js` with whatever went in ahead of it. Bring one in, run `ship.py`, run its tests, push, then do the next.
+As of Dec 29, 11 in the morning, two pull requests from other chats are open. Both clash on `index.html` and `sw.js` with whatever went in ahead of them. Bring one in, run `ship.py`, run its tests, push, then do the next.
 
 - **#30** Sand that swallows you if you spin, gravel you can slide on, furrows that stay. It's the dirt half of what he asked for, and the water half is coming in one of its own
-- **#31** Big bumps show up from behind the truck, and no more steps where roads meet
 - **#32** Rivers join up where they meet, and no more flat sheets of water on dry ground
 
 Check that the chat that made it is finished with it before you touch it.
