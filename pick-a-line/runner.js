@@ -214,7 +214,7 @@ function make(v){const{K,m,W,yr,zf,zl,tall,o,P}=v,TX=W/37.9,TY=tall/50.7,kN=(v.z
     const top=[[0,33.2],[15.2,33.2],[16.2,34.4],[17.9,32.95],[23.65,33.2],[27.05,34.45],[31.45,35.55],[36.45,36.3],[39.75,36.85]],seam=[[40.25,34.95],[41.35,33.85],[42.85,33.42],[end(33.35),33.4]],L=tidy([...top,...seam.slice(0,3),...side,...mouth]);
     add(m.paint,E.cut(L,[POCKET],0),0,1);add(m.paint,[...E.band(top,top,0,-1,false),...E.band([top.at(-1),...seam],[top.at(-1),...seam],0,-.6,false),...E.band(mouth,mouth,0,-1.6,false)]);add(m.black,E.band([[39.4,36.9],[39.9,34.7],[41.1,33.5],[42.75,33.05],[end(33),33]],[[40.3,37.3],[40.75,35.3],[41.7,34.3],[43,33.9],[end(33.8),33.8]],-.55,-.55,false));
     // the mouth, with slats in it
-    add(m.black,E.cut([[0,28.3],[16.3,28.3],[17.2,26.9],[19.5,19],[0,19]],[],-1.7));for(const y of[26.3,24.1,21.9]){const u=along([[19,19.2],[21,18.5],[26.9,16.9]],y);add(m.trim,skin([[y+.35,-1.7],[y+.22,-.7],[y-.3,-.75],[y-.4,-1.7]].map(([q,d])=>[0,9,u].map(k=>E.at(k,q,d)))))}
+    add(m.black,[...E.cut([[0,28.3],[16.3,28.3],[17.2,26.9],[19.5,19],[0,19]],[],-1.7),...E.band([[0,19],[19.5,19]],[[0,19],[19.5,19]],-1.7,-.2,false)]);for(const y of[26.3,24.1,21.9]){const u=along([[19,19.2],[21,18.5],[26.9,16.9]],y);add(m.trim,skin([[y+.35,-1.7],[y+.22,-.7],[y-.3,-.75],[y-.4,-1.7]].map(([q,d])=>[0,9,u].map(k=>E.at(k,q,d)))))}
     // the pockets the fog lights sit in, black, with fins across the top half
     const P2=inset(POCKET,.9);add(m.trim,[...E.band(POCKET,P2,0,-1.9),...E.cut(P2,[],-1.9)]);for(const[y,a,b]of[[30.2,25.2,35.4],[28.6,25.3,36.3]])add(m.black,skin([[y+.3,-1.9],[y+.2,-.9],[y-.3,-1],[y-.4,-1.9]].map(([q,d])=>[a,lerp(a,b,.5),b].map(k=>E.at(k,q,d)))));
     const O=(r,n=14)=>Array.from({length:n},(_,i)=>{const a=(i+.5)/n*TAU;return[30.2+r*Math.cos(a),24.2+r*Math.sin(a)]});add(m.black,[...E.band(O(2.75),O(2.75),-1.9,-.6),...E.band(O(2.75),O(2.1),-.6,-.75)]);add(m.lamp,E.cut(O(2.1),[],-.8));
@@ -303,11 +303,71 @@ function make(v){const{K,m,W,yr,zf,zl,tall,o,P}=v,TX=W/37.9,TY=tall/50.7,kN=(v.z
   v.horns(Y(22),Z(30));v.horns(v.rb,Z(-149),false);v.radFront(Z(28.5),Y(41.2));
   // where the inside goes. The rest of that's in the cab, further down
   v.glassAt={yb:Y(48.6),zw0:Z(-17.5),zw1:Z(-35.2),zr1:Z(-133),zr0:Z(-143),x0:X(33),x1:X(24.4)};v.dw=X(33.1)*2;v.sx=X(14.9);v.wheelAndDash(zf-.73,v.yr+.10,Y(47.6));v.seats(Z(-66.4)+.31,v.yr+.12);v.bench(Z(-83.5),v.yr+.24,Math.min(X(52),wr*2-.05),v.yr+.07);Object.assign(v.den,{doors:[[Z(-22.4),Z(-66.3)],[Z(-66.3),Z(-104)]],post:Z(-66.4)});
+  // what covers the inside of the posts, the tops of the doors, and the shelf between the glass and the dash
+  {const lin=m.in_liner??=weather(std('#bcbab4',.96),{low:P.rock-.12,high:P.rock+.45,hold:.10,fade:0}),post=[[-20.6,49.9],[-24.7,54.7],[-28.6,59.2],[-32.6,62.8],[-36.6,65.0],[-41.5,66.3]],edge=[0,.31,.59,.82,1,1.14].map(t=>off([G(t)[4]],1.0)[0]);
+    add(lin,skin(post.map(([z,y],i)=>[[edge[i][0]-.9,edge[i][1],edge[i][2]],S.at(z,y,-1.5),S.at(z-1.9,y-2.1,-1.25)])));
+    for(const[z1,z0]of[[-64,-68.6],[-101.6,-106.5]])add(m.trim,skin([18.4,34,48.4].map(y=>[[33.2,y,z1],[33.2,y,z0]])));add(m.trim,skin([-23.4,-45,-65.8,-84,-102.6].map(z=>[[32.2,47.35,z],[32.9,48.15,z],S.at(z,belt(z)+.75,-.95)])));
+    add(m.trim,skin([[0,12,20,25.5,28,30.6].map((x,i)=>[x,[48.0,48.15,48.55,49.05,49.4,49.7][i]-.1,[-13.9,-14.5,-15.9,-17.4,-18.3,-19.4][i]]),[0,12,20,25.5,29,32.6].map(x=>[x,47.35,-23.2])]))}
+  // and the back end of it. You only see this from the seat, so it goes in with the rest of the cab
+  v.lining=C=>{const c=C.c,put=(M,l)=>C.add(M,geo(both(l))),u=y=>xg(y)+2.2;
+    put(c.door,B.cut([[0,48.2],[26.9,48.2],[26.9,28],[0,28]],[],-2.4));put(c.pad,B.band([[0,49.2],[27,49.2]],[[0,47.3],[27,47.3]],-1,-2.7,false));put(c.trim,B.cut([[0,45],[9,45],[8.2,42.6],[0,42.6]],[],-2.55));put(c.trim,B.cut([[26.8,48.4],[49,48.4],[49,28],[26.8,28]],[],-2.2));
+    put(c.liner,S.cut([[-94.7,65.3],[-129.2,66.1],[-131.4,63.6],[-134.9,59.4],[-138.1,54],[-139.2,49.9],[-103.6,49.9]],[inset(PANE.quarter,.25)],-1.3));put(c.liner,H.cut([[u(49.5),49.5],[u(54.8),54.8],[u(60),60],[u(64.2),64.2],[32.6,64.2],[32.6,49.5]],[],-1.5));
+    put(c.liner,skin([[0,8,16,24.3].map(x=>[x,up(v.yt-.070)-(x>20?.8:0),-131.4]),[0,.4,.75,1.1].map(k=>H.at(k*xg(64.2),64.2,-1.1))]))};
 }
+
+/* ---------- the inside ----------
+   Graphite cloth and black plastic, three round dials with silver rims, a touchscreen, three big heat knobs, a silver strip down each side of the middle, and a second lever for the transfer case */
+// two spokes with buttons on them, and two silver ones that come down to the bottom of the rim
+const wheel=(C,r,t)=>{const c=C.c,dir=a=>[-Math.sin(a*DEG),Math.cos(a*DEG)],p=[],n=C.all?34:32;for(let i=0;i<n;i++){const[x,y]=dir(i/n*360);p.push([x*r,y*r,0])}C.rod(c.grip,p,t,C.all?8:7,true);
+  const spoke=(M,a,b,r0,w0,w1,q,z0,z1)=>{const[x,y]=dir(a),[u,v]=dir(b);C.add(M,blade([x*r0,y*r0,z0],[u*r,v*r,z1],w0,w1,q,[-y,x,0]))};
+  for(const s of[1,-1]){spoke(c.hub,s*88,s*88,.055,.064,.044,.015,.014,0);spoke(c.bright,s*140,s*152,.050,.026,.021,.012,.016,.001);
+    // sound on one side, the rest on the other
+    C.fine(()=>{C.plate(c.black,.044,.040,.004,s*.120,.004,.0015,.010,.001);C.plate(c.trim,.036,.010,.003,s*.120,.013,-.0014,.004,.0006);C.plate(c.trim,.036,.010,.003,s*.120,-.005,-.0014,.004,.0006)})}
+  C.cut(c.hub,[[-.046,.066],[.046,.066],[.076,.046],[.084,.010],[.074,-.032],[.044,-.060],[-.044,-.060],[-.074,-.032],[-.084,.010],[-.076,.046]],.046,0,0,.008,.014);C.fine(()=>C.disc(c.trim,.021,.002,0,.004,-.0156,18))},
+/* what's on the touchscreen: what's playing, and how far it's leaned */
+tray=[n=>[Math.round(n.roll*57.3/2),Math.round(n.pitch*57.3/2),n.lit].join(),(g,w,h,n)=>{g.fillStyle='#0d1318';g.fillRect(0,0,w,h);g.fillStyle='#1a242c';g.fillRect(0,0,w,h*.15);g.textBaseline='middle';g.fillStyle='#d6e2ea';g.font=type_(h*.092,600);g.textAlign='left';g.fillText('HOME',w*.04,h*.082);g.textAlign='right';g.fillText('72°',w*.96,h*.082);
+  const box=(x,y,W,H)=>{g.fillStyle='#18222a';g.fillRect(w*x,h*y,w*W,h*H)};box(.03,.21,.45,.74);box(.52,.21,.45,.74);g.textAlign='left';g.fillStyle='#8fb6cc';g.font=type_(h*.080,600);g.fillText('FM 1',w*.07,h*.31);g.fillStyle='#eef4f8';g.font=type_(h*.25,650);g.fillText('98.9',w*.07,h*.52);g.fillStyle='#4f7f99';for(let i=0;i<9;i++){const k=[.4,.7,.5,.9,.6,.8,.35,.65,.45][i]*h*.15;g.fillRect(w*(.07+.040*i),h*.86-k,w*.024,k)}
+  // from behind and from the side
+  const lean=(x,a,t,f)=>{g.save();g.translate(w*x,h*.50);g.rotate(a);g.fillStyle='#dfe8ee';f(h*.0105);g.restore();g.strokeStyle='#4f7f99';g.lineWidth=h*.012;g.beginPath();g.moveTo(w*(x-.085),h*.655);g.lineTo(w*(x+.085),h*.655);g.stroke();g.textAlign='center';g.fillStyle='#eef4f8';g.font=type_(h*.125,650);g.fillText(Math.round(Math.abs(t)/2)*2+'°',w*x,h*.81)};
+  lean(.635,n.roll,n.roll*57.3,q=>{g.fillRect(-7*q,-4*q,14*q,7*q);g.beginPath();g.moveTo(-6*q,-4*q);g.lineTo(-4.6*q,-10*q);g.lineTo(4.6*q,-10*q);g.lineTo(6*q,-4*q);g.fill();g.fillRect(-7*q,3*q,3*q,4*q);g.fillRect(4*q,3*q,3*q,4*q)});
+  lean(.855,-n.pitch,n.pitch*57.3,q=>{g.fillRect(-10*q,-3*q,20*q,6*q);g.beginPath();g.moveTo(-10*q,-3*q);g.lineTo(-9*q,-8.5*q);g.lineTo(1*q,-8.5*q);g.lineTo(4.5*q,-3*q);g.fill();for(const x of[-5.8,6]){g.beginPath();g.arc(x*q,3.4*q,3*q,0,TAU);g.fill()}})}],
+cab={nod:.10,eye:[.295,.80],head:.15,make(C){const o=C.o,D=Math.abs(C.x),H=C.hw,d=C.v.den,auto=o.transmission.kind==='automatic';
+  C.tones({...COMMON_,dash:['#3b3e41',.88],pad:['#242628',.92],trim:['#1a1c1d',.60],seat:['#3a3d40',.95],weave:['#50555a',.97],rug:['#232527',.97],door:['#3c3f42',.88],liner:['#bcbab4',.96],visor:['#b1afa9',.95],hide:['#2a2c2e',.62],bright:['#a9aeb1',.36,.55],grip:['#1e2021',.56],hub:['#26282a',.74]});const c=C.c;C.lamp='#dbe9ff';C.dials={face:'#0c0e10',ink:'#eef3f7',needle:'red',rim:c.bright,rt:.0036,miles:'068412',num:1.02};
+  // the dash. It dips where the dials go
+  const a=D-.205,b=D+.205,side=[[.262,-.030],[.150,-.002],[-.020,.010],[-.084,.006],[-.108,-.012],[-.110,-.040],[-.098,-.056],[-.084,-.200],[-.106,-.214],[-.098,-.288],[-.050,-.338],[.060,-.344]],cave=[[.262,-.030],[.150,-.002],[.020,.012],[-.012,.006],[-.026,-.016],[-.034,-.060],[-.084,-.096],[-.084,-.200],[-.106,-.214],[-.098,-.288],[-.050,-.338],[.060,-.344]];
+  C.dash(c.pad,side,[-H,-H+.024,-.60,-.40,-.20,-.150,0,.150,a-.008,a,D-.10,D,D+.10,b,b+.008,H-.024,H],(x,i,q)=>{if(x>a-.004&&x<b+.004)return cave[i];const k=Math.abs(x)>H-.01?.88:1,mid=i>0&&i<5?.012*smooth(.30,.14,Math.abs(x)):0;return[q[0]*k,q[1]+mid-(k<1?.012:0)]},{split:6,low:c.dash});
+  C.hood(D,.440,.072,.200,c.pad,{y:.004,z:-.132,lean:.16,t:.013,fall:.12});
+  C.well(D,-.092,.058,.398,-.082,-.030,()=>{C.dial(0,.004,.0585,'speed',{a0:-130,a1:130});C.dial(.1245,-.002,.0465,'rpm',{a0:-130,a1:130});C.dial(-.1245,-.002,.0465,'fuel',{a0:-60,a1:60,rim:c.bright});
+    // the little one that says how hot it is sits low in the same ring
+    C.fine(()=>{C.print((g,W,h)=>{g.strokeStyle='#eef3f7';g.lineWidth=h*.10;g.beginPath();g.moveTo(W*.06,h*.62);g.quadraticCurveTo(W*.5,h*.98,W*.94,h*.62);g.stroke();g.fillStyle='#eef3f7';g.font=type_(h*.44,650);g.textBaseline='middle';g.textAlign='left';g.fillText('C',0,h*.26);g.textAlign='right';g.fillText('H',W,h*.26)},.044,.016,-.1245,-.026,-.0022,{lit:true,key:'cold'})});C.move([-.1245,-.0275,-.0040],null,n=>n.hot,(L,k)=>L.makeTranslation(lerp(.018,-.018,clamp(k,0,1.03)),0,0),()=>C.add(C.needle('red'),tri3([-.0024,-.0052,0,.0024,-.0052,0,0,.0052,0])),{ease:.7});
+    C.tell(.062,.050,.020,.010,'green',n=>!n.two,'4WD');C.tell(-.062,.050,.020,.010,'amber',n=>n.low>0,'4LO');C.tell(-.066,-.052,.020,.010,'red',n=>n.boil||!n.run,'HOT')});
+  C.helm('runner',{r:.190,t:.0145,y:-.046,z:-.300,tilt:.42,key:1});
+  // down the middle: the screen with a tall vent on each side, then the heat, then the plugs
+  C.face(0,[-.124,.006],[-.112,-.372],()=>{C.plate(c.trim,.306,.378,.052,0,0,.0205,.016,.006);for(const s of[1,-1]){C.cut(c.bright,[[s*.156,.186],[s*.143,.186],[s*.134,-.187],[s*.150,-.187]],.014,0,0,-.009,.003);C.vent(s*.1165,.112,.036,.128,8,c.black,-.004)}
+    C.plate(c.black,.186,.140,.008,0,.110,-.008,.008);C.screen(0,.120,.136,.078,'tray',-.0112);C.fine(()=>{for(const s of[1,-1]){C.hoop(c.bright,.0135,.0022,.006,s*.070,.055,-.0135,16);C.knob(s*.070,.055,.0132,c.black,s*25,-.012,.017)}for(let i=0;i<5;i++)C.box(c.trim,.0180,.0088,.004,(i-2)*.0212,.055,-.0135,.001);C.box(c.black,.120,.0024,.002,0,.172,-.0125,.0004);
+      C.plate(c.trim,.030,.013,.005,0,.034,-.010,.003);C.print((g,W,h)=>{g.strokeStyle='#e0503c';g.lineWidth=h*.12;g.lineJoin='round';g.beginPath();g.moveTo(W/2,h*.14);g.lineTo(W*.5+h*.42,h*.86);g.lineTo(W*.5-h*.42,h*.86);g.closePath();g.stroke()},.016,.010,0,.034,-.0128,{key:'hazard',lit:true})});
+    C.plate(c.black,.252,.098,.006,0,-.030,-.006,.012);C.fine(()=>{for(const[i,q]of[-58,14,72].entries()){const x=(1-i)*.083;C.print((g,W)=>{g.lineWidth=W*.05;for(const[k,u,v]of[['#5f9fd0',.75,1.5],['#d8685a',1.5,2.25]]){g.strokeStyle=i===1?'#dbe5ec':k;g.beginPath();g.arc(W/2,W/2,W*.45,PI*u,PI*v);g.stroke()}},.078,.078,x,-.026,-.0094,{lit:true,round:24,key:'hot'+(i%2)});C.hoop(c.bright,.0268,.0024,.010,x,-.026,-.013,22);C.knob(x,-.026,.0262,c.trim,q,-.011,.026)}});
+    C.fine(()=>{for(const[i,t]of['A/C','','REAR'].entries())C.button((1-i)*.083,-.071,.034,.012,c.trim,t,-.0088);C.plate(c.black,.236,.062,.006,0,-.134,-.006,.010);C.disc(c.trim,.0145,.008,.082,-.134,-.012,14);C.print('12V 120W',.034,.007,.082,-.157,-.0094,{lit:true});C.box(c.trim,.030,.015,.006,.030,-.134,-.011,.002);C.box(c.black,.013,.0056,.002,.030,-.134,-.0145,.0006);
+      // the switches that got added
+      for(const[i,[t,k]]of[['DITCH','white'],['FOG','amber']].entries())if(C.has(['ditch','fog'][i]))C.toggle(-.030-.052*i,-.128,t,n=>n.lit,k,-.0095,'rocker')})});
+  // his side, and the other side
+  C.face(H-.082,[-.110,-.040],[-.084,-.200],()=>{C.vent(0,.028,.088,.066,5,c.trim,-.002);C.fine(()=>{C.plate(c.black,.100,.036,.004,0,-.040,-.001,.006);C.knob(.028,-.040,.0105,c.trim,20,-.003,.014);for(let i=0;i<2;i++)C.button(-.006-.026*i,-.040,.021,.020,c.trim,i?'VSC':'DIM',-.003)})});
+  C.face(-H+.082,[-.110,-.040],[-.084,-.200],()=>C.vent(0,.028,.088,.066,5,c.trim,-.002));
+  C.face(-.500,[-.110,-.040],[-.084,-.200],()=>{C.glovebox(0,-.026,.430,.112,c.dash,-.002,false);C.fine(()=>{C.plate(c.black,.084,.026,.004,.150,.012,-.0085,.006);C.box(c.trim,.070,.014,.010,.150,.010,-.014,.003)})});C.fine(()=>{for(let i=0;i<9;i++)C.box(c.black,.62,.0012,.005,0,C.b+.0085,C.z+.075+i*.010,.0003,.10)});
+  // the console: a shifter, a short lever for the transfer case beside it, two cups and somewhere to put your elbow
+  const y=C.f+.235,z1=C.z-.085,z0=C.z-1.02;C.box(c.dash,.252,y-C.f,z1-z0,0,(y+C.f)/2,(z1+z0)/2,.024);C.box(c.dash,.232,.090,.330,0,y+.040,z0+.165,.018);C.box(c.hide,.236,.052,.322,0,y+.108,z0+.166,.022);
+  C.fine(()=>{const g=(w,l,x,z,M,h,t=.004)=>C.at([x,y+h,z],[PI/2,0,0],()=>C.plate(M,w,l,t,0,0,0,.022,.0012));g(.196,.300,0,C.z-.300,c.trim,.002);g(.082,.200,-.036,C.z-.292,c.bright,.0045);g(.070,.188,-.036,C.z-.292,c.black,.0060);
+    for(const z of[C.z-.500,C.z-.596]){C.add(c.black,cyl(.040,.005,18),0,y+.003,z);C.add(c.bright,put(wheelOf([[.040,0],[.045,0],[.045,.006],[.040,.006],[.040,0]],18),0,0,0),0,y+.001,z)}});C.mug(0,y+.002,C.z-.596,c.trim);
+  C.sticks({x:auto?-.036:-.010,z:-.300,h:auto?.262:.300,shift:{y:y+.005,boot:'leather',knob:auto?'flat':'ball',K:c.hide,wide:.026,lean:[0,.045]},case:{x:.060,z:.040,y:y+.004,h:.150,side:1,boot:'leather',knob:'ball',K:c.hide,wide:.024,lean:[0,.030]},gap:0});C.pedals();
+  // cloth seats, then a bench for three
+  const ys=C.f+.300,zs=C.track(d.seat.z-.200);for(const s of[1,-1])C.seat('bucket',s*D,ys,zs,{w:.520,d:.50,h:.625,th:.145,n:5,bol:.034,lean:.23});for(const r of d.rears||[])C.seat('bench',0,r.y+.115,r.z-.200,{w:r.w,d:.47,h:.585,heads:[.335,0,-.335],floor:r.floor,lean:.24,n:12});
+  C.closed({door:{power:1,arm:.03},over:{grab:2,mirror:1,lamp:.46}});C.fine(()=>C.v.lining?.(C));
+  // two lamps to read a map by, and a door for your sunglasses
+  C.fine(()=>{const Z=C.g.zw1-.215;C.box(c.liner,.190,.030,.210,0,C.yt-.084,Z,.012);C.box(c.visor,.130,.006,.090,0,C.yt-.101,Z-.036,.003);for(const s of[1,-1])C.box(c.lens_??=C.v.m.in_lens??=weather(std('#e9e3d2',.35),{hold:.05}),.046,.006,.034,s*.050,C.yt-.101,Z+.052,.003)});C.map(-.50*C.s,C.b+.012,C.z+.030,.2);if(C.blown())C.pods(['boost','egt'])}};
 
 return{Form,form,inset,along,both,rays,ROW,rowY,sideX,make,
   /* called the first time anything asks for this body. By then everything else has loaded */
-  join(){const R=RigView.prototype;if(R.runner)return'runner';R.runner=function(){make(this)};
+  join(){const R=RigView.prototype;if(R.runner)return'runner';R.runner=function(){make(this)};if(typeof CABS!=='undefined'){CABS.runner=cab;HELMS.runner=wheel;SCREENS.tray=tray}
     const mine=v=>v.o.body.style==='runner',rails=R.rails,exhaust=R.exhaust;
     // the frame stops short of the bumpers on this one, since they're only plastic
     R.rails=function(...a){if(!mine(this))return rails.apply(this,a);const P=this.P;this.P={...P,nose:P.nose-.20,tail:P.tail-.13};rails.apply(this,a);this.P=P};
@@ -315,5 +375,5 @@ return{Form,form,inset,along,both,rays,ROW,rowY,sideX,make,
     R.exhaust=function(e,y0){if(!mine(this))return exhaust.call(this,e,y0);const{K,m,zl,rx,P}=this,y=this.rb,mid=(this.zf+zl)/2,a=P.axles.at(-1),x=-(rx-.125),z1=mid-.20,z2=Math.max(z1-.55,zl+.52),over=Math.max(this.ry(zl)-.005,a.y+a.portal+.075+Math.min(.10,a.susp.up*.6)),T_=this.W/37.9/IN,out=-24*IN*T_,end=this.zT+.135,yt=this.yr+.012,M=m.exh;
       K.add(M,pipe([[-.17,y0+.10,e-.05],[-.23,y0,e-.16],[x,y-.005,e-.40],[x,y-.005,z1+.01]],.026,6));if(z1-z2>.12){K.add(M,put(cyl(.085,z1-z2,12),0,0,0,PI/2,0,0,[1.25,1,.72]),x,y-.002,(z1+z2)/2);for(const z of[z1-.03,z2+.03])K.add(m.frame,chunk(.19,.12,.016,.03),x,y-.002,z)}
       K.add(M,pipe([[x,y-.005,z2+.02],[x,lerp(y,over,.3),Math.max(zl+.36,z2-.06)],[x-.01,over,zl+.14],[x-.01,over,zl-.14],[lerp(x,out,.35),lerp(over,yt,.75),zl-.44],[lerp(x,out,.8),yt,lerp(zl-.44,end,.62)],[out,yt,end]],.028,7));
-      const d=[-.16,-.10,-1],l=Math.hypot(...d),q=k=>[out+d[0]/l*k,yt+d[1]/l*k,end+d[2]/l*k];K.add(m.chrome??=weather(std('#d3d7d8',.28,{metalness:.35}),{hold:.4,fade:.15}),pipe([q(-.10),q(.05)],.036,10));K.add(m.black,pipe([q(.045),q(.0512)],.030,10));K.add(m.frame,bar([out,yt+.02,end+.10],[-rx,this.ry(end+.12)-.03,end+.12],.02,.012))};
+      const d=[-.16,-.10,-1],l=Math.hypot(...d),q=k=>[out+d[0]/l*k,yt+d[1]/l*k,end+d[2]/l*k];this.tip_=this.tail_={p:q(.055),d:d.map(k=>k/l),r:.030};K.add(m.chrome??=weather(std('#d3d7d8',.28,{metalness:.35}),{hold:.4,fade:.15}),pipe([q(-.10),q(.05)],.036,10));K.add(m.black,pipe([q(.045),q(.0512)],.030,10));K.add(m.frame,bar([out,yt+.02,end+.10],[-rx,this.ry(end+.12)-.03,end+.12],.02,.012))};
     return'runner'}}})();

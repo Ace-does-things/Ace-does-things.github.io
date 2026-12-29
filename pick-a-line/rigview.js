@@ -292,7 +292,8 @@ class RigView{
       case'plate':for(const s of[1,-1]){const x=s*Math.abs(k.at[0]),z=k.at[2];S(q.plate,level([x,-.1,z]),level([x,.16,z]));bar(q.shL,F([x*1.3,.42,z]),level([x,.14,z]));S(q.link,X([x,-.06,0]),level([x,-.06,z]));S(q.link,X([x,.12,0]),level([x,.12,z]))}break;
       case'watts':S(q.plate,X([0,k.y-.12,k.z]),X([0,k.y+.12,k.z]));bar(q.link,F([k.x,k.y+.1,k.z]),X([0,k.y+.1,k.z]));bar(q.link,F([-k.x,k.y-.1,k.z]),X([0,k.y-.1,k.z]));ball(X([0,k.y,k.z]),1.5);break;
       case'post':S(q.hyd,F([k.at[0],k.at[1]-.24,k.at[2]]),F([k.at[0],k.at[1]+.24,k.at[2]]),{mA:0,mB:0});ball(F(k.at),1.8,{mA:'link'});break;
-      case'sway':{const x=k.x,z=k.z,e=z-dir*.3;S(q.link,F([-x,.2,e]),F([x,.2,e]));for(const s of[1,-1]){S(q.shL,F([s*x,.2,e]),F([s*x,.2,z]),{mA:0,mB:0});bar(q.shL,F([s*x,.2,z]),X([s*x*.94,.02,z*.4]),{mA:0})}break}
+      case'sway':{// each wheel on its own arms: the bar has to stay inside the tires when they turn, and each end holds its own side
+        const x=ax.solid?k.x:Math.min(k.x,a.track/2-this.P.wid/2-.20),z=k.z,e=z-dir*.3;S(q.link,F([-x,.2,e]),F([x,.2,e]));for(const s of[1,-1]){S(q.shL,F([s*x,.2,e]),F([s*x,.2,z]),{mA:0,mB:0});bar(q.shL,F([s*x,.2,z]),ax.solid?X([s*x*.94,.02,z*.4]):X([-s*.13,.02,z*.4],ax.bodies[s>0?0:1]),{mA:0})}break}
       case'leaf':{const l=k.leaf;this.leaves(ax,sim,{x:l.x,out:l.h,inn:l.h,swing:l.shackle==='both'||l.shackle==='in'||l.shackle==='out'?l.shackle:'none',pack:l.pack,G:.15,tied:l.tied});
         // plain shocks when the leafs do all the work
         if(!D.show.some(e=>e.k==='spring')){const[A_,B_]=this.berth(ax,sim,[l.x-.05,a.y+Math.min(.62,(this.lid?.(a)??9)-a.y),a.z+dir*.13],[l.x+.085,a.portal-.075,dir*.055]);for(const s of[1,-1]){const A=F([s*A_[0],A_[1]-a.y,A_[2]-a.z]),B=X([s*B_[0],B_[1],B_[2]]);S(q.shU,A,B,{part:[0,.52],mA:'up',mB:'up'});S(q.shL,A,B,{part:[.5,1]})}}break}
