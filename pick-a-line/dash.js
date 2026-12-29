@@ -36,19 +36,31 @@ const Dash={
   // it quit, or it's about to. That goes over the top of whatever was in the slot
   word(c,t,on){const r=this.fits.get(c),g=r.g;r.key='';g.clearRect(127,42.2,47,10.2);g.font=this.type(9.8,700);g.fillStyle=on;g.fillText(t,128,50.6)},
 
+  /* Rough ground throws every one of these numbers around, and a light that keeps blinking doesn't tell you anything. So a tire has to spin, or hang, for WAIT seconds
+     before it changes color, and quit for as long before it changes back. How far over you are is the other way around: that color comes on right now, because
+     a rollover doesn't wait, and only going back down takes a while. Called before the two of them get drawn. The manual's own little gauges skip all this and show it as it is */
+  WAIT:1.5,tone:[0,0],calm:[0,0],
+  steep(a,lim){a=Math.abs(a);return a>lim*.88?2:a>lim*.68?1:0},
+  steeps(pitch,roll,back,tip){return[this.steep(pitch,pitch>0?Math.min(55,back):50),this.steep(roll,tip)]},
+  steady(sim,pitch,roll,back,tip,dt){const W=this.WAIT;let news=false;if(this.sim!==sim){this.sim=sim;this.tone=[0,0];this.calm=[0,0]}
+    const sit=(w,on,sum,k)=>{const n=w[sum]=clamp((w[sum]||0)+(on?dt:-dt),0,W),now=n>=W?true:n<=0?false:!!w[k];if(now!==w[k]){w[k]=now;news=true}};
+    for(const w of sim.wheels){const air=w.air>.06;sit(w,!air&&w.slip>.45,'spinT','spun');sit(w,air,'hangT','hung')}
+    this.steeps(pitch,roll,back,tip).forEach((l,i)=>{if(l>=this.tone[i])this.calm[i]=0;else if((this.calm[i]+=dt)<W)return;if(l!==this.tone[i]){this.tone[i]=l;this.calm[i]=0;news=true}});
+    if(news)for(const r of this.fits.values())r.key=''},
+
   /* the drivetrain from above: how much each tire is carrying, which ones are spinning, what's locked */
   train(c,sim){const P=sim.P,A=P.axles,n=A.length,mid=(A[0].z+A[n-1].z)/2,s=(n>2?46:36)/(A[0].z-A[n-1].z||1),st=P.total*GRAV/(2*n),tw=10,th=n>3?10:n>2?13:20,xw=17,Y=z=>33-(z-mid)*s,g=this.fit(c,54,66);
     g.lineWidth=1.6;g.strokeStyle='#8d8878';g.beginPath();g.moveTo(27,sim.two?33:Y(A[0].z));g.lineTo(27,Y(A[n-1].z));for(const a of A){g.moveTo(27-xw,Y(a.z));g.lineTo(27+xw,Y(a.z))}g.stroke();g.fillStyle=INST.well;g.strokeStyle='#8d8878';g.beginPath();g.rect(23.6,33-3.4+(n===2?-1:0),6.8,6.8);if(n===2){g.fill();g.stroke()}
     for(const a of sim.axles){const y=Y(a.a.z);if(a.cut){g.save();g.strokeStyle=INST.red;g.setLineDash([3,3]);g.beginPath();g.moveTo(27,33+(y<33?-4:4));g.lineTo(27,y+(y<33?4:-4));g.stroke();g.restore()}else if(a.front===false){g.strokeStyle='#8d887855';g.beginPath();g.moveTo(27,33-4);g.lineTo(27,y+4);g.stroke()}g.beginPath();g.rect(27-4,y-4,8,8);g.fillStyle=a.locked?INST.amber:INST.well;g.fill();g.strokeStyle=a.locked?INST.amber:'#8d8878';g.stroke()}
-    for(const w of sim.wheels){const x=27-w.side*xw,y=Y(w.ax.a.z),air=w.air>.06,bad=w.broke||w.flat,k=clamp(w.load/st/2,0,1);g.save();g.translate(x,y);g.rotate(-w.steer);g.fillStyle=INST.bg;g.fillRect(-tw/2,-th/2,tw,th);if(!air){g.fillStyle=bad?INST.red:w.slip>.45?INST.orange:INST.green;const h=(th-2)*k;g.fillRect(-tw/2+1,th/2-1-h,tw-2,h)}g.lineWidth=1.3;g.strokeStyle=bad||air?INST.red:'#b9ae98';g.strokeRect(-tw/2,-th/2,tw,th);g.restore()}},
+    for(const w of sim.wheels){const x=27-w.side*xw,y=Y(w.ax.a.z),air=w.air>.06,bad=w.broke||w.flat,k=clamp(w.load/st/2,0,1);g.save();g.translate(x,y);g.rotate(-w.steer);g.fillStyle=INST.bg;g.fillRect(-tw/2,-th/2,tw,th);if(!air){g.fillStyle=bad?INST.red:(w.spun??w.slip>.45)?INST.orange:INST.green;const h=(th-2)*k;g.fillRect(-tw/2+1,th/2-1-h,tw-2,h)}g.lineWidth=1.3;g.strokeStyle=bad||(w.hung??air)?INST.red:'#b9ae98';g.strokeRect(-tw/2,-th/2,tw,th);g.restore()}},
 
   /* pitch and roll, like the gauge pod on an old Pajero */
-  tilt(c,pitch,roll,back,tip){const g=this.fit(c,108,66,b=>{for(const cx of[27,81]){b.strokeStyle=INST.soft;b.lineWidth=1;for(let a=-40;a<=40;a+=10){const q=(a-90)*DEG,r0=a%20?26:24.6;b.globalAlpha=a%20?.5:.95;b.beginPath();b.moveTo(cx+Math.cos(q)*r0,33+Math.sin(q)*r0);b.lineTo(cx+Math.cos(q)*28.4,33+Math.sin(q)*28.4);b.stroke()}b.globalAlpha=1}b.fillStyle=INST.hair;b.fillRect(54,8,1,50)});
-    const one=(cx,a,lim,side)=>{const m=Math.abs(a),col=m>lim*.88?INST.red:m>lim*.68?INST.amber:INST.ink;g.save();g.translate(cx,34);g.rotate(side?a*DEG:-a*DEG);g.fillStyle=col;
+  tilt(c,pitch,roll,back,tip,tone=this.steeps(pitch,roll,back,tip)){const g=this.fit(c,108,66,b=>{for(const cx of[27,81]){b.strokeStyle=INST.soft;b.lineWidth=1;for(let a=-40;a<=40;a+=10){const q=(a-90)*DEG,r0=a%20?26:24.6;b.globalAlpha=a%20?.5:.95;b.beginPath();b.moveTo(cx+Math.cos(q)*r0,33+Math.sin(q)*r0);b.lineTo(cx+Math.cos(q)*28.4,33+Math.sin(q)*28.4);b.stroke()}b.globalAlpha=1}b.fillStyle=INST.hair;b.fillRect(54,8,1,50)});
+    const one=(cx,a,tone,side)=>{const m=Math.abs(a),col=[INST.ink,INST.amber,INST.red][tone];g.save();g.translate(cx,34);g.rotate(side?a*DEG:-a*DEG);g.fillStyle=col;
       if(side){g.fillRect(-9,-4,18,8);g.fillRect(-7,-11,14,7.4);g.fillStyle=INST.well;g.fillRect(-5.4,-9.6,10.8,4.4);g.fillStyle=col;g.fillRect(-12.6,-1,5,10);g.fillRect(7.6,-1,5,10)}
       else{g.beginPath();g.moveTo(-17,-3.4);g.lineTo(-5,-3.8);g.lineTo(-3.4,-10.6);g.lineTo(4.6,-10.6);g.lineTo(8.2,-3.8);g.lineTo(17,-3);g.lineTo(17,3.4);g.lineTo(-17,3.4);g.closePath();g.fill();g.beginPath();g.arc(-10.4,4.4,4.9,0,7);g.arc(10.8,4.4,4.9,0,7);g.fill();g.fillStyle=INST.well;g.beginPath();g.arc(-10.4,4.4,1.7,0,7);g.arc(10.8,4.4,1.7,0,7);g.fill()}
       g.restore();const q=((side?a:-a)-90)*DEG;g.fillStyle=col===INST.ink?INST.amber:col;g.save();g.translate(cx+Math.cos(q)*23.4,33+Math.sin(q)*23.4);g.rotate(q+PI/2);g.beginPath();g.moveTo(0,-1.4);g.lineTo(2.8,3.4);g.lineTo(-2.8,3.4);g.closePath();g.fill();g.restore();
-      g.fillStyle=col;g.font=this.type(12.5,650);g.textAlign='center';g.fillText(Math.round(m)+'°',cx+1.4,60.5);g.textAlign='left'};one(27,pitch,pitch>0?Math.min(55,back):50,false);one(81,roll,tip,true)},
+      g.fillStyle=col;g.font=this.type(12.5,650);g.textAlign='center';g.fillText(Math.round(m)+'°',cx+1.4,60.5);g.textAlign='left'};one(27,pitch,tone[0],false);one(81,roll,tone[1],true)},
 
   /* compass, height above the sea, and the way to wherever you're supposed to be going. t is {to: bearing, far: meters} */
   nav(c,head,feet,t,pin){const H=t?54:36,g=this.fit(c,88,H,b=>{b.fillStyle=INST.hair;b.fillRect(0,20,88,1);if(t)b.fillRect(0,37.5,88,1)}),deg=head/DEG,px=88/110,norm=a=>((a%360)+540)%360-180;g.save();g.beginPath();g.rect(2,0,84,20);g.clip();g.textAlign='center';

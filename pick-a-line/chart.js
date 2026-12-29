@@ -1,6 +1,9 @@
 /* The map, spread out on the hood. Drag it, pinch it closer, stick a pin in it, draw your way on it with a grease pencil.
    What you put on it shows on the small map while you drive. Opening it stops the clock. */
 "use strict";
+/* A phone doesn't always say when a finger lifts: the app gets swiped away, or something slides in under it. That finger would count forever, so one finger zooms and two do
+   nothing. A touch knows how many fingers are really there, so any extra are let go, the ones furthest from a real finger first. Says whether it let any go */
+const strays=(P,e,pos)=>{const t=[...e.targetTouches].map(pos),far=p=>Math.min(...t.map(q=>Math.hypot(p[0]-q[0],p[1]-q[1]))),n=P.size-t.length;if(n<1||!t.length)return false;for(const[k]of[...P].sort((a,b)=>far(b[1])-far(a[1])).slice(0,n))P.delete(k);return true};
 const WAX='#c8452f',Chart={rim:22,open:false,pen:false,k:1,x:0,z:0,w:0,h:0,from:'',ptr:new Map(),
   // your marks belong to the map you made them on
   get wax(){const P=App.trail?.paper;return P?P.wax:App.run.wax??=[]},
@@ -53,6 +56,7 @@ const WAX='#c8452f',Chart={rim:22,open:false,pen:false,k:1,x:0,z:0,w:0,h:0,from:
     c.addEventListener('pointermove',e=>{const o=P.get(e.pointerId);if(!o)return;const n=pos(e),dx=n[0]-o[0],dy=n[1]-o[1];
       if(P.size===1){went+=Math.hypot(dx,dy);P.set(e.pointerId,n);if(this.stroke){const s=this.stroke,[x,z]=this.at(...n);if(Math.hypot(x-s[s.length-2],z-s[s.length-1])>Math.max(1,3/this.k)&&s.length<1200){s.push(Math.round(x),Math.round(z));this.paint()}}else if(went>7){this.x+=dx/this.k;this.z+=dy/this.k;this.hold();this.paint()}}
       else if(P.size===2){const q=[...P.entries()].find(([k])=>k!==e.pointerId)[1],a=Math.hypot(o[0]-q[0],o[1]-q[1]),b=Math.hypot(n[0]-q[0],n[1]-q[1]);P.set(e.pointerId,n);this.x+=dx/2/this.k;this.z+=dy/2/this.k;if(a>8)this.zoom(b/a,(n[0]+q[0])/2,(n[1]+q[1])/2);else{this.hold();this.paint()}}});
+    for(const n of['touchstart','touchmove'])c.addEventListener(n,e=>{if(!strays(P,e,pos)||P.size!==1)return;t0=e.timeStamp;went=0;if(this.pen&&!this.stroke){const[x,z]=this.at(...P.values().next().value);this.stroke=[Math.round(x),Math.round(z)];this.wax.push(this.stroke);this.paint()}},{passive:true});
     const up=e=>{if(!P.has(e.pointerId))return;const n=P.get(e.pointerId);P.delete(e.pointerId);if(this.stroke){if(this.stroke.length<4)this.wax.pop();else{this.dirty();Sound.tap('tick')}this.stroke=null;this.say();this.paint();return}if(P.size||went>7||e.type!=='pointerup'||e.timeStamp-t0>450)return;if(this.pen)return;const dbl=e.timeStamp-last[2]<320&&Math.hypot(n[0]-last[0],n[1]-last[1])<26;last=[n[0],n[1],e.timeStamp];if(dbl){this.zoom(1.9,n[0],n[1]);last[2]=0}else this.tap(...n)};
     for(const n of['pointerup','pointercancel','lostpointercapture'])c.addEventListener(n,up);c.addEventListener('wheel',e=>{e.preventDefault();const[x,y]=pos(e);this.zoom(Math.exp(-clamp(e.deltaY,-60,60)*.006),x,y)},{passive:false});
     $('chart').addEventListener('keydown',e=>{const s=90/this.k,K={ArrowLeft:[s,0],ArrowRight:[-s,0],ArrowUp:[0,s],ArrowDown:[0,-s]}[e.key];e.stopPropagation();if(K&&e.target===c){e.preventDefault();this.x+=K[0];this.z+=K[1];this.hold();this.paint()}else if(e.key==='+'||e.key==='=')this.zoom(1.4);else if(e.key==='-')this.zoom(1/1.4);else if(e.key==='Escape'||e.key==='m'||e.key==='M'){e.preventDefault();this.shut()}else if((e.key==='Enter'||e.key===' ')&&e.target===c){e.preventDefault();this.tap(this.w/2,this.h/2)}});
