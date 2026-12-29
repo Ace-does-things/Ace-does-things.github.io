@@ -19,6 +19,7 @@ const STYLES={
   flatfender:{width:59,nose:20,tail:23,tall:47,wb:80,hood:21,label:'Flatfender'},
   kei:       {width:55,nose:22,tail:26,tall:56,wb:76,hood:26,label:'Kei truck'},
   suv:       {width:79.8,nose:39,tail:50,tall:55,wb:130,hood:27,label:'Full-size SUV'},
+  runner:    {width:75.8,nose:36.3,tail:44.1,tall:50.7,wb:109.8,hood:28,label:'Midsize SUV',get cab(){return typeof Runner==='undefined'?'':Runner.join()}},
   cabover:   {width:84,nose:44,tail:46,tall:78,wb:190,hood:40,label:'Cabover'},
   buggy:     {width:60,nose:18,tail:18,tall:48,wb:108,hood:20,label:'Buggy'},
   cat:       {width:80,nose:30,tail:36,tall:62,wb:98,hood:27,label:'Snowcat'},
@@ -59,6 +60,7 @@ function normalize(src){
   const B=b.body||{},style=pick(B.style,Object.keys(STYLES),'pickup'),st=STYLES[style];
   o.body={style,color:color(B.color,'#5f737d'),trim:color(B.trim,'#24272a'),accent:color(B.accent,'#2f62b0'),stripe:color(B.stripe,null),width:num(B.width,st.width,40,120),nose:num(B.nose,st.nose,6,110),tail:num(B.tail,st.tail,6,140),tall:num(B.tall,st.tall,20,150),
     doors:pick(B.doors,['full','half','none'],style==='flatfender'||style==='buggy'||style==='tub'||style==='bare'?'none':'full'),parts:(Array.isArray(B.parts)?B.parts:[]).filter(x=>typeof x==='string').slice(0,20).map(x=>x.toLowerCase().slice(0,30)),banner:str(B.banner,'',18),badge:str(B.badge,'',8)};
+  if(st.cab)o.body.cab=st.cab; // one with a file of its own brings its own inside (runner.js)
   let ax=Array.isArray(b.axles)&&b.axles.length?b.axles.slice(0,6):[{},{}];
   o.axles=ax.map((a,i)=>{a=a||{};const n=ax.length,front=i<n/2,name=str(a.name,'Custom axle',44),K=AXLES[axleKind(name)],s=a.suspension||{},track=num(a.track,66,40,110),parts=Array.isArray(s.parts)?cleanParts(s.parts,track):[],type=parts.length?'custom':s.type==='custom'?'4link':pick(s.type,Object.keys(SUSP),'4link'),d=SUSP[type];
     return{name,position:num(a.position,i*st.wb/Math.max(1,n-1),0,520),track,gear:num(a.gear,4.1,1,40),diff:pick(a.diff,['open','lsd','selectable','auto','welded','spool'],'open'),driven:a.driven!==false,
@@ -82,7 +84,7 @@ function normalize(src){
   o.transmission={name:str(G.name,servo?'Direct drive':'Transmission',50),kind:pick(G.kind,['manual','automatic','none'],servo&&!gears.length?'none':'manual'),gears:gears.length?gears:servo?[1]:[3.8,2.1,1.35,1],reverse:num(G.reverse,gears[0]||(servo?1:3.8),.3,40)};
   o.transferCases=(Array.isArray(b.transferCases)?b.transferCases:servo?[]:[{name:'Transfer case',low:2.7}]).slice(0,3).map(c=>({name:str(c?.name,'Transfer case',40),low:num(c?.low,2.7,1,8),...(c?.design&&typeof c.design==='object'?{design:c.design}:{})})).filter(c=>c.low>1.05);if(G.design&&typeof G.design==='object')o.transmission.design=G.design;
   const N=o.axles.length,span=o.axles[N-1].position||1;
-  o.tank=num(b.tank,{gas:{pickup:17,wagon:20,suv:37,flatfender:12,kei:10,cabover:50,buggy:12,cat:40,tub:7,bare:16}[style],diesel:{pickup:17,wagon:20,suv:37,flatfender:12,kei:10,cabover:60,buggy:12,cat:40,tub:7,bare:16}[style],hybrid:45,battery:75,reactor:0}[fuelKind(o.engine).replace(/e85|propane/,'gas')],0,3000);
+  o.tank=num(b.tank,{gas:{pickup:17,wagon:20,suv:37,runner:23,flatfender:12,kei:10,cabover:50,buggy:12,cat:40,tub:7,bare:16}[style],diesel:{pickup:17,wagon:20,suv:37,runner:23,flatfender:12,kei:10,cabover:60,buggy:12,cat:40,tub:7,bare:16}[style],hybrid:45,battery:75,reactor:0}[fuelKind(o.engine).replace(/e85|propane/,'gas')],0,3000);
   o.weight=num(b.weight,4200,900,180000);const least=o.axles.reduce((s,a)=>s+a.weight+2*wheelLb(o.tires),0);o.weight=Math.max(o.weight,least*1.6);
   o.frontWeight=num(b.frontWeight,N>2?50:55,25,75);o.belly=num(b.belly,Math.max(9,o.tires.size*.58),6,70);o.cgHeight=num(b.cgHeight,o.tires.size*.5+o.body.tall*.31,14,150);
   o.steerAngle=num(b.steerAngle,34,8,50);o.steering=pick(b.steering,['manual','assist','full hydro','skid'],'assist');if(o.steering==='skid')o.axles.forEach(a=>{a.steer=0;if(a.diff==='welded'||a.diff==='spool'||a.diff==='auto')a.diff='open'});o.winch=num(b.winch,9000,0,90000);o.active=!!b.active;o.linked=!!b.linked;
