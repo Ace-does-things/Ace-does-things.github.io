@@ -5,9 +5,11 @@ const INST={bg:'#252b2d',well:'#1a1f20',surf:'#394246',ink:'#e5d8bd',soft:'#a49a
 const Dash={
   fits:new Map(),refit(){this.fits.clear()},
   type(px,w=650,wide='condensed'){return`${w} ${wide} ${px}px Saira,sans-serif`},
+  // a gauge that would come out looking the same doesn't get painted again. key: everything on it that could have changed, rounded to what you could see
+  same(c,key){const r=this.fits.get(c);if(r&&r.key===key)return true;this.key=key;return false},
   // work in the gauge's own units, however big it is on the glass. back is the part that never changes, painted once
   fit(c,w,h,back){let r=this.fits.get(c);if(!r){const d=Math.min(3,window.devicePixelRatio||1),W=Math.max(1,Math.round((c.clientWidth||w)*d));c.width=W;c.height=Math.round(W*h/w);r={g:c.getContext('2d'),k:W/w};if(back){r.back=document.createElement('canvas');r.back.width=c.width;r.back.height=c.height;const b=r.back.getContext('2d');b.scale(r.k,r.k);back(b)}this.fits.set(c,r)}
-    const g=r.g;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);if(r.back)g.drawImage(r.back,0,0);g.setTransform(r.k,0,0,r.k,0,0);return g},
+    r.key=this.key;this.key=null;const g=r.g;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);if(r.back)g.drawImage(r.back,0,0);g.setTransform(r.k,0,0,r.k,0,0);return g},
 
   /* seven little bars. Unit height, leaning a touch, the way they did */
   W:.56,LIT:{0:'abcdef',1:'bc',2:'abged',3:'abgcd',4:'fgbc',5:'afgcd',6:'afgedc',7:'abc',8:'abcdefg',9:'abcdfg','-':'g',r:'eg',n:'ceg',P:'abefg',L:'def',H:'bcefg',d:'bcdeg',E:'adefg',' ':''},
@@ -21,7 +23,7 @@ const Dash={
 
   /* speed, engine, gear, fuel, heat */
   T0:8,TN:36,TP:4.4,wedge(i){return 3.5+18.5*Math.pow((i+1)/this.TN,1.55)},
-  main(c,s){const N=this.TN,red=Math.round(N*.9),g=this.fit(c,224,66,b=>{
+  main(c,s){const N=this.TN,red=Math.round(N*.9),hot=clamp((s.temp-48)/82,.1,1);if(this.same(c,[Math.round(clamp(s.rpm,0,1.4)*red),s.mph<99.95?s.mph.toFixed(1):Math.round(s.mph),s.gear,s.range,s.low,s.word,s.bad,s.winch,s.fuel!=null?Math.ceil(clamp(s.fuel,0,1)*8-.001):'',Math.ceil(hot*8-.001),hot<.8||s.blink].join()))return;const g=this.fit(c,224,66,b=>{
       for(let i=0;i<N;i++){const h=this.wedge(i);b.fillStyle=i>=red?INST.offred:INST.off;b.fillRect(this.T0+i*this.TP,25-h,3.1,h)}
       for(let i=0;i<3;i++)this.digit(b,'8',8+i*20.6,32,28,INST.off,INST.off);this.dot(b,8+20.6+28*.605,32,28,INST.off);this.digit(b,'8',103,32,28,INST.off,INST.off);
       b.font=this.type(9.5);b.fillStyle=INST.soft;b.fillText('MPH',71.5,59.8);b.fillStyle=INST.hair;b.fillRect(174.5,7,1,52);b.fillRect(95.5,33,1,26);
@@ -35,13 +37,13 @@ const Dash={
     if(s.fuel!=null)col(184,s.fuel,(i,m)=>m<2?INST.red:m<3?INST.amber:INST.green);const m=clamp((s.temp-48)/82,.1,1);if(m<.8||s.blink)col(205,m,i=>i>5?INST.red:i>4?INST.amber:INST.green)},
 
   /* the drivetrain from above: how much each tire is carrying, which ones are spinning, what's locked */
-  train(c,sim){const P=sim.P,A=P.axles,n=A.length,mid=(A[0].z+A[n-1].z)/2,s=(n>2?46:36)/(A[0].z-A[n-1].z||1),st=P.total*GRAV/(2*n),tw=10,th=n>3?10:n>2?13:20,xw=17,Y=z=>33-(z-mid)*s,g=this.fit(c,54,66);
+  train(c,sim){const P=sim.P,A=P.axles,n=A.length,mid=(A[0].z+A[n-1].z)/2,s=(n>2?46:36)/(A[0].z-A[n-1].z||1),st=P.total*GRAV/(2*n),tw=10,th=n>3?10:n>2?13:20,xw=17,Y=z=>33-(z-mid)*s;let key=''+sim.two;for(const a of sim.axles)key+=(a.cut?'c':a.front===false?'f':'')+(a.locked?'l':'.');for(const w of sim.wheels)key+=(w.air>.06?'a':w.slip>.45?'s':'')+(w.broke||w.flat?'b':'')+Math.round(clamp(w.load/st/2,0,1)*(th-2)*2)+','+Math.round(w.steer*50)+' ';if(this.same(c,key))return;const g=this.fit(c,54,66);
     g.lineWidth=1.6;g.strokeStyle='#8d8878';g.beginPath();g.moveTo(27,sim.two?33:Y(A[0].z));g.lineTo(27,Y(A[n-1].z));for(const a of A){g.moveTo(27-xw,Y(a.z));g.lineTo(27+xw,Y(a.z))}g.stroke();g.fillStyle=INST.well;g.strokeStyle='#8d8878';g.beginPath();g.rect(23.6,33-3.4+(n===2?-1:0),6.8,6.8);if(n===2){g.fill();g.stroke()}
     for(const a of sim.axles){const y=Y(a.a.z);if(a.cut){g.save();g.strokeStyle=INST.red;g.setLineDash([3,3]);g.beginPath();g.moveTo(27,33+(y<33?-4:4));g.lineTo(27,y+(y<33?4:-4));g.stroke();g.restore()}else if(a.front===false){g.strokeStyle='#8d887855';g.beginPath();g.moveTo(27,33-4);g.lineTo(27,y+4);g.stroke()}g.beginPath();g.rect(27-4,y-4,8,8);g.fillStyle=a.locked?INST.amber:INST.well;g.fill();g.strokeStyle=a.locked?INST.amber:'#8d8878';g.stroke()}
     for(const w of sim.wheels){const x=27-w.side*xw,y=Y(w.ax.a.z),air=w.air>.06,bad=w.broke||w.flat,k=clamp(w.load/st/2,0,1);g.save();g.translate(x,y);g.rotate(-w.steer);g.fillStyle=INST.bg;g.fillRect(-tw/2,-th/2,tw,th);if(!air){g.fillStyle=bad?INST.red:w.slip>.45?INST.orange:INST.green;const h=(th-2)*k;g.fillRect(-tw/2+1,th/2-1-h,tw-2,h)}g.lineWidth=1.3;g.strokeStyle=bad||air?INST.red:'#b9ae98';g.strokeRect(-tw/2,-th/2,tw,th);g.restore()}},
 
   /* pitch and roll, like the gauge pod on an old Pajero */
-  tilt(c,pitch,roll,back,tip){const g=this.fit(c,108,66,b=>{for(const cx of[27,81]){b.strokeStyle=INST.soft;b.lineWidth=1;for(let a=-40;a<=40;a+=10){const q=(a-90)*DEG,r0=a%20?26:24.6;b.globalAlpha=a%20?.5:.95;b.beginPath();b.moveTo(cx+Math.cos(q)*r0,33+Math.sin(q)*r0);b.lineTo(cx+Math.cos(q)*28.4,33+Math.sin(q)*28.4);b.stroke()}b.globalAlpha=1}b.fillStyle=INST.hair;b.fillRect(54,8,1,50)});
+  tilt(c,pitch,roll,back,tip){if(this.same(c,Math.round(pitch*3)+' '+Math.round(roll*3)+' '+Math.round(back)+' '+Math.round(tip)))return;const g=this.fit(c,108,66,b=>{for(const cx of[27,81]){b.strokeStyle=INST.soft;b.lineWidth=1;for(let a=-40;a<=40;a+=10){const q=(a-90)*DEG,r0=a%20?26:24.6;b.globalAlpha=a%20?.5:.95;b.beginPath();b.moveTo(cx+Math.cos(q)*r0,33+Math.sin(q)*r0);b.lineTo(cx+Math.cos(q)*28.4,33+Math.sin(q)*28.4);b.stroke()}b.globalAlpha=1}b.fillStyle=INST.hair;b.fillRect(54,8,1,50)});
     const one=(cx,a,lim,side)=>{const m=Math.abs(a),col=m>lim*.88?INST.red:m>lim*.68?INST.amber:INST.ink;g.save();g.translate(cx,34);g.rotate(side?a*DEG:-a*DEG);g.fillStyle=col;
       if(side){g.fillRect(-9,-4,18,8);g.fillRect(-7,-11,14,7.4);g.fillStyle=INST.well;g.fillRect(-5.4,-9.6,10.8,4.4);g.fillStyle=col;g.fillRect(-12.6,-1,5,10);g.fillRect(7.6,-1,5,10)}
       else{g.beginPath();g.moveTo(-17,-3.4);g.lineTo(-5,-3.8);g.lineTo(-3.4,-10.6);g.lineTo(4.6,-10.6);g.lineTo(8.2,-3.8);g.lineTo(17,-3);g.lineTo(17,3.4);g.lineTo(-17,3.4);g.closePath();g.fill();g.beginPath();g.arc(-10.4,4.4,4.9,0,7);g.arc(10.8,4.4,4.9,0,7);g.fill();g.fillStyle=INST.well;g.beginPath();g.arc(-10.4,4.4,1.7,0,7);g.arc(10.8,4.4,1.7,0,7);g.fill()}
@@ -49,7 +51,7 @@ const Dash={
       g.fillStyle=col;g.font=this.type(12.5,650);g.textAlign='center';g.fillText(Math.round(m)+'°',cx+1.4,60.5);g.textAlign='left'};one(27,pitch,pitch>0?Math.min(55,back):50,false);one(81,roll,tip,true)},
 
   /* compass, height above the sea, and the way to wherever you're supposed to be going. t is {to: bearing, far: meters} */
-  nav(c,head,feet,t,pin){const H=t?54:36,g=this.fit(c,88,H,b=>{b.fillStyle=INST.hair;b.fillRect(0,20,88,1);if(t)b.fillRect(0,37.5,88,1)}),deg=head/DEG,px=88/110,norm=a=>((a%360)+540)%360-180;g.save();g.beginPath();g.rect(2,0,84,20);g.clip();g.textAlign='center';
+  nav(c,head,feet,t,pin){const near=a=>Math.round(a*115);if(this.same(c,near(head)+' '+feet+' '+(t?near(t.to)+' '+this.far(t.far):'')+' '+(pin!=null?near(pin):'')))return;const H=t?54:36,g=this.fit(c,88,H,b=>{b.fillStyle=INST.hair;b.fillRect(0,20,88,1);if(t)b.fillRect(0,37.5,88,1)}),deg=head/DEG,px=88/110,norm=a=>((a%360)+540)%360-180;g.save();g.beginPath();g.rect(2,0,84,20);g.clip();g.textAlign='center';
     for(let a=0;a<360;a+=15){const d=norm(a-deg);if(Math.abs(d)>64)continue;const x=44+d*px,k=1-Math.abs(d)/80;g.globalAlpha=k;if(a%45){g.fillStyle=INST.soft;g.fillRect(x-.5,a%30?14:12.6,1,a%30?3:4.4)}else{g.fillStyle=a%90?INST.soft:INST.ink;g.font=this.type(a%90?9:11.5,700);g.fillText(['N','NE','E','SE','S','SW','W','NW'][a/45],x,16.4)}}g.globalAlpha=1;if(pin!=null){const x=44+clamp(norm(pin/DEG-deg),-50,50)*px;g.fillStyle=INST.ink;g.beginPath();g.arc(x,17.4,2,0,7);g.fill()}
     if(t){const d=clamp(norm(t.to/DEG-deg),-50,50);g.fillStyle=INST.teal;g.beginPath();const x=44+d*px;g.moveTo(x,19.6);g.lineTo(x-3.4,14.4);g.lineTo(x+3.4,14.4);g.closePath();g.fill()}g.restore();g.fillStyle=INST.amber;g.beginPath();g.moveTo(44,5.6);g.lineTo(41.2,1);g.lineTo(46.8,1);g.closePath();g.fill();
     g.textAlign='left';g.fillStyle=INST.soft;g.beginPath();g.moveTo(6,32.4);g.lineTo(10.4,25);g.lineTo(12.6,28.2);g.lineTo(14.2,26);g.lineTo(18,32.4);g.closePath();g.fill();g.fillStyle=INST.ink;g.font=this.type(12,650);g.fillText(feet.toLocaleString('en-US')+' ft',22,33);
