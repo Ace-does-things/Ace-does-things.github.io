@@ -74,7 +74,7 @@ const bears=(k,p,deep,o,z,fl,firm,ease,lift)=>{const q=give(k,p,deep,z);if(k===M
 // so how far down N kilonewtons goes. All the way to the bottom of it, if that's what it takes
 const goes=(k,p,deep,o,N,fl,firm,ease,lift)=>{let lo=0,hi=Math.min(deep,1.6);if(bears(k,p,deep,o,hi,fl,firm,ease,lift)<N)return hi;for(let i=0;i<11;i++){const m=(lo+hi)/2;if(bears(k,p,deep,o,m,fl,firm,ease,lift)<N)lo=m;else hi=m}return hi};
 // and how far down a whole rig goes just standing there. The manual wants to know
-const stands=(P,k,p,deep)=>{const o=P.axles[0].wheel,q=P.rubber,air=P.psi+(q?q.carc:5),N=P.total*GRAV/2e3/P.axles.length;return goes(k,p,deep,o,N,o.belt?0:Math.min(N/(8.5*air*(o.wid/.318)*Math.sqrt(o.R/.47)*(q?q.stiff:1)),o.R*.25),6.9*air,1,0)};
+const sinksTo=(P,k,p,deep)=>{const o=P.axles[0].wheel,q=P.rubber,air=P.psi+(q?q.carc:5),N=P.total*GRAV/2e3/P.axles.length;return goes(k,p,deep,o,N,o.belt?0:Math.min(N/(8.5*air*(o.wid/.318)*Math.sqrt(o.R/.47)*(q?q.stiff:1)),o.R*.25),6.9*air,1,0)};
 // how much of the ground each hard part covers, in square metres, for sitting in something soft
 const SITS={frame:.16,'skid plate':.12,slider:.115,'front bumper':.08,'rear bumper':.08,diff:.04,'axle tube':.045,fender:.12,door:.25,roof:.25,'bed corner':.12};
 
