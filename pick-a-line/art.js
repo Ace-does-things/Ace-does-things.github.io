@@ -125,7 +125,7 @@ const loosen=g=>{const ix=g.index?.array,n=ix?.length;if(!ix)return g;for(const[
 const twin=g=>{const t=new T.BufferGeometry();for(const k in g.attributes)t.setAttribute(k,g.attributes[k]);t.setIndex(g.index);t.boundingSphere=g.boundingSphere;return t};
 const tri3=p=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));return g};
 // a piece of creek or lake (weave, land.js) as a shape
-const pour=o=>{const g=new T.BufferGeometry(),put=(k,a,n)=>a&&g.setAttribute(k,new T.BufferAttribute(a,n));put('position',o.p,3);put('deep',o.d,1);put('swell',o.s,1);put('run',o.r,4);g.setIndex(new T.BufferAttribute(o.i,1));g.computeBoundingSphere();g.boundingSphere.radius+=3;return g};
+const pour=o=>{const g=new T.BufferGeometry(),put=(k,a,n)=>a&&g.setAttribute(k,new T.BufferAttribute(a,n));put('position',o.p,3);put('deep',o.d,1);put('swell',o.s,o.s.length/o.d.length);put('run',o.r,4);g.setIndex(new T.BufferAttribute(o.i,1));g.computeBoundingSphere();g.boundingSphere.radius+=3;return g};
 // a box with its edges cut off, so every edge catches light
 const chunk=(w,h,d,b=.02)=>{b=Math.min(b,w*.45,h*.45,d*.45);/* nobody can see an edge that small, and it's four times the triangles */if(b<.0045)return raw(new T.BoxGeometry(w,h,d));const X=w/2,Y=h/2,Z=d/2,x=X-b,y=Y-b,z=Z-b,p=[],q=(a,b,c,d)=>p.push(...a,...b,...c,...a,...c,...d),S=[1,-1];
   for(const s of S){const f=(...v)=>s>0?q(...v):q(...v.reverse());f([s*X,-y,-z],[s*X,y,-z],[s*X,y,z],[s*X,-y,z]);f([-x,s*Y,-z],[-x,s*Y,z],[x,s*Y,z],[x,s*Y,-z]);f([-x,-y,s*Z],[x,-y,s*Z],[x,y,s*Z],[-x,y,s*Z]);

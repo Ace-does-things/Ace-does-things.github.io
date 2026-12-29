@@ -126,7 +126,7 @@ function shellOf(st,{W,nose,tail,rock,hood,zs,R,open}){const k=st.style,f=zs[0],
   if(k==='bare'||k==='buggy')return{skin:.3};
   if(k==='pickup'){z=[f-.5,f-.5-clamp(1.35+(l-2.6)*.5,1.1,2.3)];z.push(z[1])}else if(k==='kei'||k==='cabover'||k==='deckcat'){const a=nose-.2,b=a-(k==='kei'?1.1:1.55);z=[a,b,b];y=y2=rock+(k==='cabover'?.5:k==='kei'?.12:0)}
   else if(k==='cat')z=[nose-.2,-tail+.3,-tail+.3];else if(open)z=[nose-.1,-tail+.1,-tail+.1],y=y2=rock-.04;else{const b=-tail+.12;z=[f-.5,Math.max(b,Math.min(r+R+.06,f-1.1)),b];y2=rock+.12}
-  const L=z[0]-z[2],d=st.doors;return{z,y:[y,y2],w:W*(open?.9:.8),leak:.006+.0022*L+(d==='half'?.006:0),...(d==='full'||open?{}:{gap:d==='none'?.35*L:.3*L,sill:d==='none'?.12:Math.max(.3,hood-y)})}}
+  const L=z[0]-z[2],d=st.doors;return{z,y:[y,y2],w:W*(open?.9:.8),leak:.006+.0022*L+(d==='half'?.006:0),...(d==='full'||open?{}:{gap:d==='none'?.35*L:.3*L,sill:d==='none'?.12:Math.max(.3,hood-y)}),/* no doors, and nothing holds water in above the sides of the tub */...(d==='none'&&!open?{rail:hood-.05}:{})}}
 
 /* ---------- shop units to physics ---------- */
 function toPhysics(o){

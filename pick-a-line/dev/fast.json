@@ -21,7 +21,7 @@
   "Ultra": {"draws": 93,"tris": 442000,"mb": 253,"garbage": 680000}
  },
  "night": {
-  "Low": {"draws": 59,"tris": 127000,"mb": 158,"garbage": 1010000},
+  "Low": {"draws": 59,"tris": 127000,"mb": 166,"garbage": 1010000},
   "Medium": {"draws": 82,"tris": 222000,"mb": 223,"garbage": 820000},
   "High": {"draws": 93,"tris": 333000,"mb": 240,"garbage": 770000},
   "Max": {"draws": 99,"tris": 439000,"mb": 242,"garbage": 710000},
@@ -44,7 +44,7 @@
  "garage": {
   "Low": {"draws": 37,"tris": 309000,"mb": 57,"garbage": 700000},
   "Medium": {"draws": 59,"tris": 459000,"mb": 86,"garbage": 520000},
-  "High": {"draws": 59,"tris": 459000,"mb": 103,"garbage": 490000},
+  "High": {"draws": 59,"tris": 459000,"mb": 103,"garbage": 520000},
   "Max": {"draws": 59,"tris": 459000,"mb": 103,"garbage": 490000},
   "Ultra": {"draws": 59,"tris": 459000,"mb": 122,"garbage": 520000}
  },
