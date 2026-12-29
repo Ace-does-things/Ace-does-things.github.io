@@ -25,7 +25,7 @@ class Free extends Win{
   box(x,z){const s=this.step,c=v=>Math.round(v/this.q/s)*s,i=c(x),j=c(z),W=this.C;let a=i-this.r,b=j-this.r,e=i+this.r,d=j+this.r;const q=this.q,edge=(k,up)=>Math[up?'ceil':'floor'](((k-.5)*ASPAN)/q/s)*s,I=Math.round(x/ASPAN),J=Math.round(z/ASPAN),on=(k,l)=>W.sheets.has(aKey(k,l));
     // which columns and rows of sheets it would reach into, and whether they're there yet
     const lo=v=>Math.round((v*q)/ASPAN),hi=v=>Math.round(((v-1)*q)/ASPAN);let I0=lo(a),I1=hi(e),J0=lo(b),J1=hi(d);if(!on(I,J))return[this.i0,this.j0,this.i1,this.j1];
-    for(;I0<I&&!on(I0,J);)I0++;for(;I1>I&&!on(I1,J);)I1--;const row=l=>{for(let k=I0;k<=I1;k++)if(!on(k,l))return false;return true};while(J0<J&&!row(J0))J0++;while(J1>J&&!row(J1))J1--;a=Math.max(a,edge(I0,1));e=Math.min(e,edge(I1+1,0));b=Math.max(b,edge(J0,1));d=Math.min(d,edge(J1+1,0));return[a,b,e,d]}
+    for(;I0<I&&!on(I0,J);)I0++;for(;I1>I&&!on(I1,J);)I1--;const row=l=>{for(let k=I0;k<=I1;k++)if(!on(k,l))return false;return true};while(J0<J&&!row(J0))J0++;while(J1>J&&!row(J1))J1--;a=Math.max(a,edge(I0,1));e=Math.min(e,edge(I1+1,0)+1);b=Math.max(b,edge(J0,1));d=Math.min(d,edge(J1+1,0)+1);return[a,b,e,d]}
   due(x,z){const[a,b,c,d]=this.box(x,z);return a!==this.i0||b!==this.j0||c!==this.i1||d!==this.j1}
 }
 
@@ -36,8 +36,8 @@ class Wilds extends Country{
     // blocks of trees are kept on the sheet they stand on. A block's number says which
     const of=K=>{for(const t of this.sheets.values()){const j0=t.lz/32,i0=t.lx/32,i=Math.floor((K-j0)/4096);if(K-i*4096<j0+64&&i>=i0&&i<i0+64)return t.blocks}};this.blocks={get:K=>of(K)?.get(K),has:K=>!!of(K)?.has(K),set:(K,v)=>of(K)?.set(K,v),delete:K=>of(K)?.delete(K)};
     this.land={at:(x,z)=>{const t=this.tract(x,z);return t?t.land.at(x,z):this.wide.has(x,z)?this.wide.at(x,z):this.vast.at(x,z)},soft:(x,z)=>{const t=this.tract(x,z);return t?t.land.soft(x,z):this.wide.at(x,z)},slope:(x,z,d=8)=>{const L=this.land;return Math.hypot(L.at(x+d,z)-L.at(x-d,z),L.at(x,z+d)-L.at(x,z-d))/(2*d)}}}
-  // the finished sheet a spot is on, if it's finished
-  tract(x,z){let t=this.last_;if(t&&x>=t.lx&&z>=t.lz&&x<t.lx+ASPAN&&z<t.lz+ASPAN)return t;t=this.sheets.get(aKey(Math.round(x/ASPAN),Math.round(z/ASPAN)));if(t)this.last_=t;return t||null}
+  // the finished sheet a spot is on, if it's finished. Every sheet knows a little way past its own edge, so right along a line the one next door can answer until its neighbor's in
+  tract(x,z){let t=this.last_;if(t&&x>=t.lx&&z>=t.lz&&x<t.lx+ASPAN&&z<t.lz+ASPAN)return t;t=this.sheets.get(aKey(Math.round(x/ASPAN),Math.round(z/ASPAN)));if(t)return this.last_=t;for(t of this.sheets.values())if(x>=t.lx-36&&z>=t.lz-36&&x<t.lx+ASPAN+36&&z<t.lz+ASPAN+36)return t;return null}
 
   /* ---------- every question goes to the sheet it's about ---------- */
   shape(x,z,b,q){const t=this.tract(x,z);if(!t){this.sf=GRASS;this.wl=-1e9;this.on=0;this.ro=0;return b}const y=t.shape(x,z,b,q);this.sf=t.sf;this.wl=t.wl;this.on=t.on;this.ro=t.ro;return y}

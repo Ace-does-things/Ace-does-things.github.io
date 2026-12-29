@@ -166,7 +166,7 @@ class Country{
       for(const h of r.hits){const p=at(h.s),a=P[Math.max(0,p.i-2)],b=P[Math.min(P.length-1,p.i+1)],l=Math.hypot(b.x-a.x,b.z-a.z)||1;h.x??=p.x;h.z??=p.z;h.ux=(b.x-a.x)/l;h.uz=(b.z-a.z)/l;h.h=p.y;h.r=r.id;
         if(h.t==='bridge')this.decks.push({x:h.x,z:h.z,ux:h.ux,uz:h.uz,l:h.l+.9,w:K.w+.3,y:h.top??p.y,g:h.g??0});
         if(h.t==='log'){const c=Math.cos(h.k+1.57),s2=Math.sin(h.k+1.57),ax=h.ux*c-h.uz*s2,az=h.uz*c+h.ux*s2,n=3.4+3*R();this.logs.push(h.log={x:h.x-ax*(R()-.5)*2,z:h.z-az*(R()-.5)*2,ax,az,l:n,r:h.a,road:r.id})}}
-      for(let i=1;i<P.length;i++)drop(B,(P[i].x+P[i-1].x)/2,(P[i].z+P[i-1].z)/2,K.w+13,r.id<<16|i)}
+      for(let i=1;i<P.length;i++)drop(B,(P[i].x+P[i-1].x)/2,(P[i].z+P[i-1].z)/2,K.w+13,r.id<<16|i);if(this.atlas)yield .53}
     this.dbin=new Map();for(const d of this.decks)for(let j=Math.floor((d.z-d.l-5)/16);j<=Math.floor((d.z+d.l+5)/16);j++)for(let i=Math.floor((d.x-d.l-5)/16);i<=Math.floor((d.x+d.l+5)/16);i++){const k=i*4096+j;this.dbin.has(k)||this.dbin.set(k,[]);this.dbin.get(k).push(d)}
     yield .52;
     for(const r of this.roads){const m=Math.ceil(r.len/8)+2;r.near=Array.from({length:m},()=>null);for(const h of r.hits){const g=(h.b||1)*2.4+3;for(let i=Math.max(0,Math.floor((h.s-g)/8));i<=Math.min(m-1,Math.floor((h.s+g)/8));i++)(r.near[i]??=[]).push(h)}}

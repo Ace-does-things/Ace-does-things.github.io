@@ -11,11 +11,11 @@ class Tract extends Country{
 
   /* ---------- the hills, and what kind of country they're in ---------- */
   *raise(){const A=this.atlas,q=8,n=257+2*RIM,x0=this.lx-RIM*q,z0=this.lz-RIM*q,N=n*n,mk=()=>new Float32Array(N),h=mk(),fl=this.floor=mk(),ar=mk(),pd=mk().fill(-1e9),sheet=a=>new Sheet(n,q,a,x0,z0);let ponds=0;
-    for(let j=0;j<n;j++){for(let i=0;i<n;i++){const k=i+j*n,y=h[k]=A.at(x0+i*q,z0+j*q),e=A.sd-A.sw;fl[k]=A.sw>4?e<0?1:Math.max(0,1-e/16):0;ar[k]=A.sd<7?A.sa:0;if(y<A.sl){pd[k]=A.sl;ponds++}}if(j%4===3)yield .26*j/n}
+    for(let j=0;j<n;j++){for(let i=0;i<n;i++){const k=i+j*n,y=h[k]=A.at(x0+i*q,z0+j*q),e=A.sd-A.sw;fl[k]=A.sw>4?e<0?1:Math.max(0,1-e/16):0;ar[k]=A.sd<7?A.sa:0;if(y<A.sl){pd[k]=A.sl;ponds++}}yield .26*j/n}
     // frost and rain take the edge off the ridges
     const t=mk();for(let p=0;p<2;p++){t.set(h);for(let j=1;j<n-1;j++)for(let i=1;i<n-1;i++){const k=i+j*n;h[k]+=.17*(t[k-1]+t[k+1]+t[k-n]+t[k+n]-4*t[k])}}yield .27;
     this.land=sheet(h);this.cut={n,q,h,area:ar};
-    const mix=this.mix=new Uint8Array(N*6),slab=mk(),lie=mk(),o=new Float32Array(6);this.burn=null;for(let j=0;j<n;j++){for(let i=0;i<n;i++){const k=i+j*n;A.kinds(x0+i*q,z0+j*q,h[k],o);lie[k]=A.cb;slab[k]=o[3]+.7*o[5]-.3*o[0];for(let m=0;m<6;m++)mix[k*6+m]=o[m]*255+.5;if(o[2]>.02)this.burn=true}if(j%16===15)yield .27+.05*j/n}this.slabs=sheet(slab);this.lie=sheet(lie);
+    const mix=this.mix=new Uint8Array(N*6),slab=mk(),lie=mk(),o=new Float32Array(6);this.burn=null;for(let j=0;j<n;j++){for(let i=0;i<n;i++){const k=i+j*n;A.kinds(x0+i*q,z0+j*q,h[k],o);lie[k]=A.cb;slab[k]=o[3]+.7*o[5]-.3*o[0];for(let m=0;m<6;m++)mix[k*6+m]=o[m]*255+.5;if(o[2]>.02)this.burn=true}if(j%4===3)yield .27+.05*j/n}this.slabs=sheet(slab);this.lie=sheet(lie);
     // a lake's level gets written a little way up its banks too, so the edge of the water is wherever the ground says it is
     if(ponds){const p2=mk().fill(-1e9);for(let j=2;j<n-2;j++)for(let i=2;i<n-2;i++){const k=i+j*n;if(pd[k]<-1e8)continue;for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++)if(p2[k+a+b*n]<pd[k])p2[k+a+b*n]=pd[k]}this.pond=sheet(p2)}yield .33}
   // how much of one kind of country there is at a spot, 0 to 1
@@ -25,14 +25,15 @@ class Tract extends Country{
   burnt(x,z){if(!this.burn)return 0;const v=smooth(.25,.62,this.share(2,x,z)+.16*this.n(x*.011+7,z*.011)+.07*this.n(x*.047,z*.047+3));return v?v*(1-.94*smooth(.26,.4,this.n(x*.0052+31,z*.0052-8)+.12*this.n(x*.04,z*.04+60))):0}
 
   /* ---------- creeks ---------- */
-  *water_(){const L=this.land,{n,q}=L,C=this.creeks=this.atlas.water(this.lx,this.lz,this.lx+ASPAN,this.lz+ASPAN),stem=this.stem=new Uint8Array(n*n),d=this.reach=new Float32Array(n*n).fill(1e9),ar=this.cut.area;for(const c of C){c.main=c.river;c.len=0;for(let i=0;i<c.pts.length;i++){const p=c.pts[i],k=L.id(p.x,p.z);if(i)c.len+=Math.hypot(p.x-c.pts[i-1].x,p.z-c.pts[i-1].z);if(Math.abs(p.x-L.x(k))<8&&Math.abs(p.z-L.z(k))<8){stem[k]=1;d[k]=0;if(ar[k]<p.a)ar[k]=p.a}}}if(this.pond)for(let k=0;k<n*n;k++)if(this.pond.a[k]>-1e8)d[k]=0;yield .35;
+  *water_(){const L=this.land,{n,q}=L,C=this.creeks=yield*this.atlas.flow(this.lx,this.lz,this.lx+ASPAN,this.lz+ASPAN),stem=this.stem=new Uint8Array(n*n),d=this.reach=new Float32Array(n*n).fill(1e9),ar=this.cut.area;for(const c of C){c.main=c.river;c.len=0;for(let i=0;i<c.pts.length;i++){const p=c.pts[i],k=L.id(p.x,p.z);if(i)c.len+=Math.hypot(p.x-c.pts[i-1].x,p.z-c.pts[i-1].z);if(Math.abs(p.x-L.x(k))<8&&Math.abs(p.z-L.z(k))<8){stem[k]=1;d[k]=0;if(ar[k]<p.a)ar[k]=p.a}}}if(this.pond)for(let k=0;k<n*n;k++)if(this.pond.a[k]>-1e8)d[k]=0;yield .35;
     // how far it is to water from everywhere
     const f=q*1.41421;for(let j=1;j<n;j++)for(let i=1;i<n-1;i++){const k=i+j*n;d[k]=Math.min(d[k],d[k-1]+q,d[k-n]+q,d[k-n-1]+f,d[k-n+1]+f)}for(let j=n-2;j>=0;j--)for(let i=n-2;i>0;i--){const k=i+j*n;d[k]=Math.min(d[k],d[k+1]+q,d[k+n]+q,d[k+n+1]+f,d[k+n-1]+f)}yield .36}
 
   /* ---------- roads ----------
      Whoever came in first came up the biggest valley. Everything else ties into that */
-  *plan(){this.net();const A=this.atlas,G=this.g,L=this.land,R=this.R,{n,q}=G,cx=this.cx,cz=this.cz,far=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);    // nobody builds a road in a lake, and nobody bridges a river near the edge of the map or twice in a row
+  *plan(){this.net();yield .36;const A=this.atlas,G=this.g,L=this.land,R=this.R,{n,q}=G,cx=this.cx,cz=this.cz,far=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);    // nobody builds a road in a lake, and nobody bridges a river near the edge of the map or twice in a row
     const toll=G.toll=new Uint8Array(n*n);for(let k=0;k<n*n;k++){const x=G.x(k),z=G.z(k),i=k%n,j=k/n|0,m=L.id(x,z);if(this.pond&&this.pond.a[m]>G.h[k]-.8){toll[k]=255;continue}if(G.wet[k]>1){let a=0;for(let v=-1;v<2;v++)for(let u=-1;u<2;u++)a=Math.max(a,this.cut.area[m+u+v*L.n]);toll[k]=(a>5e6?6:0)+(Math.min(i,j,n-1-i,n-1-j)<8?50:0)}}
+    yield .365;
     // which way every hill leans, so the search can ask once
     const gx=G.gx=new Float32Array(n*n),gz=G.gz=new Float32Array(n*n);for(let j=1;j<n-1;j++)for(let i=1;i<n-1;i++){const k=i+j*n;gx[k]=(G.h[k+1]-G.h[k-1])/(2*q);gz[k]=(G.h[k+n]-G.h[k-n])/(2*q)}G.go=new Float32Array(n*n);G.len=G.D.map(d=>Math.hypot(...d));
     const gates=this.gates=A.gates(this.I,this.J).sort((a,b)=>RANKS.indexOf(a.kind)-RANKS.indexOf(b.kind)||(b.a||0)-(a.a||0)||(a.id<b.id?-1:1));for(const g of gates){g.in=[g.x+g.ux*GATE,g.z+g.uz*GATE];g.k=G.id(...g.in);toll[g.k]=0}
@@ -94,7 +95,7 @@ class Tract extends Country{
       // dry pine stands apart. Granite keeps trees in the cracks. The desert has a juniper here and there, and near the snow they're short and few
       d*=(1-P-B-H-D-S)+P*(.50-.30*smooth(-.1,.25,n1))+B*.66+H*(.62*(1-.8*smooth(.50,.86,y))*(1-.55*smooth(-.05,.3,this.n(x*.026+60,z*.026))))+D*(.16+.12*smooth(0,.3,n1)-.10*f)+S*.16;t*=1-B*.12-H*(.4*smooth(.3,.9,y))-D*.62-S*.45;
       for(const u of this.units){const dx=x-u.x,dz=z-u.z;if(dx*dx+dz*dz>u.r*u.r*2.6)continue;const c=Math.cos(u.a),e=Math.sin(u.a),r=Math.hypot((dx*c+dz*e)*u.s,(dz*c-dx*e)/u.s)/(u.r*(1+.28*this.n(x*.02+u.x,z*.02)));if(r<1.08){const v=1-smooth(.98,1.08,r);if(u.kind==='fresh'){d=lerp(d,.03,v);t=lerp(t,.35,v)}else if(u.kind==='seed'){d=lerp(d,.10,v);t=lerp(t,1.35,v)}else{d=lerp(d,1,v);t=lerp(t,.42+.1*this.n(u.x,u.z),v)}}}
-      const w=this.lineAt?this.lineAt(x,z):99;if(w<24)d*=smooth(15,21,w);wo.a[k]=clamp(d,0,1);age.a[k]=clamp(t,.25,1.6)}if(j%12===11)yield .555+.02*j/n}
+      const w=this.lineAt?this.lineAt(x,z):99;if(w<24)d*=smooth(15,21,w);wo.a[k]=clamp(d,0,1);age.a[k]=clamp(t,.25,1.6)}if(j%4===3)yield .555+.02*j/n}
     this.pbin=new Map();for(const p of this.pads)for(let j=Math.floor((p.z-p.r-14)/32);j<=Math.floor((p.z+p.r+14)/32);j++)for(let i=Math.floor((p.x-p.r-14)/32);i<=Math.floor((p.x+p.r+14)/32);i++){const k=i*4096+j;this.pbin.has(k)||this.pbin.set(k,[]);this.pbin.get(k).push(p)}
     this.name=this.creeks[0]?.name||A_name(this);yield .58}
 

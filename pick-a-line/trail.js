@@ -45,13 +45,13 @@ ivec2 cell(vec2 c){vec2 w=(c-500.-org.xy)/1.42;return lv==0?ivec2(floor(w*4.+.5)
 #define NRMC(c) (lv==0?texelFetch(g0n,cell(c),0):lv==1?texelFetch(g1n,cell(c),0):texelFetch(g2n,cell(c),0))
 #define SUNS(p) vec4(texture2D(gsun,((p)+1024.)/2048.).r,lv==0?texture2D(gtree,(p)/256.).r:1.,0.,1.)`,
 /* The same thing for land too far off to walk to: 4 m, 16 m and 128 m to the dot */
-WIDEMAP=BIGMAP.replace(/#define PICK[^]*$/,`#define PICK(a,b,c,p) (lv==0?textureGrad(a,(p)/2048.+.5/512.,dq.xy/2048.,dq.zw/2048.):lv==1?textureGrad(b,(p)/8192.+.5/512.,dq.xy/8192.,dq.zw/8192.):textureGrad(c,(p)/32768.+.5/256.,dq.xy/32768.,dq.zw/32768.))
+WIDEMAP=BIGMAP.replace(/#define PICK[^]*$/,`#define PICK(a,b,c,p) (lv==0?textureGrad(a,(p)/2048.+.5/512.,dq.xy/2048.,dq.zw/2048.):lv==1?textureGrad(b,((p)+org.zw)/8192.+.5/512.,dq.xy/8192.,dq.zw/8192.):textureGrad(c,((p)+org.zw)/32768.+.5/256.,dq.xy/32768.,dq.zw/32768.))
 #define COLA(p) PICK(g0c,g1c,g2c,p)
 #define NRMA(p) PICK(g0n,g1n,g2n,p)
-ivec2 cell(vec2 c){vec2 w=(c-500.-org.xy)/1.42;return lv==0?ivec2(floor(w*.25+.5))&511:lv==1?ivec2(floor(w*.0625+.5))&511:ivec2(floor(w*.0078125+.5))&255;}
+ivec2 cell(vec2 c){vec2 w=(c-500.-org.xy)/1.42+org.zw;return lv==0?ivec2(floor(w*.25+.5))&511:lv==1?ivec2(floor(w*.0625+.5))&511:ivec2(floor(w*.0078125+.5))&255;}
 #define COLC(c) (lv==0?texelFetch(g0c,cell(c),0):lv==1?texelFetch(g1c,cell(c),0):texelFetch(g2c,cell(c),0))
 #define NRMC(c) (lv==0?texelFetch(g0n,cell(c),0):lv==1?texelFetch(g1n,cell(c),0):texelFetch(g2n,cell(c),0))
-#define SUNS(p) vec4(lv==0?texture2D(gsun,((p)+1024.)/2048.).r:lv==1?texture2D(gtree,((p)+4096.)/8192.).r:1.,1.,0.,1.)`),
+#define SUNS(p) vec4(lv==0?texture2D(gsun,((p)+1024.)/2048.).r:lv==1?texture2D(gtree,((p)+org.zw+4096.)/8192.).r:1.,1.,0.,1.)`),
 BIGPICK=`
 void level(vec2 p){dq=vec4(dFdx(p),dFdy(p));float m=2.+5.*hq(floor(p*1.9));vec4 a=gbox[0],b=gbox[1];lv=p.x>a.x+m&&p.y>a.y+m&&p.x<a.z-m&&p.y<a.w-m?0:p.x>b.x+m&&p.y>b.y+m&&p.x<b.z-m&&p.y<b.w-m?1:2;}`;
 // org: how far the picture's been slid, for the parts of the pattern that would show it
