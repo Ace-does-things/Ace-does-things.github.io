@@ -18,6 +18,8 @@ diffuseColor.rgb*=gc*`).replace('#include <alphamap_fragment>',`if(vRut.w>.01){v
 class Rutwork{
   constructor(trail,U){const w=trail.w;this.T=trail;this.w=w;this.R=w.ruts;this.big=!!w.near;this.mat=rutCloth(U,trail.kind,this.big?'big':'');this.live=new Map();this.pool=[];this.todo=[];this.short=[];this.wet=[];this.dirty=new Set();this.marked=new Map();this.at=null;this.v=-1;this.p=[0,0,0,0,0,0,0];
     this.X=new Float32Array(25);this.Y=new Float32Array(25);this.Z=new Float32Array(25);this.K=new Int32Array(25);this.c=new Float32Array(PANE);this.b=new Float32Array(121);const pic=this.big?null:{n:GW,m:2047,bits:0,tc:trail.tcol,tn:trail.tnrm,col:trail.tcol.image.data,nrm:trail.tnrm.image.data};this.pic=()=>pic||w.near;
+    // one to start with, so the phone gets the paint ready while the map's loading and not when you first leave a mark
+    this.pool.push(this.sheet_());
     // a square of land that doesn't get made till somebody looks at it gets its ruts then
     if(!this.big)for(const L of[0,1]){const l=trail.land.level[L],n=GN/64>>L;l.forEach((t,k)=>{const own=t.cut;if(own)t.cut=()=>{const m=own();this.dress(L,k%n-n/2,(k/n|0)-n/2);return m}})}}
   free(){for(const o of[...this.live.values(),...this.pool])o.g.dispose();this.mat.dispose()}
@@ -36,7 +38,7 @@ class Rutwork{
   under(i,j){const a=i>>2,b=j>>2,x=!(i&3),z=!(j&3);let n=0,t=1;if(this.has(a,b))n++;if(x){t++;if(this.has(a-1,b))n++}if(z){t++;if(this.has(a,b-1))n++}if(x&&z){t++;if(this.has(a-1,b-1))n++}return n===t?2:n?1:0}
   // anything there to draw?
   cutIn(q,p){const x=(p&7)*8,z=(p>>3)*8,c=q.c;for(let j=0;j<9;j++)for(let i=0;i<9;i++){const u=x+i,v=z+j,d=u<64&&v<64?c[u|v<<6]:this.R.at(q.a*64+u,q.b*64+v);if(d>.004||d<-.004)return true}return false}
-  sheet_(){const o=this.pool.pop();if(o)return o;const s={cap:0,slot:new Int8Array(64),g:null,m:null};this.room(s,24);s.m=new T.Mesh(s.g,this.mat);s.m.receiveShadow=true;s.m.matrixAutoUpdate=false;this.T.scene.add(s.m);return s}
+  sheet_(){const o=this.pool.pop();if(o)return o;const s={cap:0,slot:new Int8Array(64),g:null,m:null};this.room(s,24);s.m=new T.Mesh(s.g,this.mat);s.m.receiveShadow=true;s.m.matrixAutoUpdate=false;s.m.visible=false;this.T.scene.add(s.m);return s}
   // room for this many pieces. Hardly any square fills up, so they start small
   room(s,cap){const n=cap*PANE,old=s.g,pos=new Float32Array(n*3),nat=new Float32Array(n*3),paint=new Uint8Array(n*4),rut=new Uint8Array(n*4),kind=new Uint8Array(n),deep=new Uint8Array(n),fold=new Uint16Array(cap*384);if(old){fold.set(s.fold);pos.set(s.pos);nat.set(s.nat);paint.set(s.paint);rut.set(s.rut);kind.set(s.kind);deep.set(s.deep)}
     const g=new T.BufferGeometry(),cb=new T.InterleavedBuffer(paint,4),at=(a,k,z)=>{const b=new T.BufferAttribute(a,k,z);b.setUsage(T.DynamicDrawUsage);return b};g.setAttribute('position',at(pos,3));g.setAttribute('color',new T.InterleavedBufferAttribute(cb,3,0,true));g.setAttribute('rock',new T.InterleavedBufferAttribute(cb,1,3,true));g.setAttribute('rut',at(rut,4,true));g.setIndex(at(fold,1));g.boundingSphere=old?old.boundingSphere:new T.Sphere(V3(),1);
