@@ -16,7 +16,7 @@ const RUBBERS=[[44,'Gum'],[53,'Sticky'],[59,'Soft'],[66,'Regular'],[99,'Hard']];
 
 const Tire={
   // there has to be a tire on it somewhere
-  open:o=>!!o.tires&&o.tires.track!=='all',made:o=>!!o.tires.design,fam:t=>TREADFAM[t.tread]||TREADFAM.mud,
+  open:o=>!!o.tires&&!/all|long/.test(o.tires.track),made:o=>!!o.tires.design,fam:t=>TREADFAM[t.tread]||TREADFAM.mud,
   tidy(q,t){const F=this.fam(t),q0=q&&typeof q==='object'?q:{},/* a different kind of tread starts over with its own lugs and rubber, on the same sidewall */d=q0.of&&q0.of!==t.tread?{...q0,deep:undefined,open:undefined,hard:undefined,sipe:undefined,stud:undefined}:q0,n=(v,a,b,c,k=1)=>Number.isFinite(v)?+(Math.round(clamp(v,b,c)*k)/k).toFixed(3):a,r={of:t.tread,deep:n(d.deep,F.deep,8,56),open:n(d.open,F.open,.18,.80,100),hard:n(d.hard,F.hard,40,74),sipe:[0,1,2].includes(d.sipe)?d.sipe:F.sipe,stud:d.stud===undefined?!!F.stud:!!d.stud,ply:d.ply in PLIES?+d.ply:6,bias:!!d.bias,rim:d.rim in WHEELS_?d.rim:'steel',inner:!!d.inner&&!!t.beadlock,out:n(d.out,0,-2,3,4),water:!!d.water};return r},
   plain(t){return JSON.stringify(this.tidy(t.design,t))===JSON.stringify(this.tidy({},t))},
   // normalize calls this. One that's how it came doesn't need writing down

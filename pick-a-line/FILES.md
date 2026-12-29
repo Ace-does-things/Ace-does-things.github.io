@@ -135,6 +135,9 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `reel.js` | What you watch while something loads: an electric XJ, as few flat pieces as it takes, driving along a lake at the end of the day with a drone alongside. |
 | `roam.js` | Open country, for the rest of the game: starting where you left off, what's worth stopping for, filling the tank, and what the map says about a spot. |
 | `layout.js` | The layout: which screen does what, how you get from one to the next, and the few choices that are still open. One screen, one job. Home, then where to, or the garage, or camp. |
+| `longview.js` | Rigs on two long tracks, drawn: the belts, the wheels they run on, the sprockets that turn them, and what holds it all up. |
+| `longcats.js` | The bodies that go on two long tracks: a two-track snowcat with a deck behind the cab, and a carrier in two pieces with a joint between them. What's under them is in longview.js. |
+| `longshop.js` | The garage's side of anything that runs on two long tracks (rigs.js has the rest of it). |
 | `game.js` | The loop, cameras, controls, gauges and screens. The physics doesn't know any of this exists. |
 | `app.js` | What makes the page an app. It keeps itself on the phone so it opens with no signal, offers to sit on the home screen, keeps the screen awake while you drive, and swaps in a new version when you aren't in the… |
 | `mill.js` | Runs an engine. Each one was recorded at a handful of speeds, with your foot off, part way in, and down, and every recording is a whole number of turns of the crank. |
@@ -152,6 +155,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/cab.mjs` | the cabs: does every rig get its own, is anything missing or sticking out, do the needles and levers move, can you see out, and does it come and go cleanly. node dev/cab.mjs [DIR] |
 | `dev/camp.mjs` | node dev/camp.mjs [only] firewood, rock rings and campfires. only: paper (no browser), game or dry The fire on paper first, in plain node. |
 | `dev/career.mjs` | plays the campaign by itself, with no picture: can every job be finished, and does what's supposed to go wrong go wrong? node dev/career.mjs [DIR] [job,job] env WARP=1 checks the story and skips the driving |
+| `dev/cats.mjs` | the two on long tracks: a snowcat with two levers, and a carrier that bends in the middle. Do they do what the real ones do, does every page of the garage work for them, and do they drive. |
 | `dev/check.sh` | Tests a commit on a copy of it, in the background, so you can keep working: dev/check.sh NAME "lab.mjs;room.mjs;career.mjs . posted" [commit] What each one said ends up in /tmp/check-NAME.txt. |
 | `dev/clash.mjs` | node dev/clash.mjs every script shares one set of names. This says if two of them want the same one |
 | `dev/cool.mjs` | the cooling bench: do the numbers add up, does anything already saved change, does the sim get as hot as the bench says, and does the bench work when you press things. node dev/cool.mjs [DIR]. |
@@ -204,7 +208,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/smoke.mjs` | engines that breathe, stall and get hurt, and what that looks like out the tailpipe. node dev/smoke.mjs [DIR]. ONLY=paper or game does one part. ONLY=cost prints what the smoke costs to draw |
 | `dev/stack.mjs` | Follow every stack from the motor to the tip. |
 | `dev/start.mjs` | a brand new player: one stock Cherokee, everything else earned, and starting over. Then an old phone that already has versions of Corin's rigs on it. node dev/start.mjs [DIR] |
-| `dev/stays.mjs` | what's gone stays gone: gear you used up, a gearbox you broke, and the land from a job you finished. node dev/stays.mjs [DIR] |
+| `dev/stays.mjs` | what's gone stays gone: gear you used up, a gearbox you broke, the land from a job you finished, and the words painted on a truck. And hitting your first tree doesn't stop the picture. node dev/stays.mjs [DIR] |
 | `dev/steady.mjs` | node dev/steady.mjs the angle and tire gauges hold still: they wait before they come out or change color, a steep lean doesn't wait, and a real rough road doesn't make them blink. SITE=dir, SHOT=file.png |
 | `dev/steer.mjs` | the steering bench: do the numbers add up, does anything already saved change, does the sim turn the tires as fast and as hard as the bench says, and does the bench work when you press things. |
 | `dev/studio.js` | A plain grey room for looking at a rig, and a check for anything that isn't bolted to anything. Used by dev/studio.mjs |

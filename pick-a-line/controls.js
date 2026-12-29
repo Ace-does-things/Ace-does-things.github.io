@@ -97,7 +97,7 @@ const Hands={
 
   /* ---------- buttons ---------- */
   items(){const A=this.act,s=this.sim,u=s.units[0].u,half=f=>s.axles.filter(a=>a.a.diff==='selectable'&&(a.a.z>0)===f),on=f=>half(f).every(a=>a.locked),r=half(false).length,f=half(true).length;return[
-    {side:'r',cta:1,icon:'wrench',name:()=>'Fix it',key:'B',show:()=>!App.job&&(s.dead||s.units.some(u=>u.bent||u.lost)||s.wheels.some(w=>w.broke||w.flat||w.bent)||s.axles.some(a=>a.strip||a.sag||a.cut)||s.bow>.12||s.cool<.9),tap:A.fix},
+    {side:'r',cta:1,icon:'wrench',name:()=>'Fix it',key:'B',show:()=>!App.job&&(s.dead||s.units.some(u=>u.bent||u.lost)||s.all.wheels.some(w=>w.broke||w.flat||w.bent)||s.all.axles.some(a=>a.strip||a.sag||a.cut)||s.bow>.12||s.cool<.9),tap:A.fix},
     {side:'r',cta:1,wide:1,icon:()=>App.job?.hand_?.icon||'boot',name:()=>App.job?.hand_?.short||App.job?.hand_?.name||'',more:()=>App.job?.hand_?.mins?App.job.hand_.mins+' min':'',key:'Enter',show:()=>App.job?.hand_&&this.held&&!App.walking&&!App.job.busy,tap:()=>{const h=App.job?.hand_;if(h)App.job.do_(h)}},
     {side:'r',cta:()=>App.job?.handy&&!App.job.hand_,icon:'boot',name:()=>'Get out',key:'H',show:()=>App.job&&this.held&&!App.walking&&!App.job.busy&&(this.D.dist>12||App.job.handy),tap:()=>App.job.out()},
     {side:'r',cta:1,icon:'cab',name:()=>'Bring it back',short:'Land it',key:'H',show:()=>!!App.flight,tap:()=>App.land()},
@@ -137,8 +137,8 @@ const Hands={
   tray(on=$('tray').hidden){const box=$('tray');if(!on){box.hidden=true;this.sync();return}if(box.hidden)$('toast').replaceChildren();const o=this.opt,s=this.sim,seg=(name,list,get,set)=>el('div',{class:'ln'},el('span',{textContent:name}),el('div',{class:'seg',role:'group','aria-label':name},list.map(([v,t,i])=>el('button',{type:'button',...(i?{'aria-label':t,title:t}:{}),'aria-pressed':get()===v,on:{click:()=>{set(v);this.save();this.tray(true)}}},i?this.svg(i):t)))),psi=()=>Math.round(s.psi),
       // it can't all go in at once, so the slider says where to stop and the air catches up. The keys drive the truck again as soon as you let go
       air=()=>{let to=psi(),busy=0;const out=el('output',{textContent:to+' psi',htmlFor:'t-air'}),go=()=>{if(busy||to===psi())return;this.act.air(clamp(to-s.psi,-3,3),true);busy=setTimeout(()=>{busy=0;go()},130)},h=Shop.slide((v,now)=>{out.textContent=v+' psi';if(now){to=v;go()}});return el('div',{class:'f'},el('label',{textContent:'Tire pressure',htmlFor:'t-air'}),out,el('input',{type:'range',id:'t-air',min:2,max:Math.max(45,to),step:1,value:to,on:{...h,pointerup:e=>{const r=e.currentTarget;h.pointerup(e);r.blur()}}}))},multi=s.P.axles.filter(a=>a.steer).length>1,bar=s.P.axles.some(a=>a.susp.sway)||s.P.ties?.some(t=>t.valve);
-    box.replaceChildren(...[el('div',{class:'ln top'},el('h2',{textContent:'Truck setup'}),el('button',{type:'button',textContent:'Done',on:{click:()=>this.tray(false)}})),App.job?null:air(),
-      s.cart&&seg('Trailer',[[true,'Hooked up'],[false,'Dropped']],()=>s.ball.on,v=>{if(v!==s.ball.on)this.act.hitch()}),
+    box.replaceChildren(...[el('div',{class:'ln top'},el('h2',{textContent:'Truck setup'}),el('button',{type:'button',textContent:'Done',on:{click:()=>this.tray(false)}})),App.job||!s.aired?null:air(),
+      s.cart&&!s.P.joint&&seg('Trailer',[[true,'Hooked up'],[false,'Dropped']],()=>s.ball.on,v=>{if(v!==s.ball.on)this.act.hitch()}),
       multi&&seg('Steering',[[0,'All'],[1,'Crab'],[2,'Front']],()=>s.mode,v=>s.mode=v),bar&&seg(...(s.P.ties?.some(t=>t.valve)?['Corner valves',[[true,'Closed'],[false,'Open']]]:['Sway bars',[[true,'Hooked'],[false,'Loose']]]),()=>s.sway,v=>s.sway=v),
       s.units[0].u.gears.length>1&&seg('Gears',[[true,'Shifts itself'],[false,'You shift']],()=>o.auto,v=>{o.auto=v;s.units.forEach(u=>u.auto=v)}),null].filter(Boolean));box.hidden=false;this.sync()},
   /* how you drive, wherever you are: these used to be mixed in with the truck */
