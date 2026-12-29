@@ -130,9 +130,9 @@ function make(v){const{K,m,W,yr,zf,zl,tall,o,P}=v,TX=W/37.9,TY=tall/50.7,kN=(v.z
     // every piece of paint gets the same shade of it. Anything else can vary a little, the way the rest of the rigs do
     tone=K.n,flat=[],add=(M,l,one,even)=>{const n=K.n,p=M===m.paint,g=geo(one?l:both(l));if(p)K.n=tone;K.add(M,g);if(p)K.n=Math.max(n,tone)+1;if(even)flat.push(g)},
     // something made from a shape in art.js, where it goes in inches. s: 1 left, -1 right, 0 both
-    put_=(M,g,x,y,z,rx=0,ry=0,rz=0,s=0)=>{for(const k of s?[s]:[1,-1])K.add(M,k<0&&!s?g.clone():g,k*X(x),Y(y),Z(z),rx,k*ry,k*rz)},
+    put_=(M,g,x,y,z,rx=0,ry=0,rz=0,s=0)=>{for(const k of s?[s]:[1,-1])K.add(M,s?g:g.clone(),k*X(x),Y(y),Z(z),rx,k*ry,k*rz)},
     // a panel: a gap around it, a rolled edge, and some depth, over something black so you can't see through the gaps
-    panel=(F,L,{holes=[],gap=.13,lip=.2,deep=.7,d=0,M=m.paint,one,back=1}={})=>{const a=inset(L,gap),b=inset(L,gap+lip);add(M,F.cut(b,holes,d),one,1);add(M,[...F.band(b,a,d,d-lip*.55),...F.band(a,a,d-lip*.55,d-deep)],one);if(back)add(m.black,F.band(inset(L,.9),inset(L,-.2),d-.62,d-.62),one)};
+    piece=(F,L,{holes=[],gap=.13,lip=.2,deep=.7,d=0,M=m.paint,one,back=1}={})=>{const a=inset(L,gap),b=inset(L,gap+lip);add(M,F.cut(b,holes,d),one,1);add(M,[...F.band(b,a,d,d-lip*.55),...F.band(a,a,d-lip*.55,d-deep)],one);if(back)add(m.black,F.band(inset(L,.9),inset(L,-.2),d-.62,d-.62),one)};
   // The nooks darken whatever has a lot going on near it, a corner at a time. That's right for a hinge and wrong for the middle of a door, where it looks like a smudge. So the big painted panels all share the average
   K.nooks=function(...a){const was=flat.map(g=>g.attributes.color.array.slice());Kit.prototype.nooks.apply(this,a);let s=0,n=0;const k=[0,0,0];flat.forEach((g,i)=>{const c=g.attributes.color.array,w=was[i],p=g.attributes.position.array;for(let j=0;j<c.length;j+=9){const ux=p[j+3]-p[j],uy=p[j+4]-p[j+1],uz=p[j+5]-p[j+2],vx=p[j+6]-p[j],vy=p[j+7]-p[j+1],vz=p[j+8]-p[j+2],A=Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx);n+=A;for(let q=0;q<3;q++)k[q]+=A*(c[j+q]/w[j+q]+c[j+3+q]/w[j+3+q]+c[j+6+q]/w[j+6+q])/3}});flat.forEach((g,i)=>{const c=g.attributes.color.array,w=was[i];for(let j=0;j<c.length;j++)c[j]=w[j]*k[j%3]/n});return this};
   // bright bits: badges, the trim on the lamps
@@ -143,15 +143,15 @@ function make(v){const{K,m,W,yr,zf,zl,tall,o,P}=v,TX=W/37.9,TY=tall/50.7,kN=(v.z
     rr=rim('door'),low=part(rr,p=>p[1]-sill),end=low.at(-1)[1],handle=(z,y)=>oval(z,y,5.2,1.8);
     const doors=[[tidy([[-22.35,belt(-22.35)],...front,[-66.98,sill],...SEAM.mid.slice(1,5).reverse(),[-66.35,belt(-66.35)]]),[-59,42.75]],
       [tidy([[-66.35,belt(-66.35)],...SEAM.mid.slice(1,5),[-66.98,sill],[low[0][0]-.1,sill],...low.slice(1),...SEAM.back.slice(0,3).reverse().filter(p=>p[1]>end+1&&p[1]<50),[-102.6,belt(-102.6)]]),[-95.6,44]]];
-    for(const[L,[z,y]]of doors){const h=handle(z,y),i=inset(h,.55);panel(S,L,{holes:[h]});add(m.paint,[...S.band(h,i,0,-1),...S.cut(i,[],-1)]);
+    for(const[L,[z,y]]of doors){const h=handle(z,y),i=inset(h,.55);piece(S,L,{holes:[h]});add(m.paint,[...S.band(h,i,0,-1),...S.cut(i,[],-1)]);
       // the pull, standing off a little cup you can get your fingers behind
       const H=(u,w,d)=>[[u,y-w],[u,y+w]].map(p=>S.at(...p,d)),bar_=[[z+4.75,.35,-.4],[z+4.4,.62,.55],[z+2.4,.72,.95],[z-2.4,.72,.95],[z-4.4,.62,.55],[z-4.75,.35,-.4]].map(q=>H(...q)),in_=[[z+4.75,.35,-.5],[z+4.2,.6,.1],[z+2.4,.7,.5],[z-2.4,.7,.5],[z-4.2,.6,.1],[z-4.75,.35,-.5]].map(q=>H(...q));add(m.paint,[...skin(bar_),...skin(bar_.map((r,i)=>[r[1],in_[i][1]])),...skin(bar_.map((r,i)=>[r[0],in_[i][0]]))])}}
   /* ---- the back quarter, and the skin that runs up around the doors and over to the windshield ---- */
   {const q=part(rim('rear'),p=>-104.9-p[0]),L=tidy([...SEAM.back.slice(0,3).reverse().filter(p=>p[1]>q[0][1]+.6),...FRAME,...TOP.slice(1,-1),[-129,67.75],[-131.9,64.3],[-135.5,60],[-138.7,54.8],[-140.4,50],[-139.6,49.1],[-135.4,48.9],[-133.7,47.9],[-133,44.8],[-134.3,43.2],[-138.3,40.1],[-140.4,39.2],[-140.2,38.2],[-139.5,35.4],[-138.1,34.6],[Math.min(-126.3,q.at(-1)[0]),34],...q.slice().reverse()]);
-    panel(S,L,{holes:[PANE.quarter],gap:.10})}
+    piece(S,L,{holes:[PANE.quarter],gap:.10})}
   /* ---- front fenders ---- */
   {const q=[...rim('front'),...rim('frontLow')].filter(p=>p[1]>19.4),i=q.findIndex(p=>p[0]>0&&p[1]<33.35),e=i<0?q:q.slice(0,i),f=Math.min(q[0][0]-.3,-22.6);
-    panel(D,tidy([[-22.25,47.1],...SEAM.front.slice(1,5),[f,19.4],...e,...(big>1.12?[]:[[14.9,33.3],[19.3,33.3],[20.7,33.75],[21.8,34.9],[22.3,36.8]]),[20.4,38.2],[19,39.6],[17.8,41.3],[17,shoulder(17)+.05],[18.8,shoulder(18.8)+1.9],[20.7,topV(20.7)],[17,topV(17)],[10,topV(10)],[-20.2,topV(-20.2)]]))}
+    piece(D,tidy([[-22.25,47.1],...SEAM.front.slice(1,5),[f,19.4],...e,...(big>1.12?[]:[[14.9,33.3],[19.3,33.3],[20.7,33.75],[21.8,34.9],[22.3,36.8]]),[20.4,38.2],[19,39.6],[17.8,41.3],[17,shoulder(17)+.05],[18.8,shoulder(18.8)+1.9],[20.7,topV(20.7)],[17,topV(17)],[10,topV(10)],[-20.2,topV(-20.2)]]))}
   /* ---- flares: a step out from the skin, a flat face, and back in to the liner ---- */
   for(const k in fl){const R=[[0,-.1],[.03,.75],[.13,1.25],[.42,1.75],[.90,2.0],[1,1.75]].map(([t,d])=>fl[k].map(([a,b])=>S.at(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,d)));R.push(fl[k].map(([,b])=>S.at(b[0],b[1],-1.4)));add(m.paint,skin(R))}
   // rocker panels, painted to match
@@ -277,8 +277,43 @@ function make(v){const{K,m,W,yr,zf,zl,tall,o,P}=v,TX=W/37.9,TY=tall/50.7,kN=(v.z
   /* ---- on the side: where the gas goes in, on the driver's side, and the badge ---- */
   {const o=[[-121.9,43.4],[-122.5,44.1],[-128.6,44.35],[-129.3,43.7],[-129.35,38.7],[-128.7,38.0],[-122.6,37.8],[-121.95,38.4]];if(big<1.12){add(m.black,S.band(inset(o,.07),inset(o,-.07),.03,.03),1);add(m.black,S.cut([[-128.5,41.6],[-129.2,41.9],[-129.25,40.6],[-128.5,40.8]],[],.03),1)}
     for(const s of[1,-1]){const l=spell(S,'badge','SR5',[-108.2,52.05],1.05,{d:.12,way:-s,tilt:s*.03,lean:.25,wide:1.15,gap:4});add(chrome,s>0?l:flip(l),1);const k=spell(S,'badge','SR5',[-108.2,51.97],1.12,{d:.05,way:-s,tilt:s*.03,lean:.25,wide:1.2,gap:3});add(m.black,s>0?k:flip(k),1)}}
+
+  /* ---- mirrors: a painted shell on a black foot ---- */
+  {const o=[[36.5,49.7],[37.5,48.5],[42.6,48.7],[44.4,49.9],[44.95,52.3],[44.3,54.3],[42.4,55.25],[38.3,55.0],[36.7,53.7]],c=[40.7,51.9],ring=(k,z,dz=0)=>[...o,o[0]].map(([x,y])=>[c[0]+(x-c[0])*k,c[1]+(y-c[1])*k,z-(x-38)*dz]);
+    add(m.paint,skin([ring(.93,-30.4,.12),ring(1,-29.9,.12),ring(1,-27.2,.10),ring(.86,-25.0,.06),ring(.55,-24.1,.03),ring(.02,-23.9)]));add(m.black,skin([ring(.93,-30.4,.12),ring(.86,-29.9,.12)]));add(m.steel,skin([ring(.86,-30.0,.12),ring(.02,-30.1,.10)]));
+    add(m.trim,skin([[-24.6,49.7],[-25.6,48.55],[-30.6,48.55],[-30.6,50.2],[-26.6,50.9],[-24.6,49.7]].map(([z,y])=>[[33.3,y-.25,z],[36.3,y+.15,z-.4],[39.6,lerp(y,49.4,.55)+.3,lerp(z,-28.2,.35)]])))}
+  /* ---- wipers, lying along the bottom of the glass, and a fin for the radio ---- */
+  {const g=(x,t,d=.55)=>{const r=off(G(t),d),a=Math.abs(x);let i=1;while(i<4&&r[i][0]<a)i++;const k=(a-r[i-1][0])/(r[i][0]-r[i-1][0]);return at([Math.sign(x)*lerp(r[i-1][0],r[i][0],k)||0,lerp(r[i-1][1],r[i][1],k),lerp(r[i-1][2],r[i][2],k)])};
+    for(const[a,b,p]of[[25.5,1.5,14.5],[-1.5,-21.5,-11.5]]){K.add(m.black,pipe([g(a,.035),g((a+b)/2,.05),g(b,.075)],.0075,4));K.add(m.black,pipe([g(p-5,-.035,.2),g(p-1,.02,1),g((a+b)/2,.055,.9)],.0085,5));K.add(m.black,put(cyl(.017,.02,8),0,0,0),...g(p-5,-.035,.2))}
+    if(!v.has('rack')){K.add(m.paint,panel([[.068,0],[-.045,0],[-.052,.012],[-.036,.040],[-.024,.042],[.02,.016]],.018,.005),0,Y(topY(-121)+.38),Z(-121));for(const s of[1,-1]){const x=X(21.9),R=[[-44.6,68.0],[-46.4,69.6],[-49,70.35],[-57,70.7],[-95,70.75],[-106,70.6],[-110,70],[-112.4,68.0]];
+      // factory rails, gray, with a foot at each end
+      K.add(m.steel,panel(R.slice(2,6).map(([z,y])=>[Z(z),Y(y)+.012]).concat([[Z(-106),Y(69.85)],[Z(-49),Y(69.75)]]),.038,.008),s*x,0,0);for(const e of[[[-44.4,67.9],[-46.6,69.7],[-49.4,70.6],[-54.4,70.8],[-55.4,69.6],[-55.6,67.95]],[[-101.6,67.95],[-101.8,69.7],[-102.8,70.8],[-107,70.7],[-110.6,69.8],[-112.8,67.9]]])K.add(m.iron,panel(e.map(([z,y])=>[Z(z),Y(y)]),.046,.010),s*x,0,0);K.add(m.iron,panel([[-76.5,67.95],[-76.9,69.9],[-80.1,69.9],[-80.5,67.95]].map(([z,y])=>[Z(z),Y(y)]),.036,.008),s*x,0,0)}}}
+  /* ---- what's under it. Liners in the wheel openings, a floor, a firewall, and what hangs down where you can see it ---- */
+  const A=P.axles,a0=A[0],a1=A.at(-1),pz=l=>l.map(([z,y])=>[Z(z),Y(y)]),fo=pz(hole('front','frontLow').reverse()),ro=pz(hole('door','rear','rearLow')),wf=v.wall(a0),wr=v.wall(a1);
+  v.liner(fo,X(34.6),wf,z=>z>zf+.1?Y(19):v.yr+.02,m.black);v.liner(ro,X(34.6),wr,z=>v.yr+.02,m.black);
+  {const cf=Math.max(Y(28.5),v.yr+.055+v.kick.at(-1)+.035),step=Math.min(zl+.34,ro[0][0]-.02),w=X(34.2),fw=zf-.64;v.lid=q=>q.z<(zf+zl)/2?cf-.055:9;v.hole=[ro,wr+.005];v.W=X(34.6);
+    v.floor(step+.02,Z(-133),cf,X(33.5),m.frame,0);add(m.frame,skin([[-132.9,33.5],[-137.5,32.6],[-141,30.2],[-144.4,26]].map(([z,x])=>[-x,0,x].map(q=>[q,up(cf+.02),z]))),1);v.floor(fw+.03,step,v.yr+.05,w,m.frame,0);v.cargo=cf+.02;K.add(m.frame,chunk(wr*2,cf-v.yr-.03,.03,.006),0,(cf+v.yr)/2+.02,step);
+    add(m.frame,skin([[17.6,34.2],[44,34.2],[47.7,33],[48.6,29]].map(([y,x])=>[-x,0,x].map(q=>[q,y,(fw-zf)/IN]))),1);v.toes(fw,X(33.6));
+    // the back of the body under the gate, and trim on the walls either side of what you're hauling
+    add(m.frame,skin([[up(cf+.02),-144.4],[19.5,-144.4]].map(([y,z])=>[-30,0,30].map(x=>[x,y,z+Math.abs(x)*.09]))),1);add(m.trim,skin([[up(v.cargo),31.6],[47.6,31.3],[50.9,30.2]].map(([y,x])=>[-106.5,-118,-129,-137.5].map(z=>[x-(z<-130?3.2:0),y,z]))))}
+  /* ---- mud flaps, skid plates, and the receiver ---- */
+  if(big<1.12){for(const[z,y1,y0]of[[-21.3,18.6,11.6],[-129.7,19.6,12.4]])put_(m.black,put(panel([[0,(y1-y0)/2],[0,-(y1-y0)/2]].flatMap(([,y])=>y>0?[[-5.1,y],[5.0,y]]:[[4.6,y],[-4.4,y]]).map(([a,b])=>[a*IN,b*IN]),.012,.003),0,0,0,0,PI/2),31.3,(y1+y0)/2,z,.05)}
+  {const sk=(L,M)=>add(M,skin(L.map(([z,y,w])=>[-w,-w*.86,w*.86,w].map((x,i)=>[x,y+(i%3?0:.9),z]))),1);sk([[29.5,16.4,19],[22,14.9,17],[9,13.3,14],[-7,13.2,13]],m.iron);for(const z of[26,12,-3])for(const s of[1,-1])put_(m.black,put(cyl(.012,.008,6),0,0,0),s*9,along([[29.5,16.3],[22,14.8],[9,13.2],[-7,13.1]],z),z,0,0,0,1);
+    const r=(x,q,z)=>[X(x),q,Z(z)];K.deep=true;K.add(m.black,pipe([r(-22,v.rb,-143),r(-21,v.rb-.02,-147),r(21,v.rb-.02,-147),r(22,v.rb,-143)],.030,6));K.deep=false;const t=.034,u=.026,zb=Z(-153.4),zi=Z(-146);for(const[a,b,w,h]of[[0,t-.004,t*2,.008],[0,-t+.004,t*2,.008],[t-.004,0,.008,t*2],[-t+.004,0,.008,t*2]])K.add(m.black,chunk(w,h,zi-zb,.002),a,v.rb-.02+b,(zb+zi)/2);K.add(m.frame,chunk(u*2,u*2,.01,.002),0,v.rb-.02,zi-.01);K.add(m.black,chunk(t*2+.02,t*2+.02,.018,.003),0,v.rb-.02,zb+.009);for(const s of[1,-1])K.add(m.black,pipe([[s*.05,v.rb-.045,zb+.09],[s*.085,v.rb-.075,zb+.065],[s*.12,v.rb-.075,zb+.09],[s*.12,v.rb-.045,zb+.13]],.007,5))}
+  v.horns(Y(22),Z(30));v.horns(v.rb,Z(-149),false);v.radFront(Z(28.5),Y(41.2));
+  // where the inside goes. The rest of that's in the cab, further down
+  v.glassAt={yb:Y(48.6),zw0:Z(-17.5),zw1:Z(-35.2),zr1:Z(-133),zr0:Z(-143),x0:X(33),x1:X(24.4)};v.dw=X(33.1)*2;v.sx=X(14.9);v.wheelAndDash(zf-.73,v.yr+.10,Y(47.6));v.seats(Z(-66.4)+.31,v.yr+.12);v.bench(Z(-83.5),v.yr+.24,Math.min(X(52),wr*2-.05),v.yr+.07);Object.assign(v.den,{doors:[[Z(-22.4),Z(-66.3)],[Z(-66.3),Z(-104)]],post:Z(-66.4)});
 }
 
 return{Form,form,inset,along,both,rays,ROW,rowY,sideX,make,
-  // called the first time anything asks for this body. By then everything else has loaded
-  join(){if(!RigView.prototype.runner)RigView.prototype.runner=function(){make(this)};return'runner'}}})();
+  /* called the first time anything asks for this body. By then everything else has loaded */
+  join(){const R=RigView.prototype;if(R.runner)return'runner';R.runner=function(){make(this)};
+    const mine=v=>v.o.body.style==='runner',rails=R.rails,exhaust=R.exhaust;
+    // the frame stops short of the bumpers on this one, since they're only plastic
+    R.rails=function(...a){if(!mine(this))return rails.apply(this,a);const P=this.P;this.P={...P,nose:P.nose-.20,tail:P.tail-.13};rails.apply(this,a);this.P=P};
+    // and the tailpipe comes out on the other side: behind the passenger's back tire, turned out a little
+    R.exhaust=function(e,y0){if(!mine(this))return exhaust.call(this,e,y0);const{K,m,zl,rx,P}=this,y=this.rb,mid=(this.zf+zl)/2,a=P.axles.at(-1),x=-(rx-.125),z1=mid-.20,z2=Math.max(z1-.55,zl+.52),over=Math.max(this.ry(zl)-.005,a.y+a.portal+.075+Math.min(.10,a.susp.up*.6)),T_=this.W/37.9/IN,out=-24*IN*T_,end=this.zT+.135,yt=this.yr+.012,M=m.exh;
+      K.add(M,pipe([[-.17,y0+.10,e-.05],[-.23,y0,e-.16],[x,y-.005,e-.40],[x,y-.005,z1+.01]],.026,6));if(z1-z2>.12){K.add(M,put(cyl(.085,z1-z2,12),0,0,0,PI/2,0,0,[1.25,1,.72]),x,y-.002,(z1+z2)/2);for(const z of[z1-.03,z2+.03])K.add(m.frame,chunk(.19,.12,.016,.03),x,y-.002,z)}
+      K.add(M,pipe([[x,y-.005,z2+.02],[x,lerp(y,over,.3),Math.max(zl+.36,z2-.06)],[x-.01,over,zl+.14],[x-.01,over,zl-.14],[lerp(x,out,.35),lerp(over,yt,.75),zl-.44],[lerp(x,out,.8),yt,lerp(zl-.44,end,.62)],[out,yt,end]],.028,7));
+      const d=[-.16,-.10,-1],l=Math.hypot(...d),q=k=>[out+d[0]/l*k,yt+d[1]/l*k,end+d[2]/l*k];K.add(m.chrome??=weather(std('#d3d7d8',.28,{metalness:.35}),{hold:.4,fade:.15}),pipe([q(-.10),q(.05)],.036,10));K.add(m.black,pipe([q(.045),q(.0512)],.030,10));K.add(m.frame,bar([out,yt+.02,end+.10],[-rx,this.ry(end+.12)-.03,end+.12],.02,.012))};
+    return'runner'}}})();
