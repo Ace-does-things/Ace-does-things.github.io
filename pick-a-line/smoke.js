@@ -45,7 +45,7 @@ void main(){float a=dot(v,v),b=dot(p,v),h=b*b-a*(dot(p,p)-1.);if(h<=0.)discard;h
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
   gl_FragColor=vec4(gl_FragColor.rgb*o,o);}`;
-const tips=v=>v.tips??=(()=>{const o=v.o,e=o.engine,P=v.P,q=v.hung,up=q&&o.body.parts.includes('stack');if(up){const[x]=q.post,ry=q.roof[0],z=q.post[2];return[{p:[x,ry+.53,z-.06],d:[0,.88,-.47],r:.050}]}
+const tips=v=>v.tips??=(()=>{const o=v.o,e=o.engine,P=v.P,q=v.hung;
   // one that sits in the bed has its own stack, straight up off the turbo
   if(!v.tail_&&q&&o.body.style==='kei'&&v.has('bed engine')&&(e.kind==='gas'||e.kind==='diesel')&&!v.no?.has('engine')){const big=clamp(Math.sqrt(e.torque/(e.cylinders||8)/36),.82,1.22);return[{p:[.27*big,Math.max(q.belt+.62,v.rb+1.13)+.02,v.zl+.31],d:[0,1,0],r:.036}]}
   return[v.tail_||{p:[P.half*.6,P.belly+.10,-P.tail+.02],d:[0,-.06,-1],r:.034}]})();
