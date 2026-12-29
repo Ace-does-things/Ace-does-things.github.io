@@ -4,7 +4,7 @@ For whoever picks this up next. It says what the game is, where everything lives
 
 ## What it is
 
-*Pick a line* is a wheeling game about designing vehicles. You get hired to map forest roads with a truck that can barely do it, and work up to machines nobody's built. It's a home screen web app: three.js, plain scripts, no build step beyond one Python file. It lives at https://ace-does-things.github.io/pick-a-line/ and goes live from `main` a minute or so after a push.
+*Pick a line* is a wheeling game about designing vehicles. You get hired to map forest roads with a truck that can barely do it, and work up to machines nobody's built. It's a home screen web app: three.js, plain scripts, no build step beyond one Python file. It lives at https://ace-does-things.github.io/pick-a-line/ and goes live from `main` a minute or so after a push. `page.html` can also run inside Claude as an artifact. The copy he has there is from Dec 26 and nobody's kept it up since the site took over.
 
 Corin designs it, plays it on an iPhone 16 Pro held sideways, and passes on what his play tester finds. The play tester has an iPhone SE 2, so that's the slowest phone it has to run well on.
 
@@ -107,7 +107,8 @@ Every line of the rest is on `main` already, so they can all be deleted, except 
 ## Known, and left alone
 
 - `node dev/under.mjs` can fail one of its bridges, and the robot can get stuck on the job `left`. A person doesn't.
-- `odd` and `app` time out on a busy machine. By themselves they pass.
+- `odd` and `app` time out on a busy machine.
+- In deep snow the robot needs seven or eight lifts to get through an odd job, so `odd` and `high drive` can say FAIL on a job it finished. Somebody should drive one by hand and decide if deep snow's too much.
 - The front differential's on the passenger side on trucks with two axles, whatever they really had.
 - About ten engine and turbo combinations have a pipe through another by a few millimeters. `dev/pipes.mjs check` lists them.
 - Radiators stand 7 to 14 mm off whatever's in front of them.
