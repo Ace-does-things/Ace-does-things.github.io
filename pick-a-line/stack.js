@@ -4,7 +4,7 @@
    Wherever the tip ends up is where the smoke comes out (tail_, see smoke.js). Builds on RigView, same rules: x to the left, y up from the middle of the weight, z forward. */
 "use strict";
 const Stack={};{
-/* Feeling around in what's been drawn. A box is [x, y, z, x, y, z], low corner first. s: the sim the bolts were just worked out with, and that's how it knows where every link and shock goes when a wheel comes up */
+/* Feeling around in what's been drawn. A box is [x, y, z, x, y, z], low corner first. s: the sim the bolts were just worked out with, and that's how it knows where every link and shock goes when a wheel comes up. A rig on long tracks hasn't got one */
 class Feel{
   constructor(V,s){const{m,P,o}=V,all=[],soft=new Set([m.glass,m.tint,m.lamp,m.led,m.tail,m.amber,m.canvas,m.seat]),A=[0,0,0],B=[0,0,0];this.P=P;this.n=0;
     // what's only along for the ride is kept apart, so a load can't talk a stack into going somewhere else
@@ -13,7 +13,7 @@ class Feel{
       add=(p,weak,solid)=>{const b=[9,9,9,-9,-9,-9];for(let i=0;i<p.length;i++){const k=i%3,v=p[i];if(v<b[k])b[k]=v;if(v>b[k+3])b[k+3]=v}all.push({p,b,weak,solid,odd:loads.some(q=>[0,1,2].every(k=>b[k]>q[k]&&b[k+3]<q[k+3])),n:0})},box=(x,y,z,w,h,d)=>add(chunk(w,h,d,.001).translate(x,y,z).attributes.position.array,1,w*h*d<.6);
     for(const k of[V.K,V.inK,V.paneK])if(k)for(const[M,gs]of k.b)for(const g of gs)add(g.attributes.position.array,k!==V.K||soft.has(M));for(const c of V.body.children)if(c.isGroup){const b=new T.Box3().setFromObject(c);if(!b.isEmpty())box(...b.getCenter(V3()),...b.getSize(V3()))}
     // links, shocks, springs and driveshafts, sitting level and with every wheel all the way up, and the axles themselves
-    for(const up of[0,1]){for(const c of s.cars){c.x[1]+=up*c.axle.susp.up;c.frame()}for(const k of V.struts){if(k.knob)continue;k.geo.boundingBox||k.geo.computeBoundingBox();const r=k.geo.boundingBox.max.x*2;k.A(A);k.B(B);if(Math.hypot(B[0]-A[0],B[1]-A[1],B[2]-A[2])>.03)add(bar(A,B,r,r).attributes.position.array,1)}}for(const c of s.cars){c.x[1]-=c.axle.susp.up;c.frame()}
+    if(s){for(const up of[0,1]){for(const c of s.cars){c.x[1]+=up*c.axle.susp.up;c.frame()}for(const k of V.struts){if(k.knob)continue;k.geo.boundingBox||k.geo.computeBoundingBox();const r=k.geo.boundingBox.max.x*2;k.A(A);k.B(B);if(Math.hypot(B[0]-A[0],B[1]-A[1],B[2]-A[2])>.03)add(bar(A,B,r,r).attributes.position.array,1)}}for(const c of s.cars){c.x[1]-=c.axle.susp.up;c.frame()}}
     const mid=(V.zf+V.zl)/2;for(const a of P.axles)if(!a.susp.split){const u=a.susp.up,y=a.y+(a.portal||0)+u/2;box(0,y,a.z,a.track-.2,u+.13,.14);box(a.diffX||0,y,a.z,.36,u+.34,.36);if(a.driven)box(a.diffX||0,y,a.z+(a.z>mid?-.24:.24),.15,u+.15,.14)}
     this.odd=all.some(g=>g.odd);
     // sorted by how far back they are, so finding what's in a box doesn't mean going through the whole truck
@@ -117,24 +117,24 @@ const legs=(V,F,x,y,z,r,floor)=>{const{K,m}=V,l=[],top=(X,Z)=>F.in([X-.006,floor
 
 /* Like the smoke, this loads ahead of nearly everything, so it stays off the lines everybody else is changing. game.js says when it's all here */
 Stack.hook=()=>{const R=RigView.prototype,{bolt,deck,motor}=R;
-  // it goes on last, once everything it has to miss is there. bolt() is where the sim comes from
-  R.bolt=function(){let sim;const{string}=this;if(this.flue_)this.string=function(q){sim=q;string.call(this,q)};bolt.call(this);if(sim){delete this.string;this.stack(this.flue_,sim)}};
+  // it goes on last, once everything it has to miss is there. bolt() is where the sim comes from. A body with a pipe of its own, that nobody's told about this one, keeps the one it's got
+  R.bolt=function(){let sim;const{string}=this;if(this.flue_)this.string=function(q){sim=q;string.call(this,q)};bolt.call(this);if(!this.flue_)return;delete this.string;if(this.K&&(sim||this.riser_||!this.tail_))this.stack(this.flue_,sim)};
   // a flatbed's deck sits higher than the bed it took the place of, and this is the only one who says how high
   R.deck=function(...a){return this.deck_=deck.apply(this,a)};
   // where the motor stood, and how tall it was before it got squeezed to fit under the hood
   R.motor=function(y,z){const b=motor.call(this,y,z);if(this.has('stack')||/^(kei|buggy)$/.test(this.o.body.style)){let top=-9;for(const[,l]of this.K.b)for(const g of l){g.computeBoundingBox();top=Math.max(top,g.boundingBox.max.y)}this.cast_={y,z,top}}return b};
   R.stack=stack};
-// q: what the body told fit. sim: see Feel
-function stack(q,sim){const{K,m,W,P,rx,rb}=this,E=this.o.engine,F=new Feel(this,sim),dirt={low:P.rock-.12,high:P.rock+Math.min(.72,this.tall*.42)},[roof,,back]=q.roof,M=m.exh,st=this.o.body.style,tub=st==='tub';
+// q: what the body told fit. sim: see Feel. A body that draws a pipe up past its roof anyway can set riser_ instead of drawing it: the pipe from inside the motor to the spot where it turns straight up, as a list of points. The rest of it goes on from there
+function stack(q,sim){const{K,m,W,P,rx,rb}=this,E=this.o.engine,F=new Feel(this,sim),dirt={low:P.rock-.12,high:P.rock+Math.min(.72,this.tall*.42)},[roof,,back]=q.roof,M=m.exh,st=this.o.body.style,own=this.riser_,tub=!own&&st==='tub';
     // pipe that's been hot a while, and the shield, which hasn't
     m.flue??=weather(std('#84817c',.46,{metalness:.42}),{...dirt,hold:.6,fade:.2});m.guard??=weather(std('#a9adae',.38,{metalness:.40}),{...dirt,hold:.6,fade:.2});
     // t: where it leaves the motor. aft: the motor's behind you, under the bed or up through it
-    const r=clamp(.022+.0019*Math.sqrt(E.torque||0),.036,.070)*(tub?.68:1),rf=clamp(r*.66,THIN,.034),top=roof+.19,lo=rb-.005,t=tub?null:tap(this,F),aft=t&&!this.pipe_,deck=!tub&&back>=q.tail[1]+.45;
+    const r=clamp(.022+.0019*Math.sqrt(E.torque||0),.036,.070)*(tub?.68:1),rf=clamp(r*.66,THIN,.034),top=roof+.19,lo=rb-.005,t=own||tub?null:tap(this,F),aft=t&&!this.pipe_,deck=!own&&!tub&&back>=q.tail[1]+.45;
     // pipe_[2]: how far back it is by the time it's running straight along the frame
     if(this.pipe_&&t)this.pipe_[2]=t.p.at(-1)[2]-.14;else if(!tub)this.pipe_=null;
     // where. A big truck gets a muffler as fat as your leg, if there's room for one
     const L=lanes(this,F,rf);let can=st==='cabover'&&deck?.112:0,s,at=null,by=null,up=null;for(;;){s=(can||r)+.013;const S={r,rf,s,L,tap:t};if(aft&&this.has('bed engine'))by=beside(this,F,q,S);if(deck&&!by){at=through(this,F,q,S);const g=at?.c<=.35?null:gap(this,F,q,S);if(g&&!(at?.c<=g.c))at=g}if(at||!can)break;can=0}
-    const X=at?.X??rx-.125;if(!at&&!by&&!tub)up=corner(this,F,q,{s});K.deep=true;
+    const X=at?.X??rx-.125;if(!own&&!at&&!by&&!tub)up=corner(this,F,q,{s});K.deep=true;
     join(this,t);
     /* fat: which way it's going when it gets fatter (0 across, 2 along), where that starts and where it's done */const run=(c,fat=t&&this.pipe_&&[2,this.pipe_[2]+.05,this.pipe_[2]-.12])=>{const p=bent(c,.085);K.add(M,pipe(p,fat?p.map(v=>{const[k,a,b]=fat;return lerp(THIN,rf,a<b?smooth(a,b,v[k]):1-smooth(b,a,v[k]))}):rf,8))},cone=(x,y,z)=>K.add(M,cyl(rf,.06,12,r),x,y,z),
       // from the motor to z, along the inside of the frame. From a motor in the bed it might have to double back. With nothing to hook it up to it's only there for looks, so it stops right there with a plug in it
@@ -143,8 +143,10 @@ function stack(q,sim){const{K,m,W,P,rx,rb}=this,E=this.o.engine,F=new Feel(this,
       wrap=(x,z,a,b,face)=>{b=Math.max(b,Math.min(a+.30,top-.03));if(can){const y0=a+.02,y1=b-.02;K.add(m.flue,cyl(r,.07,14,can),x,y0-.035,z);K.add(m.flue,cyl(can,y1-y0,14),x,(y0+y1)/2,z);K.add(m.flue,cyl(can,.07,14,r),x,y1+.035,z);a+=.05;b-=.05}guard(this,s,x,z,a,b,face)},
       // two straps, one low and one high. fl: the floor, if there's one to run legs down to
       hold=(x,z,a,b,ways,fl)=>{brace(this,F,x,a,z,s,ways);if(brace(this,F,x,b,z,s,ways)==null&&fl!=null)legs(this,F,x,lerp(q.belt,roof,.5),z,s,fl)},high=[.17,.12,.24,.30,.36].map(d=>roof-d);
+    // the body's already got its own way from the motor to the foot of it
+    if(own){const[x,y,z]=own.at(-1);run(own);cone(x,y+.025,z);upright(this,r,x,z,y+.05,top,0,-1);band(this,x,y+.07,z,r);wrap(x,z,y+.16,roof-.06,PI*.5);hold(x,z,[Math.max(q.belt-.01,y+.30)],high,[[0,1],[0,-1],[2,1],[2,-1]])}
     // straight up off the lid over the motor
-    if(tub){const[x,y,z]=this.pipe_||[-this.hw*.55,q.belt-.06,q.tail[1]+.36];flange(this,x,y,z,r);upright(this,r,x,z,y-.03,top,0,-1);guard(this,s,x,z,y+.12,roof-.06,PI*.5);hold(x,z,[],[roof,roof-.01,roof+.01],[[2,1]])}
+    else if(tub){const[x,y,z]=this.pipe_||[-this.hw*.55,q.belt-.06,q.tail[1]+.36];flange(this,x,y,z,r);upright(this,r,x,z,y-.03,top,0,-1);guard(this,s,x,z,y+.12,roof-.06,PI*.5);hold(x,z,[],[roof,roof-.01,roof+.01],[[2,1]])}
     // off a motor that's out in the open
     else if(by){const{x,y,z}=by;run([...t.p,[x,y,z],[x,y+.12,z]]);cone(x,y+.145,z);upright(this,r,x,z,y+.17,top,0,-1);band(this,x,y+.19,z,r);wrap(x,z,y+.23,roof-.06,PI*.5);hold(x,z,[],high,[[0,1],[2,1],[2,-1],[0,-1]],y-.3)}
     // over the frame and up through a gap

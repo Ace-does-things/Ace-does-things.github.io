@@ -15,6 +15,8 @@ const follow=([rig,add,motor])=>{Studio.stand(rig,{edit:o=>{if(motor!=null)SWAP.
     if(k.startsWith('back:')){if(['pickup','kei'].includes(o.body.style))SWAP.back(o,k.slice(5));continue}
     if(k==='camper'||k==='crate'){(o.extras??=[]).push(k==='camper'?{name:'Camper',size:[76,60,96],at:[0,(o.belly||20)+52,150],turn:[0,0,0],color:'#d8cfb8'}:{name:'Crate',size:[30,30,30],at:[-20,(o.belly||20)+30,110],turn:[0,0,0],color:'#8a6239'});continue}
     const e=EXTRAS.find(e=>e.id===k);if(e&&!o.body.parts.includes(e.part))SWAP.extra(o,e,true)}}});
+  // some bodies don't get offered one
+  {const l=typeof LONGFITS==='undefined'?null:LONGFITS[Studio.rig.o.body.style];if(l&&!l.includes('stack'))return{bad:[],pieces:0,tris:0}}
   const{v,P,o,s}=Studio.rig,V=T.Vector3,out=[],t=new V(),kind=o.engine.kind,burns=/^(gas|diesel)$/.test(kind)&&!v.no.has('engine'),name=q=>(q.src||[])[0]||[];
   const all=Studio.parts({struts:0}).map(q=>{const n=new Float32Array(q.p.length),b=[9,9,9,-9,-9,-9];for(let i=0;i<n.length;i+=3){t.set(q.p[i],q.p[i+1],q.p[i+2]).applyMatrix4(q.M);t.y-=s.ch.x[1];t.toArray(n,i);for(let k=0;k<3;k++){b[k]=Math.min(b[k],n[i+k]);b[k+3]=Math.max(b[k+3],n[i+k])}}return{n,b,q}}),
     mine=all.filter(g=>name(g.q)[1]==='stack'||name(g.q)[0]==='toAxle'),pipes=mine.filter(g=>['run','cone','upright','stack','toAxle'].includes(name(g.q)[0])),block=all.filter(g=>(g.q.src||[]).some(a=>/motor$/.test(a[0])));
