@@ -25,6 +25,24 @@ Country.prototype.tint=function(W,t,X0,Z0,w,h,G){const q=W.q,H=t.h,S=t.s,near=q<
     O[k*3]=c[0]*m;O[k*3+1]=c[1]*m;O[k*3+2]=c[2]*m;if(i>=G&&j>=G&&i<w-G&&j<h-G){const o=((X0+i&W.m)|((Z0+j&W.m)<<W.bits))*4,l=127.5/Math.sqrt(1+st*st),N=W.nrm;N[o]=127.5-sx*l;N[o+1]=127.5+l;N[o+2]=127.5-sz*l;N[o+3]=s===ROCK||s===CONCRETE||s===WOODS?0:255}}
   const C=W.col,R2=near?2:1;for(let j=G;j<h-G;j++)for(let i=G;i<w-G;i++){const k=i+j*w,s=S[k],o=((X0+i&W.m)|((Z0+j&W.m)<<W.bits))*4;let a=O[k*3],b=O[k*3+1],d=O[k*3+2];if(s!==ROCK){let r=0,g=0,u=0,c2=0;for(let v=-R2;v<=R2;v++)for(let e=-R2;e<=R2;e++){const m=k+e+v*w;if(S[m]===ROCK)continue;r+=O[m*3];g+=O[m*3+1];u+=O[m*3+2];c2++}a=r/c2;b=g/c2;d=u/c2}C[o]=a>255?255:a;C[o+1]=b>255?255:b;C[o+2]=d>255?255:d;C[o+3]=s===ROCK?255:s===CONCRETE||s===WOODS?128:s===MUD?64:0}};
 
+/* What's in the road, painted over the road's own color. A waterbar, a berm or a washout is the same dirt as the road it's in, and from behind the truck its shape alone isn't enough to see it by.
+   So the tops are pale, dried out and packed down where tires go over, the sides are raw dirt, and the low spots are dark and damp. It goes by the shape, not the light, so it's there on a gray day too,
+   and a bigger one shows more. Every bit of it starts from the dirt that's already there, so it belongs wherever it is */
+Country.prototype.dirtwork=function(W,t,X0,Z0,w,h,G){const q=W.q;if(q>1||!this.roads)return;const x0=(X0+G)*q,z0=(Z0+G)*q,x1=(X0+w-G)*q,z1=(Z0+h-G)*q,H=t.h,S=t.s,O=t.o,C=W.col,N=W.nrm,soft=q>.5?.35:0,pale=Country.dust??=rgb(X(HUE.sand,HUE.khaki,.45)),raw=Country.raw??=rgb(X(HUE.earth,HUE.umber,.5)),damp=Country.damp??=rgb(X(HUE.umber,HUE.coal,.45));
+  for(const r of this.roads)for(const e of r.hits){const T=e.t;if(T!=='bar'&&T!=='berm'&&T!=='gully'||e.x==null)continue;const R=T==='bar'?5.2:T==='berm'?6:5+e.b*2.2;if(e.x+R<x0||e.x-R>x1||e.z+R<z0||e.z-R>z1)continue;
+    // how much there is to see. One that's been ramped or knocked down is mostly gone
+    const K=ROADS[r.kind].w,big=T==='gully'?clamp(e.a/.7,.6,1)*clamp(e.a/e.b*5,.2,1):T==='berm'?clamp(e.a*2.2,.15,1):clamp(.55+(e.a-.2)*3,.55,1);
+    for(let j=Math.max(G,Math.ceil((e.z-R)/q)-Z0);j<Math.min(h-G,(e.z+R)/q-Z0);j++)for(let i=Math.max(G,Math.ceil((e.x-R)/q)-X0);i<Math.min(w-G,(e.x+R)/q-X0);i++){const k=i+j*w;if(S[k]===ROCK||S[k]===WOODS)continue;const x=(X0+i)*q,z=(Z0+j)*q,n=this.roadsAt(x,z);let Q=null;for(let m=0;m<n;m++){const p=this.rq[m];if(p[4]===r)Q=p;else if(p[0]<ROADS[p[4].kind].w+.2)Q=null/* a better road goes over it here */}if(!Q||Q[0]>K+1.6)continue;const T1=Q[1]-e.s,u=Q[2]*Q[0],edge=1-smooth(K+.9,K+1.6,Q[0]);
+      // up: how much of it is the top. down: how much is ditch. side: how much is the raw slope between. These are the same shapes bench() digs, in land.js
+      let up=0,down=0,side=0,deep=0;
+      if(T==='bar'){const o=T1+u*e.k;if(o<-1.6||o>2.6)continue;const a=o/(.62+soft),b=(o-1.25)/(.6+soft);up=smooth(.42,.78,Math.exp(-a*a));down=smooth(.32,.72,Math.exp(-b*b))*big;side=.6*smooth(-1.35,-.95,o)*(1-smooth(-.6,-.35,o))}
+      else if(T==='berm'){if(Math.abs(T1)>4)continue;const a=T1/e.b,b=(T1+2.2)/.8;up=smooth(.55,.85,Math.exp(-a*a));down=smooth(.3,.75,Math.exp(-b*b));side=.7*smooth(.12,.35,Math.exp(-a*a))*(1-up)}
+      else{const o=Math.abs(T1+.35*u+.5*this.n(u*.7,e.s))/e.b;if(o>2.2)continue;const g=Math.exp(-(o*o)*(o>.55?1.5:.55));side=smooth(.06,.22,g);down=.8*smooth(.3,.75,g)*big;up=.6*smooth(.012,.04,g)*(1-smooth(.05,.12,g));deep=clamp(e.a*g/.55,0,1)}
+      up*=big*edge;down*=edge;side*=big*edge*(1-up)*(1-down*.5);if(up+down+side<.02)continue;
+      const c=((X0+i&W.m)|((Z0+j&W.m)<<W.bits))*4,m=k*3;let R0=C[c],G0=C[c+1],B0=C[c+2];const to=(p,l,o,f)=>{R0+=(p[0]*l+O[m]*o-R0)*f;G0+=(p[1]*l+O[m+1]*o-G0)*f;B0+=(p[2]*l+O[m+2]*o-B0)*f};
+      to(raw,.43-.12*deep,.385-.11*deep,.88*side);to(damp,.43-.1*deep,.28-.065*deep,.9*down);to(pale,.53,.66,.88*up);C[c]=R0>255?255:R0;C[c+1]=G0>255?255:G0;C[c+2]=B0>255?255:B0;
+      // and the light on it goes by its own shape, a foot and a half at a time, where the ground around it goes by five feet
+      if(q<.5){const v=Math.min(1,up+down+side),sx=(H[k+1]-H[k-1])/(2*q),sz=(H[k+w]-H[k-w])/(2*q),l=127.5/Math.sqrt(1+sx*sx+sz*sz);N[c]+=(127.5-sx*l-N[c])*v;N[c+1]+=(127.5+l-N[c+1])*v;N[c+2]+=(127.5-sz*l-N[c+2])*v}}}};
 class Backcountry extends Trail{
   *build(){if(this.w.brief.fire){this.fireLamp=new T.PointLight('#ff8a3c',0,80,1.35);this.scene.add(this.fireLamp)}this.tsun={value:null,near:{value:null}};this.paper=new Paper(this.w);for(const p of this.paper.draw())yield .04*p;this.map=this.paper.canvas;this.sunOver();yield .05;this.cloth();this.beyond();yield .12;this.lay();yield .3;yield*this.forest();this.scatterKit();this.waterKit();yield .86;this.props=[];this.flags();this.fx();this.signs();yield*this.works();
     // built things go in by the 256 m square, so most of them are never drawn

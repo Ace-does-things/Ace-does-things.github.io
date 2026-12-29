@@ -152,6 +152,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/bare.mjs` | building a truck from a bare frame: do the pieces add up to what real trucks weigh, does it cost what it says, and can you get from two rails to driving it by pressing things. node dev/bare.mjs [DIR]. |
 | `dev/box.mjs` | the gearbox bench: do the teeth make the ratios in the catalog, does anything already saved change, do the right things break, and does the bench work when you press things. node dev/box.mjs [DIR]. |
 | `dev/brake.mjs` | the brake bench: do the numbers add up, does anything already saved change, does the sim do what the bench says, and does the bench work when you press things. node dev/brake.mjs [DIR]. |
+| `dev/bumps.mjs` | can you see it coming? The three bumps that roll trucks and are made of the same dirt as the road (waterbars, berms, washouts), from the chase camera on a phone, 14 m out, both ways. |
 | `dev/cab.mjs` | the cabs: does every rig get its own, is anything missing or sticking out, do the needles and levers move, can you see out, and does it come and go cleanly. node dev/cab.mjs [DIR] |
 | `dev/camp.mjs` | node dev/camp.mjs [only] firewood, rock rings and campfires. only: paper (no browser), game or dry The fire on paper first, in plain node. |
 | `dev/career.mjs` | plays the campaign by itself, with no picture: can every job be finished, and does what's supposed to go wrong go wrong? node dev/career.mjs [DIR] [job,job] env WARP=1 checks the story and skips the driving |
@@ -200,7 +201,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/prop.mjs` | node dev/prop.mjs OUT.png "yaw pitch r w yorjs" ... anything that isn't a truck, by itself in the garage's light. |
 | `dev/quick.mjs` | Makes any of the tests here run faster without changing one: nothing gets painted on the screen until a test takes a picture. |
 | `dev/revs.mjs` | what over-revving does. No picture: a stock Cherokee and a few you could build, on a flat place and a steep one. node dev/revs.mjs |
-| `dev/roads.mjs` | does every bridge meet its road, on all forty sheets and a handful of other words? node dev/roads.mjs [DIR] |
+| `dev/roads.mjs` | does every bridge meet its road, and every road the one it runs into, on all forty sheets, June's six up high and a handful of other words? node dev/roads.mjs [DIR] about two minutes. |
 | `dev/room.mjs` | the engine room, on a pretend phone: open it, change things, dyno it for real, hear it, save it, drive it, and buy one in the campaign. node dev/room.mjs [DIR]. ONLY=room, none or camp does one part |
 | `dev/same.mjs` | Drives the same drives with the physics as it is now and the physics as it was, and wants the same numbers to the last digit. No browser. node dev/same.mjs [what to compare with, a commit or a branch. |
 | `dev/score.mjs` | node dev/score.mjs which song plays when: gravel, a day off, the survey cap, night, rain, June on the radio, and the quiet after a song ends |

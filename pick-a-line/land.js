@@ -41,6 +41,8 @@ const ROADS={
   jeep:{name:'Jeep trail',w:1.45,grade:.27,side:.35,wear:1,surf:DIRT}};
 
 const RANK={jeep:0,old:1,rough:2,good:3,main:4};
+// is this the end of a road that starts or stops on that one? It gives way there, however good it is, or its flat end lies across the slope and leaves a step in the other road
+const ends_=(q,r)=>q[4].off===r.id&&q[1]<12||q[4].into===r.id&&q[1]>q[4].len-12,better_=(a,b)=>RANK[a.kind]-RANK[b.kind]||b.id-a.id;
 // a flood comes up less where there's less creek: the head of a draw barely notices what washes out the bridges below
 const swell=w=>clamp((w-.9)/1.1,.05,1);
 class Country{
@@ -186,7 +188,9 @@ class Country{
   /* the nearest bit of each road that comes past here, closest last. Fills this.rq with [distance, along, side, height, road] and says how many */
   roadsAt(x,z){const n=this.bn,i=(x-this.bx)/16|0,j=(z-this.bz)/16|0,l=i<0||j<0||i>=n||j>=n?null:this.bin[i+j*n],Q=this.rq??=[[0,0,0,0,null],[0,0,0,0,null],[0,0,0,0,null]];if(!l)return 0;let c=0;for(let v=0;v<l.length;v++){const e=l[v],r=this.roads[e>>16],P=r.pts,b=P[e&65535],a=P[(e&65535)-1],ux=b.x-a.x,uz=b.z-a.z,L2=ux*ux+uz*uz||1;let t=((x-a.x)*ux+(z-a.z)*uz)/L2;t=t<0?0:t>1?1:t;const dx=x-a.x-ux*t,dz=z-a.z-uz*t,d=dx*dx+dz*dz;let q=null;for(let m=0;m<c;m++)if(Q[m][4]===r){q=Q[m];break}if(!q){if(c===3)continue;q=Q[c++];q[4]=r;q[0]=1e9}if(d<q[0]){q[0]=d;q[1]=a.s+(b.s-a.s)*t;q[2]=dx*uz-dz*ux>0?1:-1;q[3]=a.y+(b.y-a.y)*t}}
     for(let m=0;m<c;m++)Q[m][0]=Math.sqrt(Q[m][0]);// worst road first, so where two meet, the better one keeps its shape. Between two alike, the older one does
-    for(let a=0;a<c;a++)for(let b=a+1;b<c;b++){const p=RANK[Q[a][4].kind],q=RANK[Q[b][4].kind];if(q<p||q===p&&Q[b][4].id>Q[a][4].id){const t=Q[a];Q[a]=Q[b];Q[b]=t}}return c}
+    for(let a=0;a<c;a++)for(let b=a+1;b<c;b++)if(ends_(Q[b],Q[a][4])||!ends_(Q[a],Q[b][4])&&better_(Q[a][4],Q[b][4])>0){const t=Q[a];Q[a]=Q[b];Q[b]=t}
+    // one that gave way to a worse road starts out lying on that road's slope and levels out over the next few yards, so there's no lip for whoever's turning off either
+    for(let a=0;a<c;a++)for(let b=a+1;b<c;b++){const q=Q[a],o=Q[b],r=o[4],e=q[4];if(better_(e,r)>0&&ends_(q,r)){const w=ROADS[r.kind].w;q[3]+=(o[3]-q[3])*(1-smooth(w+.3,w+8,o[0]))*(1-smooth(6,12,e.off===r.id&&q[1]<12?q[1]:e.len-q[1]))}}return c}
   // the road you're closest to being on
   roadHere(x,z){const n=this.roadsAt(x,z);let b=null,d=1e9;for(let i=0;i<n;i++){const q=this.rq[i],e=q[0]-ROADS[q[4].kind].w;if(e<d){d=e;b=q}}return b}
   creekNear(x,z){const n=this.bn,i=(x-this.bx)/16|0,j=(z-this.bz)/16|0,l=i<0||j<0||i>=n||j>=n?null:this.wbin[i+j*n];if(!l)return false;let best=1e9;for(let v=0;v<l.length;v++){const e=l[v],P=this.creeks[e>>16].pts,b=P[e&65535],a=P[(e&65535)-1],ux=b.x-a.x,uz=b.z-a.z;let t=((x-a.x)*ux+(z-a.z)*uz)/(ux*ux+uz*uz||1);t=t<0?0:t>1?1:t;const dx=x-a.x-ux*t,dz=z-a.z-uz*t,d=Math.sqrt(dx*dx+dz*dz),w=a.w+(b.w-a.w)*t;if(d-w<best){best=d-w;this.cd=d;this.cw=w;this.cy=a.y+(b.y-a.y)*t}}return best<1e9}
@@ -289,7 +293,7 @@ class Win{constructor(C,q,bits,r){this.C=C;this.q=q;const n=this.n=1<<bits;this.
     if(q<=1)for(const t of C.stones(X*q,Z*q,(X+w)*q,(Z+h)*q,q<.5)){const R=t.R,r=t.r,K=5+Math.floor(R()*3),a0=R()*6.28,str=.72+R()*.5,side=[],tops=[];for(let k=0;k<K;k++){const a=a0+(k+(R()-.5)*.5)/K*6.283,st=1.5+R()*2.4;side.push([Math.cos(a),Math.sin(a)*str,r*(.74+R()*.3),st])}for(let k=0;k<3;k++)tops.push([(R()-.5)*.6,(R()-.5)*.6,t.h*(.82+R()*.22)]);const base=t.y-r*.1,tone=60+Math.floor(R()*150),e=r*1.35;
       for(let j=Math.max(0,Math.floor((t.z-e)/q)-Z);j<=Math.min(h-1,Math.ceil((t.z+e)/q)-Z);j++)for(let i=Math.max(0,Math.floor((t.x-e)/q)-X);i<=Math.min(w-1,Math.ceil((t.x+e)/q)-X);i++){const dx=(X+i)*q-t.x,dz=(Z+j)*q-t.z;let v=1e9;for(const p of tops)v=Math.min(v,p[2]+p[0]*dx+p[1]*dz);for(const p of side)v=Math.min(v,(p[2]-dx*p[0]-dz*p[1])*p[3]);const k=i+j*w;if(v>0&&base+v>H[k]){H[k]=base+v;S[k]=ROCK;T.t[k]=tone}}}
     const n=this.bits,m=this.m;for(let j=G;j<h-G;j++)for(let i=G;i<w-G;i++){const k=i+j*w,o=(X+i&m)|((Z+j&m)<<n);this.h[o]=H[k];this.s[o]=S[k];this.w[o]=W[k];this.on[o]=T.r[k]}
-    C.tint?.(this,T,X,Z,w,h,G)}
+    C.tint?.(this,T,X,Z,w,h,G);C.dirtwork?.(this,T,X,Z,w,h,G)}
 }
 /* where each corner of a 25 cm cell really sits. Nudged off the grid, so the land is loose triangles and not a sheet of graph paper */
 const nudge=(i,j)=>{let h=Math.imul(i,374761393)+Math.imul(j,668265263)|0;h=Math.imul(h^h>>>13,1274126177);h^=h>>>16;nudge.x=((h&1023)/1023-.5)*.62;nudge.z=((h>>>10&1023)/1023-.5)*.62};
