@@ -297,14 +297,14 @@ class RigView{
       case'leaf':{const l=k.leaf;this.leaves(ax,sim,{x:l.x,out:l.h,inn:l.h,swing:l.shackle==='both'||l.shackle==='in'||l.shackle==='out'?l.shackle:'none',pack:l.pack,G:.15,tied:l.tied});
         // plain shocks when the leafs do all the work
         if(!D.show.some(e=>e.k==='spring')){const[A_,B_]=this.berth(ax,sim,[l.x-.05,a.y+Math.min(.62,(this.lid?.(a)??9)-a.y),a.z+dir*.13],[l.x+.085,a.portal-.075,dir*.055]);for(const s of[1,-1]){const A=F([s*A_[0],A_[1]-a.y,A_[2]-a.z]),B=X([s*B_[0],B_[1],B_[2]]);S(q.shU,A,B,{part:[0,.52],mA:'up',mB:'up'});S(q.shL,A,B,{part:[.5,1]})}}break}
-      case'spring':for(const s of[1,-1]){const m=p=>[s*p[0],p[1],p[2]],h=ax.solid?b:ax.bodies[s>0?0:1],sp=ax.sp[s>0?0:1],B=ax.solid?X(m(k.B)):X([-s*.1,.05,.02],h);
+      case'spring':for(const s of[1,-1]){const m=p=>[s*p[0],p[1],p[2]],h=ax.solid?b:ax.bodies[s>0?0:1],sp=ax.sp[s>0?0:1],B=ax.solid?X(m(k.B)):D.arms?this.onArm(a,h,s,k.B,ch):X([-s*.1,.05,.02],h);
         if(k.lever>1){const x=k.A[0],y=.40,z=k.A[2],tip=o=>ch.at([s*(x+.13),a.y+y+sp.s*.9,a.z+z],o),kick=o=>ch.at([s*x,a.y+y+.13,a.z+z+dir*(.02+sp.s*.62)],o),far=F([s*(x-.02),y+.10,z+dir*.72]);bar(q.link,B,tip);S(q.plate,F([s*x,y,z]),tip);S(q.plate,F([s*x,y,z]),kick);ball(F([s*x,y,z]),1.4,{mA:'pin'});S(q.shU,far,kick,{part:[0,.5]});S(q.shL,far,kick,{part:[.45,1]});S(q.coil,far,kick,{part:[.06,.9]});continue}
         // it can't stand up any higher than the floor over it, or you'd be sitting on it
         const A=F(m([k.A[0],Math.min(k.A[1],(this.lid?.(a)??9)-a.y),k.A[2]]));if(k.kind==='air'){S(q.bag,B,A,{part:[.08,.62]});S(q.shU,B,A,{part:[.62,1]})}
         else if(k.kind==='hydro'){S(q.hyd,A,B,{part:[0,.6]});S(q.shU,A,B,{part:[.55,1]})}
         else if(k.kind==='torsion'){const z=k.A[2],P=F([s*k.A[0]*.8,.16,z]),T=F([s*k.A[0]*.8,.16,z+dir*.95]);S(q.link,P,T);S(q.arm,P,B);const U=F(m([k.A[0],.55,z])),V=X([s*k.B[0],0,k.B[2]],h);S(q.shU,U,V,{part:[0,.52]});S(q.shL,U,V,{part:[.5,1]})}
         else{if(k.kind==='coil'){const C=F([s*k.A[0],Math.min(.38,(this.lid?.(a)??9)-a.y),k.A[2]]);S(q.coil,C,B,{mA:'seat'});const U=F([s*(k.A[0]-.13),k.A[1]+.06,k.A[2]+dir*.1]),V=ax.solid?X([s*(k.B[0]-.1),0,k.B[2]+dir*.08]):B;S(q.shU,U,V,{part:[0,.52]});S(q.shL,U,V,{part:[.5,1]})}
-          else{S(q.shU,A,B,{part:[0,.5]});S(q.shL,A,B,{part:[.45,1]});S(q.coil,A,B,{part:[.06,.9]})}}}break}}
+          else{S(q.shU,A,B,{part:[0,.5]});S(q.shL,A,B,{part:[.45,1]});S(q.coil,A,B,{part:[.06,.9]});if(D.arms)ball(B,.8,{mB:0})}}}break}}
     this.tag=null}
   /* cylinders beside the springs and the lines that join them */
   plumbing(sim){const{S,proto:q,P}=this,ch=sim.ch,X=sim.axles,top=ax=>s=>[s*(ax.a.susp.perch-.17),Math.min(P.roof-.12,ax.a.y+.58),ax.a.z-Math.sign(ax.a.z)*.16],at=p=>o=>ch.at(p,o),line=(...p)=>{for(let i=1;i<p.length;i++)S(q.hose,at(p[i-1]),at(p[i]))},f=X[0],r=X[X.length-1],tf=top(f),tr=top(r),low=P.belly+.16;
