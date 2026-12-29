@@ -66,8 +66,17 @@ It should not look like *Over the Hill*: no bright cyan skies, no oversized blac
 - A creek too far off to be a whole dot wide is still a steady blue line. That line is painted into the ground, and the real water takes over as you get close.
 - Big maps don't look like they end. The hills past the edge start out the color of the ground they carry on from, turn into woods with openings in them, then haze. A hem hangs off the seam so sky never shows through it. `node dev/edge.mjs` looks for cracks.
 - Open country never ends, so nothing on its horizon is painted scenery. Every far hill is land you can drive to, in the color of the trees or rock you'll find when you get there (`tintFar` in `frontier.js`).
+- A rut is cut into the ground, not drawn on top of it. The walls are steep, torn and dark, and what came out of it is piled along both sides. Water only stands in the bottom, and torn up mud is rough, so it never shines like plastic. Two tires that go two ways leave two tracks. From the next hillside it's a dark line that's still in the right place (`ruts.js`).
 - Mountains painted on the sky stand behind every real hill, never in front of one. Power line is dark wire, not string that glows.
 - Of the solid things, the ground gets painted last, with only the painted mountains and the sky after it. It's the most work of anything on the screen, so whatever's going to cover it goes first (`LATE` in `trail.js`).
+
+## Up close
+
+- From the road a tree is folded leaves on a plain pole, and that's all it needs to be. Within a few steps of the camera its boughs turn into sprays with a crease down every one, and its trunk grows bark: orange plates on a ponderosa, long furrows on a fir, a split silver pole on a dead one. Right up against it, the sprays grow needles. Grass, ferns, brush, sage, stones, boulders, ledges and dirt all go the same way.
+- More shapes, not more texture. It's still flat faces you can count, in the same colors and the same light. When something changes over you shouldn't be able to say what changed, only that there's more to look at.
+- Everything changes over by the same pattern of holes that clears a tree out from in front of your rig. The plain one leaves exactly the dots the fine one fills, so there's never a gap. Anything new that needs a closer look should use those too (`HOLES` in `upclose.js`).
+- It goes by the bough, not by the tree, and only so many get to. Any more than that around you and the line comes in closer until they fit, so the thickest woods there are cost what they're allowed to and no more (`WOOD` and `LOW`). The closest step is only for when you're on foot or flying, and it's one or two trees' worth.
+- A drive shouldn't cost anything. With nothing near, nothing gets drawn, and boulders, ledges and dirt are cut finer in the ground's own paint, so they never add a thing. `node dev/upclose.mjs` checks all of this.
 
 ## Whoever's driving
 
@@ -125,6 +134,13 @@ Every bench in the vehicle creator gets its parts from one file, `jig.js`, so an
 - Add it to `dev/shop.mjs`. That makes every bench with every kind of part on it and finds anything that floats, goes through the floor or weighs too much. `SAY=1` tells you the line that drew the loose piece.
 
 The camp on the opening screen is in `campsite.js`: the chair, the cooler, the pot, the wood, the tracks behind the truck and the big pines.
+
+## Stacks
+
+- You can follow one with your finger from the motor to the tip. It starts inside something, a turbo or a manifold or a set of headers, and it never just stops at a floor.
+- Nothing about where it stands is typed in for any one truck. It feels around behind the cab for a clear spot with floor under it, and works out how to get there past the frame, the axle, the springs and the driveshaft (`stack.js`). A new body gets a stack for free.
+- What makes it look like one: a heat shield with long slots in it, two straps that hold on to something, a collar where it comes through the floor, and a turnout at the top you can see down into.
+- Steel that's been hot. Warm gray, brown toward the tip, black where the smoke leaves. No chrome and no flames.
 
 ## Inside a cab
 
@@ -199,6 +215,7 @@ About how many triangles: a load 700 to 3,500, a trailer's body 9 to 11,000 with
 | A trunk with cuts in it, stumps, logs, the chainsaw, gloves, the axe | `Bark` and `Kitbag` in `sawview.js` |
 | The mountain, water, signs, flags | `trail.js` |
 | The ground up close and far off, its walls and its marks | `groundCloth` in `trail.js` |
+| Trees, plants, stones and rock from a few steps away | `upclose.js` |
 | Far creeks, and the land past the edge of a big map | `brooklines` and `beyond` in `country.js` |
 | The garage, which doubles as the test scene for the look | `stage.js` |
 | The benches: shared parts, bearings, bolts, stands | `jig.js`, and one `...view.js` for each bench |

@@ -31,6 +31,8 @@ A new script goes in `page.html`, on its own line so it doesn't fight with anybo
 - **The math files have no drawing in them.** Everything above `dash.js` in `FILES.md` runs in plain node. That's how they get tested, and it's the half that moves to a game engine someday.
 - **Quality settings only change when he changes them.** Nothing automatic.
 - **The repository is public.** No personal information in code, notes or commit messages. The dev screen's password isn't written down anywhere in here, only what it scrambles to (`lab.js`).
+- **When the land goes, everything lets go of it.** One forgotten list that still points at a truck keeps the truck, the land it was on, and 50 MB of a small phone. `letGo()` in `game.js` is where that happens, and `dev/stays.mjs` weighs it.
+- **A truck on screen (`RigView`) is one object that twenty scripts hang things on**, and so are `Foot`, `Career` and the land. `clash.mjs` can't see two of them picking the same name in there. The snowcat lost its tracks that way, to the brake pedal.
 - **No logos, no brand names on the models**, and nothing that looks like somebody else's game.
 
 ## Testing on a small machine
@@ -44,15 +46,16 @@ A test opens a real browser with no graphics chip, and that's slow. Three at onc
 
 | You changed | Run |
 |---|---|
-| Any screen, saving, the app itself | `app`, `start`, `garage`, `inclaude` |
-| Driving, tires, engines, anything in `physics.js` | `drive`, `drive2`, `engine`, `revs`, `fuzz`, `fell`, and the paper half of every bench |
+| Any screen, saving, the app itself | `app`, `start`, `garage`, `inclaude`, `stays` |
+| Driving, tires, engines, anything in `physics.js` | `drive`, `drive2`, `engine`, `revs`, `smoke`, `fuzz`, `fell`, and the paper half of every bench |
 | A bench | its own test (`axle`, `frame`, `bare`, `box`, `tire`, `brake`, `cool`, `steer`, `room`), and `shop` for the models on it |
-| The land, roads, bridges | `world`, `country`, `roads`, `under` |
-| A truck's looks | `studio check`, `studio look`, `pipes check`, `cab` |
+| The land, roads, bridges | `world`, `country`, `roads`, `under`, `edge` for how it's drawn past the map |
+| A truck's looks | `studio check`, `studio look`, `pipes check`, `cab`, `driver`, and `joined`, which is every truck drawn in one piece against the same truck in all its pieces |
 | Trailers, loads, bolt-ons, tracks | `towed` |
 | A job, the radio, the campaign | `career` (plays every job by itself), `odd`, `keep` (closes the game halfway through each one), `which`, `voices`, `high` for chapter three |
 | Getting out, felling, campfires | `foot`, `tree`, `camp` |
 | Anything that draws | `fast`, which holds every quality level to a budget |
+| Music | `score`, `tape` |
 
 Looking at things: `dev/shot.mjs` for any screen, `dev/studio.mjs` for a truck, `dev/prop.mjs` for one object by itself, `dev/land.mjs` for a camera anywhere out in the country.
 
