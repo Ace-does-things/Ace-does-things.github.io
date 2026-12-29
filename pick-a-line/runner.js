@@ -490,11 +490,11 @@ const spin=(L,n)=>wheelOf(L,n).rotateZ(-PI/2),
 // all of it, for a rig. m: what it's made of
 function rimSeven(v,hub){const R=v.P.axles[0].wheel.rim,lx=v.P.wid*.44,K=new Kit(-R,R),{m}=v,f=clamp((v.o.tires.design?.out||0)*IN,-lx*.42,lx*.8),x0=lx*.47-f*.85,nut=.0699,
   // black wheels have to read as black, so dust doesn't take to these the way it does to a steel one
-  M=m.seven??=weather(std(v.o.wheels.color||'#26282a',.42,{metalness:.3}),{hold:.4});K.add(M,spin(LIP.map(([r,x])=>[r*R,x*lx]),28));for(const g of seven(R,j=>lx*SPOKE[j][2]-f*(j>3?.7:.85),j=>SPOKE[j][3]))K.add(M,g);
+  M=m.seven??=weather(std(v.o.wheels.color||'#26282a',.42,{metalness:.3}),{hold:.15}),hole=m.pit??=weather(std('#0f0f10',.95),{hold:.15});K.add(M,spin(LIP.map(([r,x])=>[r*R,x*lx]),28));for(const g of seven(R,j=>lx*SPOKE[j][2]-f*(j>3?.7:.85),j=>SPOKE[j][3]))K.add(M,g);
   // the hub: a dished face the spokes grow out of, holes for the nuts, and a cap. bare: it's a spare, so there's nothing in the holes
   K.add(M,spin([[R*.40,x0-.046],[R*.415,x0-.010],[R*.385,x0+.0035],[R*.215,x0+.0035],[R*.205,x0+.013],[R*.148,x0+.015]],21));
   K.add(M,spin([[.001,x0+.0235],[R*.128,x0+.0230],[R*.152,x0+.0140]],16));
-  for(let i=0;i<6;i++){const a=(i+.25)/6*TAU,y=Math.cos(a)*nut,z=Math.sin(a)*nut;K.add(m.frame,raw(new T.CircleGeometry(.0165,9)).rotateY(PI/2),x0+.0052,y,z);if(hub!=='bare')K.add(M,put(cyl(.0100,.024,6,.0088),0,0,0,0,0,-PI/2),x0+.0140,y,z)}
+  for(let i=0;i<6;i++){const a=(i+.25)/6*TAU,y=Math.cos(a)*nut,z=Math.sin(a)*nut;K.add(hole,raw(new T.CircleGeometry(.0165,9)).rotateY(PI/2),x0+.0052,y,z);if(hub!=='bare')K.add(M,put(cyl(.0100,.024,6,.0088),0,0,0,0,0,-PI/2),x0+.0140,y,z)}
   // the valve
   K.add(m.black,put(cyl(.0046,.034,6),0,0,0,0,0,PI/2),lx*.86,-R*.868,0);
   if(v.o.tires.beadlock){K.add(m.accent,spin([[R*.80,lx*.93],[R*.82,lx*1.06],[R*1.05,lx*1.06],[R*1.09,lx*.88]],30));for(let i=0;i<20;i++){const a=i/20*TAU;K.add(m.brass,put(cyl(.0085,.014,6),0,0,0,0,0,PI/2),lx*1.065,Math.sin(a)*R*.94,Math.cos(a)*R*.94)}}return K}
