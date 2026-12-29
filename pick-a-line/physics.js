@@ -108,6 +108,9 @@ const hullOf=(P,wheels)=>{const h=P.shell||{},len=P.nose+P.tail,W=P.half*2,rows=
   const tires=wheels.map(w=>{const o=w.ax.a.wheel,K=o.belt,q=K?{V:K.long?0:.35*K.len*(K.h+K.r)*o.wid,side:K.len*(K.h+K.r)*.75,front:(K.h+K.r)*o.wid,h:K.h,r:K.r,roll:K.drive}:{V:3.14*(o.R*o.R-o.rim*o.rim)*o.wid*.94,side:2.8*o.R*o.R,front:2*o.R*o.wid,h:o.R,r:o.R,roll:o.R};return Object.assign(q,{wid:o.wid,L:-1e9,u:0,w:0,d:1})});
   return{rows,cab,float:[...cab,...iron],V:cab.reduce((v,q)=>v+q.A*q.H,0),leak:h.leak||.01,gap:h.gap||0,sill:h.sill||0,tires,pads:P.boat?P.float.map(p=>near(p[0],p[2])):null}};
 
+// how deep the water is when it's holding up that much of a truck: half of it is .5
+const floatsAt=(P,k)=>{const K=hullOf(P,P.axles.flatMap(a=>[{ax:{a}},{ax:{a}}])),up=d=>1e3*(K.float.reduce((v,q)=>v+q.A*q.H*clamp((d-P.hs-q.l[1])/q.H,0,1),0)+K.tires.reduce((v,q)=>{const s=clamp(d/(q.h+q.r),0,1);return v+q.V*s*s*(3-2*s)},0));let a=0,b=4;if(up(b)<P.total*k)return 0;for(let i=0;i<20;i++){const m=(a+b)/2;if(up(m)<P.total*k)a=m;else b=m}return b};
+
 class Sim{
   constructor(P,world){
     this.P=P;this.world=world;this.time=0;this.ch=new Body(P.mass,P.I);this.cars=[];this.wheels=[];this.springs=[];this.links=[];this.wraps=[];this.pins=[];this.ties=P.ties?.length?P.ties:null;this.axles=[];this.units=[];
@@ -495,6 +498,8 @@ class Sim{
     this.soaked=wheel?1:this.soaked*Math.exp(-dt*(.02+.075*Math.min(1,Math.hypot(c.v[0],c.v[2])/4)));this.stop=1-(1-(P.soak??1))*this.soaked;
     if(!P.boat)this.wet=wet/n;else if(!any)this.wet=0;const was=S.on;S.on=any||this.bilge>.002;if(!any)S.up=S.off=0;if(!S.on){if(was){S.in=-1e9;S.bay=S.go=S.crest=S.over=0;this.bilge=0}if(this.spark)this.spark=Math.max(0,this.spark-dt/(this.runs()?12:28));this.drown=0;return}
     if(K.cab.length&&!P.boat)this.leak(dt);if(any)this.bowwave(dt);if(!P.sealed&&!P.boat)this.choke(dt);else this.drown=0;if(any)this.adrift(dt)}
+  // it's quit, and it won't start until the spark's dried out
+  get damp_(){return this.spark>.55&&!this.runs()}
   runs(){return!this.dead&&this.units.some(u=>u.u.servo||!u.off)}
   // how high the water stands under the hood
   under(){const r=this.hull.rows,L=Math.max(r[0].L,r[1].L);return L<-1e8?-1e9:L+this.sea.bay}

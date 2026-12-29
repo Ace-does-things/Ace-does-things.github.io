@@ -41,4 +41,5 @@ const BROKE=J=>{const o=[],S=J.sim,all=S.all,two=S.axles.length<3,half=b=>!S.P.r
   // stop leak: it turns to glass wherever it's getting out. That'll hold for a while, if you're nice to it
   for(const u of S.units)if(u.blown>.5)o.push({key:'gasket',name:'Pour stop leak in for the head gasket',sub:'It’ll get you home. It won’t get you much further',icon:'temp',need:['patch','water'],mins:25,go(){u.blown=.25;u.cook=0;S.cool=Math.max(S.cool,.92);S.temp=Math.max(80,S.temp-30)}});
   if(S.dead&&!S.dry&&!S.units.some(u=>u.gone))o.push({key:'drown',name:'Pull the plugs and clear the water out',icon:'drop',need:['tools'],mins:35,go(){S.dead=false;S.drown=0;S.units.forEach(u=>u.reset())}});
+  if(S.damp_&&!S.dead)o.push({key:'damp',name:'Dry the ignition off',sub:S.sea.bay>0?'It won’t stay dry till it’s out of the water':'A rag and your breath',icon:'drop',mins:8,go(){S.spark=.3;S.units.forEach(u=>u.reset())}});
   if(S.dry)o.push({key:'dry',name:'Pour in the spare fuel',icon:'drop',need:['fuel'],mins:4,go(){S.had=S.burn+5*FUEL[S.P.fuel.kind].mj*1e6;S.dry=S.dead=false;S.units.forEach(u=>u.reset())}});return o};
