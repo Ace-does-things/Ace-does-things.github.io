@@ -9,13 +9,20 @@ const WB=109.8,HUB=15.8;                                               // wheelb
 /* ---------- a surface with a flat pattern ----------
    grids: rows of corners, each [u, v, x, y, z]. u and v are where it is on the pattern, the rest is where it is on the truck. Panels get cut out of the pattern like cloth, and come out bent to the shape.
    Inside one triangle of the grid everything stays dead flat, so the only creases you see are the ones that are written down. face: roughly which way is out */
+// twice how much room an outline takes up. Less than nothing if it runs the other way around
+const area2=P=>{let A=0;for(let i=0,n=P.length;i<n;i++){const a=P[i],b=P[(i+1)%n];A+=a[0]*b[1]-b[0]*a[1]}return A};
 class Form{
   constructor(grids,face){const V=this.V=[],T_=this.T=[],met=new Map();for(const grid of grids){const id=grid.map(r=>r.map(p=>{const k=p[0].toFixed(3)+','+p[1].toFixed(3);if(!met.has(k))met.set(k,V.push({u:p[0],v:p[1],p:p.slice(2),n:[0,0,0]})-1);return met.get(k)}));
     for(let i=0;i<grid.length-1;i++)for(let j=0;j<grid[i].length-1;j++){const a=id[i][j],b=id[i][j+1],c=id[i+1][j+1],d=id[i+1][j],far=(p,q)=>Math.hypot(...[0,1,2].map(k=>V[p].p[k]-V[q].p[k]));T_.push(...far(a,c)<=far(b,d)?[[a,b,c],[a,c,d]]:[[a,b,d],[b,c,d]])}}
     this.T=T_.map(t=>{let q=t.map(i=>V[i]);const area=(q[1].u-q[0].u)*(q[2].v-q[0].v)-(q[2].u-q[0].u)*(q[1].v-q[0].v);if(Math.abs(area)<1e-7)return null;if(area<0)q=[q[0],q[2],q[1]];const e=(a,b)=>[0,1,2].map(k=>b.p[k]-a.p[k]),x=e(q[0],q[1]),y=e(q[0],q[2]);let n=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];if(n[0]*face[0]+n[1]*face[1]+n[2]*face[2]<0)n=n.map(k=>-k);for(const w of q)for(let k=0;k<3;k++)w.n[k]+=n[k];
       // h: how tall it is over each side, so how far off a spot is can be told from how much of a corner it has
       const side=(a,b)=>Math.hypot(b.u-a.u,b.v-a.v)||1,A2=Math.abs(area);return{q,h:[A2/side(q[1],q[2]),A2/side(q[2],q[0]),A2/side(q[0],q[1])],box:[Math.min(...q.map(w=>w.u)),Math.min(...q.map(w=>w.v)),Math.max(...q.map(w=>w.u)),Math.max(...q.map(w=>w.v))]}}).filter(Boolean);
-    for(const w of V){const l=Math.hypot(...w.n)||1;w.n=w.n.map(k=>k/l)}}
+    for(const w of V){const l=Math.hypot(...w.n)||1;w.n=w.n.map(k=>k/l);w.r=new Set()}
+    // Triangles side by side with no bend between them count as one flat (r). Nothing gets cut along a line you couldn't see
+    const E=new Map(),key=(a,b)=>V.indexOf(a)<V.indexOf(b)?V.indexOf(a)*1e4+V.indexOf(b):V.indexOf(b)*1e4+V.indexOf(a),off=(t,w)=>{const m=this.mix(t,w.u,w.v);return Math.hypot(...[0,1,2].map(k=>m[0]*t.q[0].p[k]+m[1]*t.q[1].p[k]+m[2]*t.q[2].p[k]-w.p[k]))};let n=0;
+    for(const t of this.T){t.k=t.q.map((a,i)=>key(a,t.q[(i+1)%3]));for(const k of t.k)E.has(k)?E.get(k).push(t):E.set(k,[t])}
+    for(const t of this.T)if(t.r==null){const l=[t];t.r=n++;while(l.length)for(const k of l.pop().k)for(const q of E.get(k))if(q.r==null&&q.q.every(w=>off(t,w)<.008)){q.r=t.r;l.push(q)}}
+    for(const t of this.T){t.bend=t.k.map(k=>E.get(k).length<2||E.get(k).some(q=>q.r!==t.r));for(const w of t.q)w.r.add(t.r)}}
   // how much of each corner of a triangle there is at a spot
   mix(t,u,v){const[a,b,c]=t.q,d=(b.v-c.v)*(a.u-c.u)+(c.u-b.u)*(a.v-c.v),p=((b.v-c.v)*(u-c.u)+(c.u-b.u)*(v-c.v))/d,q=((c.v-a.v)*(u-c.u)+(a.u-c.u)*(v-c.v))/d;return[p,q,1-p-q]}
   // which triangle a spot's in, or the closest one if it's off the edge
@@ -24,13 +31,27 @@ class Form{
   lay(t,u,v,d=0){const w=this.mix(t,u,v),o=[0,0,0],n=[0,0,0];for(let i=0;i<3;i++)for(let k=0;k<3;k++){o[k]+=w[i]*t.q[i].p[k];n[k]+=w[i]*t.q[i].n[k]}if(d){const l=Math.hypot(...n)||1;for(let k=0;k<3;k++)o[k]+=n[k]/l*d}return o}
   at(u,v,d=0){return this.lay(this.find(u,v),u,v,d)}
   // a panel: the outline, holes in it, and how far off the surface it stands. Comes back as loose triangles, in inches
-  cut(loop,holes=[],d=0){const all=[loop,...holes].flat(),F=T.ShapeUtils.triangulateShape(loop.map(p=>new T.Vector2(...p)),holes.map(h=>h.map(p=>new T.Vector2(...p)))),out=[];
+  cut(loop,holes=[],d=0){const all=[loop,...holes].flat(),F=T.ShapeUtils.triangulateShape(loop.map(p=>new T.Vector2(...p)),holes.map(h=>h.map(p=>new T.Vector2(...p)))),out=[],by=new Map();
     for(const f of F){const t=f.map(i=>all[i]),x0=Math.min(t[0][0],t[1][0],t[2][0]),x1=Math.max(t[0][0],t[1][0],t[2][0]),y0=Math.min(t[0][1],t[1][1],t[2][1]),y1=Math.max(t[0][1],t[1][1],t[2][1]);
       for(const q of this.T){if(q.box[0]>x1||q.box[2]<x0||q.box[1]>y1||q.box[3]<y0)continue;let P=t;for(let i=0;i<3&&P.length;i++){const a=q.q[i],b=q.q[(i+1)%3],side=p=>(b.u-a.u)*(p[1]-a.v)-(b.v-a.v)*(p[0]-a.u),N=[];for(let j=0;j<P.length;j++){const p=P[j],r=P[(j+1)%P.length],s=side(p),e=side(r),S=Math.abs(s)<1e-7?0:s,E=Math.abs(e)<1e-7?0:e;if(S>=0)N.push(p);if(S*E<0){const k=S/(S-E);N.push([p[0]+(r[0]-p[0])*k,p[1]+(r[1]-p[1])*k])}}P=N}
-        if(P.length<3)continue;let A=0;for(let j=1;j<P.length-1;j++)A+=Math.abs((P[j][0]-P[0][0])*(P[j+1][1]-P[0][1])-(P[j+1][0]-P[0][0])*(P[j][1]-P[0][1]));if(A<2e-5)continue;/* the same corner worked out from both sides of a line comes out a hair different, and you'd see daylight through that */const W=P.map(p=>this.lay(q,p[0],p[1],d).map(k=>Math.round(k*2048)/2048));for(let j=1;j<W.length-1;j++)out.push(...W[0],...W[j],...W[j+1])}}
+        if(P.length>2)by.has(q.r)?by.get(q.r).push([q,P]):by.set(q.r,[[q,P]])}}
+    // the same corner worked out from both sides of a line comes out a hair different, and you'd see daylight through that
+    const put=(q,p)=>this.lay(q,p[0],p[1],d).map(k=>Math.round(k*2048)/2048);
+    for(const l of by.values()){const w=this.sew(l,all);if(w){for(const p of w)out.push(...put(p.q,p));continue}
+      for(const[q,P]of l){if(Math.abs(area2(P))<2e-5)continue;const W=P.map(p=>put(q,p));for(let j=1;j<W.length-1;j++)out.push(...W[0],...W[j],...W[j+1])}}
     return out}
+  // pieces of one flat, sewn back into the fewest triangles that cover the same spot. Lines two pieces share cancel out, and what's left is the edge of it. Comes back empty if that didn't work out
+  sew(l,keep){const at=[],out=[],E=new Map(),near=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])<6e-4,id=(q,p)=>{let i=at.findIndex(w=>near(w,p));if(i<0){i=at.length;const w=[p[0],p[1]];w.q=q;at.push(w)}return i};let all=0,got=0;
+    for(const[q,P]of l){const A=area2(P);all+=Math.abs(A);const I=P.map(p=>id(q,p)).filter((k,i,L)=>k!==L[(i+L.length-1)%L.length]);if(A<0)I.reverse();if(I.length>2)I.forEach((a,i)=>{const b=I[(i+1)%I.length],back=E.get(b);if(back?.includes(a)){back.splice(back.indexOf(a),1)}else E.has(a)?E.get(a).push(b):E.set(a,[b])})}
+    const loops=[];for(const[a,L]of E)while(L.length){const P=[a];let i=L.pop();while(i!==a){P.push(i);const n=E.get(i);if(!n?.length||P.length>999)return null;const p=at[P.at(-2)],c=at[i],turn=k=>{const e=[c[0]-p[0],c[1]-p[1]],f=[at[k][0]-c[0],at[k][1]-c[1]];return Math.atan2(e[0]*f[1]-e[1]*f[0],e[0]*f[0]+e[1]*f[1])};let j=0;for(let k=1;k<n.length;k++)if(turn(n[k])>turn(n[j]))j=k;i=n.splice(j,1)[0]}
+      // a corner in the middle of a straight line goes, unless it's one of the panel's own or three flats meet there
+      for(let k=0;k<P.length&&P.length>3;){const p=at[P[(k+P.length-1)%P.length]],c=at[P[k]],n=at[P[(k+1)%P.length]],x=(c[0]-p[0])*(n[1]-c[1])-(c[1]-p[1])*(n[0]-c[0]);if(Math.abs(x)<4e-4*Math.hypot(n[0]-p[0],n[1]-p[1])&&!keep.some(q=>near(q,c))&&!this.V.some(w=>w.r.size>2&&near([w.u,w.v],c)))P.splice(k,1);else k++}
+      loops.push(P.map(i=>at[i]))}
+    const big=loops.filter(P=>area2(P)>1e-5),gone=loops.filter(P=>area2(P)<-1e-5),within=(p,L)=>{let c=false;for(let i=0,j=L.length-1;i<L.length;j=i++)if((L[i][1]>p[1])!==(L[j][1]>p[1])&&p[0]<(L[j][0]-L[i][0])*(p[1]-L[i][1])/(L[j][1]-L[i][1])+L[i][0])c=!c;return c},v2=L=>L.map(p=>new T.Vector2(...p));
+    for(const P of big){const H=gone.filter(h=>within([(h[0][0]+h[1][0])/2,(h[0][1]+h[1][1])/2],P)),a=[P,...H].flat();for(const f of T.ShapeUtils.triangulateShape(v2(P),H.map(v2))){const t=f.map(i=>a[i]),A=Math.abs(area2(t));got+=A;if(A>2e-5)out.push(...t)}}
+    return Math.abs(got-all)<2e-4+all*2e-4?out:null}
   // where a line from a to b crosses the creases, as shares of the way along
-  marks(a,b){const l=[0,1],du=b[0]-a[0],dv=b[1]-a[1];for(const t of this.T){if(t.box[0]>Math.max(a[0],b[0])||t.box[2]<Math.min(a[0],b[0])||t.box[1]>Math.max(a[1],b[1])||t.box[3]<Math.min(a[1],b[1]))continue;for(let i=0;i<3;i++){const p=t.q[i],q=t.q[(i+1)%3],eu=q.u-p.u,ev=q.v-p.v,D=du*ev-dv*eu;if(Math.abs(D)<1e-9)continue;const k=((p.u-a[0])*ev-(p.v-a[1])*eu)/D,s=((p.u-a[0])*dv-(p.v-a[1])*du)/D;if(k>.001&&k<.999&&s>-.001&&s<1.001)l.push(k)}}return l.sort((x,y)=>x-y).filter((k,i)=>!i||k-l[i-1]>.0015)}
+  marks(a,b){const l=[0,1],du=b[0]-a[0],dv=b[1]-a[1];for(const t of this.T){if(t.box[0]>Math.max(a[0],b[0])||t.box[2]<Math.min(a[0],b[0])||t.box[1]>Math.max(a[1],b[1])||t.box[3]<Math.min(a[1],b[1]))continue;for(let i=0;i<3;i++){if(!t.bend[i])continue;const p=t.q[i],q=t.q[(i+1)%3],eu=q.u-p.u,ev=q.v-p.v,D=du*ev-dv*eu;if(Math.abs(D)<1e-9)continue;const k=((p.u-a[0])*ev-(p.v-a[1])*eu)/D,s=((p.u-a[0])*dv-(p.v-a[1])*du)/D;if(k>.001&&k<.999&&s>-.001&&s<1.001)l.push(k)}}return l.sort((x,y)=>x-y).filter((k,i)=>!i||k-l[i-1]>.0015)}
   // a strip between two lines with the same number of corners. da, db: how far off the surface each one is
   band(A,B,da,db,shut=true,G=this){const o=[],n=A.length;for(let i=0;i<(shut?n:n-1);i++){const a=A[i],b=A[(i+1)%n],c=B[i],d=B[(i+1)%n],m=[...new Set([...this.marks(a,b),...G.marks(c,d)])].sort((x,y)=>x-y).filter((k,j,l)=>!j||k-l[j-1]>.0015),on=(p,q,k)=>[p[0]+(q[0]-p[0])*k,p[1]+(q[1]-p[1])*k];let P=null;for(const k of m){const q=[this.at(...on(a,b,k),da),G.at(...on(c,d,k),db)];if(P)o.push(...P[0],...q[0],...q[1],...P[0],...q[1],...P[1]);P=q}}return o}
   // the same line, laid on the truck, with a corner everywhere it crosses a crease
@@ -99,7 +120,7 @@ const forms={
   corner:()=>new Form([TUCK.map(([y,d])=>inward(CORNER,d).map(([u,x,z])=>[u,y,x,y,z]))],[.4,0,-1]),
   hatch:()=>new Form([HATCH.map(([y,z,g,x,b])=>[0,.42,.82,1].map(t=>[t*g,y,t*g,y,z+.0058*(t*g)**2]).concat([[g+3.4,y,lerp(g,x,.55),y,lerp(z+.0058*g*g,b,.42)],[33,y,x,y,b]]))],[.2,0,-1]),
   side:()=>new Form([ZL.map(z=>ROW.map((_,i)=>[z,rowY(i,z),sideX(i,z),rowY(i,z),z])),ZU.map(z=>{const t=topY(z),b=along(BEND,z)*.9;return[[z,rowY(7,z),sideX(7,z),rowY(7,z),z],...[[1.45,0],[.55,.9],[0,2.1]].map(([d,r])=>[z,t-d,lean(t-d)-r+b,t-d,z])]})],[1,0,0]),
-  fender:()=>new Form([[23.4,22,20.7,19,17,14.5,10,5,0,-5,-9,-14.2,-18,-20.2,-22.4].map(z=>{const s=shoulder(z),c=xy(CREST,z),e=xy(EDGE,z);return[...ROW.slice(0,6).map((_,i)=>[z,rowY(i,z),sideX(i,z),rowY(i,z),z]),[z,s,sideX(6,z),s,z],[z,s+2,c[0],c[1],z],[z,s+4,e[0],e[1],z]]})],[1,.3,0])
+  fender:()=>new Form([[23.4,22,20.7,19,17,14.5,10,5,0,-5,-9,-14.2,-18,-20.2,-22.4,-24].map(z=>{const s=shoulder(z),c=xy(CREST,z),e=xy(EDGE,z);return[...ROW.slice(0,6).map((_,i)=>[z,rowY(i,z),sideX(i,z),rowY(i,z),z]),[z,s,sideX(6,z),s,z],[z,s+2,c[0],c[1],z],[z,s+4,e[0],e[1],z]]})],[1,.3,0])
 };
 const F_={},form=k=>F_[k]??=forms[k]();
 
@@ -151,8 +172,8 @@ function make(v){const{K,m,W,yr,zf,zl,tall,o,P}=v,TX=W/37.9,TY=tall/50.7,kN=(v.z
   {const q=part(rim('rear'),p=>-104.9-p[0]),L=tidy([...SEAM.back.slice(0,3).reverse().filter(p=>p[1]>q[0][1]+.6),...FRAME.slice(0,-1),[-22.55,47.18],[-19.75,49.94],...TOP.slice(1,-1),[-129,67.75],[-131.9,64.3],[-135.5,60],[-138.7,54.8],[-140.4,50],[-139.6,49.1],[-135.4,48.9],[-133.7,47.9],[-133,44.8],[-134.3,43.2],[-138.3,40.1],[-140.4,39.2],[-140.2,38.2],[-139.5,35.4],[-138.1,34.6],[Math.min(-126.3,q.at(-1)[0]),34],...q.slice().reverse()]);
     piece(S,L,{holes:[PANE.quarter],gap:.10})}
   /* ---- front fenders ---- */
-  {const q=[...rim('front'),...rim('frontLow')].filter(p=>p[1]>19.4),i=q.findIndex(p=>p[0]>0&&p[1]<33.35),e=i<0?q:q.slice(0,i),f=Math.min(q[0][0]-.3,-22.6);
-    piece(D,tidy([[-22.25,47.1],...SEAM.front.slice(1,5),[f,19.4],...e,...(big>1.12?[]:[[14.9,33.3],[19.3,33.3],[20.7,33.75],[21.8,34.9],[22.3,36.8]]),[20.4,38.2],[19,39.6],[17.8,41.3],[17,shoulder(17)+.05],[18.8,shoulder(18.8)+1.9],[20.7,topV(20.7)],[17,topV(17)],[10,topV(10)],[-20.2,topV(-20.2)]]))}
+  {const q=part([...rim('front'),...rim('frontLow')],p=>p[1]-18.72),i=q.findIndex(p=>p[0]>0&&p[1]<33.35),e=i<0?q:q.slice(0,i),f=Math.min(q[0][0]-.3,-23.76);
+    piece(D,tidy([[-22.25,47.1],...SEAM.front.slice(1,5),[f,18.72],...e,...(big>1.12?[]:[[14.9,33.3],[19.3,33.3],[20.7,33.75],[21.8,34.9],[22.3,36.8]]),[20.4,38.2],[19,39.6],[17.8,41.3],[17,shoulder(17)+.05],[18.8,shoulder(18.8)+1.9],[20.7,topV(20.7)],[17,topV(17)],[10,topV(10)],[-20.2,topV(-20.2)]]))}
   /* ---- flares: a step out from the skin, a flat face, and back in to the liner ---- */
   for(const k in fl){const R=[[0,-.1],[.03,.75],[.13,1.25],[.42,1.75],[.90,2.0],[1,1.75]].map(([t,d])=>fl[k].map(([a,b])=>S.at(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,d)));R.push(fl[k].map(([,b])=>S.at(b[0],b[1],-1.4)));add(m.paint,skin(R))}
   // rocker panels, painted to match
@@ -186,7 +207,8 @@ function make(v){const{K,m,W,yr,zf,zl,tall,o,P}=v,TX=W/37.9,TY=tall/50.7,kN=(v.z
       [[29.2,18.7,42.05],[28.5,18.9,42.55],[26.3,19.5,43.4],[22.6,20.3,44.45],[18.1,21.4,45.35],[11.3,22.7,46.3],[2.2,24.1,47.3],[-5.6,25.2,48.1],[-13,26,48.85]],
       [[25.6,24.7,42.95],[25,24.8,43.35],[23.3,25.2,43.95],[20.4,25.6,44.7],[16.2,26.2,45.5],[9.8,26.9,46.4],[1.2,27.7,47.4],[-6.4,28.2,48.25],[-14.2,28.6,49.1]],
       [[20.85,30.5,43.95],[20.4,30.5,44.2],[19.1,30.55,44.75],[17,30.55,45.38],[13,30.55,45.93],[7.5,30.5,46.58],[-1,30.35,47.53],[-8.2,30.15,48.38],[-15.4,30.05,49.3]]].map(l=>l.map(([z,x,y])=>[x,y,z])),R=LINES[0].map((_,i)=>LINES.map(l=>l[i]));
-    add(m.paint,skin([lip(R[0],1,.5),...R]),0,1);add(m.black,skin([R.at(-1),lip(R.at(-1),.9,.1)]));add(m.black,skin([LINES[5].map(([x,y,z])=>[x+.35,y-.7,z]),LINES[5].map(([x,y,z])=>[x-.5,y-.7,z])]));
+    // the front edge folds down over the grille, and back over the lamps, where it'd hang down into them
+    add(m.paint,skin([R[0].map(([x,y,z],i)=>[x,y-[1,1,.4,.1,.1,.1][i],z-[.5,.5,.8,1.4,1.4,1.2][i]]),...R]),0,1);add(m.black,skin([R.at(-1),lip(R.at(-1),.9,.1)]));add(m.black,skin([LINES[5].map(([x,y,z])=>[x+.35,y-.7,z]),LINES[5].map(([x,y,z])=>[x-.5,y-.7,z])]));
     // the tray the wipers sit in
     add(m.black,skin([lip(R.at(-1),.75,-.6),lip(R.at(-1),1,1.2).map(([x,y,z],i)=>[x,y+.1,z-i*.1]),base.length&&[0,12,20,25.5,28,30.2].map((x,i)=>[x,[47.9,48.1,48.5,49,49.35,49.6][i],[-13.7,-14.3,-15.7,-17.2,-18.1,-19.2][i]])]))}
 
@@ -240,6 +262,8 @@ function make(v){const{K,m,W,yr,zf,zl,tall,o,P}=v,TX=W/37.9,TY=tall/50.7,kN=(v.z
     add(chrome,[...ring(0,47.0,2.75,1.88,.42,.55),...ring(0,47.0,.82,1.78,.34,.5),...ring(0,47.85,1.75,.72,.32,.5)],1)}
   /* ---- the back glass, with a gray blade down each side and a strip under it ---- */
   {const L=[[0,49.7],[xg(49.7),49.7],[xg(54.8),54.8],[xg(60),60],[xg(64.4),64.4],[0,64.4]],e=L.slice(1,5),w=e.map(([u,y])=>[u+2.9,y]);dark(H.cut([[0,49.7],[xg(49.7)+2.8,49.7],...w.slice(1).map(([u,y])=>[u-.1,y]),[0,64.4]],[],-.12));
+    // the glass goes on up behind the spoiler. From above you'd see daylight over the top of it otherwise
+    add(m.black,skin([64.1,65.9].map(y=>[0,9.5,19,27.1].map(x=>H.at(x,y,-.16)))));
     // the blade: thick along the inside, and it runs out to nothing near the top
     const T_=[[49.75,0,2.85],[51,-.35,2.85],[54.8,-.1,2.8],[60,.55,2.75],[62.3,1.3,2.7],[62.9,2.1,2.65]];add(m.iron,skin(T_.map(([y,a,b])=>[H.at(xg(y)+a,y,-.1),H.at(xg(y)+a+.12,y,.5),H.at(xg(y)+b-.35,y,.3),H.at(xg(y)+b,y,-.1)])));
     add(m.trim,skin([[49.05,-.3],[49.15,.32],[49.75,.38],[49.95,-.1]].map(([y,d])=>[0,.42,.82,1.13].map(k=>H.at(k*xg(y),y,d)))));
@@ -266,7 +290,7 @@ function make(v){const{K,m,W,yr,zf,zl,tall,o,P}=v,TX=W/37.9,TY=tall/50.7,kN=(v.z
   {const us=[27.5,30.4,32.7,33.6,37,40.8,45.3,49.2,54],YD=[[38.6,[0,0,0,0,0,0,0,0,0]],[36.6,[.15,.15,.15,0,0,0,0,0,0]],[34,[.5,.5,.5,0,0,0,0,0,0]],[30.9,[1,.95,.85,.1,.05,0,0,0,0]],[30.2,[1.7,1.5,1.05,.12,.06,0,0,0,0]],[29.4,[3.2,2.6,1.3,.15,.08,0,0,0,0]],[28.2,[4.1,3.4,1.6,.2,.1,.05,.05,.05,.05]],[24.6,[4.5,3.8,2.3,.4,.2,.12,.1,.1,.1]],[23.4,[4.5,3.8,2.6,1.1,.6,.4,.35,.35,.35]],[22.5,[4.5,3.8,2.95,2.5,2.05,1.8,1.7,1.65,1.65]],[21.2,[4.2,3.5,2.75,2.4,1.95,1.7,1.6,1.55,1.55]],[19.7,[3.1,2.5,1.9,1.6,1.25,1,.9,.85,.85]],[18.7,[1,.6,.2,0,-.3,-.5,-.6,-.6,-.6]]],
       C=F_.bump??=new Form([YD.map(([y,l])=>us.map((u,i)=>[u,y,...off_(Math.min(u,49.2),l[i],y).map((q,k)=>k===2&&u>49.2?q+u-49.2:q)]))],[.4,0,-1]),edge=[...rim('rear').slice(-1),...rim('rearLow')],end=y=>49.2+along(edge.map(p=>[p[1],p[0]]),y)+126.1,top=[[27.55,38.55],[34.6,38.55],[35.28,35.75],[35.95,35.05],[37.0,34.6],[end(33.9),33.97]],
       side=[33.9,30.4,27,24.6,23.4,22.5,21.2,19.7,18.72].map(y=>[end(y),y]);
-    add(m.paint,C.cut(tidy([...top,...side,[27.5,18.72],[27.5,30.9],[27.55,31]]),[],0),0,1);add(m.paint,[...C.band(top,top,0,-.6,false),...C.band([[27.55,31],[27.55,38.55]],[[27.55,31],[27.55,38.55]],0,-.8,false)]);add(m.black,B.band([[27.4,38.2],[34.2,38.2],[34.9,35.7],[35.9,34.5],[37.2,34],[end(33.5),33.5]],[[27.4,39.4],[35.6,39.4],[36.1,36.4],[36.7,35.6],[37.6,35.1],[end(34.5),34.5]],-.55,-.55,false));
+    add(m.paint,C.cut(tidy([...top,...side,[27.5,18.72],[27.5,30.9],[27.55,31]]),[],0),0,1);add(m.paint,[...C.band(top,top,0,-.6,false),...C.band([[27.55,31],[27.55,38.55]],[[27.55,31],[27.55,38.55]],0,-.8,false)]);add(m.black,B.band([[27.4,38.2],[34.2,38.2],[34.9,35.7],[35.9,34.5],[37.2,34],[end(33.5),33.5]],[[27.4,39.4],[35.6,39.4],[36.1,36.4],[36.7,35.6],[37.6,35.1],[end(34.5),34.5]],-1.3,-1.3,false));
     // the middle of it. dm: how far out it is along there
     const cols=[[0,3.6],[9,3.65],[18,3.95],[24.4,4.4],[26.3,4.5]],mid_=[[26.95,()=>-3.2,30.9,.4],[26.95,()=>-1.2,30.9,1],[26.95,d=>d-1.15,30.2,1.7],[26.65,d=>d-.45,29.4,3.2],[25.8,d=>d-.1,28.2,4.1],[24.6,d=>d,24.6,4.5],[22.5,d=>d,22.5,4.5],[21.2,d=>d-.3,21.2,4.2],[19.7,d=>d-1.4,19.7,3.1],[18.7,d=>d-3.5,18.7,1]],R=mid_.map(([y,f,Y,D],i)=>[...cols.map(([u,d],j)=>off_(u,f(d),y+(j===4&&i<5?.35:0))),off_(27.5,D,Y)]);add(m.paint,skin(R),0,1);
     add(m.black,skin([[-2.9,26.7],[-2.4,29.5]].map(([d,y])=>[0,9,18,24.4,27.4].map(u=>off_(u,d,y)))));add(m.paint,skin([38.5,36.6,34,30.9].map(y=>[C.at(27.55,y),B.at(27.35,y,-.7)])));
@@ -319,13 +343,14 @@ function make(v){const{K,m,W,yr,zf,zl,tall,o,P}=v,TX=W/37.9,TY=tall/50.7,kN=(v.z
     put(c.liner,S.cut([[-94.7,65.3],[-129.2,66.1],[-131.4,63.6],[-134.9,59.4],[-138.1,54],[-139.2,49.9],[-103.6,49.9]],[inset(PANE.quarter,.25)],-1.3));put(c.liner,H.cut([[u(49.5),49.5],[u(54.8),54.8],[u(60),60],[u(64.2),64.2],[32.6,64.2],[32.6,49.5]],[],-1.5));
     put(c.liner,skin([[0,8,16,24.3].map(x=>[x,up(v.yt-.070)-(x>20?.8:0),-131.4]),[0,.4,.75,1.1].map(k=>H.at(k*xg(64.2),64.2,-1.1))]))};
   /* ---------- what Corin put on it ---------- */
-  const rack=got('roof rack'),plates=got('side panel'),inch=g=>g.scale(IN,IN,IN),knob=(r,h,n=12,r2=r)=>cyl(r,h,n,r2).rotateX(PI/2);
+  // brick: a plain box, for whatever's too small to see a rounded edge on
+  const brick=(w,h,d)=>raw(new T.BoxGeometry(w,h,d)),rack=got('roof rack'),plates=got('side panel'),inch=g=>g.scale(IN,IN,IN),knob=(r,h,n=12,r2=r)=>cyl(r,h,n,r2).rotateX(PI/2);
   /* ---- the rack: two slotted plates down the edges of the roof, eight aluminum slats between them, and a slotted wind deflector across the front. 92 by 46 and a half, a little over three inches tall ---- */
   if(rack){const RX=23.25,R=new Form([[-132.6,-36.5].map(z=>[66,72].map(y=>[z,y,RX,y,z]))],[1,0,0]),L=[[-37.6,67.15],[-40.4,69.6],[-42.6,70.9],[-44.4,71.2],[-130.4,71.2],[-131.8,70.5],[-131.9,68.7],[-131,68.2],[-52,68.0],[-45.5,67.6],[-41,66.75],[-39.2,66.7]],H=[];
     for(let i=0;i<15;i++){const z=-48.2-i*5.72,w=2.0,h=.62;H.push([[z+w,69.75],[z+w-.42,69.75+h],[z-w+.42,69.75+h],[z-w,69.75],[z-w+.42,69.75-h],[z+w-.42,69.75-h]])}
     add(m.trim,R.cut(L,H,0));for(const h of H)add(m.trim,R.band(h,h,0,-.5));add(m.trim,R.band(L,L,0,-.5));
     // the lip folded in along the top, and the feet it stands on
-    add(m.trim,skin([[RX,71.2],[RX-1.1,71.2]].map(([x,y])=>[-44.4,-130.4].map(z=>[x,y,z]))));for(const z of[-50.5,-84,-123]){put_(m.trim,chunk(.24*IN,2.9*IN,3.4*IN,.002),RX-.62,69.35,z);put_(m.trim,chunk(2.6*IN,.24*IN,3.4*IN,.002),RX-1.8,68.12,z);for(const q of[.85,-.85])put_(m.steel,put(cyl(.0085,.005,6),0,0,0,0,0,PI/2),RX+.1,68.75,z+q)}
+    add(m.trim,skin([[RX,71.2],[RX-1.1,71.2]].map(([x,y])=>[-44.4,-130.4].map(z=>[x,y,z]))));for(const z of[-50.5,-84,-123]){put_(m.trim,brick(.24*IN,2.9*IN,3.4*IN),RX-.62,69.35,z);put_(m.trim,brick(2.6*IN,.24*IN,3.4*IN),RX-1.8,68.12,z);for(const q of[.85,-.85])put_(m.steel,put(cyl(.0085,.005,6),0,0,0,0,0,PI/2),RX+.1,68.75,z+q)}
     for(let i=0;i<8;i++){const z=-45.8-i*11.85;K.add(m.trim,chunk(X(22.9)*2,.8*IN,3.2*IN,.004),0,Y(70.5),Z(z))}
     // the deflector
     const F=new Form([[0,1].map(t=>[-23.1,0,23.1].map(x=>[x,t*6,x,lerp(67.05,71.15,t),lerp(-36.9,-41.7,t)-(x?1.7*(1-t):0)]))],[0,.7,.7]),o=[[-22.9,.1],[22.9,.1],[22.9,4.6],[21.4,5.95],[-21.4,5.95],[-22.9,4.6]],q=[];for(let i=0;i<9;i++){const x=-18.8+i*4.7;q.push([[x-1.55,2.5],[x-.95,3.9],[x+1.75,3.9],[x+1.15,2.5]])}
@@ -342,7 +367,7 @@ function make(v){const{K,m,W,yr,zf,zl,tall,o,P}=v,TX=W/37.9,TY=tall/50.7,kN=(v.z
     for(const x of[0,9.6,18.6])for(const s of x?[1,-1]:[1])add(shell,skin([[-62,7.75],[-64,8.22],[-94,8.72],[-116.5,8.78],[-118.5,8.35]].map(([z,h],i)=>[-2.6,-2.0,2.0,2.6].map((d,j)=>[s*(x+d),U(74.55)+(j%3?h:h-.45-(i?0:.05)),z]))),1);
     // the seam it closes on, the hinge across the front, two latches on the back and one down each side
     add(m.trim,skin([[w+.05,74.5],[w+.5,74.75],[w+.5,75.25],[w-.05,75.5]].map(([x,y])=>[-43.6,-127.4].map(z=>[x,U(y),z]))));for(const z of[-42.7,-128.25])box(m.trim,w*2-1,.8,.7,0,75,z,.2);K.add(m.black,put(cyl(.62*IN,46*IN,8),0,0,0,0,0,PI/2),0,Y(U(74.3)),Z(-42.6));
-    const latch=(x,z,ry)=>{const g=(M,a,b,c,y,d,q)=>K.add(M,put(chunk(a*IN,b*IN,c*IN,q*IN),0,0,d*IN).rotateY(ry),X(x),Y(U(y)),Z(z));g(m.black,2.2,3.4,.5,74.3,.2,.12);g(m.steel,1.3,2.5,.4,74.5,.6,.12);g(m.black,1.7,.5,.7,73.2,.65,.12)};for(const s of[1,-1]){latch(s*17,-128.2,PI);latch(s*(w+.1),-70,s*PI/2);latch(s*(w+.1),-112,s*PI/2)}
+    const latch=(x,z,ry)=>{const g=(M,a,b,c,y,d)=>K.add(M,put(brick(a*IN,b*IN,c*IN),0,0,d*IN).rotateY(ry),X(x),Y(U(y)),Z(z));g(m.black,2.2,3.4,.5,74.3,.2);g(m.steel,1.3,2.5,.4,74.5,.6);g(m.black,1.7,.5,.7,73.2,.65)};for(const s of[1,-1]){latch(s*17,-128.2,PI);latch(s*(w+.1),-70,s*PI/2);latch(s*(w+.1),-112,s*PI/2)}
     // a strap to pull it shut with
     K.add(m.black,pipe([[-3.2,74.9,-128.4],[-2.6,72.6,-129.3],[0,71.6,-129.6],[2.6,72.6,-129.3],[3.2,74.9,-128.4]].map(([x,y,z])=>at([x,U(y),z])),.0075,5))}
 
@@ -350,30 +375,30 @@ function make(v){const{K,m,W,yr,zf,zl,tall,o,P}=v,TX=W/37.9,TY=tall/50.7,kN=(v.z
   const lean_=Math.atan(LEAN),stand=1.45,PX=y=>lean(y)+stand,on=(s,z,y,n=0)=>{const c=Math.cos(lean_),k=Math.sin(lean_);return new T.Matrix4().makeBasis(V3(0,0,-s),V3(-s*k,c,0),V3(s*c,k,0)).setPosition(...at([s*(PX(y)+n*c),y+n*k,z]))},hang=(M,g,q)=>K.add(M,inch(g).applyMatrix4(q));
   if(plates){const Q=new Form([[-140,-98].map(z=>[49,68].map(y=>[z,y,PX(y),y,z]))],[1,.4,0]),L=[[-105.4,66.7],[-103.5,65.6],[-104.2,64.5],[-108.6,58.6],[-113.7,52.7],[-116.6,50.55],[-131,50.55],[-134.2,51.8],[-136.3,53.8],[-135.9,56.4],[-130.6,64.4],[-128.6,66.6]],H=[],lo=inset(L,.62),inside=p=>{let c=false;for(let i=0,j=lo.length-1;i<lo.length;j=i++){const a=lo[i],b=lo[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
     for(let r=0;r<6;r++)for(let i=0;i<13;i++){const y=52.5+r*2.42,z=-104.6-i*2.62-(r%2?1.31:0),w=.98,h=.52,q=[[z+w,y],[z+w-.34,y+h],[z-w+.34,y+h],[z-w,y],[z-w+.34,y-h],[z+w-.34,y-h]];if(q.every(inside))H.push(q)}
-    add(m.trim,Q.cut(L,H,0));for(const h of H)add(m.trim,Q.band(h,h,0,-.28));add(m.trim,Q.band(L,L,0,-.6));
+    add(m.trim,Q.cut(L,H,0));add(m.trim,Q.band(L,L,0,-.6));
     for(const s of[1,-1]){for(const z of[-109,-117.5,-126.5]){const a=at([s*(PX(66.2)-.15),66.2,z]),b=at([s*23.28,rack?68.7:68.0,z]);K.add(m.trim,bar(a,b,1.5*IN,.2*IN));K.add(m.steel,put(cyl(.0085,.005,6),0,0,0,0,0,PI/2),s*X(23.6),b[1],b[2]);hang(m.steel,knob(.33,.2,6),on(s,z,65.9,.1))}
       // a rubber foot against the glass at each end
       for(const z of[-118.6,-130.4])hang(m.black,knob(.85,1.2,8,.5),on(s,z,52.2,-.62))}}
   /* ---- gas. A flat red can, four gallons, locked on with a knob through the middle of it ---- */
   if(got('gas can')&&plates){const s=-1,q=on(s,-121.6,58.6),b=(M,g,x=0,y=0,z=0,rz=0)=>hang(M,put(g,x,y,z,0,0,rz),q),can=m.can??=weather(std('#a93226',.62),{low:P.rock,high:P.rock+1,hold:.6,fade:.4});
-    b(m.black,chunk(7,7,.6,.15),0,0,.3);b(can,chunk(19.2,12.8,4.7,1.25),0,0,3.0);b(can,chunk(17.2,4.3,.9,.38),0,-3.6,5.3);for(const i of[1,-1]){b(can,chunk(7.0,4.9,.9,.38),i*5.1,3.3,5.3);b(can,chunk(.9,8.6,5.3,.35),i*9.35,0,3.0)}
+    b(m.black,brick(7,7,.6),0,0,.3);b(can,chunk(19.2,12.8,4.7,1.25),0,0,3.0);b(can,chunk(17.2,4.3,.9,.38),0,-3.6,5.3);for(const i of[1,-1]){b(can,chunk(7.0,4.9,.9,.38),i*5.1,3.3,5.3);b(can,chunk(.9,8.6,5.3,.35),i*9.35,0,3.0)}
     b(m.black,knob(1.75,.9,14,1.6),0,0,5.75);b(m.black,chunk(4.4,1.15,.95,.32),0,0,6.55,.62);b(m.steel,knob(.42,.3,8),0,0,7.1);b(m.black,cyl(1.15,1.5,10,1.05),-7.6,6.9,3.0,.55);b(can,cyl(1.45,1.1,10),-7.25,6.1,3.0,.55);
     b(m.black,tri3(spell(new Form([[-7,-1].map(y=>[-9,9].map(x=>[x,y,x,y,5.75]))],[0,0,1]),'heavy','GASOLINE',[0,-4.0],1.55,{gap:9,d:.04})))}
   /* ---- propane. A little white bottle in a bracket, with two straps around it ---- */
   if(got('propane')&&plates){const s=1,q=on(s,-118.8,58.6),b=(M,g,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>hang(M,put(g,x,y,z,rx,ry,rz),q),c=4.75,r=3.95,tank=m.bottle??=weather(std('#dcdcd6',.42),{low:P.rock,high:P.rock+1,hold:.6,fade:.2});
-    b(m.black,chunk(5.4,10.5,.35,.1),0,-.6,.3);for(const y of[-3.1,1.3])b(m.black,chunk(4.4,1.1,1.0,.12),0,y,.85);
-    b(tank,wheelOf([[.02,-5.0],[2.6,-4.9],[3.55,-4.3],[r,-3.3],[r,1.7],[3.6,2.75],[2.5,3.45],[1.1,3.75],[.02,3.8]],20),0,0,c);b(tank,wheelOf([[2.95,-4.6],[3.05,-6.2],[3.25,-6.2],[3.25,-4.4]],18),0,0,c);
+    b(m.black,brick(5.4,10.5,.35),0,-.6,.3);for(const y of[-3.1,1.3])b(m.black,brick(4.4,1.1,1.0),0,y,.85);
+    b(tank,wheelOf([[.02,-5.0],[2.6,-4.9],[3.55,-4.3],[r,-3.3],[r,1.7],[3.6,2.75],[2.5,3.45],[1.1,3.75],[.02,3.8]].slice(1,-1),18),0,0,c);b(tank,wheelOf([[3.05,-6.2],[3.25,-6.2],[3.25,-4.4]],16),0,0,c);
     // the collar around the valve, open at the front so you can get at it
     b(tank,sheet([[2.85,3.0],[2.95,5.7],[3.12,5.95],[3.12,5.6],[3.05,3.0]].map(([R_,y])=>Array.from({length:15},(_,i)=>{const a=lerp(.62,TAU-.62,i/14);return[Math.sin(a)*R_,y,Math.cos(a)*R_]}))),0,0,c);
     b(m.black,tri3(spell(new Form([[-2.4,.6].map(y=>Array.from({length:13},(_,i)=>{const a=lerp(-1.25,1.25,i/12);return[a*r,y,Math.sin(a)*r,y,c+Math.cos(a)*r]}))],[0,0,1]),'heavy','PROPANE',[0,-.9],1.0,{gap:9,d:.04})));
-    b(m.brass,chunk(1.1,1.7,1.1,.15),0,4.4,c);b(m.brass,knob(.5,1.6,8),0,4.55,c+.9);b(m.black,knob(.62,.5,8),0,4.55,c+1.8);b(m.black,cyl(1.0,.55,8,.85),0,5.5,c);
-    for(const y of[-3.1,1.3]){b(m.black,wheelOf([[r+.02,y-.55],[r+.09,y-.5],[r+.09,y+.5],[r+.02,y+.55]],20),0,0,c);b(m.steel,chunk(1.5,1.3,.4,.12),1.4,y,c+r+.02,0,.33)}}
+    b(m.brass,brick(1.1,1.7,1.1),0,4.4,c);b(m.brass,knob(.5,1.6,7),0,4.55,c+.9);b(m.black,knob(.62,.5,7),0,4.55,c+1.8);b(m.black,cyl(1.0,.55,8,.85),0,5.5,c);
+    for(const y of[-3.1,1.3]){b(m.black,wheelOf([[r+.09,y-.55],[r+.09,y+.55]],18),0,0,c);b(m.steel,brick(1.5,1.3,.4),1.4,y,c+r+.02,0,.33)}}
 
   /* ---- ditch lights: a square lamp on a bent bracket, bolted on at the hood hinge, turned out toward the ditch ---- */
   if(got('ditch')){const y=52.1,z=-13.3,x=29.5,out=.36,b=(M,g,a,h,d,rx=0)=>put_(M,inch(put(g,a,h,d,rx)).rotateY(out),x,y,z);
-    b(m.black,chunk(3.0,3.0,1.5,.3),0,0,0);for(let i=0;i<5;i++)b(m.black,chunk(2.7,.2,.85,.05),0,-1.1+i*.55,-1.1);b(m.black,chunk(3.15,3.15,.4,.12),0,0,.85);b(m.led,chunk(2.6,2.6,.24,.1),0,0,1.02);b(m.black,chunk(.16,2.6,.12,.02),0,0,1.13);b(m.black,chunk(2.6,.16,.12,.02),0,0,1.13);
-    for(const i of[1,-1]){b(m.black,chunk(.18,2.9,.95,.03),i*1.68,-.75,-.1);b(m.steel,cyl(.32,.2,6).rotateZ(PI/2),i*1.84,.1,-.1)}b(m.black,chunk(3.54,.18,.95,.03),0,-2.12,-.1);
-    put_(m.black,chunk(1.5*IN,2.0*IN,.19*IN,.001),x-.05,49.15,z-.2,0,out,0);put_(m.black,chunk(1.7*IN,.19*IN,1.9*IN,.001),x-.5,48.55,z+.55)}
+    b(m.black,chunk(3.0,3.0,1.5,.3),0,0,0);for(let i=0;i<5;i++)b(m.black,brick(2.7,.2,.85),0,-1.1+i*.55,-1.1);b(m.black,chunk(3.15,3.15,.4,.12),0,0,.85);b(m.led,brick(2.6,2.6,.24),0,0,1.02);b(m.black,brick(.16,2.6,.12),0,0,1.13);b(m.black,brick(2.6,.16,.12),0,0,1.13);
+    for(const i of[1,-1]){b(m.black,brick(.18,2.9,.95),i*1.68,-.75,-.1);b(m.steel,cyl(.32,.2,6).rotateZ(PI/2),i*1.84,.1,-.1)}b(m.black,brick(3.54,.18,.95),0,-2.12,-.1);
+    put_(m.black,brick(1.5*IN,2.0*IN,.19*IN),x-.05,49.15,z-.2,0,out,0);put_(m.black,brick(1.7*IN,.19*IN,1.9*IN),x-.5,48.55,z+.55)}
 
   /* ---- stickers. Names in plain letters, cut out of black vinyl ---- */
   const both_=(M,F,face,text,p,h,q)=>{for(const s of[1,-1]){const l=spell(F,face,text,p,h,{...q,way:-s});add(M,s>0?l:flip(l),1)}};
@@ -449,22 +474,22 @@ cab={nod:.10,eye:[.295,.80],head:.15,make(C){const o=C.o,D=Math.abs(C.x),H=C.hw,
   const ys=C.f+.300,zs=C.track(d.seat.z-.200);for(const s of[1,-1])C.seat('bucket',s*D,ys,zs,{w:.520,d:.50,h:.625,th:.145,n:5,bol:.034,lean:.23});for(const r of d.rears||[])C.seat('bench',0,r.y+.115,r.z-.200,{w:r.w,d:.47,h:.585,heads:[.335,0,-.335],floor:r.floor,lean:.24,n:12});
   C.closed({door:{power:1,arm:.03},over:{grab:2,mirror:1,lamp:.46}});C.fine(()=>C.v.lining?.(C));
   // two lamps to read a map by, and a door for your sunglasses
-  C.fine(()=>{const Z=C.g.zw1-.215;C.box(c.liner,.190,.030,.210,0,C.yt-.084,Z,.012);C.box(c.visor,.130,.006,.090,0,C.yt-.101,Z-.036,.003);for(const s of[1,-1])C.box(c.lens_??=C.v.m.in_lens??=weather(std('#e9e3d2',.35),{hold:.05}),.046,.006,.034,s*.050,C.yt-.101,Z+.052,.003)});C.map(-.50*C.s,C.b+.0185,C.z+.002,.12,.24,.15,.04);if(C.blown())C.pods(['boost','egt'])}};
+  C.fine(()=>{const Z=C.g.zw1-.215;C.box(c.liner,.190,.030,.210,0,C.yt-.084,Z,.012);C.box(c.visor,.130,.006,.090,0,C.yt-.101,Z-.036,.003);for(const s of[1,-1])C.box(c.lens_??=C.v.m.in_lens??=weather(std('#e9e3d2',.35),{hold:.05}),.046,.006,.034,s*.050,C.yt-.101,Z+.052,.003)});C.map(-.50*C.s,C.b+.0185,C.z+.002,.12,.21,.135,.04);if(C.blown())C.pods(['boost','egt'])}};
 
 
 /* ---------- the wheels ----------
    Flat black, seven spokes with a groove down the middle of each one, and a step just inside the lip. Same x, y, z as every other wheel here: x is out toward you.
    Each spoke, from the hub to the lip: [how far out, half as wide as it is, how far toward you, how deep]. The first two are shares of the wheel, the next one's a share of half its width, and the last is in metres */
-const SPOKE=[[.17,.150,.47,.052],[.35,.150,.50,.050],[.47,.118,.555,.044],[.64,.100,.655,.038],[.80,.112,.765,.036],[.875,.150,.815,.036],[.915,.178,.830,.036]],LIP=[[.985,.90],[1.034,.955],[1.030,.990],[.985,1.0],[.945,.985],[.925,.925],[.895,.905],[.878,.80],[.862,.30],[.880,-.90],[.99,-1],[.985,.90]];
+const SPOKE=[[.30,.150,.49,.050],[.47,.118,.555,.044],[.64,.100,.655,.038],[.80,.112,.765,.036],[.875,.150,.815,.036],[.915,.178,.830,.036]],LIP=[[1.034,.945],[1.026,.992],[.950,.992],[.925,.925],[.893,.900],[.862,.30],[.880,-.90],[.99,-1]];
 const spin=(L,n)=>wheelOf(L,n).rotateZ(-PI/2),
   // front, deep: where the face of a spoke is at each of those stops, and how deep it is
-  seven=(R,front,deep)=>{const o=[];for(let i=0;i<7;i++){const a=(i+.5)/7*TAU,c=Math.cos(a),s=Math.sin(a),rows=SPOKE.map(([r,w],j)=>{const X=front(j),d=deep(j),W=w*R,q=.0065,g=j>1&&j<6?.0050:0,u=W*.44;return[[X-d,-W*.86],[X-q,-W],[X,-W+q],[X,-u],[X-g,-u+.004],[X-g,u-.004],[X,u],[X,W-q],[X-q,W],[X-d,W*.86]].map(([x,t])=>[x,c*r*R-s*t,s*r*R+c*t])});o.push(sheet(rows))}return o};
+  seven=(R,front,deep)=>{const o=[];for(let i=0;i<7;i++){const a=(i+.5)/7*TAU,c=Math.cos(a),s=Math.sin(a),rows=SPOKE.map(([r,w],j)=>{const X=front(j),d=deep(j),W=w*R,q=.0065,g=j>0&&j<5?.0050:0,u=W*.44;return[[X-d,-W*.86],[X-q,-W],[X,-W+q],[X,-u],[X-g,-u+.004],[X-g,u-.004],[X,u],[X,W-q],[X-q,W],[X-d,W*.86]].map(([x,t])=>[x,c*r*R-s*t,s*r*R+c*t])});o.push(sheet(rows))}return o};
 // all of it, for a rig. m: what it's made of
-function rimSeven(v,hub){const R=v.P.axles[0].wheel.rim,lx=v.P.wid*.44,K=new Kit(-R,R),{m}=v,f=clamp((v.o.tires.design?.out||0)*IN,-lx*.42,lx*.8),x0=lx*.47-f*.85,nut=.0699;K.add(m.rim,spin(LIP.map(([r,x])=>[r*R,x*lx]),30));for(const g of seven(R,j=>lx*SPOKE[j][2]-f*(j>4?.7:.85),j=>SPOKE[j][3]))K.add(m.rim,g);
+function rimSeven(v,hub){const R=v.P.axles[0].wheel.rim,lx=v.P.wid*.44,K=new Kit(-R,R),{m}=v,f=clamp((v.o.tires.design?.out||0)*IN,-lx*.42,lx*.8),x0=lx*.47-f*.85,nut=.0699;K.add(m.rim,spin(LIP.map(([r,x])=>[r*R,x*lx]),28));for(const g of seven(R,j=>lx*SPOKE[j][2]-f*(j>3?.7:.85),j=>SPOKE[j][3]))K.add(m.rim,g);
   // the hub: a dished face the spokes grow out of, holes for the nuts, and a cap. bare: it's a spare, so there's nothing in the holes
-  K.add(m.rim,spin([[.02,x0-.050],[R*.40,x0-.046],[R*.415,x0-.010],[R*.385,x0+.0035],[R*.215,x0+.0035],[R*.205,x0+.013],[R*.175,x0+.015],[.02,x0+.015]],28));
-  K.add(m.black,spin([[.02,x0+.0235],[R*.128,x0+.0230],[R*.150,x0+.0190],[R*.152,x0+.012]],20));
-  for(let i=0;i<6;i++){const a=(i+.25)/6*TAU,y=Math.cos(a)*nut,z=Math.sin(a)*nut;K.add(m.frame,put(cyl(.0165,.004,10),0,0,0,0,0,PI/2),x0+.0030,y,z);if(hub!=='bare')K.add(m.black,put(cyl(.0100,.024,6,.0088),0,0,0,0,0,-PI/2),x0+.0140,y,z)}
+  K.add(m.rim,spin([[R*.40,x0-.046],[R*.415,x0-.010],[R*.385,x0+.0035],[R*.215,x0+.0035],[R*.205,x0+.013],[R*.148,x0+.015]],21));
+  K.add(m.black,spin([[.001,x0+.0235],[R*.128,x0+.0230],[R*.152,x0+.0140]],16));
+  for(let i=0;i<6;i++){const a=(i+.25)/6*TAU,y=Math.cos(a)*nut,z=Math.sin(a)*nut;K.add(m.frame,raw(new T.CircleGeometry(.0165,9)).rotateY(PI/2),x0+.0052,y,z);if(hub!=='bare')K.add(m.black,put(cyl(.0100,.024,6,.0088),0,0,0,0,0,-PI/2),x0+.0140,y,z)}
   // the valve
   K.add(m.black,put(cyl(.0046,.034,6),0,0,0,0,0,PI/2),lx*.86,-R*.868,0);
   if(v.o.tires.beadlock){K.add(m.accent,spin([[R*.80,lx*.93],[R*.82,lx*1.06],[R*1.05,lx*1.06],[R*1.09,lx*.88]],30));for(let i=0;i<20;i++){const a=i/20*TAU;K.add(m.brass,put(cyl(.0085,.014,6),0,0,0,0,0,PI/2),lx*1.065,Math.sin(a)*R*.94,Math.cos(a)*R*.94)}}return K}
@@ -480,14 +505,14 @@ return{Form,form,inset,along,both,rays,ROW,rowY,sideX,make,
       K.add(M,pipe([[x,y-.005,z2+.02],[x,lerp(y,over,.3),Math.max(zl+.36,z2-.06)],[x+.016,over,zl+.16],[x+.016,over,zl-.14],[x+.004,over,zl-.54],[x-.05,low,zl-.68],[lerp(x,out,.62),low,lerp(zl-.68,end,.55)],[out,yt,end]],.028,7));
       const d=[-.16,-.10,-1],l=Math.hypot(...d),q=k=>[out+d[0]/l*k,yt+d[1]/l*k,end+d[2]/l*k];this.tip_=this.tail_={p:q(.055),d:d.map(k=>k/l),r:.030};K.add(m.chrome??=weather(std('#d3d7d8',.28,{metalness:.35}),{hold:.4,fade:.15}),pipe([q(-.10),q(.05)],.036,10));K.add(m.black,pipe([q(.045),q(.0512)],.030,10));K.add(m.frame,bar([out,yt+.02,end+.10],[-rx,this.ry(end+.12)-.03,end+.12],.02,.012))};
     // Bilstein 5100s are bare zinc with a blue label, and Old Man Emu's coils are black
-    const tools=R.tools;R.tools=function(){tools.apply(this,arguments);if(!mine(this))return;const{m}=this,q=this.proto,make=f=>{const K=new Kit(-1,2),g=new T.Group();f(K);K.fuse(g,this.fused);return g.userData.fused.geometry},ring=(M,r,y,h,n=10)=>K=>K.add(M,put(cyl(r,h,n),0,y,0)),W_=this.o.axles[0].suspension?.name||'';
+    const tools=R.tools;R.tools=function(){tools.apply(this,arguments);if(!mine(this))return;const{m}=this,q=this.proto,make=f=>{const K=new Kit(-1,2),g=new T.Group();f(K);K.fuse(g,this.fused);return g.userData.fused.geometry},ring=(M,r,y,h,n=10,cap)=>K=>K.add(M,put(cap?cyl(r,h,n):raw(new T.CylinderGeometry(r,r,h,n,1,true)),0,y,0)),W_=this.o.axles[0].suspension?.name||'';
       if(!/bilstein/i.test(W_))return;const blue=m.label??=weather(std('#1f4f9c',.5),{hold:.7,fade:.3}),gold=m.gold??=weather(std('#e8b92c',.5),{hold:.7,fade:.3});
-      q.shU=this.strutG.shU=make(K=>{ring(m.accent,.0285,.5,1)(K);ring(blue,.0292,.52,.34)(K);for(const y of[.34,.70])ring(gold,.0294,y,.03)(K);ring(m.black,.0315,.975,.05)(K);ring(m.steel,.040,.045,.05)(K)});
-      const p=[];for(let i=0;i<=56;i++){const k=i/56;p.push([Math.cos(k*TAU*8)*.056,k,Math.sin(k*TAU*8)*.056])}q.coil=this.strutG.coil=make(K=>K.add(m.trim,pipe(p,.0092,5)))};
+      q.shU=this.strutG.shU=make(K=>{ring(m.accent,.0285,.5,1)(K);ring(blue,.0292,.52,.34)(K);for(const y of[.34,.70])ring(gold,.0294,y,.03)(K);ring(m.black,.0315,.975,.05,10,1)(K);ring(m.steel,.040,.045,.05,8,1)(K)});
+      const p=[];for(let i=0;i<=52;i++){const k=i/52;p.push([Math.cos(k*TAU*8)*.056,k,Math.sin(k*TAU*8)*.056])}q.coil=this.strutG.coil=make(K=>K.add(m.trim,pipe(p,.0092,3)))};
     // yellow fog lights count as fog lights. For as long as it takes to read them off, they're in with the rest of the LEDs
     const tag=R.tagLamps;R.tagLamps=function(){const{K,m}=this,F=m.fog&&K.b.get(m.fog);if(!F)return tag.apply(this,arguments);const L=K.b.get(m.led),n=L?.length;if(L)L.push(...F);else K.b.set(m.led,[...F]);tag.call(this);if(L)L.length=n;else K.b.delete(m.led)};
     // seven spokes, for any rig that wants them, and in the room where you pick tires
     const rim=R.rimGeo;R.rimGeo=function(...a){return this.o.wheels?.style==='seven'?rimSeven(this,...a):rim.apply(this,a)};
     if(typeof TireCut!=='undefined'){const C=TireCut.prototype,face=C.faceOn;C.faceOn=function(K,st,ra,xh,k,t){if(st!=='seven')return face.apply(this,arguments);const{m}=this;
-      for(const g of seven(ra*1.106,j=>xh+t+[.004,.004,.012,.027,.043,.051,.053][j]*k,()=>.034*k))K.add(m.rim,g);K.add(m.rim,this.turned([[xh-.010*k,.030],[xh+t+.007*k,.030],[xh+t+.007*k,.40*ra],[xh+t*.6,.45*ra],[xh-.010*k,.45*ra]],40))}}
+      for(const g of seven(ra*1.106,j=>xh+t+[.004,.012,.027,.043,.051,.053][j]*k,()=>.034*k))K.add(m.rim,g);K.add(m.rim,this.turned([[xh-.010*k,.030],[xh+t+.007*k,.030],[xh+t+.007*k,.40*ra],[xh+t*.6,.45*ra],[xh-.010*k,.45*ra]],40))}}
     return'runner'}}})();
