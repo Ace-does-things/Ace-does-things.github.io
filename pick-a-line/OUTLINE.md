@@ -269,6 +269,7 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 - [x] Pick a rig before each later job: the last one, another you own, or a new build. `node dev/which.mjs`
 - [x] Anything that's a number going up or down is a slider: tire size, air, transfer case and axle gears, shaft splines. A group of choices whose names are all numbers in order turns into one by itself (`Shop.rungs`), so new parts get it for free. Corin asked for this Dec 27
 - [x] Real interiors, a different one for every rig: its own dash with gauges that read what the truck's doing, a wheel, levers and pedals that move when you use them, seats, doors, a ceiling, and whatever people leave in a truck. The rules are in `ART.md` under Inside a cab. `node dev/cab.mjs`
+- [x] The land from far off and up close. Far creeks run in a steady line instead of broken dashes, ledges and boulders are solid rock instead of a row of teeth, patches on a hillside don't have outlines, and big maps carry on past their edge with no sky showing through the seam. The rules are in `ART.md` under Land, near and far. `node dev/edge.mjs`
 - [ ] Get out and fell a tree with your own cuts
 - [ ] Firewood, brush, rock fire rings, campfires
 - [ ] Land that keeps going, for free roam
@@ -313,6 +314,7 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - `node dev/engine.mjs` engines you build, as numbers. `node dev/room.mjs` the engine room on a pretend phone, dyno and recording included
 - `node dev/pipes.mjs check` every pipe on 503 engines, about a minute: every layout with every header and every kind of boost, the rest picked at random. It lists pipes that go through each other or the engine, stop short, kink, stick out in front of the cut or touch the floor. About ten engines still come up, a few millimeters each or on sizes nobody builds. `node dev/pipes.mjs look OUT.jpg '{"d":"Jeep 4.0","v":"f34l"}'` takes a picture of one
 - `node dev/listen.mjs OUT.wav SECONDS "setup" "every frame"` records what the game plays and prints how loud each part is
+- `node dev/edge.mjs` the seam where a big map's real land stops: 480 views on six maps, and no sky through the land in any of them. Run it when `beyond()` or the ground tiles change
 - `node dev/shot.mjs OUT.png 874x402 "go('monster','idaho','cedar')"` pictures
 - `node dev/film/stills.mjs p-red,j-first` takes those two pictures again, after the land or the light changes. No names takes all of them, a few minutes. They go in `pics/`: `p-` is a world, `s-` is the same world for the short wide tiles a phone has room for, `j-` is a job, `g-` is any other day by its weather. `dev/film/stills.js` says where each one's taken from. `node dev/wall.mjs` draws June's forty sheets again
 - `python3 tools/dialfont.py` makes the digits the readouts use, `fonts/dial.woff2`. It needs `pip install fonttools brotli`

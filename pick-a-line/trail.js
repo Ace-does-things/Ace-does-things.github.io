@@ -50,6 +50,8 @@ void level(vec2 p){dq=vec4(dFdx(p),dFdy(p));float m=2.+5.*hq(floor(p*1.9));vec4 
 // The painted hills and the sky come later still, for the same reason
 const LATE=4;
 const groundCloth=(U,red,big='')=>{
+    // farther out on a big map the ground is only known every metre, then every four. Read straight off that, patches come out in squares, so each facet looks a little to one side of itself and the edges break up
+    const stray=c=>big?`${c}+(fract(${c})-.5)*(lv==0?0.:lv==1?1.4:5.6)`:c;
     const band=h=>`vec3(${lin(h).map(v=>v.toFixed(3))})`,mat=matte('#ffffff',{vertexColors:true,roughness:.97});mat.defines={...mat.defines,SUNLIT:'gSun',DRY:''};mat.customProgramCacheKey=()=>'ground'+red+big;mat.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
       s.vertexShader=s.vertexShader.replace('#include <color_pars_vertex>','attribute float rock;flat varying vec3 vColor;flat varying float vRock;varying float vEven;').replace('#include <color_vertex>','vColor=pow(color,vec3(2.2));vRock=rock;vEven=rock;');
       s.fragmentShader=s.fragmentShader.replace('#include <color_pars_fragment>',`flat varying vec3 vColor;flat varying float vRock;varying float vEven;${big?BIGMAP:ONEMAP}
@@ -70,7 +72,7 @@ two=.5-.5*smoothstep(0.,max(px,.015),dot(.5*(c1+c2)-gp,normalize(c2-c1+1e-5)));t
 if(wall){vec2 f=flatly+along*(c1.x-gp.x);vec3 o=NRMC(f).xyz*2.-1.+.7*sn;float u=hq(floor(c1*5.)+9.);if(two>.004){t1=mix(t1,hq(floor(c2*7.)),two);u=mix(u,hq(floor(c2*5.)+9.),two);}
 a1=COLC(f+lip);if(abs(step(.75,a1.a)-hard)>.5)a1=COLC(flatly+lip);wet=WET(a1.a);if(vEven>.99)a1.rgb=mix(a1.rgb,ft.rgb,.35);vc=LIN(a1.rgb);
 if(hard>.5){float a=(t1-.5)*.44;vec2 q=o.xz/max(length(o.xz),.01);o=vec3(q.x-a*q.y,.06+.36*u,q.y+a*q.x);vc*=mix(.72,1.,smoothstep(.13,.73,vEven));}fn=cn=normalize(o);}
-else{a1=COLC(c1);${big?'if(lv>0)hard=step(.75,a1.a);':''}wet=WET(a1.a);cn=NRMC(c1).xyz*2.-1.;if(two>.004){vec4 a2=COLC(c2);if(${big?'lv>0||':''}a2.a<.4)a1.rgb=mix(a1.rgb,a2.rgb,two);wet=mix(wet,WET(a2.a),two);cn=mix(cn,NRMC(c2).xyz*2.-1.,two);t1=mix(t1,hq(floor(c2*7.)),two);}cn=normalize(cn);}spot=mix(.95+.10*t1+.05*nq(wq.xz*2.3+wq.y*1.7),1.,far);}
+else{vec2 b1=${stray('c1')},b2=${stray('c2')};a1=COLC(b1);${big?'if(lv>0)hard=step(.75,a1.a);':''}wet=WET(a1.a);cn=NRMC(b1).xyz*2.-1.;if(two>.004){vec4 a2=COLC(b2);if(${big?'lv>0||':''}a2.a<.4)a1.rgb=mix(a1.rgb,a2.rgb,two);wet=mix(wet,WET(a2.a),two);cn=mix(cn,NRMC(b2).xyz*2.-1.,two);t1=mix(t1,hq(floor(c2*7.)),two);}cn=normalize(cn);}spot=mix(.95+.10*t1+.05*nq(wq.xz*2.3+wq.y*1.7),1.,far);}
 if(hem)fn=cn;float same=(hard>.5?.8*smoothstep(.55,.88,dot(fn,cn)):smoothstep(.45,.80,dot(fn,cn)));
 if(far>0.)wet=mix(wet,WET(ft.a)*soft,far);wet*=1.-hard;
 vec3 gc=!wall&&(${big?'lv>0||':''}vRock<.4&&a1.a<.4)?LIN(a1.rgb):vc;if(far>0.)gc=mix(gc,LIN(ft.rgb),far);
