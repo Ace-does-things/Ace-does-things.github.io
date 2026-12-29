@@ -34,11 +34,11 @@ const Lay={
   skies(n,l,now,set){return el('div',{class:'seg',role:'group','aria-label':n},Object.entries(l).map(([k,v])=>el('button',{type:'button','aria-pressed':now===k,on:{click:()=>set(k)}},Hands.svg(k==='clear'?'midday':k),el('span',{textContent:v.name}))))},
   // what stands in for a place's picture, out of the same colors the game lights it with
   scene(c,k){const g=c.getContext('2d'),W=c.width,H=c.height,L=lookOf(k),R=rng(hash(k)+5),sky=g.createLinearGradient(0,0,0,H*.75);sky.addColorStop(0,L.top);sky.addColorStop(.6,L.mid);sky.addColorStop(1,L.glow);g.fillStyle=sky;g.fillRect(0,0,W,H);
-    const land={forest:'#4d6148',burn:'#4a4038',granite:'#8d9290',idaho:'#6f7f4f',red:'#a9603c',snow:'#dfe5e6',yard:'#98805c'}[k],rough={granite:15,snow:14,red:8,yard:2}[k]||9,ridge=(y,a,col,step)=>{g.fillStyle=col;g.beginPath();g.moveTo(0,H);for(let x=0;x<=W+step;x+=step)g.lineTo(x,y+(R()-.5)*2*a);g.lineTo(W,H);g.fill()};
+    const land={forest:'#4d6148',open:'#5b6b4c',burn:'#4a4038',granite:'#8d9290',idaho:'#6f7f4f',red:'#a9603c',snow:'#dfe5e6',yard:'#98805c'}[k],rough={granite:15,snow:14,red:8,yard:2}[k]||9,ridge=(y,a,col,step)=>{g.fillStyle=col;g.beginPath();g.moveTo(0,H);for(let x=0;x<=W+step;x+=step)g.lineTo(x,y+(R()-.5)*2*a);g.lineTo(W,H);g.fill()};
     ridge(H*.46,rough,blend(L.hills?.rock||land,L.haze,.45),16);ridge(H*.62,rough*.6,blend(land,L.haze,.25),19);g.fillStyle=land;g.fillRect(0,H*.78,W,H);
     if(k==='red'){g.fillStyle=blend(land,'#6e3423',.5);g.fillRect(W*.16,H*.42,W*.2,H*.38);g.fillRect(W*.66,H*.52,W*.12,H*.28)}
     if(k==='yard'){g.fillStyle=blend(land,'#2a2622',.45);g.beginPath();g.moveTo(W*.2,H*.84);g.lineTo(W*.72,H*.5);g.lineTo(W*.72,H*.84);g.fill()}
-    if(!/red|yard/.test(k))for(let i=0;i<{forest:17,burn:15,granite:5,idaho:8,snow:8}[k];i++){const x=R()*W,h=H*(.2+.24*R()),y=H*(.8+.16*R());g.fillStyle=k==='burn'?'#231f1d':k==='granite'?'#b98f3e':blend('#2c4038',land,.25*R());if(k==='burn')g.fillRect(x,y-h*1.2,2.4,h*1.2);else{g.beginPath();g.moveTo(x-h*.24,y);g.lineTo(x,y-h);g.lineTo(x+h*.24,y);g.fill()}}},
+    if(!/red|yard/.test(k))for(let i=0;i<{forest:17,open:11,burn:15,granite:5,idaho:8,snow:8}[k];i++){const x=R()*W,h=H*(.2+.24*R()),y=H*(.8+.16*R());g.fillStyle=k==='burn'?'#231f1d':k==='granite'?'#b98f3e':blend('#2c4038',land,.25*R());if(k==='burn')g.fillRect(x,y-h*1.2,2.4,h*1.2);else{g.beginPath();g.moveTo(x-h*.24,y);g.lineTo(x,y-h);g.lineTo(x+h*.24,y);g.fill()}}},
 
   /* ---------- the garage ---------- */
   spec(on){document.body.classList.toggle('spec',on);App.frameRig(true);if(on)Photo.soon(420)},

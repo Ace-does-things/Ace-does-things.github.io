@@ -5,6 +5,7 @@ const MAP=256,CELL=.25,GN=MAP/CELL,GW=GN+1,FN=GN*2,FW=FN+1,FC=CELL/2,HALF=MAP/2;
 const ROCK=0,DIRT=1,SAND=2,DUFF=3,MUD=4,SNOW=5,WOODS=6,GRAVEL=7,CONCRETE=8,ICE=9,GRASS=10; // GRASS drives like dirt with a little less bite
 SURF[GRASS]={name:'grass',mu:.64,rr:.045};for(const k in TREAD)TREAD[k][GRASS]=TREAD[k][DUFF];BELT.mu[GRASS]=1.2;BELT.rr[GRASS]=.047; // and the same for a track, or it locks up solid on the first green spot
 const MAPS={
+  open:{name:'Open country',tag:'It never runs out. Pick a direction',peak:0,big:true,open:true},
   forest:{name:'Forest roads',tag:'Two kilometers of logging country, and a blank map',peak:0,big:true},
   burn:{name:'Burned hills',tag:'Two kilometers of last summer’s fire, and the green it missed',peak:0,big:true},
   granite:{name:'High granite',tag:'Slabs, ledges and gold larches. Hardly a road in it',peak:0,big:true},
@@ -104,7 +105,8 @@ class Ruts{
   // something hard dragged through it. down: how far it was in
   scoop(x,z,r,down){const e=r+.09;for(let j=Math.ceil((z-e)*8);j<=(z+e)*8;j++)for(let i=Math.ceil((x-e)*8);i<=(x+e)*8;i++){const d=Math.hypot(i/8-x,j/8-z);if(d<e){const was=this.at(i,j),v=down*.9*(1-smooth(r-.04,e,d));if(v>.004&&this.W.surface(i/8,j/8)!==WOODS)this.put(i,j,Math.max(was,Math.max(0,was)+v))}}}
 }
-const h_=(i,j)=>{let h=Math.imul(i,374761393)+Math.imul(j,668265263)|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296},SOIL_={};
+/* which spot it is that's in one of a tire's 32 by 32 slots, as a whole number that's never 0 and never too big for the list it goes in. Good for forty miles any way you go, for open country */
+const spot_=(i,j)=>((i>>5&32767)<<16|j>>5&65535)+1|0,h_=(i,j)=>{let h=Math.imul(i,374761393)+Math.imul(j,668265263)|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296},SOIL_={};
 /* the patch of ground right around one tire, 32 spots each way, that rolls along with it. y: how high it was made. was: how far down it had been pushed before this tire got here. e: where it stops giving, which is what the tire feels */
 class Bed{
   constructor(G){const F=()=>new Float32Array(1024),U=()=>new Uint8Array(1024);this.G=G;this.y=F();this.e=F();this.was=F();this.dug=F();this.seen=F();this.d=F();this.k=U();this.s=U();this.tag=new Int32Array(1024);this.i0=this.i1=this.j0=this.j1=0;this.gx=this.gz=this.lag=0;this.eye=1e9;this.v=0;this.own=false}
@@ -112,7 +114,7 @@ class Bed{
   // own: it's sitting in a rut it already made, like when you come back to where you left off
   clear(own){this.tag.fill(0);this.own=!!own;this.lag=0;this.i0=this.i1=this.j0=this.j1=0}
   move(ic,jc,h){const{G,tag}=this,W=G.W,sky=this.v!==G.v,o=SOIL_;this.v=G.v;this.i0=ic-h;this.i1=ic+h;this.j0=jc-h;this.j1=jc+h;
-    for(let j=jc-h;j<=jc+h;j++)for(let i=ic-h;i<=ic+h;i++){const K=i&31|(j&31)<<5,T=(i+20000)*65536+j+20000,on=tag[K]===T;if(on&&!sky)continue;const x=i/8,z=j/8;G.soil(x,z,o);this.k[K]=o.k;this.d[K]=o.d;this.s[K]=o.s;if(on)continue;tag[K]=T;const c=G.at(i,j);this.y[K]=W.ground(x,z)+c;this.was[K]=this.own?Math.min(0,c):c;this.dug[K]=0;this.seen[K]=c}this.own=false}
+    for(let j=jc-h;j<=jc+h;j++)for(let i=ic-h;i<=ic+h;i++){const K=i&31|(j&31)<<5,T=spot_(i,j),on=tag[K]===T;if(on&&!sky)continue;const x=i/8,z=j/8;G.soil(x,z,o);this.k[K]=o.k;this.d[K]=o.d;this.s[K]=o.s;if(on)continue;tag[K]=T;const c=G.at(i,j);this.y[K]=W.ground(x,z)+c;this.was[K]=this.own?Math.min(0,c):c;this.dug[K]=0;this.seen[K]=c}this.own=false}
   // work out where it gives to, now that the tire sinks z into mud or snow and the mat sags zm
   rest(z,zm){const{G,y,e,was,dug,seen,d,k}=this;for(let j=this.j0;j<=this.j1;j++)for(let i=this.i0;i<=this.i1;i++){const K=i&31|(j&31)<<5,c=G.at(i,j),q=k[K];if(c!==seen[K]){/* some other tire's been here, or somebody filled it in */if(c>seen[K]+.002||c<seen[K]-.03){was[K]=c;dug[K]=0}seen[K]=c}
       let g=c;if(q===MAT&&G.worn(i,j)<1){const v=Math.max(0,was[K])+zm;if(v>g)g=v}else if(q!==FIRM){let v=again(was[K],z,q)+dug[K];if(v>d[K])v=d[K];if(v>g)g=v;if(q===DRIFT&&g>d[K])g=d[K]}e[K]=y[K]-g}}
@@ -121,10 +123,10 @@ class Bed{
   surface(x,z){const i=Math.round(x*8),j=Math.round(z*8);if(i<this.i0||j<this.j0||i>this.i1||j>this.j1)return this.G.W.surface(x,z);const K=i&31|(j&31)<<5,s=this.s[K];return this.k[K]===MAT?this.G.worn(i,j)<1?GRASS:MUD:s}
   // how high it was before anybody drove on it
   fresh(x,z){const i=Math.floor(x*8),j=Math.floor(z*8),a=x*8-i,b=z*8-j,y=this.y,h=(p,q)=>y[p&31|(q&31)<<5],l=h(i,j)+(h(i+1,j)-h(i,j))*a,m=h(i,j+1)+(h(i+1,j+1)-h(i,j+1))*a;return l+(m-l)*b}
-  took(i,j,d){const K=i&31|(j&31)<<5;if(this.tag[K]===(i+20000)*65536+j+20000){this.dug[K]+=d;this.seen[K]=this.G.at(i,j)}}
+  took(i,j,d){const K=i&31|(j&31)<<5;if(this.tag[K]===spot_(i,j)){this.dug[K]+=d;this.seen[K]=this.G.at(i,j)}}
   /* leave a rut the shape of what made it. It never goes any deeper than the tire already is. flat: half the length of a track, or 0 for a tire. go: how far it's come since last time. S: how deep it's in */
   press(c,fx,fz,lx,lz,tilt,R,wid,flat,reach,go,S){const{G,y,e,k,seen,tag,was}=this,kind=k[Math.round(c[0]*8)&31|(Math.round(c[2]*8)&31)<<5],hw=wid/2,lean=Math.max(.16,S/STAND[kind]),up=S>.03?BULGE[kind]*S:0,ext=hw-.05+lean+(up?.26:0),far=(flat||reach)+go,q=Math.hypot(ext,far);
-    for(let j=Math.ceil((c[2]-q)*8);j<=(c[2]+q)*8;j++)for(let i=Math.ceil((c[0]-q)*8);i<=(c[0]+q)*8;i++){const K=i&31|(j&31)<<5;if(tag[K]!==(i+20000)*65536+j+20000||!k[K])continue;const x=i/8-c[0],z=j/8-c[2],t=x*lx+z*lz,m=Math.abs(t);if(m>ext)continue;let s=x*fx+z*fz;s=s>0?s:s<-go?s+go:0;if(Math.abs(s)>(flat||reach))continue;
+    for(let j=Math.ceil((c[2]-q)*8);j<=(c[2]+q)*8;j++)for(let i=Math.ceil((c[0]-q)*8);i<=(c[0]+q)*8;i++){const K=i&31|(j&31)<<5;if(tag[K]!==spot_(i,j)||!k[K])continue;const x=i/8-c[0],z=j/8-c[2],t=x*lx+z*lz,m=Math.abs(t);if(m>ext)continue;let s=x*fx+z*fz;s=s>0?s:s<-go?s+go:0;if(Math.abs(s)>(flat||reach))continue;
       const have=G.at(i,j),n=hw-.05+lean;if(m<n){let g=y[K]-e[K];if(!flat)g=Math.min(g,y[K]-(c[1]+t*tilt-Math.sqrt(R*R-s*s)));if(k[K]===MAT&&G.worn(i,j)<1){const w=Math.max(0,was[K]);g=w+(g-w)*.2}g*=1-smooth(hw-.05,n,m);if(g>have+5e-4){G.put(i,j,g);seen[K]=G.at(i,j)}}
       else if(up&&Math.abs(s)<reach*.6){const h=Math.min(.09,up*Math.sin(Math.PI*clamp((m-n+.05)/.31,0,1))*(.55+.9*h_(i,j)));if(have<=0&&-h<have-5e-4){G.put(i,j,-h);seen[K]=G.at(i,j)}}}}
   dig(c,fx,fz,lx,lz,wid,L,whirl,rate,low){this.G.dig(c,fx,fz,lx,lz,wid,L,whirl,rate,low,this)}
@@ -139,7 +141,7 @@ const NX=new Float64Array([1,-1,1,-1,.7,.7,-.7,-.7]),NY=new Float64Array([.7,.7,
 /* How fast a mountain creek runs, in metres a second: d is how deep, s is how steep. This is Jarrett's, from measuring creeks in the Colorado Rockies. Deep water runs a lot faster than shallow, because less of it is dragging on rocks.
    Steep hardly matters, because a steep creek is mostly rocks */
 const creekSpeed=(d,s)=>3.11*Math.pow(.9*d,.83)*Math.pow(s,.12);
-const nameOf=(map,r)=>map==='yard'?'Test yard':map==='granite'?WORDS[Math.floor(r()*WORDS.length)]+[' Basin',' Crags',' Divide',' Basin',' Lakes'][Math.floor(r()*5)]:map==='forest'||map==='burn'?WORDS[Math.floor(r()*WORDS.length)]+[' Creek',' Creek',' Creek',' Fork',' Gulch'][Math.floor(r()*5)]:WORDS[Math.floor(r()*WORDS.length)]+' '+ENDS[Math.floor(r()*ENDS.length)],placeName=(map,seed)=>nameOf(map,rng(hash(String(seed)+'|'+map)));
+const nameOf=(map,r)=>map==='yard'?'Test yard':map==='open'?WORDS[Math.floor(r()*WORDS.length)]+[' Country',' Range',' Country'][Math.floor(r()*3)]:map==='granite'?WORDS[Math.floor(r()*WORDS.length)]+[' Basin',' Crags',' Divide',' Basin',' Lakes'][Math.floor(r()*5)]:map==='forest'||map==='burn'?WORDS[Math.floor(r()*WORDS.length)]+[' Creek',' Creek',' Creek',' Fork',' Gulch'][Math.floor(r()*5)]:WORDS[Math.floor(r()*WORDS.length)]+' '+ENDS[Math.floor(r()*ENDS.length)],placeName=(map,seed)=>nameOf(map,rng(hash(String(seed)+'|'+map)));
 class World{
   constructor(map,seed){this.map=MAPS[map]?map:'idaho';this.seed=String(seed);const r=rng(hash(this.seed+'|'+this.map));this.R=r;this.name=nameOf(this.map,r);
     const p=new Uint8Array(512),a=[...Array(256).keys()];for(let i=255;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}for(let i=0;i<512;i++)p[i]=a[i&255];this.p=p;
