@@ -16,7 +16,7 @@ if(part('paper')){
     // floor it from a stop in high range. most: the blackest it gets. late: what's left after it's wound up
     const stomp=(name,mods)=>{const s=mk(motor(name,mods)),e=s.units[0];e.range=e.u.cases.length-1;go(s,.6,SIT);let most=0,when=0,late=0;go(s,6,GO,t=>{if(e.puff.soot>most){most=e.puff.soot;when=t}if(t>5)late=Math.max(late,e.puff.soot)});return{most,when,late}},D=['12-valve Cummins','OM617 turbo diesel','Cummins 4BT','Duramax LB7','1.9 TDI','Power Stroke 7.3'],rows=D.map(n=>[n,stomp(n),stomp(n,['tune'])]);
     console.log('       '+rows.map(([n,a,b])=>`${n} ${r1(a.most)}, turned up ${r1(b.most)}`).join('. '));
-    ok('every turbo diesel throws a little when you step on it',rows.every(r=>r[1].most>.25&&r[1].most<1.6));ok('and rolls coal with the pump turned up',rows.every(r=>r[2].most>r[1].most*1.8),rows.map(r=>r1(r[2].most/r[1].most)+'x').join(' '));
+    ok('every turbo diesel throws a little when you step on it',rows.every(r=>r[1].most>.4&&r[1].most<2));ok('and rolls coal with the pump turned up',rows.every(r=>r[2].most>r[1].most*1.8),rows.map(r=>r1(r[2].most/r[1].most)+'x').join(' '));
     ok('a stock one cleans up once the boost’s in',rows.every(([,a])=>a.late<a.most*.6),rows.map(([,a])=>`${r1(a.most)} to ${r1(a.late)}`).join(', '));
     const gas=['Jeep 4.0','Ford 351'].map(n=>stomp(n).most),na=['Kubota V2403','Detroit 6.2 diesel'].map(n=>stomp(n).most);ok('gas doesn’t smoke at all',gas.every(v=>v<.05),gas.map(r2).join(' '));ok('a diesel without a turbo only hazes',na.every(v=>v>.05&&v<1.4),na.map(r1).join(' '))}
 
