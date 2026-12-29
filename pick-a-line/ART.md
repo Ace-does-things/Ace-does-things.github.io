@@ -69,6 +69,14 @@ It should not look like *Over the Hill*: no bright cyan skies, no oversized blac
 - Mountains painted on the sky stand behind every real hill, never in front of one. Power line is dark wire, not string that glows.
 - Of the solid things, the ground gets painted last, with only the painted mountains and the sky after it. It's the most work of anything on the screen, so whatever's going to cover it goes first (`LATE` in `trail.js`).
 
+## Up close
+
+- From the road a tree is folded leaves on a plain pole, and that's all it needs to be. Within a few steps of the camera its boughs turn into sprays with a crease down every one, and its trunk grows bark: orange plates on a ponderosa, long furrows on a fir, a split silver pole on a dead one. Right up against it, the sprays grow needles. Grass, ferns, brush, sage, stones, boulders, ledges and dirt all go the same way.
+- More shapes, not more texture. It's still flat faces you can count, in the same colors and the same light. When something changes over you shouldn't be able to say what changed, only that there's more to look at.
+- Everything changes over by the same pattern of holes that clears a tree out from in front of your rig. The plain one leaves exactly the dots the fine one fills, so there's never a gap. Anything new that needs a closer look should use those too (`HOLES` in `upclose.js`).
+- It goes by the bough, not by the tree, and only so many get to. Any more than that around you and the line comes in closer until they fit, so the thickest woods there are cost what they're allowed to and no more (`WOOD` and `LOW`). The closest step is only for when you're on foot or flying, and it's one or two trees' worth.
+- A drive shouldn't cost anything. With nothing near, nothing gets drawn, and boulders, ledges and dirt are cut finer in the ground's own paint, so they never add a thing. `node dev/upclose.mjs` checks all of this.
+
 ## Whoever's driving
 
 - A person cut out of flat triangles, with no face. The triangles are long and uneven, and each one's a shade off from its neighbors, so you can still count them behind a windshield.
@@ -111,6 +119,7 @@ How it's put together: a rough one with the big pieces is what you see from outs
 | Whoever's driving: what they're cut from, what they've got on, how they sit and steer | `driver.js` |
 | The mountain, water, signs, flags | `trail.js` |
 | The ground up close and far off, its walls and its marks | `groundCloth` in `trail.js` |
+| Trees, plants, stones and rock from a few steps away | `upclose.js` |
 | Far creeks, and the land past the edge of a big map | `brooklines` and `beyond` in `country.js` |
 | The garage, which doubles as the test scene for the look | `stage.js` |
 | The opening scene | `overlook.js`, and `MOODS.dusk` in it |
