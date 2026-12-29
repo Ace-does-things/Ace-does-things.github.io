@@ -520,5 +520,101 @@
   "secs": 12,
   "model": "eleven_text_to_sound_v3",
   "id": "VRTns6d8dkPo3C17fLI4"
+ },
+ "grass4": {
+  "prompt": "Dry straw and tall weeds being crushed and dragged, dense crisp rustling and crackling, continuous, close recording, no footsteps, no wind",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "hU09bpBqM8UWOgq5Mamb"
+ },
+ "grass5": {
+  "prompt": "Tall dry grass whipping and brushing against sheet metal, dense rustling with stems snapping, continuous, close recording, no wind",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "zAIg4csctzoCR0IezONI"
+ },
+ "grass6": {
+  "prompt": "Heavy tire pressing down thick dry grass and weeds, crisp crackling of stems, continuous, close recording, no footsteps",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "L4BowTP2kMgnfPT6dWlf"
+ },
+ "mud7": {
+  "prompt": "Thick sticky mud being kneaded and squeezed, constant deep squelching and slurping, continuous, close recording, no splashing, no running water",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "1VigZI48ECs7oNlS5owt"
+ },
+ "mud8": {
+  "prompt": "Knobby tire rolling through sticky clay mud, tread peeling out of it lug after lug, fast wet smacking, continuous, close recording, no running water, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "BSToleeloNqHSqJWiPPi"
+ },
+ "snow5": {
+  "prompt": "Heavy tire rolling over cold packed snow, dense dry creaking and crunching, continuous, close recording, no footsteps, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "3px5b0XcWF9G6B2IpUtc"
+ },
+ "rock6": {
+  "prompt": "Heavy tire rolling over gritty sandstone, sand grains grinding and small pebbles popping, dense, continuous, close recording, no footsteps, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "zRLGiX3Uaxz9n0FD5BnC"
+ },
+ "gravel11": {
+  "prompt": "Truck tire rolling over loose crushed gravel, dense bright crunching and clicking stones, continuous, close recording, no footsteps, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "NzpD6oPlrQCYHebXi5qJ"
+ },
+ "dirt7": {
+  "prompt": "Truck tire rolling over hard packed dirt and small pebbles, dense dry gritty crackle, continuous, close recording, no footsteps, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "cs9qgy9sr90k1p25iU21"
+ },
+ "duff4": {
+  "prompt": "Dry leaves and pine straw crushed under a heavy tire, dense crisp crackling, continuous, close recording, no footsteps",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "bRfr0NCErG1E5JYZjgkg"
+ },
+ "grass7": {
+  "prompt": "Walking through tall dry grass without stopping, constant rustle, close-mic",
+  "secs": 10,
+  "model": "eleven_text_to_sound_v3",
+  "id": "0glhieAulZCCM9X0pb7a"
+ },
+ "rock_spin4": {
+  "prompt": "Rubber tire slipping and scrubbing on bare rock, continuous rough rubber chatter and low howl, close-mic, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "4DFqpA31Zv3ze5r8UyQT"
+ },
+ "drag3": {
+  "prompt": "Steel skid plate dragging slowly across rock, steady harsh metal scrape, close-mic",
+  "secs": 5,
+  "model": "eleven_text_to_sound_v3",
+  "id": "gXTtb7fed5vxYMLOGvyw"
+ },
+ "snow6": {
+  "prompt": "Continuous crunching of packed snow, squeaky, constant level, close-mic",
+  "secs": 10,
+  "model": "eleven_text_to_sound_v3",
+  "id": "Aa8MUYTubNkFFyduCodM"
+ },
+ "snow7": {
+  "prompt": "Heavy tires compressing fresh snow, constant soft squeaky crunch, no engine",
+  "secs": 5,
+  "model": "eleven_text_to_sound_v3",
+  "id": "dB9YWzMa2PjR8vSGgh3f"
+ },
+ "dirt8": {
+  "prompt": "Dry dirt and fine grit crushed continuously, soft constant crunch, close-mic",
+  "secs": 10,
+  "model": "eleven_text_to_sound_v3",
+  "id": "u9mhOH8pfJiofjWI540E"
  }
 }

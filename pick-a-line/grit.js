@@ -7,10 +7,10 @@ const Grit={node:null,plain:false,files:new Map(),bags:{},q:[],c:Array.from({len
   // each kind of ground. roll: what's rolling on it like, and how loud. bits: what breaks under a tire, how loud, and every how many meters (under zero: evenly, like boards).
   // spin: what a tire slipping on it does. fling: how much of it comes up and hits the truck
   kinds(){return this.K??={
-    [GRAVEL]:{roll:['gravel',1.15],bits:['gravel',.8,.10],spin:['gravel',1.1],fling:1},[DIRT]:{roll:['dirt',.85],bits:['dirt',.6,.16],spin:['dirt',1.05],fling:.35},[ROCK]:{roll:['rock',.85],bits:['rock',.66,.15],spin:['rock',.8],stone:1},
-    [SAND]:{roll:['sand',.95],spin:['sand',1.1]},[DUFF]:{roll:['duff',.75],bits:['duff',.45,.15],spin:['dirt',.85],fling:.12,sticks:1},[MUD]:{roll:['mud',.95],bits:['mud',.65,.17],spin:['mud',1.3],mud:1},
-    [SNOW]:{roll:['snow',1.1],bits:['snow',.65,.17],spin:['snow',1]},[ICE]:{roll:['snow',.5],bits:['ice',.5,.16],spin:['ice',.9]},[WOODS]:{roll:['wood',1],bits:['wood',.75,-.27],spin:['rock',.65],boards:1},
-    [CONCRETE]:{roll:['concrete',.6],bits:['rock',.15,.4],spin:['rock',.7]},[GRASS]:{roll:['grass',.85],bits:['duff',.10,.5],spin:['dirt',.85],fling:.05,sticks:.25},water:{roll:['water',1.05]}}},
+    [GRAVEL]:{roll:['gravel',1.15],bits:['gravel',.5,.055],spin:['gravel',1.1],fling:1},[DIRT]:{roll:['dirt',.85],bits:['dirt',.42,.09],spin:['dirt',1.05],fling:.35},[ROCK]:{roll:['rock',.85],bits:['rock',.48,.09],spin:['rock',.8],stone:1},
+    [SAND]:{roll:['sand',.95],spin:['sand',1.1]},[DUFF]:{roll:['duff',.75],bits:['duff',.36,.09],spin:['dirt',.85],fling:.12,sticks:1},[MUD]:{roll:['mud',.95],bits:['mud',.5,.10],spin:['mud',1.3],mud:1},
+    [SNOW]:{roll:['snow',1.1],bits:['snow',.48,.10],spin:['snow',1]},[ICE]:{roll:['snow',.5],bits:['ice',.4,.10],spin:['ice',.9]},[WOODS]:{roll:['wood',1],bits:['wood',.75,-.27],spin:['rock',.65],boards:1},
+    [CONCRETE]:{roll:['concrete',.6],bits:['rock',.14,.3],spin:['rock',.7]},[GRASS]:{roll:['grass',.8],bits:['grass',.34,.10],spin:['dirt',.85],fling:.05,sticks:.25},water:{roll:['water',1.05]}}},
   // what a drive starts out needing, map by map, so the first few feet aren't quiet
   FIRST:{burn:['gravel','dirt'],granite:['gravel','rock'],idaho:['gravel','duff'],forest:['gravel','duff'],yard:['dirt','gravel'],red:['rock','sand'],snow:['snow','gravel']},
   WHERE:{ping:'truck',spray:'truck',clunk:'truck',stop:'truck',thump:'truck',squeak:'truck',chirp:'truck',groan:'truck',rattle:'truck',tools:'truck',knock:'rock',slide:'rock',splat:'mud',snap:'duff',flick:'duff',scratch:'duff',beam:'wood',splash:'water'},

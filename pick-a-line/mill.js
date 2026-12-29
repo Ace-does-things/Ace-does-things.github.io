@@ -29,7 +29,7 @@ const PER=12,CORNERS=7,CROSS=.28,TURN=Math.PI/2;
 const lay=(D,p,r,n,a,b,l,q,L,R)=>{let g=a/32768;const dg=(b-a)/32768/n;for(let f=0;f<n;f++){const i=p|0,t=p-i,d0=D[i-1],d1=D[i],d2=D[i+1],d3=D[i+2],y=g*((((.5*(d3-d0)+1.5*(d1-d2))*t+(d0-2.5*d1+2*d2-.5*d3))*t+.5*(d2-d0))*t+d1);L[f]+=y*l;R[f]+=y*q;p+=r;g+=dg}return p};
 class Grit extends AudioWorkletProcessor{
   constructor(){super();this.B=[];this.last=-9;this.M=new Float32Array(1+CORNERS*PER);const S=()=>({g:0,i:0,h:[0,1,2].map(()=>({b:null,p:0,end:0,r:1,e:0,up:false,k:0}))});
-    this.C=Array.from({length:CORNERS},()=>({roll:S(),spin:S(),pan:0,left:.02,wait:0}));this.V=Array.from({length:26},()=>({b:null,p:0,end:0,r:1,g:0,l:0,q:0,out:0,fade:1,e:0}));
+    this.C=Array.from({length:CORNERS},()=>({roll:S(),spin:S(),pan:0,left:.02,wait:0}));this.V=Array.from({length:32},()=>({b:null,p:0,end:0,r:1,g:0,l:0,q:0,out:0,fade:1,e:0}));
     this.port.onmessage=e=>{const d=e.data;if(d==='off')this.off=true;else if(d instanceof Float32Array){this.M=d;this.last=currentTime;for(let i=0,k=1+CORNERS*PER;i<d[0];i++,k+=7)this.hit(this.B[d[k]],d[k+1],d[k+2],d[k+3],d[k+4],d[k+5],d[k+6],0)}else if(d.gone)this.B[d.i]=null;else this.take(d)}}
   // a new kind of ground. k: how its samples line up with the numbers in grit.json, which are for 32,000 a second and a file that starts right on time
   take(d){const k=d.hz/32000,z=d.zero,far=d.pcm.length-8,fix=l=>(l||[]).map(w=>{const a=Math.max(2,Math.round(w[0]*k+z));return[a,Math.min(far-a,Math.round(w[1]*k)),w[2]??-1,w[3]??-1]}),bits=(d.bits||[]).slice();
@@ -50,7 +50,7 @@ class Grit extends AudioWorkletProcessor{
   process(_,outs){if(this.off)return false;const L=outs[0][0],R=outs[0][1]||L,n=L.length,dt=n/sampleRate,M=this.M,live=currentTime-this.last<.3;
     for(let i=0;i<CORNERS;i++){const c=this.C[i],o=1+i*PER,g=live?M[o+3]:0,sg=live?M[o+5]:0,bg=live?M[o+4]:0;if(!g&&!sg&&!bg&&!c.roll.g&&!c.spin.g)continue;c.pan+=(M[o+9]-c.pan)*.06;const a=(c.pan+1)*Math.PI/4,l=Math.cos(a),q=Math.sin(a),pace=M[o+7],rough=M[o+8],rate=M[o+10];
       this.run(c.roll,this.B[M[o]],'roll',g,pace,rough,rate*(.92+.16*pace),l,q,L,R,n);this.run(c.spin,this.B[M[o+2]],'spin',sg,pace,rough,rate,l,q,L,R,n);
-      const b=this.B[M[o+1]],v=M[o+6];if(bg>.003&&b&&v>.02){c.wait-=dt;c.left-=v*dt;if(c.left<=0&&c.wait<=0){this.bit(b,bg,rate*(.94+.1*pace),c.pan,Math.max(0,1-v/1.6));const e=M[o+11];c.left=e<0?-e*(.88+.24*Math.random()):e*Math.min(3.2,.15-Math.log(1-.97*Math.random()));c.wait=.045+.06*Math.random()}}}
+      const b=this.B[M[o+1]],v=M[o+6];if(bg>.003&&b&&v>.02){c.wait-=dt;c.left-=v*dt;if(c.left<=0&&c.wait<=0){this.bit(b,bg,rate*(.94+.1*pace),c.pan,Math.max(0,1-v/1.6));const e=M[o+11];c.left=e<0?-e*(.88+.24*Math.random()):e*Math.min(3.2,.15-Math.log(1-.97*Math.random()));c.wait=.028+.04*Math.random()}}}
     for(const v of this.V){if(!v.b)continue;const o=outs[v.out]||outs[0],e0=v.e,left=v.end-v.p-v.r*n,e1=v.e=left<=0?0:Math.min(1,left/v.fade);v.p=lay(v.b.d,v.p,v.r,n,v.g*e0*e0,v.g*e1*e1,v.l,v.q,o[0],o[1]||o[0]);if(left<=0)v.b=null}
     // a crack that would've stuck out past everything else gets its top rounded off, so it doesn't push the rest of the sound down
     for(let f=0;f<n;f++){const x=L[f],y=R[f];if(x>.4)L[f]=.4+.45*(1-Math.exp((.4-x)/.45));else if(x<-.4)L[f]=-.4-.45*(1-Math.exp((.4+x)/.45));if(y>.4)R[f]=.4+.45*(1-Math.exp((.4-y)/.45));else if(y<-.4)R[f]=-.4-.45*(1-Math.exp((.4+y)/.45))}
