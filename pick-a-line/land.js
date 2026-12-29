@@ -192,21 +192,31 @@ class Country{
 
   // the lip of a side creek: the straight line across its mouth, from the corner of one bank to the corner of the other, at the bigger one's height. pts: its last stretch. n points back up it
   lip_(c){const b=c.into,P=c.pts,n=P.length;let i=n-1;while(i>0&&this.runs(b,P[i].x,P[i].z).e<2+2*P[i].w)i--;const bank=s=>{let o=null;for(let k=i;k<n-1;k++){const a=P[k],d=P[k+1],l=Math.hypot(d.x-a.x,d.z-a.z)||1,m=Math.ceil(l/.4);for(let t=0;t<=m;t++){const f=t/m,w=lerp(a.w,d.w,f)*s,x=lerp(a.x,d.x,f)-(d.z-a.z)/l*w,z=lerp(a.z,d.z,f)+(d.x-a.x)/l*w,e=this.runs(b,x,z).e;if(e<=0){if(!o)return null;const u=o[2]/(o[2]-e),X=lerp(o[0],x,u),Z=lerp(o[1],z,u);return[X,Z,this.runs(b,X,Z)]}o=[x,z,e]}}return null},p=bank(1),q=bank(-1);if(!p||!q)return null;
-    const l=Math.hypot(q[0]-p[0],q[1]-p[1]);if(l<.2)return null;let nx=(q[1]-p[1])/l,nz=(p[0]-q[0])/l;const x=(p[0]+q[0])/2,z=(p[1]+q[1])/2;if((P[i].x-x)*nx+(P[i].z-z)*nz<0){nx=-nx;nz=-nz}return{x,z,nx,nz,r:l/2+2.5,pts:P.slice(Math.max(0,i-1)),y:(p[2].y+q[2].y)/2,/* how much it climbs from one end to the other */g:(q[2].y-p[2].y)/((q[1]-p[1])*nx-(q[0]-p[0])*nz),k:swell((p[2].w+q[2].w)/2)}}
+    const l=Math.hypot(q[0]-p[0],q[1]-p[1]);if(l<.2)return null;let nx=(q[1]-p[1])/l,nz=(p[0]-q[0])/l;const x=(p[0]+q[0])/2,z=(p[1]+q[1])/2;if((P[i].x-x)*nx+(P[i].z-z)*nz<0){nx=-nx;nz=-nz}return{x,z,nx,nz,r:l/2+2.5,pts:P.slice(Math.max(0,i-1)),y:(p[2].y+q[2].y)/2,/* how much it climbs from one end to the other */g:(q[2].y-p[2].y)/((q[1]-p[1])*nx-(q[0]-p[0])*nz),k:(swell(p[2].w)+swell(q[2].w))/2,/* and the same for how much of a rise it feels */h:(swell(q[2].w)-swell(p[2].w))/((q[1]-p[1])*nx-(q[0]-p[0])*nz)}}
+
+  /* How far a rise in the creeks lifts the water at a spot, once creekNear's been asked. Little creeks don't come up as far as big ones do. So one that's up backs into every little one that runs into it: a flat sheet of water, as high as
+     the bigger one is at the lip, and as far up as that's still the higher of the two */
+  brim(x,z){const r=this.rise;let u=r*swell(this.cw);for(let c=this.creeks[this.ce>>16],L;L=this.lipOf(c);c=c.into)u=Math.max(u,Math.min(0,this.sill(L,x,z)-this.cy)+r*this.lk);return u}
+  lipOf(c){return c.lip===undefined?c.lip=c.into?this.lip_(c):null:c.lip}
+  // how high the bigger one is, going by where you are along the lip. And how much of a rise it feels, in lk
+  sill(L,x,z){const a=clamp((z-L.z)*L.nx-(x-L.x)*L.nz,-L.r-6,L.r+6);this.lk=clamp(L.k+L.h*a,.05,1);return L.y+L.g*a}
 
   /* The water, ready to draw. A strip down every creek, as wide as the water, with how deep it is written at every corner, and every corner's worked out the way the tires' water is. Out past the bank there's another strip on
      each side for when the creeks come up. Where two of them meet they both stop at the same line, so there's never one lying on top of the other.
-     put gets three corners at a time, and whether they're one of those outside strips. A corner is where it is, how deep, and how much of a rise it feels. here: leave out the stretches where this says no */
+     put gets three corners at a time, and whether they're one of those outside strips. A corner is where it is, how deep, how much of a rise it feels, whether it's this creek's, and then the bigger creek backing up into this one: how much of a rise that feels, and how far below this water it is.
+     here: leave out the stretches where this says no */
   *films(put,here){const mouths=new Map();for(const c of this.creeks)if(c.into){const T=c.pts[c.pts.length-1];mouths.has(c.into)||mouths.set(c.into,[]);mouths.get(c.into).push(T)}
     // in the water at a mouth, it goes by which side of the lip you're on. Everywhere else it's whoever's closest
-    const lips=new Map(),lip=(o,x,z)=>{const l=lips.get(o);if(l)for(const L of l)if(Math.hypot(x-L.x,z-L.z)<L.r&&this.runs(L,x,z).e<.02)return L;return null};this.creeks.forEach((c,q)=>{const L=c.into&&this.lip_(c);if(!L)return;L.q=q;L.b=this.creeks.indexOf(c.into);for(const k of[L.q,L.b]){lips.has(k)||lips.set(k,[]);lips.get(k).push(L)}});
+    const lips=new Map(),lip=(o,x,z)=>{const l=lips.get(o);if(l)for(const L of l)if(Math.hypot(x-L.x,z-L.z)<L.r&&this.runs(L,x,z).e<.02)return L;return null};this.creeks.forEach((c,q)=>{const L=this.lipOf(c);if(!L)return;L.q=q;L.b=this.creeks.indexOf(c.into);for(const k of[L.q,L.b]){lips.has(k)||lips.set(k,[]);lips.get(k).push(L)}});
     const mine=(q,x,z)=>{if(!this.creekNear(x,z))return true;const o=this.ce>>16,L=lip(o,x,z);return(L?(x-L.x)*L.nx+(z-L.z)*L.nz>0?L.q:L.b:o)===q},
       // the corner on the way from a to b where one creek's water turns into the other's. Along a lip both of them put it on the very same line, at the same height, so there's nothing to see between them
-      turn=(q,a,b)=>{let u=0,v=1;for(let h=0;h<9;h++){const m=(u+v)/2;if(mine(q,lerp(a[0],b[0],m),lerp(a[2],b[2],m))===a[5])u=m;else v=m}const L=lip(q,lerp(a[0],b[0],u),lerp(a[2],b[2],u)),i=L&&(a[0]-L.x)*L.nx+(a[2]-L.z)*L.nz,t=L&&i/(i-(b[0]-L.x)*L.nx-(b[2]-L.z)*L.nz),on=L&&Math.abs(t-u)<.02,o=a.map((v,h)=>lerp(v,b[h],on?t:u));o[5]=true;if(on){o[1]=L.y+L.g*((o[2]-L.z)*L.nx-(o[0]-L.x)*L.nz);o[4]=L.k}return o};let rows=0;
+      turn=(q,a,b)=>{let u=0,v=1;for(let h=0;h<9;h++){const m=(u+v)/2;if(mine(q,lerp(a[0],b[0],m),lerp(a[2],b[2],m))===a[5])u=m;else v=m}const L=lip(q,lerp(a[0],b[0],u),lerp(a[2],b[2],u)),i=L&&(a[0]-L.x)*L.nx+(a[2]-L.z)*L.nz,t=L&&i/(i-(b[0]-L.x)*L.nx-(b[2]-L.z)*L.nz),on=L&&Math.abs(t-u)<.02,o=a.map((v,h)=>lerp(v,b[h],on?t:u));o[5]=true;if(on){o[1]=this.sill(L,o[0],o[2]);o[4]=this.lk;[o[6],o[7]]=back(this.creeks[L.b],o[0],o[1],o[2])}return o},
+      // of all the bigger ones downstream, the one that backs up the most here. Two feet up is what it goes by
+      back=(c,x,y,z)=>{let k=0,d=0,m=-1e9;for(let L;L=this.lipOf(c);c=c.into){const e=Math.min(0,this.sill(L,x,z)-y),u=this.lk;if(e+.6*u>m){m=e+.6*u;k=u;d=e}}return[k,d]};let rows=0;
     for(let q=0;q<this.creeks.length;q++){const c=this.creeks[q],P=c.pts,M=mouths.get(c)||[],E_=P[P.length-1],near=(x,z)=>M.some(m=>Math.hypot(m.x-x,m.z-z)<9)||c.into&&Math.hypot(E_.x-x,E_.z-z)<9;
       // a corner: where, how deep, how much of a rise it feels, and whether this creek's the one that's there
       // past the edge of the water the number drops off fast, so the white along the shore stays a line
-      const corner=(x,y,z,k,out)=>{const g=this.height(x,z,.25),v=out||this.wl<-3e3?-1e9:Math.min(y,this.wl),d=v-g;return[x,g<y&&v<y?Math.max(g,v):y,z,d>.004?d:Math.min(0,y-g)*3-.05,out>1?0:k,mine(q,x,z)]},
+      const corner=(x,y,z,k,out)=>{const g=this.height(x,z,.25),v=out||this.wl<-3e3?-1e9:Math.min(y,this.wl),d=v-g;return[x,g<y&&v<y?Math.max(g,v):y,z,d>.004?d:Math.min(0,y-g)*3-.05,out>1?0:k,mine(q,x,z),...out>1||this.atlas?[0,0]:back(c,x,y,z)]},
         row=(i,t)=>{const a=P[i],b=P[Math.min(P.length-1,i+1)],o=P[Math.max(0,i-1)],n=P[Math.min(P.length-1,i+2)],W=lerp(a.w,b.w,t),y=lerp(a.y,b.y,t),x=lerp(a.x,b.x,t),z=lerp(a.z,b.z,t);let ux=lerp(b.x-o.x,n.x-a.x,t),uz=lerp(b.z-o.z,n.z-a.z,t);const l=Math.hypot(ux,uz)||1;ux/=l;uz/=l;const k=swell(W),E=W+1+.77*W,at=d=>corner(x-uz*d,y,z+ux*d,k,Math.abs(d)<E-.01?0:Math.abs(d)<E+.1?1:2);return[-W-4.4,-E,-W,-W*.6,0,W*.6,W,E,W+4.4].map(at)};
       let last=null,j=0;const lay=r=>{if(last)for(let k=0;k<8;k++){const A=last[k],B=last[k+1],C=r[k+1],D=r[k],out=!k||k===7;for(const t of(j+k)&1?[[A,B,C],[A,C,D]]:[[A,B,D],[B,C,D]]){const n=(t[1][2]-t[0][2])*(t[2][0]-t[0][0])-(t[1][0]-t[0][0])*(t[2][2]-t[0][2]);let f=n>0?t:[t[0],t[2],t[1]];if(!f.some(v=>v[5]))continue;
           if(!f.every(v=>v[5])){/* some of it's the other creek's. Find the line between them along each side and keep what's ours */const o=[];for(let m=0;m<3;m++){const a=f[m],b=f[(m+1)%3];if(a[5])o.push(a);if(a[5]!==b[5])o.push(turn(q,a,b))}f=o}
@@ -308,7 +318,7 @@ class Country{
   bare(x,z){const W=this.near;return W.has(x,z)&&W.on[W.id(x,z)]>0}
   level(x,z){const W=this.near.has(x,z)?this.near:this.mid.has(x,z)?this.mid:this.far,v=W.w[W.id(x,z)];if(!(this.rise>.01))return v>-3e3?v:-1e9;if(v<-1e6)return-1e9;if(!this.creekNear(x,z))return v>-3e3?v+this.rise:-1e9;
     // creeks that are up go out over their banks, and get shallow out at the end of it
-    const e=this.cd-this.cw,l=this.cy+this.rise*swell(this.cw);if(e>=4.6)return-1e9;if(e<1+.77*this.cw)return l;const g=W.h[W.id(x,z)];return g>l?l:g+(l-g)*(1-smooth(1+.77*this.cw,4.6,e))}
+    const e=this.cd-this.cw,l=this.cy+this.brim(x,z);if(e>=4.6)return-1e9;if(e<1+.77*this.cw)return l;const g=W.h[W.id(x,z)];return g>l?l:g+(l-g)*(1-smooth(1+.77*this.cw,4.6,e))}
   isWater(x,z){return this.ground(x,z)<this.level(x,z)}
   // what's been done to the ground. Made the first time anything asks
   get ruts(){return this.ruts_??=new Ruts(this)}

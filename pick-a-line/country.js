@@ -127,7 +127,7 @@ class Backcountry extends Trail{
   ridges(p,r,undo){this.owed=false;this.around(p,r,(i,j)=>{const t=this.tile(0,i,j,false);if(t)this.whole(t.m,this.quarter[15],undo);else this.owed=true})}
 
   // creeks, as triangles (films, land.js). The strips out past the banks are only there for a flood
-  waterKit(){const p=[],e=[],sw=[],hi=[[],[],[]];for(const _ of this.w.films((t,out)=>{const[a,b,c]=out?hi:[p,e,sw];for(const v of t){a.push(v[0],v[1],v[2]);b.push(v[3]);c.push(v[4])}}));
+  waterKit(){const p=[],e=[],sw=[],hi=[[],[],[]];for(const _ of this.w.films((t,out)=>{const[a,b,c]=out?hi:[p,e,sw];for(const v of t){a.push(v[0],v[1],v[2]);b.push(v[3]);c.push(v[4],v[6],v[7])}}));
     this.creekMesh(p,e,sw);const low=this.brooks;this.creekMesh(...hi);for(const m of this.brooks)m.high=true;this.brooks=low.concat(this.brooks)}
   /* ---------- things people built ---------- */
   mats(){return this.mats_??={wood:std(X(HUE.earth,HUE.umber,.35),.95),grey:std(X(HUE.taupe,HUE.grey,.45),.95),plank:std(X(HUE.taupe,HUE.earth,.35),.93),steel:std(X(HUE.grey,HUE.slate,.3),.6),bone:std(HUE.bone,.8),dark:std(X(HUE.umber,HUE.coal,.4),.95),glass:std(X(HUE.navy,HUE.sea,.3),.35),red:std(HUE.brick,.8),green:std(X(HUE.pine,HUE.umber,.2),.85),insul:std(X(HUE.brick,HUE.umber,.4),.5)}}
