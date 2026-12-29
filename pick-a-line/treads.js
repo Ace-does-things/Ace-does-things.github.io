@@ -12,7 +12,7 @@ Object.assign(RigView.prototype,{
      Lugs on the inside of the belt run in the gap between the halves, and that's what the sprocket's teeth push on */
   addPod(g,x,side,a){const B=a.wheel.belt,m=this.bits(),hub=new T.Group(),rock=new T.Group(),spin=new T.Group(),path=this.loop??=beltPath(B),W=B.wid,X=B.len/2-B.r,Y=B.h-B.r,s=path.s,K=new Kit(-B.h,B.h),S=new Kit(-.3,.3),turn=PI/2,ax=(M,r,w,x_,y,z,n=12,r2)=>K.add(M,put(cyl(r,w,n,r2),0,0,0,0,0,turn),x_,y,z),t=BAND.in;hub.position.x=x;
     // how many teeth, and so how far apart everything on the belt is
-    const teeth=this.teeth??=Math.max(9,Math.round(TAU*s/.092)),pads=this.pads??=Math.round(path.L/(TAU*s/teeth)),pitch=path.L/pads,lugH=.032,mid=W*.105;
+    const teeth=this.beltTeeth??=Math.max(9,Math.round(TAU*s/.092)),pads=/* not pads: that is what the pedals are called in the cab */this.beltPads??=Math.round(path.L/(TAU*s/teeth)),pitch=path.L/pads,lugH=.032,mid=W*.105;
     const n=Math.max(2,Math.round(X*2/.24)-1),r=Math.min(.085,B.r*.62),yr=-B.h+t+r,beam=Math.min(-Y+.030,yr+r+.022),in_=-side*W*.435,e=X*.62,face=(x_,y,z,R,M)=>{for(const q of[1,-1]){ax(m.rubber,R,W*.255,x_+q*W*.275,y,z,14);ax(M,R*.74,W*.262,x_+q*W*.275,y,z,11);ax(m.hollow,R*.60,W*.264,x_+q*W*.275,y,z,9);ax(M,R*.52,W*.268,x_+q*W*.275,y,z,9)}};
     // the big wheels at the ends. The front one rides in a fork with a long bolt behind it, and that's how you tighten the belt
     for(const q of[1,-1]){face(0,-Y,q*X,B.r-t,m.steel);ax(m.iron,.021,W*.86,0,-Y,q*X,8);for(const p of[1,-1]){ax(m.accent,.034,.016,p*W*.418,-Y,q*X,10);Bit.bolt(K,m.steel,[p*(W*.418+.008),-Y,q*X],[p,0,0],.017,.012)}

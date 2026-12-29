@@ -9,6 +9,8 @@ const Saw={trees:[],logs:[],out:false,pose:null,tow:null,chunks:[],set:null,stuc
   /* ---------- the drive starts, the drive ends ---------- */
   arrive(){this.clear();this.w=App.world;this.T=App.trail;Foot.offer('saw',()=>this.offers());Foot.look('saw',(c,w,h)=>this.see(c));if(!App.job){const d=this.book()[this.key()];if(d)this.read(d.d)}},
   leave(){this.save();this.stow(true);this.unpose();this.tow=null;this.hush()},
+  // the land's gone, so there's nothing left to hang on to
+  forget(){this.trees=[];this.logs=[];this.chunks=[];this.base=this.w=this.T=null;this.out=false},
   key(){return App.map+'|'+App.seed},book(){const b=Store.local('cuts');return b&&typeof b==='object'?b:{}},
   save(){if(!this.w||App.job||App.re||App.world!==this.w)return;const d=this.write(),b=this.book(),k=this.key();if(d)b[k]={at:Date.now(),d};else if(b[k])delete b[k];else return;const l=Object.keys(b);if(l.length>12){l.sort((p,q)=>b[p].at-b[q].at);delete b[l[0]]}Store.put('cuts',()=>b,'This device is out of room, so the trees you cut won’t stay cut.')},
   // everything back the way it grew

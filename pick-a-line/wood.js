@@ -113,6 +113,7 @@ const Wood={
   /* ---------- what's on the ground ---------- */
   open(R){this.R=R;R.taken||=[];R.loose||=[];R.stacks||=[];this.taken=new Set(R.taken);this.drop_cells();this.seed=hash(App.map+'|'+App.seed);this.dirty=true},
   drop_cells(){for(const c of this.cells.values())this.free(c.mesh);this.cells.clear()},
+  forget(){this.drop_cells();this.free(this.loose);this.loose=this.scene=null;this.dirty=true},
   free(m){if(!m)return;m.removeFromParent();m.geometry.dispose()},
   // snow that's deep enough to lose a stick in
   snowed(){return AIR[81]>.55||(App.trail?.L.deep||0)*AIR[81]>.03},
