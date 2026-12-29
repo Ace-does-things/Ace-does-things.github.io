@@ -136,6 +136,9 @@ class Bed{
 
 const NX=new Float64Array([1,-1,1,-1,.7,.7,-.7,-.7]),NY=new Float64Array([.7,.7,-.7,-.7,1,-1,1,-1]);
 // what a word turns into, without raising the whole mountain to find out
+/* How fast a mountain creek runs, in metres a second: d is how deep, s is how steep. This is Jarrett's, from measuring creeks in the Colorado Rockies. Deep water runs a lot faster than shallow, because less of it is dragging on rocks.
+   Steep hardly matters, because a steep creek is mostly rocks */
+const creekSpeed=(d,s)=>3.11*Math.pow(.9*d,.83)*Math.pow(s,.12);
 const nameOf=(map,r)=>map==='yard'?'Test yard':map==='granite'?WORDS[Math.floor(r()*WORDS.length)]+[' Basin',' Crags',' Divide',' Basin',' Lakes'][Math.floor(r()*5)]:map==='forest'||map==='burn'?WORDS[Math.floor(r()*WORDS.length)]+[' Creek',' Creek',' Creek',' Fork',' Gulch'][Math.floor(r()*5)]:WORDS[Math.floor(r()*WORDS.length)]+' '+ENDS[Math.floor(r()*ENDS.length)],placeName=(map,seed)=>nameOf(map,rng(hash(String(seed)+'|'+map)));
 class World{
   constructor(map,seed){this.map=MAPS[map]?map:'idaho';this.seed=String(seed);const r=rng(hash(this.seed+'|'+this.map));this.R=r;this.name=nameOf(this.map,r);
@@ -158,6 +161,8 @@ class World{
   ground(x,z){let u=(x+HALF)/FC,v=(z+HALF)/FC;u=u<0?0:u>FN-.001?FN-.001:u;v=v<0?0:v>FN-.001?FN-.001:v;const i=u|0,j=v|0,a=u-i,b=v-j,k=i+j*FW,f=this.f,h0=f[k],h1=f[k+1],h2=f[k+FW],h3=f[k+FW+1],p=h1-h0,q=h3-h2;this.gx=(p+(q-p)*b)/FC;const l=h0+p*a,m=h2+q*a;this.gz=(m-l)/FC;return l+(m-l)*b}
   surface(x,z){const i=clamp(Math.round((x+HALF)/CELL),0,GN),j=clamp(Math.round((z+HALF)/CELL),0,GN);return this.surf[i+j*GW]}
   level(){return this.water??-1e9} // how high the water stands at a spot
+  // which way the water's going at a spot d metres deep, and how fast, in metres a second. The pit in the yard just sits there
+  flow(x,z,d,o){o[0]=o[1]=0;const r=this.race;if(r){if(x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1)o[0]=creekSpeed(d,.03)*smooth(r.x0,r.x0+3,x)}else if(this.map==='idaho'){const k=(this.creekAt(x+2)-this.creekAt(x-2))/4,v=creekSpeed(d,.012)/Math.sqrt(1+k*k);o[0]=v;o[1]=v*k}return o}
   isWater(x,z){return this.water!=null&&this.ground(x,z)<this.water}
   treesNear(x,z,r){const o=[];for(let i=Math.floor((x-r)/8);i<=Math.floor((x+r)/8);i++)for(let j=Math.floor((z-r)/8);j<=Math.floor((z+r)/8);j++){const c=this.grid.get(i+','+j);if(c)for(const t of c)if(!t.down&&Math.hypot(t.x-x,t.z-z)<r)o.push(t)}return o}
 
@@ -266,7 +271,12 @@ class World{
     box('Side hill, 20 to 38 degrees',36,44,-24,24,(x,z)=>(x-36)*T((20+18*clamp((z+24)/44,0,1))*d)*smooth(-24,-19,z)*(1-smooth(20,24,z)),DIRT);
     for(let i=0;i<12;i++)box('Whoops',-46,-40,-24+i*4,-20+i*4,(x,z)=>.42*Math.sin((z+24-i*4)/4*Math.PI)**2,DIRT);
     box('Stairs',26,30.5,-24,-12,(x,z)=>clamp(Math.floor((z+24)/.29)+1,0,10)*.178);
-    box('Water pit, 34 inches',-20,-9,-52,-38,(x,z)=>-1.14*smooth(0,3.2,Math.min(z+52,-38-z))*smooth(0,1.2,Math.min(x+20,-9-x)),MUD);/* that's the only water there is. Anything else that gets dug that far down is just a hole */this.isWater=(x,z)=>x>-21&&x<-8&&z>-53&&z<-37&&World.prototype.isWater.call(this,x,z);
+    box('Water pit, 34 inches',-20,-9,-52,-38,(x,z)=>-1.14*smooth(0,3.2,Math.min(z+52,-38-z))*smooth(0,1.2,Math.min(x+20,-9-x)),MUD);
+    /* Four crossings side by side on one creek, each a foot deeper than the last, and it runs as fast as a real one that deep. Gravel all the way across, and banks anything can climb. Whoever doesn't make it across ends up on the bar at the bottom end */
+    const r=this.race={x0:6,x1:51,z0:40,z1:60},deep=x=>{const t=(x-14)/8,i=Math.floor(t);return x<10?lerp(-11,12,(x-6)/4):x>41?lerp(48,-12,(x-41)/9):12+12*clamp(i+smooth(.25,.75,t-i),0,3)},bed=(x,z)=>Math.min(0,-.28-deep(x)*IN+Math.max(0,Math.abs(z-50)-2.5)*.27+.05*this.n(x*.8,z*.8));
+    for(let i=0;i<4;i++)box(`Running water, ${12+i*12} inches`,10+i*8,18+i*8,40,60,bed,GRAVEL);box(B[B.length-4].name,6,10,40,60,bed,GRAVEL);box(B[B.length-2].name,42,50.5,40,60,bed,GRAVEL);
+    // that's all the water there is. Anything else that gets dug that far down is just a hole
+    this.isWater=(x,z)=>(x>-21&&x<-8&&z>-53&&z<-37||x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1)&&World.prototype.isWater.call(this,x,z);
     // two places to get stuck on purpose. The mud's a foot deep where you drive in and better than two at the far end, and softer the farther you go. The muskeg holds you up until it doesn't
     this.bogs=[{x0:-36,x1:-26,z0:-60,z1:-36,k:MIRE,d:[.30,.66],p:[42,30]},{x0:31,x1:41,z0:-60,z1:-36,k:MAT,d:[1.2,1.2],p:[5,5]}];for(const[b,n]of[[this.bogs[0],'Mud pit, 1 to 2 feet'],[this.bogs[1],'Muskeg']])box(n,b.x0,b.x1,b.z0,b.z1,(x,z)=>(-.055+.02*this.n(x*.9,z*.9))*smooth(0,.6,Math.min(x-b.x0,b.x1-x,z-b.z0,b.z1-z)),b.k===MAT?GRASS:MUD);
     for(let j=0;j<GW;j++){for(let i=0;i<GW;i++){const x=i*CELL-HALF,z=j*CELL-HALF,k=i+j*GW,lot=Math.max(Math.abs(x)-56,Math.abs(z)-70),g=smooth(0,10,lot);let y=g*(1.1*this.fbm(x*.03,z*.03,3)+.5),s=lot>1.5+2*this.n(x*.1,z*.1)?(this.n(x*.08,z*.08)>.1?DIRT:GRASS):GRAVEL;if(lot<0)y+=.012*this.n(x*.9,z*.9);for(const b of B)if(x>=b.x0-1e-6&&x<=b.x1+1e-6&&z>=b.z0-1e-6&&z<=b.z1+1e-6){const v=b.f(x,z);if(v>.004||v<-.01){y=v;s=b.s}}h[k]=y;S[k]=s}if(j%128===0)yield .1+.3*j/GW}

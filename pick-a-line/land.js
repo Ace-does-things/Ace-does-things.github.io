@@ -189,7 +189,7 @@ class Country{
     for(let a=0;a<c;a++)for(let b=a+1;b<c;b++){const p=RANK[Q[a][4].kind],q=RANK[Q[b][4].kind];if(q<p||q===p&&Q[b][4].id>Q[a][4].id){const t=Q[a];Q[a]=Q[b];Q[b]=t}}return c}
   // the road you're closest to being on
   roadHere(x,z){const n=this.roadsAt(x,z);let b=null,d=1e9;for(let i=0;i<n;i++){const q=this.rq[i],e=q[0]-ROADS[q[4].kind].w;if(e<d){d=e;b=q}}return b}
-  creekNear(x,z){const n=SPAN/16,i=(x-LO)/16|0,j=(z-LO)/16|0,l=i<0||j<0||i>=n||j>=n?null:this.wbin[i+j*n];if(!l)return false;let best=1e9;for(let v=0;v<l.length;v++){const e=l[v],P=this.creeks[e>>16].pts,b=P[e&65535],a=P[(e&65535)-1],ux=b.x-a.x,uz=b.z-a.z;let t=((x-a.x)*ux+(z-a.z)*uz)/(ux*ux+uz*uz||1);t=t<0?0:t>1?1:t;const dx=x-a.x-ux*t,dz=z-a.z-uz*t,d=Math.sqrt(dx*dx+dz*dz),w=a.w+(b.w-a.w)*t;if(d-w<best){best=d-w;this.cd=d;this.cw=w;this.cy=a.y+(b.y-a.y)*t}}return best<1e9}
+  creekNear(x,z){const n=SPAN/16,i=(x-LO)/16|0,j=(z-LO)/16|0,l=i<0||j<0||i>=n||j>=n?null:this.wbin[i+j*n];if(!l)return false;let best=1e9;for(let v=0;v<l.length;v++){const e=l[v],P=this.creeks[e>>16].pts,b=P[e&65535],a=P[(e&65535)-1],ux=b.x-a.x,uz=b.z-a.z;let t=((x-a.x)*ux+(z-a.z)*uz)/(ux*ux+uz*uz||1);t=t<0?0:t>1?1:t;const dx=x-a.x-ux*t,dz=z-a.z-uz*t,d=Math.sqrt(dx*dx+dz*dz),w=a.w+(b.w-a.w)*t;if(d-w<best){best=d-w;this.cd=d;this.cw=w;this.cy=a.y+(b.y-a.y)*t;this.ce=e;this.ct=t}}return best<1e9}
 
   /* ---------- one spot of ground, exactly ----------
      b: the big shape there. q: metres between the samples being asked for, so nothing finer than that gets put in.
@@ -259,6 +259,10 @@ class Country{
   bare(x,z){const W=this.near;return W.has(x,z)&&W.on[W.id(x,z)]>0}
   level(x,z){const W=this.near.has(x,z)?this.near:this.mid.has(x,z)?this.mid:this.far,v=W.w[W.id(x,z)];if(!(this.rise>.01))return v>-3e3?v:-1e9;if(v<-1e6)return-1e9;const up=this.rise*(this.creekNear(x,z)?swell(this.cw):1);return v>-3e3?v+up:up>.05?v+4e3+up:-1e9}
   isWater(x,z){return this.ground(x,z)<this.level(x,z)}
+  /* which way the creek's going at a spot d metres deep, and how fast. It runs at one speed for how deep it is on the whole, less at the edges and more down the middle, and when it comes up it speeds up
+     fall: which way it's headed at each point along it, and how steep that stretch is */
+  fall(c){const P=c.pts,n=P.length,F=new Float32Array(n*3);for(let i=0;i<n;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(n-1,i+1)],l=Math.hypot(b.x-a.x,b.z-a.z)||1,p=P[Math.max(0,i-4)],q=P[Math.min(n-1,i+4)];F[i*3]=(b.x-a.x)/l;F[i*3+1]=(b.z-a.z)/l;F[i*3+2]=clamp((p.y-q.y)/(Math.hypot(q.x-p.x,q.z-p.z)||1),.002,.12)}return F}
+  flow(x,z,d,o){o[0]=o[1]=0;if(!this.creekNear(x,z))return o;const c=this.creeks[this.ce>>16],F=c.fall??=this.fall(c),i=(this.ce&65535)*3,t=this.ct,w=this.cw,h=.072+.094*w+this.rise*swell(w),v=creekSpeed(h,F[i-1]+(F[i+2]-F[i-1])*t)*Math.min(1.3,Math.pow(d/h,.67));o[0]=v*(F[i-3]+(F[i]-F[i-3])*t);o[1]=v*(F[i-2]+(F[i+1]-F[i-2])*t);return o}
   // what's been done to the ground. Made the first time anything asks
   get ruts(){return this.ruts_??=new Ruts(this)}
   // somebody pushed a spot down. Under a deck, the deck stays where it is
