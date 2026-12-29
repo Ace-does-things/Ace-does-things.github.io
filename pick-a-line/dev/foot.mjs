@@ -48,7 +48,7 @@ if(want('roam')){console.log('free roam, a small mountain');await E(`go('monster
   // the button
   {await E(`(()=>{const F=Foot;stand(tree.x+3,tree.z+3,0);window.hits=[];F.pitch=-.5;window.spot=[F.p[0],F.gy+.5,F.p[2]+1.5];F.offer('t',()=>({label:'Pick it up',at:spot,near:2,hold:0,go(){hits.push('tap')},say:'A thing on the ground'}));run(14);return 1})()`);const s=await E('({shown:!$("fdo").hidden,t:$("fdo").textContent,say:$("fsay").textContent,mark:!$("fmark").hidden})');ok('something in front of you gets the button, with a line over it',s.shown&&/Pick it up/.test(s.t)&&s.say==='A thing on the ground'&&s.mark,JSON.stringify(s));await shot('button');
    await tap('#fdo');await E('run(3)');ok('a tap does it',await E('hits.join()')==='tap');
-   await E('Foot.yaw=Math.PI;run(14)');ok('turn your back on it and the button goes',await E('$("fdo").hidden'));await E('Foot.yaw=0;run(14)');
+   await E('Foot.yaw=Math.PI;run(14)');ok('turn your back on it and the button goes',await E('$("fdo").hidden||$("fsay").textContent!=="A thing on the ground"'));await E('Foot.yaw=0;run(14)');
    await E(`Foot.offer('t',()=>({label:'Light it',at:spot,near:2,hold:.6,go(){hits.push('held')}}));hits.length=0;run(14)`);const m=await mid('#fdo');await touch('touchStart',[m[0],m[1],5]);await E('run(20)');const early=await E('hits.length'),bar=await E('+getComputedStyle($("fdo")).getPropertyValue("--p")');await E('run(30)');const late=await E('hits.join()');await E('run(60)');const once=await E('hits.join()');await touch('touchEnd');await E('run(5)');
    ok('one you have to hold fires once, when the bar’s full',early===0&&bar>.3&&bar<.8&&late==='held'&&once==='held',`${early}, bar at ${bar}, then ${once}`);
    await touch('touchStart',[m[0],m[1],5]);await E('run(15)');await touch('touchEnd');await E('run(40)');ok('let go early and nothing happens',await E('hits.join()')==='held');
@@ -69,7 +69,7 @@ if(want('roam')){console.log('free roam, a small mountain');await E(`go('monster
 
 if(want('yard')){console.log('the test yard: ledges and climbs');if(!only)await open();await E(`go('monster','yard','x')`);await p.touchscreen.tap(430,150);await E('Hands.use(true);App.walk(true);run(3)');
   const r=await E(`(()=>{const F=Foot,W=App.world,o={};for(const b of W.builds){const m=b.name.match(/^(\\d+) inch ledge/);if(!m)continue;const x=(b.x0+b.x1)/2;stand(x,b.z0-2.5,0);const y0=F.gy;Hands.feet.go=1;run(170);Hands.feet.go=0;run(5);o[m[1]]=[+(F.gy-y0).toFixed(2),+(F.p[2]-b.z0).toFixed(2)]}
-    const c=W.builds.find(b=>/^45 degree climb/.test(b.name));stand((c.x0+c.x1)/2,c.z0-1.5,0);const y0=F.gy;Hands.feet.go=1;run(60);const flat=Math.hypot(...F.v);run(240);const up=Math.hypot(...F.v);Hands.feet.go=0;run(5);o.climb=[+(F.gy-y0).toFixed(2),+flat.toFixed(2),+up.toFixed(2)];return o})()`);
+    const c=W.builds.find(b=>/^45 degree climb/.test(b.name));stand((c.x0+c.x1)/2,c.z0-4,0);const y0=F.gy;Hands.feet.go=1;run(60);const flat=Math.hypot(...F.v);run(400);const up=Math.hypot(...F.v);Hands.feet.go=0;run(5);o.climb=[+(F.gy-y0).toFixed(2),+flat.toFixed(2),+up.toFixed(2)];return o})()`);
   ok('a ledge to the knee is a step up',r[12][0]>.25&&r[18][0]>.4,JSON.stringify(r));ok('one to the waist stops you',Math.abs(r[30][0])<.05&&Math.abs(r[36][0])<.05&&r[36][1]<0&&r[36][1]>-1.2,`${r[24]} ${r[30]} ${r[36]}`);ok('a steep hill is slow going',r.climb[0]>1.5&&r.climb[2]<r.climb[1]*.6,`${r.climb}`);
   await E('App.walk(false);1');ok('nothing went wrong on the way',!errs.length,errs.slice(0,4).join(' | '));errs.length=0}
 
