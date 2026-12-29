@@ -45,7 +45,7 @@ In code this is `HUE` in `art.js`, with the same names in the comments. Ground, 
 ## Shape and surface rules
 
 - Medium-density polygons. Facets stay visible on tires, rocks, terrain, trees and curved bodywork. Body panels are smooth and clean.
-- Vehicles read as the real thing: accurate proportions, clear front ends, windows, doors, grilles, lights and bumpers. Axles, diffs, driveshafts and shocks are visible. No logos.
+- Vehicles read as the real thing: accurate proportions, clear front ends, windows, doors, grilles, lights and bumpers. Axles, diffs, driveshafts and shocks are visible. No logos. JT's 4Runner is the one exception, because Corin asked for that exact truck. It has its own badges, and its stickers are the names in plain cut out letters, never a copy of somebody's artwork. Its license plate is made up. The real one stays out of the game, and so do the photos it was measured from. Its body is one skin cut out of measured corners, not boxes and panels, and all of it is in `runner.js`.
 - Trim is slim. Bezels around the headlights, windshield frames, door posts and grille bars are thin, because thick ones look like a toy.
 - Matte painted metal, weathered paint, subtle glass, dirt and mud. No noisy textures, no glossy plastic.
 - Uneven ground, distinct rocks, simplified grass, tree clusters with mixed outlines, layered mountains. Nothing uniform or repeating.
@@ -67,6 +67,7 @@ It should not look like *Over the Hill*: no bright cyan skies, no oversized blac
 - Big maps don't look like they end. The hills past the edge start out the color of the ground they carry on from, turn into woods with openings in them, then haze. A hem hangs off the seam so sky never shows through it. `node dev/edge.mjs` looks for cracks.
 - Open country never ends, so nothing on its horizon is painted scenery. Every far hill is land you can drive to, in the color of the trees or rock you'll find when you get there (`tintFar` in `frontier.js`).
 - A rut is cut into the ground, not drawn on top of it. The walls are steep, torn and dark, and what came out of it is piled along both sides. Water only stands in the bottom, and torn up mud is rough, so it never shines like plastic. Two tires that go two ways leave two tracks. From the next hillside it's a dark line that's still in the right place (`ruts.js`).
+- Whatever can roll you shows from behind the truck. A waterbar, a berm and a washout are cut out of the same dirt as the road, so their tops are pale and packed down, their sides are raw dirt, and the low spots are dark and damp, on a gray day too. It's only ever dirt: no paint, no markers, no signs. The bigger it is the more it shows, and it fades as somebody fills it in. Snow covers it, the way it does a real one. That's `dirtwork` in `country.js`, and `node dev/bumps.mjs` measures it.
 - Mountains painted on the sky stand behind every real hill, never in front of one. Power line is dark wire, not string that glows.
 - Of the solid things, the ground gets painted last, with only the painted mountains and the sky after it. It's the most work of anything on the screen, so whatever's going to cover it goes first (`LATE` in `trail.js`).
 
