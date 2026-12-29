@@ -39,7 +39,8 @@ class Form{
 const inset=(L,d)=>{const n=L.length;let A=0;for(let i=0;i<n;i++){const a=L[i],b=L[(i+1)%n];A+=a[0]*b[1]-b[0]*a[1]}const s=A>0?1:-1;return L.map((p,i)=>{const a=L[(i-1+n)%n],b=L[(i+1)%n],e=(q,r)=>{const l=Math.hypot(r[0]-q[0],r[1]-q[1])||1;return[-(r[1]-q[1])/l*s,(r[0]-q[0])/l*s]},m=e(a,p),k=e(p,b),x=m[0]+k[0],y=m[1]+k[1],g=2/Math.max(.55,x*x+y*y);return[p[0]+x*g*d/1,p[1]+y*g*d/1]})};
 // straight between the numbers in a list of [at, how much]
 const along=(l,t)=>{const up=l[0][0]<l.at(-1)[0],L=up?l:[...l].reverse();if(t<=L[0][0])return L[0][1];for(let i=1;i<L.length;i++)if(t<=L[i][0])return lerp(L[i-1][1],L[i][1],(t-L[i-1][0])/(L[i][0]-L[i-1][0]));return L.at(-1)[1]};
-const both=l=>{const o=l.slice();for(let i=0;i<l.length;i+=9)o.push(-l[i],l[i+1],l[i+2],-l[i+6],l[i+7],l[i+8],-l[i+3],l[i+4],l[i+5]);return o};
+// loose triangles, over on the other side of the truck. both: on this side and that one
+const flip=l=>{const o=[];for(let i=0;i<l.length;i+=9)o.push(-l[i],l[i+1],l[i+2],-l[i+6],l[i+7],l[i+8],-l[i+3],l[i+4],l[i+5]);return o},both=l=>[...l,...flip(l)];
 // a ring of corners between two outlines around the same middle, matched up by which way they are from it
 const rays=(L,c,A)=>A.map(a=>{const x=Math.cos(a),y=Math.sin(a);let best=null,r=0;for(let i=0;i<L.length-1;i++){const p=L[i],q=L[i+1],ex=q[0]-p[0],ey=q[1]-p[1],D=x*ey-y*ex;if(Math.abs(D)<1e-9)continue;const k=((p[0]-c[0])*ey-(p[1]-c[1])*ex)/D,s=((p[0]-c[0])*y-(p[1]-c[1])*x)/D;if(k>0&&s>=-1e-6&&s<=1+1e-6&&(!best||k<r)){r=k;best=[c[0]+x*k,c[1]+y*k]}}return best||L[Math.hypot(L[0][0]-c[0],L[0][1]-c[1])<1e-6?0:Math.abs(Math.atan2(L[0][1]-c[1],L[0][0]-c[0])-a)<Math.abs(Math.atan2(L.at(-1)[1]-c[1],L.at(-1)[0]-c[0])-a)?0:L.length-1]});
 // a sheet over rows of corners. Each square's cut across its shorter way, so it follows the shape
@@ -47,6 +48,19 @@ const skin=R=>{const o=[],far=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);f
 // the part of a line where f comes out above nothing, cut off clean at the ends
 const part=(L,f)=>{const o=[];L.forEach((p,i)=>{const q=L[i-1];if(q){const a=f(q),b=f(p);if(a*b<0)o.push(q.map((v,k)=>v+(p[k]-v)*a/(a-b)))}if(f(p)>=0)o.push(p)});return o};
 
+
+/* ---------- lettering ----------
+   Letters cut out of vinyl, or cast into a badge. Each one is [how wide, its outline, any holes or extra bits], in hundredths of a capital's height. They're cut out of the same pattern the panels are, so they wrap over whatever they're stuck on, and they go in with the rest of the body, so they cost nothing extra to draw.
+   vinyl: Toyota's own plain capitals, drawn by hand. badge: traced from Russo One. heavy: traced from Archivo Black. Both of those are open fonts (SIL OFL 1.1) */
+const round_=(cx,cy,a,b,n=14,q=.72)=>Array.from({length:n},(_,i)=>{const t=(i+.5)/n*TAU,c=Math.cos(t),s=Math.sin(t);return[Math.round(cx+a*Math.sign(c)*Math.abs(c)**q),Math.round(cy+b*Math.sign(s)*Math.abs(s)**q)]}).flat();
+let FACE_;const FACE=()=>FACE_??={
+  vinyl:{T:[87,[2,100,85,100,85,79,55,79,55,0,32,0,32,79,2,79]],O:[108,round_(54,50,51,52),round_(54,50,28,30)],Y:[98,[0,100,27,100,49,64,71,100,98,100,60.5,42,60.5,0,37.5,0,37.5,42]],A:[106,[42,100,64,100,106,0,80,0,72.5,20,33.5,20,26,0,0,0],[41,39,65,39,53,72]]},
+  badge:{'4':[93,[37,100,66,100,31,40,56,40,56,61,81,61,81,40,91,40,91,20,81,20,81,0,56,0,56,20,3,20,3,40]],R:[103,[9,100,72,100,90,93,97,78,97,50,92,39,81,31,99,0,71,0,54,30,34,30,34,0,9,0],[70,77,65,80,34,80,34,50,68,51,71,57]],U:[107,[99,100,98,24,93,7,86,1,74,-1,34,-1,19,2,12,9,9,20,9,100,34,100,34,25,36,21,43,19,66,19,72,22,73,100]],N:[104,[96,0,69,0,34,60,34,0,9,0,9,100,36,100,70,40,70,100,96,100]],E:[91,[88,0,9,0,9,100,88,100,88,80,34,80,34,61,76,61,76,41,34,41,34,20,88,20]],S:[96,[83,100,83,80,37,80,31,77,30,69,35,61,71,60,85,53,91,36,91,19,86,7,79,1,68,-1,6,1,6,21,59,19,66,25,66,39,26,39,9,47,4,67,9,91,26,100]],'5':[86,[7,100,76,100,76,80,33,80,33,61,65,61,79,51,83,22,80,11,75,4,56,-1,3,1,3,21,51,19,57,25,57,37,52,41,7,41]]},
+  heavy:{M:[137,[9,100,54,100,69,42,85,100,128,100,128,0,97,0,99,68,80,0,55,0,36,68,38,0,9,0]],E:[105,[11,100,97,100,97,76,43,76,43,62,89,62,89,39,43,39,43,24,98,24,98,0,11,0]],T:[105,[36,0,36,74,3,74,3,100,101,100,101,74,68,74,68,0]],H:[121,[11,100,43,100,43,64,78,64,78,100,110,100,110,0,78,0,78,38,43,38,43,0,11,0]],O:[121,[115,50,111,28,100,11,83,2,60,-2,38,2,21,11,10,28,7,50,10,72,21,89,38,98,60,102,83,98,100,89,111,72],[79,32,82,55,78,70,65,77,48,74,39,57,40,40,44,30,51,24,63,22,71,25]],D:[113,[11,0,11,100,66,99,93,88,103,72,107,50,103,28,93,12,66,1],[43,24,62,25,72,36,72,64,62,75,43,76]],R:[113,[109,0,73,0,55,36,43,36,43,0,11,0,11,100,77,100,97,91,105,77,105,63,98,49,86,42],[43,59,67,59,72,64,72,72,66,77,43,77]],A:[113,[38,100,75,100,112,0,78,0,74,14,39,14,34,0,1,0],[45,36,67,36,56,72]],C:[113,[10,28,7,44,8,67,14,81,27,94,46,101,74,100,90,93,101,81,107,59,76,59,71,73,60,78,47,74,40,62,41,36,45,27,52,23,69,25,75,31,77,41,107,41,102,19,87,4,64,-2,36,2,20,11]],W:[145,[1,100,34,100,46,43,58,100,89,100,101,43,113,100,145,100,121,0,86,0,73,61,59,0,24,0]],L:[97,[11,100,43,100,43,26,94,26,94,0,11,0]],S:[105,[11,14,6,34,37,34,40,24,49,21,63,23,67,28,62,33,28,43,14,52,8,70,15,90,31,99,53,102,74,99,90,90,95,81,97,69,67,69,64,77,56,80,45,78,41,73,44,68,82,58,95,48,100,29,91,9,74,0,50,-2,26,3]],B:[113,[11,0,11,100,79,100,97,93,104,82,104,67,98,58,88,52,100,46,106,36,107,21,100,9,82,0],[43,23,70,24,74,28,74,36,69,40,43,40],[43,61,68,62,72,66,72,73,66,78,43,78]],I:[57,[12,0,12,100,44,100,44,0]],N:[121,[11,100,39,100,81,51,81,100,110,100,110,0,82,0,40,49,40,0,11,0]],F:[97,[92,100,92,76,43,76,43,59,85,59,85,36,43,36,43,0,11,0,11,100]],G:[121,[11,23,7,44,9,67,15,81,29,94,49,101,75,101,95,94,107,82,112,64,81,64,77,73,66,78,48,74,40,62,39,43,43,32,48,26,68,23,78,28,81,35,59,35,59,56,112,56,112,0,95,0,92,10,67,-1,39,0,22,8]],o:[97,[92,38,89,21,80,9,66,1,48,-2,30,1,17,8,8,21,5,38,8,56,17,68,30,76,48,78,66,76,80,68,89,56],[59,22,63,34,61,52,55,58,42,58,34,46,36,24,45,18]],d:[97,[18,4,10,14,6,29,6,52,12,66,21,75,34,78,47,77,59,70,59,105,88,105,88,0,65,0,62,11,55,3,42,-2],[55,23,59,34,58,50,51,56,41,56,34,46,36,25,44,20]],r:[65,[9,0,9,77,32,77,34,65,46,77,64,77,64,53,47,51,39,44,38,0]],i:[48,[10,0,10,77,39,77,39,0],[10,86,10,105,39,105,39,86]],c:[97,[7,25,8,56,14,66,27,75,43,78,65,76,79,70,88,60,91,46,63,46,59,56,52,59,40,57,35,50,35,27,42,19,58,20,64,31,91,31,86,14,73,3,53,-2,30,1,14,11]],h:[97,[9,0,9,105,38,105,38,69,50,77,65,78,78,74,86,65,88,0,59,0,59,49,56,55,50,57,42,54,38,48,38,0]],n:[97,[9,0,9,77,32,77,34,65,44,74,58,78,71,77,82,71,88,53,88,0,59,0,59,49,56,55,50,57,42,54,38,48,38,0]],X:[113,[113,0,74,0,56,31,37,0,1,0,36,53,4,100,43,100,58,74,74,100,110,100,77,53]],a:[97,[6,10,5,27,14,40,31,45,57,47,56,56,49,60,38,58,35,53,7,53,8,62,14,70,30,77,51,78,69,75,82,67,86,57,87,22,89,18,96,18,96,1,73,-1,60,8,44,0,25,-1,15,1],[34,20,41,16,52,19,57,24,57,33,38,30,34,26]]}};
+// a word as a list of shapes, each [outline, holes], starting from nothing, with how wide it came out
+const word=(face,text,gap=0)=>{const turn=l=>{let a=0;for(let i=0,n=l.length;i<n;i+=2)a+=l[i]*l[(i+3)%n]-l[(i+2)%n]*l[i+1];return a},o=[];let x=0;for(const ch of text){if(ch===' '){x+=38;continue}const[w,...L]=FACE()[face][ch],s=turn(L[0]);for(const l of L){const P=[];for(let i=0;i<l.length;i+=2)P.push([x+l[i],l[i+1]]);if(turn(l)*s>0)o.push([P,[]]);else o.at(-1)[1].push(P)}x+=w+gap}return{w:x-gap,o}};
+/* that word on a surface. at: where the middle of it goes. h: how tall. way: 1 if the pattern runs the way you read it, -1 if it runs backwards. tilt: how much it climbs. lean: how much the letters slant */
+const spell=(F,face,text,at,h,{d=.06,way=1,tilt=0,lean=0,gap=0,wide=1}={})=>{const W=word(face,text,gap),k=h/100,q=([x,y])=>{const a=(x-W.w/2+lean*(y-50))*k*wide,b=(y-50)*k;return[at[0]+way*a,at[1]+b+tilt*a]};return W.o.flatMap(([L,H])=>F.cut(L.map(q),H.map(l=>l.map(q)),d))};
 /* ---------- the side of it ----------
    ROW: the creases down the side, as [how high it is at the middle post, how much it climbs for each inch back, how far out]. BEND: how much narrower it gets toward each end */
 const ROW=[[17.4,0,35.55],[21.6,0,35.75],[24.5,.018,35.10],[33,.022,35.55],[40.3,.030,35.85],[44.6,.034,35.35],[47.3,.035,34.40],[48.9,.035,33.30]],
@@ -75,7 +89,12 @@ const CORNER=[[0,0,-148.9],[10,10,-148.5],[19,19,-147.3],[27.3,27.3,-144.7],[30.
   BUMPER=[[0,0,-152.5],[14,14,-151.9],[24,24,-150.6],[29.5,29,-148.4],[34.4,32.7,-145],[39.5,35.1,-140.4],[44.6,36.2,-135.4],[50.2,36.7,-129.8]],
   // that curve, moved in square to itself by d
   inward=(L,d)=>L.map(([u,x,z],i)=>{const a=L[Math.max(0,i-1)],b=L[Math.min(L.length-1,i+1)],m=i?b[1]-a[1]:1,n=i?b[2]-a[2]:0,l=Math.hypot(m,n)||1;return[u,x-n/l*d,z+m/l*d]});
+/* ---------- the front of it ----------
+   The bumper from above, the same way as CORNER. SET: how far back from there the face leans at each height, for each of those spots */
+const NOSE=[[0,0,36.3],[9,9,36.2],[17,17,35.2],[24.3,24,33.2],[29.3,28.5,31],[34,31.8,27.6],[38.9,33.9,23.2],[43.7,34.9,18.5],[50.2,35.3,12]],
+  SET=[[45,[7.4,7.4,8.1,8.5,8.4,6.7,4.6,1.6,1.1]],[42.5,[5.2,5.2,5.6,6.4,6.4,4.6,2.7,.9,.5]],[40.5,[4,4,4.3,5.2,5,3.5,1.9,.5,.2]],[37.5,[2.6,2.6,2.9,3.8,3.6,2.3,1,.2,.1]],[34,[1.4,1.4,1.6,2.2,2,1.2,.5,.1,0]],[31,[.35,.35,.5,.9,.8,.5,.2,0,0]],[28,[0,0,0,0,0,0,0,0,0]],[23,[0,0,0,0,0,0,0,0,0]],[20.5,[.6,.6,.6,.6,.55,.45,.3,.15,.1]],[18.6,[2.2,2.2,2.2,2.1,1.9,1.6,1.1,.6,.4]],[17,[5,5,5,4.8,4.4,3.6,2.6,1.7,1.2]]];
 const forms={
+  nose:()=>new Form([SET.map(([y,l])=>[0,9,17,20.6,24.3,29.3,34,38.9,43.7,50.2].map(u=>{const d=along(NOSE.map((p,i)=>[p[0],l[i]]),u),L=NOSE.map(([a,x,z],i)=>{const p=NOSE[Math.max(0,i-1)],q=NOSE[Math.min(NOSE.length-1,i+1)],m=i?q[1]-p[1]:1,n=i?q[2]-p[2]:0,h=Math.hypot(m,n);return[a,x+n/h*d,z-m/h*d]});return[u,y,along(L.map(p=>[p[0],p[1]]),u),y,along(L.map(p=>[p[0],p[2]]),u)]}))],[.4,.3,1]),
   corner:()=>new Form([TUCK.map(([y,d])=>inward(CORNER,d).map(([u,x,z])=>[u,y,x,y,z]))],[.4,0,-1]),
   hatch:()=>new Form([HATCH.map(([y,z,g,x,b])=>[0,.42,.82,1].map(t=>[t*g,y,t*g,y,z+.0058*(t*g)**2]).concat([[g+3.4,y,lerp(g,x,.55),y,lerp(z+.0058*g*g,b,.42)],[33,y,x,y,b]]))],[.2,0,-1]),
   side:()=>new Form([ZL.map(z=>ROW.map((_,i)=>[z,rowY(i,z),sideX(i,z),rowY(i,z),z])),ZU.map(z=>{const t=topY(z),b=along(BEND,z)*.9;return[[z,rowY(7,z),sideX(7,z),rowY(7,z),z],...[[1.45,0],[.55,.9],[0,2.1]].map(([d,r])=>[z,t-d,lean(t-d)-r+b,t-d,z])]})],[1,0,0]),
@@ -116,7 +135,8 @@ function make(v){const{K,m,W,yr,zf,zl,tall,o,P}=v,TX=W/37.9,TY=tall/50.7,kN=(v.z
     panel=(F,L,{holes=[],gap=.13,lip=.2,deep=.7,d=0,M=m.paint,one,back=1}={})=>{const a=inset(L,gap),b=inset(L,gap+lip);add(M,F.cut(b,holes,d),one,1);add(M,[...F.band(b,a,d,d-lip*.55),...F.band(a,a,d-lip*.55,d-deep)],one);if(back)add(m.black,F.band(inset(L,.9),inset(L,-.2),d-.62,d-.62),one)};
   // The nooks darken whatever has a lot going on near it, a corner at a time. That's right for a hinge and wrong for the middle of a door, where it looks like a smudge. So the big painted panels all share the average
   K.nooks=function(...a){const was=flat.map(g=>g.attributes.color.array.slice());Kit.prototype.nooks.apply(this,a);let s=0,n=0;const k=[0,0,0];flat.forEach((g,i)=>{const c=g.attributes.color.array,w=was[i],p=g.attributes.position.array;for(let j=0;j<c.length;j+=9){const ux=p[j+3]-p[j],uy=p[j+4]-p[j+1],uz=p[j+5]-p[j+2],vx=p[j+6]-p[j],vy=p[j+7]-p[j+1],vz=p[j+8]-p[j+2],A=Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx);n+=A;for(let q=0;q<3;q++)k[q]+=A*(c[j+q]/w[j+q]+c[j+3+q]/w[j+3+q]+c[j+6+q]/w[j+6+q])/3}});flat.forEach((g,i)=>{const c=g.attributes.color.array,w=was[i];for(let j=0;j<c.length;j++)c[j]=w[j]*k[j%3]/n});return this};
-  const S=form('side'),D=form('fender'),sill=18.7,belt=z=>rowY(7,z)-.05,tidy=L=>L.filter((p,i)=>{const q=L[(i+L.length-1)%L.length];return Math.hypot(p[0]-q[0],p[1]-q[1])>.25});
+  // bright bits: badges, the trim on the lamps
+  const chrome=v.m.chrome??=weather(std('#d3d7d8',.28,{metalness:.35}),{hold:.4,fade:.15}),S=form('side'),D=form('fender'),sill=18.7,belt=z=>rowY(7,z)-.05,tidy=L=>L.filter((p,i)=>{const q=L[(i+L.length-1)%L.length];return Math.hypot(p[0]-q[0],p[1]-q[1])>.25});
 
   /* ---- doors. Where a tire needs the room, the flare wins ---- */
   {const at=(L,y)=>along(L.map(p=>[p[1],p[0]]),y),fr=rim('front').slice(0,5),ys=[47.2,41.7,35.9,28.3,22.5,sill],front=ys.map(y=>[Math.min(at(SEAM.front,y),at(fr,y)-(big>1?.2:-9)),y]),
@@ -169,39 +189,94 @@ function make(v){const{K,m,W,yr,zf,zl,tall,o,P}=v,TX=W/37.9,TY=tall/50.7,kN=(v.z
     // the tray the wipers sit in
     add(m.black,skin([lip(R.at(-1),.75,-.6),lip(R.at(-1),1,1.2).map(([x,y,z],i)=>[x,y+.1,z-i*.1]),base.length&&[0,12,20,25.5,28,30.2].map((x,i)=>[x,[47.9,48.1,48.5,49,49.35,49.6][i],[-13.7,-14.3,-15.7,-17.2,-18.1,-19.2][i]])]))}
 
+  /* ---- the 2014 and up face. E is all of it in one piece, before anything's cut out of it ---- */
+  const E=form('nose'),zu=z=>along(NOSE.map(p=>[p[2],p[0]]),z);
+  const LENS=[[17.3,42.35],[21.3,42.0],[25.5,42.35],[29.6,42.9],[34.3,43.45],[39,43.9],[45,44.1],[44.4,41.3],[43.2,39.6],[41.8,38.2],[39.8,37.0],[36.4,36.45],[31.4,35.7],[27,34.6],[23.6,33.35],[18,33.1],[16.4,34.6],[17.4,38]],
+    POCKET=[[22.9,31.2],[27.5,32.2],[33.4,32.6],[37.2,30.6],[37.6,26],[36.9,21.6],[33.4,20.1],[25.9,20.1],[24.2,24.5]];
+  /* ---- headlamps: a dark dish with a projector and a high beam in it, amber at the outside end, and a clear cover over all of it ---- */
+  {const L=inset(LENS,.10),I=inset(LENS,.42);add(m.black,[...E.band(L,I,.05,-.02),...E.band(L,L,.05,-1.2),...E.band(I,I,-.02,-1.6)]);add(m.trim,E.cut(I,[],-1.6));
+    const disc=(M,u,y,r,d,n=14,k=1)=>{const O=Array.from({length:n},(_,i)=>{const a=(i+.5)/n*TAU;return[u+r*Math.cos(a)*k,y+r*Math.sin(a)]});add(M,E.cut(O,[],d));return O},tube=(M,u,y,r1,r2,d1,d2,n=14)=>{const O=r=>Array.from({length:n},(_,i)=>{const a=(i+.5)/n*TAU;return[u+r*Math.cos(a),y+r*Math.sin(a)]});add(M,E.band(O(r1),O(r2),d1,d2))};
+    // the projector
+    tube(chrome,31.2,39.5,2.35,1.75,-.55,-.8);tube(m.black,31.2,39.5,2.5,2.35,-1.6,-.55);disc(m.lamp,31.2,39.5,1.75,-.75,14);
+    // the high beam, a shiny bowl with the bulb in the bottom of it
+    tube(chrome,24.4,38.6,2.3,1.35,-.5,-1.35);tube(m.black,24.4,38.6,2.42,2.3,-1.6,-.5);disc(m.lamp,24.4,38.6,1.35,-1.3,12);
+    // trim that runs along the bottom, down into the toe by the grille
+    add(chrome,E.band([[18.3,34.0],[23.2,34.25],[27,35.6],[31.2,36.6],[36.2,37.25]],[[18.1,34.45],[23,34.8],[26.7,36.15],[31,37.15],[36,37.75]],-.7,-1,false));
+    add(m.amber,E.cut([[38.9,42.7],[43.9,42.95],[43.5,41.4],[42.4,39.9],[39.3,39.6]],[],-.75));add(chrome,E.band([[36.4,42.4],[36.6,38.2]],[[37.9,42.6],[38.0,38.5]],-.8,-.8,false));add(m.glass,E.cut(I,[],-.02))}
+  /* ---- grille. Black slats, and a painted bar across the middle with the badge on it ---- */
+  {const G=[[0,42.45],[16.95,42.2],[17.05,38],[16.05,34.7],[15.2,33.35],[0,33.35]],e=G.slice(1,5);add(m.black,[...E.cut(G,[],-2.2),...E.band(G.slice(0,5),G.slice(0,5),0,-2.2,false)]);add(m.trim,E.band(e,e.map(([u,y])=>[u-.55,y]),.02,-.35,false));
+    for(const y of[41.4,40.2,35.5,34.4]){const u=along([[33,14.6],[34.7,15.6],[38,16.6],[43,16.6]],y);add(m.trim,skin([[y+.22,-1.9],[y+.12,-.75],[y-.24,-.8],[y-.3,-1.9]].map(([q,d])=>[0,9,u].map(k=>E.at(k,q,d)))))}for(const u of[3.4,6.8,10.2,13.6])add(m.black,E.band([[u-.14,42.2],[u-.14,33.5]],[[u+.14,42.2],[u+.14,33.5]],-1.5,-1.5,false));
+    const R=[[39.35,-1.5],[39.25,.15],[38.9,.5],[36.75,.55],[36.35,.2],[36.2,-1.5]],us=[0,9,16,17.2];add(m.paint,skin(R.map(([y,d])=>us.map((u,i)=>E.at(u-(i>2?Math.abs(y-37.8)*.18:0),y,i>2&&d>0?d-.35:d)))));
+    const ring=(x,y,a,b,t,d)=>{const O=Array.from({length:20},(_,i)=>{const q=(i+.5)/20*TAU;return[x+a*Math.cos(q),y+b*Math.sin(q)]}),I=O.map(([p,q])=>[x+(p-x)*(1-t/a),y+(q-y)*(1-t/b)]),at=(L,e)=>[...L,L[0]].map(([p,q])=>{const r=E.at(Math.abs(p),q,e);return[p,q,r[2]]});return skin([at(I,.4),at(I,d),at(O,d),at(O,-.4)])};
+    add(m.black,skin([[41.1,.3],[34.75,.45]].map(([y,d])=>[-3.6,0,3.6].map(x=>[x*(y>38?.72:.72),y,E.at(Math.abs(x),y,d)[2]]))),1);add(chrome,[...ring(0,37.85,3.35,2.3,.5,1.15),...ring(0,37.85,1.0,2.2,.42,1.1),...ring(0,38.9,2.15,.88,.4,1.1)],1)}
+  /* ---- bumper cover, all paint: a bar under the grille, a leg down each side of the mouth, and around the corner to the flare ---- */
+  {const f=[...rim('front').filter(p=>p[0]>0&&p[1]<33.6),...rim('frontLow')],end=y=>zu(along(f.map(p=>[p[1],p[0]]),y)),side=[33.2,31,28,25.5,23,21,19.1].map(y=>[end(y),y]),mouth=[[19.4,19.1],[18.7,21],[17.1,26.9],[16.2,28.2],[0,28.2]];
+    const top=[[0,33.2],[15.2,33.2],[16.2,34.4],[17.9,32.95],[23.65,33.2],[27.05,34.45],[31.45,35.55],[36.45,36.3],[39.75,36.85]],seam=[[40.25,34.95],[41.35,33.85],[42.85,33.42],[end(33.35),33.4]],L=tidy([...top,...seam.slice(0,3),...side,...mouth]);
+    add(m.paint,E.cut(L,[POCKET],0),0,1);add(m.paint,[...E.band(top,top,0,-1,false),...E.band([top.at(-1),...seam],[top.at(-1),...seam],0,-.6,false),...E.band(mouth,mouth,0,-1.6,false)]);add(m.black,E.band([[39.4,36.9],[39.9,34.7],[41.1,33.5],[42.75,33.05],[end(33),33]],[[40.3,37.3],[40.75,35.3],[41.7,34.3],[43,33.9],[end(33.8),33.8]],-.55,-.55,false));
+    // the mouth, with slats in it
+    add(m.black,E.cut([[0,28.3],[16.3,28.3],[17.2,26.9],[19.5,19],[0,19]],[],-1.7));for(const y of[26.3,24.1,21.9]){const u=along([[19,19.2],[21,18.5],[26.9,16.9]],y);add(m.trim,skin([[y+.35,-1.7],[y+.22,-.7],[y-.3,-.75],[y-.4,-1.7]].map(([q,d])=>[0,9,u].map(k=>E.at(k,q,d)))))}
+    // the pockets the fog lights sit in, black, with fins across the top half
+    const P2=inset(POCKET,.9);add(m.trim,[...E.band(POCKET,P2,0,-1.9),...E.cut(P2,[],-1.9)]);for(const[y,a,b]of[[30.2,25.2,35.4],[28.6,25.3,36.3]])add(m.black,skin([[y+.3,-1.9],[y+.2,-.9],[y-.3,-1],[y-.4,-1.9]].map(([q,d])=>[a,lerp(a,b,.5),b].map(k=>E.at(k,q,d)))));
+    const O=(r,n=14)=>Array.from({length:n},(_,i)=>{const a=(i+.5)/n*TAU;return[30.2+r*Math.cos(a),24.2+r*Math.sin(a)]});add(m.black,[...E.band(O(2.75),O(2.75),-1.9,-.6),...E.band(O(2.75),O(2.1),-.6,-.75)]);add(m.lamp,E.cut(O(2.1),[],-.8));
+    // a lip along the bottom, painted, then the black tray that runs back under the motor
+    const us=[0,9,17,20.6,24.3,29.3,34,38.9,41.2],V=[[19.25,-.4],[19.2,.35],[18.6,.55],[17.6,.3],[16.9,-.6]];add(m.paint,skin(V.map(([y,d])=>us.map((u,i)=>E.at(Math.min(u,end(19)-.1),y,i>7?d-.3:d)))),0,1);add(m.black,skin([[16.95,-.6],[16.3,-3.5],[15.9,-9]].map(([y,d])=>[0,17,24.3,29.3,34].map(u=>{const p=E.at(u,17,d);return[p[0],y,p[2]]}))))}
+
   /* ---- tailgate ---- */
-  const B=form('corner'),H=form('hatch');
-  {const G=[[27.15,48.9],[27.15,27.6],[0,27.6],[-27.15,27.6],[-27.15,48.9],[0,48.9]],half=[[0,48.95],[27.15,48.95],[27.15,27.5],[0,27.5]],P1=[[0,42.0],[12.6,42.0],[14.4,35.2],[0,35.2]],P2=[[0,41.2],[11.8,41.2],[13.4,36],[0,36]];
-    // half of it at a time. The plate sits in a hollow
-    const edge=[[0,48.8],[26.8,48.8],[27,48.6],[27,27.9],[26.8,27.65],[0,27.65]],cut=(L,h,d)=>B.cut(L,h,d);
-    add(m.paint,[...cut([[0,48.8],[26.8,48.8],[27,48.6],[27,27.9],[26.8,27.65],[0,27.65],[0,35.2],[14.4,35.2],[12.6,42],[0,42]],[],0)],0,1);
-    add(m.paint,[...B.band(P1,P2,0,-1.1,false),...cut(P2,[],-1.1)]);
-    add(m.paint,B.band(edge.slice(1,5),edge.slice(1,5),0,-.8,false));add(m.black,B.band([[27.1,49.2],[27.1,27.4]],[[28,49.2],[28,27.4]],-.6,-.6,false));
-    // the bar over the plate, with its name on it, and the badge
-    const bar_=[[13.4,42.35],[12.3,45.3]].map(([u,y])=>[u,y]);add(m.steel,[...B.band([[0,42.35],[13.4,42.35]],[[0,42.7],[13,42.7]],-.1,1.0,false),...B.band([[0,42.7],[13,42.7]],[[0,45.0],[12.1,45.0]],1.0,.95,false),...B.band([[0,45],[12.1,45]],[[0,45.4],[12.2,45.4]],.95,-.1,false),...B.band([[13.4,42.35],[12.2,45.4]],[[13,42.7],[12.1,45]],-.1,1,false)]);
-    add(m.white,skin([[0,35.95+.15],[0,40.9]].map(([,y])=>[0,6].map(x=>[x,y,-148.75+.0058*x*x+(y>38?.15:0)]))))}
-  /* ---- the glass, the black either side of it, and the gutter it rolls down into ---- */
-  {const xg=y=>along(HATCH.map(h=>[h[0],h[2]]),y),L=[[0,49.6],[xg(49.6),49.6],[xg(54.8),54.8],[xg(60),60],[xg(64),64],[0,64]];dark(H.cut(L,[],-.12));
-    const e=L.slice(1,5),w=e.map(([u,y])=>[u+2.9,y]);add(m.trim,[...H.band(e,w,.12,.12,false),...H.band(e,e,.12,-.4,false)]);add(m.trim,H.band([[0,49.15],[xg(49.2),49.15]],[[0,49.7],[xg(49.7),49.7]],.2,.05,false));add(m.black,H.band([[0,63.9],[xg(64)+2.9,63.9]],[[0,64.3],[xg(64.3)+2.9,64.3]],-.1,-.1,false));
-    const o=[...w,[31.6,64.3],[31.6,60],[31.6,54.8],[31.7,49.5],[29,49.5]].map(p=>p);add(m.paint,H.cut([[xg(49.3)+2.9,49.3],...w,[xg(64.3)+2.95,64.3],[31.9,64.3],[31.9,49.3]],[],0),0,1);add(m.paint,H.band([[31.9,64.3],[31.9,49.3]],[[31.9,64.3],[31.9,49.3]],0,-.8,false));add(m.black,H.band([[31.7,64.3],[31.7,49.3]],[[33.3,64.3],[33.3,49.3]],-.6,-.75,false))}
-  /* ---- spoiler ---- */
-  {const xs=[0,9,18,24.2,27.4],R=[[-129.15,67.9,0],[-133,68.0,0],[-136.4,67.7,0],[-138.1,66.7,0],[-138.2,65.9,0],[-137,65.5,0],[-134.4,64.4,0]].map(([z,y])=>xs.map(x=>{const k=(x/27.4)**2,e=x>27?1:0;return[x-(e&&y<67.6?.0:0),y-.35*k-(x>20?(x-20)*.16*(z>-131?.6:1):0),z+(z<-130?2.6*k:0)]}));add(m.paint,skin(R),0,1);
-    // the ends of it come down to meet the gate
-    const e=R.map(r=>r[4]);add(m.paint,skin([e.slice(0,4),[e[6],e[6],e[5],e[4]]]));add(m.red,skin([[-138.32,66.55],[-138.36,66.0]].map(([z,y])=>[0,4.2].map(x=>[x,y,z+.003*x*x]))))}
-  /* ---- tail lamps: a black dish, a clear strip across the top, smoked in the middle, red along the outside, and one clear cover ---- */
-  {const L=inset(LAMP,.12),I=inset(LAMP,.6);add(m.black,[...B.cut(L,[],-1.5),...B.band(L,L,0,-1.5),...B.band(L,I,0,-.12)]);
-    const clip=(P,f)=>{const o=[];P.forEach((p,i)=>{const q=P[(i+1)%P.length],a=f(p),b=f(q);if(a>=0)o.push(p);if(a*b<0)o.push(p.map((v,k)=>v+(q[k]-v)*a/(a-b)))});return o},top=clip(clip(I,p=>p[1]-44.7),p=>48.2-p[1]),low=clip(I,p=>44.35-p[1]),inn=clip(clip(low,p=>38.2-.0-p[0]+(p[1]-41.2)*.75),p=>p[1]-40.9),red=low;
-    add(m.lamp,B.cut(top,[],-.55));add(m.tail,B.cut(red,[],-.7));add(m.tint_??=weather(std('#4b5054',.3),{hold:.5,fade:.3}),[...B.cut(inn,[],-.42),...B.band(inn,inn,-.42,-.75)]);add(m.amber,B.cut([[33.5,45.3],[36.6,45.3],[37,46.4],[36.4,47.5],[33.7,47.5],[33.2,46.4]],[],-.45));add(m.glass,B.cut(I,[],-.05));
-    // little ribs you can see through the cover
-    for(let i=0;i<4;i++){const y=41.6+i*.66;add(m.steel,B.band([[28.6,y],[33.8+i*.45,y]],[[28.6,y+.2],[33.9+i*.45,y+.2]],-.36,-.36,false))}}
-  /* ---- bumper. The top of it wraps up around the corner to the lamp, then there's a step, then the part that sticks out ---- */
-  {const f=rim('rearLow').filter(p=>p[1]>27),up=f.map(([z,y])=>[49.1+(-126.2-z)*1.0*-1,y]),end=y=>49.1+(along(f.map(p=>[p[1],p[0]]),y)+126.2),L=tidy([[27.5,38.5],...WRAP.slice(1,-1),[end(33.9),33.9],[end(30.4),30.4],[end(27),27],[27.5,27]]);panel(B,L,{gap:.09,lip:.15});
-    const row=(d,y,k=0)=>inward(BUMPER,d).map(([u,x,z])=>[x,y-(u<22?0:k*Math.min(1,(u-22)/9)),z]),base=inward(CORNER,.6),ub=BUMPER.map(p=>p[0]*49.2/50.2),in_=ub.map(u=>[along(base.map(q=>[q[0],q[1]]),u),27.05,along(base.map(q=>[q[0],q[2]]),u)]);
-    const R=[in_,row(1.15,26.9,-.12),row(.35,26.5,-.1),row(0,25.6),row(-.1,23.2),row(.35,21.2),row(1.2,19.6),row(3.4,18.7)];
-    // it stops where the flare starts
-    const cap=r=>r.map(p=>p);add(m.paint,skin(R.map(cap)),0,1);add(m.trim,skin([row(3.4,18.75),row(9,19.6)]));
-    // the pad you stand on
-    const pad=[[0,0],[13.5,0],[25,0],[26.3,0]],P0=[0,9,18,25.6],z=(x,t)=>lerp(along(base.map(q=>[q[1],q[2]]),x)-.35,along(inward(BUMPER,1.05).map(q=>[q[1],q[2]]),x),t);add(m.black,skin([0,.02,.98,1].map((t,i)=>P0.map(x=>[x,27.02+(i%3?.22:0),z(x,t)]))));for(const t of[.25,.5,.75])add(m.trim,skin([t-.05,t+.05].map(k=>P0.map(x=>[x*.96,27.3,z(x*.96,k)]))))}
+  const B=form('corner'),H=form('hatch'),xg=y=>along(HATCH.map(h=>[h[0],h[2]]),y),plan=(u,d)=>{const L=inward(CORNER,-d),f=k=>along(L.map(p=>[p[0],p[k]]),u);return[f(1),f(2)]},off_=(u,d,y)=>{const[x,z]=plan(u,d);return[x,y,z]};
+  {const top=48.75,low=27.65,E=[[0,top],[26.55,top],[26.95,top-.35],[26.95,low+.35],[26.6,low],[0,low]],P1=[[0,42],[12.6,42],[14.4,35.2],[0,35.2]],P2=[[0,41.3],[11.9,41.3],[13.2,36.1],[0,36.1]];
+    // the plate sits in a hollow, so half of the gate goes around that
+    add(m.paint,B.cut([...E,...P1.slice().reverse()],[],0),0,1);add(m.paint,[...B.band(P1,P2,0,-1,false),...B.cut(P2,[],-1),...B.band(E,E,0,-.8,false)]);
+    add(m.black,B.band([[26.7,48.6],[26.7,27.3]],[[28.2,48.6],[28.2,27.3]],-.6,-.6,false));add(m.black,B.band([[0,48.4],[27,48.4],[34.9,48.7]],[[0,50.1],[25,50.1],[32.4,50.1]],-.6,-.5,false,H));
+    // the bar over the plate. It's got the name on it, and the camera at one end
+    const N=new Form([[42.5,45].map((y,i)=>[-14,-6.5,0,6.5,14].map(x=>{const p=B.at(Math.abs(x),y,[1,.92][i]);return[x,y,Math.sign(x)*p[0]||0,p[1],p[2]]}))],[0,0,-1]),t=[[-13.2,42.5],[13.2,42.5],[12.35,45],[-12.35,45]];
+    add(m.steel,[...N.cut(t,[],0),...N.band(t,[[-13.4,42.2],[13.4,42.2],[12.2,45.5],[-12.2,45.5]],0,-1.1)],1);
+    // seen from behind, so left is left
+    add(m.black,spell(N,'badge','4RUNNER',[.35,43.7],1.6,{d:.05,way:-1,lean:.06,wide:1.3,gap:5}),1);put_(m.black,put(cyl(.013,.014,10),0,0,0,PI/2),-11.5,43.7,-149.45,0,0,0,1);
+    // the plate
+    add(m.white,skin([35.9,41.2].map(y=>[0,6].map(x=>[x,y,B.at(x,y,-.8)[2]]))));add(m.black,B.band([[6.1,35.8],[6.1,41.3]],[[6.35,35.8],[6.35,41.3]],-.85,-.85,false));
+    // the three ovals
+    const ring=(x,y,a,b,t,d)=>{const O=Array.from({length:20},(_,i)=>{const q=(i+.5)/20*TAU;return[x+a*Math.cos(q),y+b*Math.sin(q)]}),I=O.map(([p,q])=>[x+(p-x)*(1-t/a),y+(q-y)*(1-t/b)]),at=(L,e)=>[...L,L[0]].map(([p,q])=>{const r=B.at(Math.abs(p),Math.min(q,48.7),e);return[p,q,r[2]]});return skin([at(I,0),at(I,d),at(O,d),at(O,0)])};
+    add(chrome,[...ring(0,47.0,2.75,1.88,.42,.55),...ring(0,47.0,.82,1.78,.34,.5),...ring(0,47.85,1.75,.72,.32,.5)],1)}
+  /* ---- the back glass, with a gray blade down each side and a strip under it ---- */
+  {const L=[[0,49.7],[xg(49.7),49.7],[xg(54.8),54.8],[xg(60),60],[xg(64.4),64.4],[0,64.4]],e=L.slice(1,5),w=e.map(([u,y])=>[u+2.9,y]);dark(H.cut([[0,49.7],[xg(49.7)+2.8,49.7],...w.slice(1).map(([u,y])=>[u-.1,y]),[0,64.4]],[],-.12));
+    // the blade: thick along the inside, and it runs out to nothing near the top
+    const T_=[[49.75,0,2.85],[51,-.35,2.85],[54.8,-.1,2.8],[60,.55,2.75],[62.3,1.3,2.7],[62.9,2.1,2.65]];add(m.iron,skin(T_.map(([y,a,b])=>[H.at(xg(y)+a,y,-.1),H.at(xg(y)+a+.12,y,.5),H.at(xg(y)+b-.35,y,.3),H.at(xg(y)+b,y,-.1)])));
+    add(m.trim,skin([[49.05,-.3],[49.15,.32],[49.75,.38],[49.95,-.1]].map(([y,d])=>[0,.42,.82,1.13].map(k=>H.at(k*xg(y),y,d)))));
+    // the painted part either side of it, out to where the body starts
+    const o=[[xg(49.2)+2.95,49.15],...w,[xg(65)+2.95,65],[32.2,65],[32.2,49.6],[31.4,49.15]];add(m.paint,H.cut(o,[],0),0,1);add(m.paint,[...H.band([[32.2,65],[32.2,49.6],[31.4,49.15]],[[32.2,65],[32.2,49.6],[31.4,49.15]],0,-.8,false),...H.band(w,w,0,-.6,false)]);add(m.black,H.band([[31.9,65],[31.9,49]],[[33.4,65],[33.4,49]],-.6,-.75,false))}
+  /* ---- spoiler. Its back edge bows, and the ends come down to meet the gate ---- */
+  {const J=[[[0,68.2,-129.1],[9,68.2,-129.1],[15,68.1,-129.1],[20.4,67.87,-129.1],[23.5,67.74,-129.1],[25.2,67.25,-129.1],[26.35,66.3,-129.15],[27.2,64.3,-131.8]],
+      [[0,68.35,-134],[9,68.3,-133.9],[15,68.15,-133.7],[20.4,67.95,-133.3],[23.8,67.6,-132.7],[25.8,67,-132.1],[26.95,65.8,-131.8],[27.35,64.3,-131.95]],
+      [[0,67.75,-139.9],[9,67.65,-139.6],[15,67.5,-139.0],[20.4,67.2,-138.0],[24.1,66.8,-136.4],[26,66.2,-134.6],[27.1,65.2,-132.9],[27.4,64.25,-132.0]],
+      [[0,66.95,-140.75],[9,66.85,-140.45],[15,66.7,-139.85],[20.4,66.45,-138.85],[24.2,66.05,-137.2],[26.15,65.5,-135.1],[27.15,64.8,-133.1],[27.4,64.2,-132.05]],
+      [[0,65.75,-140.6],[9,65.65,-140.3],[15,65.5,-139.7],[20.4,65.25,-138.7],[24.1,64.95,-137.1],[26.05,64.65,-135.1],[27.05,64.4,-133.15],[27.4,64.15,-132.1]],
+      [[0,64.7,-138.5],[9,64.65,-138.1],[15,64.6,-137.3],[20.4,64.5,-136.1],[23.8,64.4,-135.2],[25.6,64.35,-134.4],[26.8,64.3,-133.2],[27.4,64.1,-132.1]]];add(m.paint,skin(J),0,1);
+    const l=(x,k)=>[x,lerp(66.8,65.9,k),lerp(-140.78,-140.66,k)+.0037*x*x];add(m.black,skin([-.06,1.06].map(k=>[0,2.5,4.9].map(x=>{const p=l(x,k);p[2]-=.03;return p}))));add(m.tail,skin([.08,.92].map(k=>[0,2.4,4.7].map(x=>{const p=l(x,k);p[2]-=.09;return p}))))}
+  /* ---- tail lamps. A black rim that's thick on top, then a clear strip with the signal in it, a smoked block under that, and red around the outside corner ---- */
+  {const L=inset(LAMP,.10),I=[[28.05,39.3],[28.05,47.2],[28.5,47.6],[40.3,47.45],[41.1,46.7],[41.6,45],[40.4,43.6],[36.3,40.35],[34.85,39.3]];
+    add(m.black,[...B.cut(L,[I],.05),...B.band(L,L,.05,-1),...B.band(I,I,.05,-.9),...B.cut(I,[],-.9)]);
+    // the shiny part goes across the top and runs down between the smoked block and the red
+    add(chrome,B.cut([[28.1,44.6],[28.1,47.15],[28.55,47.55],[40.25,47.4],[41.05,46.65],[41.5,45.05],[38.7,44.55],[36.3,42.2],[34.7,40.75],[33.9,40.85],[34.9,42.2],[35.3,43.9],[35,44.6]],[],-.45));
+    for(let i=0;i<3;i++)add(m.steel,B.band([[28.3,45.15+i*.72],[40.6-i*.1,45.2+i*.7]],[[28.3,45.3+i*.72],[40.6-i*.1,45.35+i*.7]],-.36,-.36,false));
+    add(m.amber,B.cut([[32.6,45.0],[34.6,44.9],[35.5,45.5],[35.55,46.5],[34.8,47.2],[32.8,47.2],[32.1,46.5],[32.05,45.6]],[],-.3));
+    add(v.m.smoke??=weather(std('#43474a',.35,{metalness:.2}),{hold:.4,fade:.2}),B.cut([[28.1,40.8],[28.1,44.4],[34.8,44.4],[35.1,43.8],[34.6,42.1],[33.8,40.85]],[],-.35));for(let i=0;i<4;i++)add(m.steel,B.band([[28.5,41.25+i*.75],[33.2+i*.35,41.25+i*.75]],[[28.5,41.38+i*.75],[33.2+i*.35,41.38+i*.75]],-.3,-.3,false));
+    add(m.tail,[...B.cut([[28.1,39.35],[28.1,40.6],[34.7,40.6],[36.5,42.05],[38.85,44.35],[41.45,44.85],[40.3,43.65],[36.25,40.4],[34.8,39.35]],[],-.3)]);add(m.glass,B.cut(I,[],-.02))}
+  /* ---- back bumper. The painted cover comes up around the corner to the lamp. It's got a shallow panel pressed into the side of it, and between the corners there's a low step with a rubber pad ---- */
+  {const us=[27.5,30.4,32.7,33.6,37,40.8,45.3,49.2,54],YD=[[38.6,[0,0,0,0,0,0,0,0,0]],[36.6,[.15,.15,.15,0,0,0,0,0,0]],[34,[.5,.5,.5,0,0,0,0,0,0]],[30.9,[1,.95,.85,.1,.05,0,0,0,0]],[30.2,[1.7,1.5,1.05,.12,.06,0,0,0,0]],[29.4,[3.2,2.6,1.3,.15,.08,0,0,0,0]],[28.2,[4.1,3.4,1.6,.2,.1,.05,.05,.05,.05]],[24.6,[4.5,3.8,2.3,.4,.2,.12,.1,.1,.1]],[23.4,[4.5,3.8,2.6,1.1,.6,.4,.35,.35,.35]],[22.5,[4.5,3.8,2.95,2.5,2.05,1.8,1.7,1.65,1.65]],[21.2,[4.2,3.5,2.75,2.4,1.95,1.7,1.6,1.55,1.55]],[19.7,[3.1,2.5,1.9,1.6,1.25,1,.9,.85,.85]],[18.7,[1,.6,.2,0,-.3,-.5,-.6,-.6,-.6]]],
+      C=new Form([YD.map(([y,l])=>us.map((u,i)=>[u,y,...off_(Math.min(u,49.2),l[i],y).map((q,k)=>k===2&&u>49.2?q+u-49.2:q)]))],[.4,0,-1]),edge=[...rim('rear').slice(-1),...rim('rearLow')],end=y=>49.2+along(edge.map(p=>[p[1],p[0]]),y)+126.1,top=[[27.55,38.55],[34.6,38.55],[35.28,35.75],[35.95,35.05],[37.0,34.6],[end(33.9),33.97]],
+      side=[33.9,30.4,27,24.6,23.4,22.5,21.2,19.7,18.72].map(y=>[end(y),y]);
+    add(m.paint,C.cut(tidy([...top,...side,[27.5,18.72],[27.5,30.9],[27.55,31]]),[],0),0,1);add(m.paint,[...C.band(top,top,0,-.6,false),...C.band([[27.55,31],[27.55,38.55]],[[27.55,31],[27.55,38.55]],0,-.8,false)]);add(m.black,B.band([[27.4,38.2],[34.2,38.2],[34.9,35.7],[35.9,34.5],[37.2,34],[end(33.5),33.5]],[[27.4,39.4],[35.6,39.4],[36.1,36.4],[36.7,35.6],[37.6,35.1],[end(34.5),34.5]],-.55,-.55,false));
+    // the middle of it. dm: how far out it is along there
+    const cols=[[0,3.6],[9,3.65],[18,3.95],[24.4,4.4],[26.3,4.5]],mid_=[[26.95,()=>-3.2,30.9,.4],[26.95,()=>-1.2,30.9,1],[26.95,d=>d-1.15,30.2,1.7],[26.65,d=>d-.45,29.4,3.2],[25.8,d=>d-.1,28.2,4.1],[24.6,d=>d,24.6,4.5],[22.5,d=>d,22.5,4.5],[21.2,d=>d-.3,21.2,4.2],[19.7,d=>d-1.4,19.7,3.1],[18.7,d=>d-3.5,18.7,1]],R=mid_.map(([y,f,Y,D],i)=>[...cols.map(([u,d],j)=>off_(u,f(d),y+(j===4&&i<5?.35:0))),off_(27.5,D,Y)]);add(m.paint,skin(R),0,1);
+    add(m.black,skin([[-2.9,26.7],[-2.4,29.5]].map(([d,y])=>[0,9,18,24.4,27.4].map(u=>off_(u,d,y)))));add(m.paint,skin([38.5,36.6,34,30.9].map(y=>[C.at(27.55,y),B.at(27.35,y,-.7)])));
+    // the line around the part of the cover that comes off by itself
+    const ln=(a,b,w=.09)=>skin([a,b].map(q=>q)),on=(u,y,e=.03)=>off_(u,along(cols,u)+along([[18.7,-3.5],[19.7,-1.4],[21.2,-.3],[22.5,0],[24.6,0],[25.8,-.1],[26.65,-.45]],y)+e,y);add(m.black,skin([25.05,25.2].map(y=>[0,9,18,24.4].map(u=>on(u,y)))));add(m.black,skin([25.2,24.6,22.5,21.2,19.7,18.75].map((y,i)=>[on(24.4-i*.22,y),on(24.55-i*.22,y)])));
+    add(m.trim,skin([[...cols.map(([u,d])=>off_(u,d-3.5,18.75)),off_(27.5,1,18.75),off_(33.6,0,18.75)],[0,9,18,24.4,26.3,27.5,33.6].map(u=>off_(u,-6,19.8))]));
+    // the pad, with ribs you can feel through your boots
+    const pad=(u,k)=>lerp(-.75,along(cols,u)-1.3,k),xs=[0,9,18,25.4];add(m.trim,skin([[0,26.9],[.02,27.3],[.98,27.3],[1,26.9]].map(([k,y])=>[...xs,25.5].map((u,i)=>off_(u,pad(u,k),i>3?26.9:y)))));for(let i=0;i<4;i++)add(m.black,skin([.14+i*.21,.24+i*.21].map(k=>xs.map(u=>off_(u*.97,pad(u,k),27.36)))))}
+  /* ---- on the side: where the gas goes in, on the driver's side, and the badge ---- */
+  {const o=[[-121.9,43.4],[-122.5,44.1],[-128.6,44.35],[-129.3,43.7],[-129.35,38.7],[-128.7,38.0],[-122.6,37.8],[-121.95,38.4]];if(big<1.12){add(m.black,S.band(inset(o,.07),inset(o,-.07),.03,.03),1);add(m.black,S.cut([[-128.5,41.6],[-129.2,41.9],[-129.25,40.6],[-128.5,40.8]],[],.03),1)}
+    for(const s of[1,-1]){const l=spell(S,'badge','SR5',[-108.2,52.05],1.05,{d:.12,way:-s,tilt:s*.03,lean:.25,wide:1.15,gap:4});add(chrome,s>0?l:flip(l),1);const k=spell(S,'badge','SR5',[-108.2,51.97],1.12,{d:.05,way:-s,tilt:s*.03,lean:.25,wide:1.2,gap:3});add(m.black,s>0?k:flip(k),1)}}
 }
 
 return{Form,form,inset,along,both,rays,ROW,rowY,sideX,make,
