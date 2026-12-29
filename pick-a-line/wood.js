@@ -71,7 +71,7 @@ const Grain={
   // a birch that came down years ago. The wood's gone soft and the bark hasn't noticed
   birch(s=1,L=1.5){const g=this.sector(.085+.03*h2(s,1),L,0,TAU,s,{birch:1,age:.9}),C=this.hue(),S=this.soup();for(let i=0;i<5;i++){const z=(h2(s,i,2)-.5)*L*.8,a=h2(s,i,3)*PI,r=.1,l=.05+.04*h2(s,i,4),P=(da,q)=>[Math.cos(a+da)*(r+q),Math.sin(a+da)*(r+q)+.0,z],c=this.tone(C.birch,.95),d=this.tone(C.birchIn,.9);S.quad(P(0,0),P(.25,.02),[...P(.25,.02).slice(0,2),z+l],[...P(0,0).slice(0,2),z+l],c);S.quad(P(0,0),[...P(0,0).slice(0,2),z+l],[...P(.25,.02).slice(0,2),z+l],P(.25,.02),d)}return T.mergeGeometries([g,S.geo()])},
   // run a colour through every corner of a shape. f: (what it was, which triangle) => what it is
-  paint(g,f){const c=g.attributes.color.array;for(let i=0;i<c.length;i+=9){const k=f([c[i],c[i+1],c[i+2]],i/9);for(let v=0;v<9;v+=3){c[i+v]=k[0];c[i+v+1]=k[1];c[i+v+2]=k[2]}}return g},
+  paint(g,f){if(!g.attributes.color)withColor(g,()=>[1,1,1]);const c=g.attributes.color.array;for(let i=0;i<c.length;i+=9){const k=f([c[i],c[i+1],c[i+2]],i/9);for(let v=0;v<9;v+=3){c[i+v]=k[0];c[i+v+1]=k[1];c[i+v+2]=k[2]}}return g},
 
   /* tools. Each lies along z with its working end forward, the way it sits in a hand */
   axe(){const C=this.hue(),S=this.soup(),L=.7,pts=[];for(let i=0;i<=6;i++){const t=i/6;pts.push([0,.012*Math.sin(t*PI*1.5)-.004,(t-.5)*L])}const h=this.paint(pipe(pts,[.017,.0155,.014,.0135,.014,.016,.018],6),(c,q)=>this.tone(C.haft,.82+.3*h2(q,3)));h.scale(.72,1.25,1);
