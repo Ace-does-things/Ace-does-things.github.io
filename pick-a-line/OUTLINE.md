@@ -356,25 +356,25 @@ Rain at night, every lamp on:
 
 The garage:
 
-| Level | Draws a frame | Commands to the chip | MB on the chip | MB in all |
-|---|---|---|---|---|
-| Low | 59 to 31 | 295 to 167 | 69 to 33 | 109 to 82 |
-| Medium | 59 to 31 | 385 to 241 | 80 to 43 | 120 to 89 |
-| High | 59 to 31 | 385 to 241 | 95 to 58 | 119 to 87 |
-| Max | 59 to 31 | 385 to 241 | 95 to 58 | 120 to 87 |
-| Ultra | 31 | 239 | 76 | 115 |
+| Level | Draws a frame | Commands to the chip | MB on the chip |
+|---|---|---|---|
+| Low | 59 to 31 | 295 to 167 | 69 to 33 |
+| Medium | 59 to 31 | 385 to 241 | 80 to 43 |
+| High | 59 to 31 | 385 to 241 | 95 to 58 |
+| Max | 59 to 31 | 385 to 241 | 95 to 58 |
+| Ultra | 31 | 239 | 76 |
 
 The opening screen:
 
-| Level | Draws a frame | Commands to the chip | MB on the chip | MB in all |
-|---|---|---|---|---|
-| Low | 123 to 99 | 743 to 616 | 72 to 35 | 118 to 76 |
-| Medium | 119 to 95 | 812 to 661 | 83 to 46 | 142 to 120 |
-| High | 118 to 94 | 807 to 656 | 98 to 61 | 154 to 106 |
-| Max | 117 to 93 | 798 to 647 | 98 to 61 | 140 to 107 |
-| Ultra | 93 | 647 | 78 | 125 |
+| Level | Draws a frame | Commands to the chip | MB on the chip |
+|---|---|---|---|
+| Low | 123 to 99 | 743 to 616 | 72 to 35 |
+| Medium | 119 to 95 | 812 to 661 | 83 to 46 |
+| High | 118 to 94 | 807 to 656 | 98 to 61 |
+| Max | 117 to 93 | 798 to 647 | 98 to 61 |
+| Ultra | 93 | 647 | 78 |
 
-Draws are what's on the screen plus the shadow of whatever moves, which is drawn every frame. MB on the chip counts the screen as an SE 2's.
+Draws are what's on the screen plus the shadow of whatever moves, which is drawn every frame. MB on the chip counts the screen as an SE 2's. There's no "in all" for the garage and the opening screen, because for the first while in there the game's taking its photos of the trucks in the background, and what that holds comes and goes.
 
 **What does it**
 

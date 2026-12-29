@@ -42,11 +42,11 @@
   "Ultra": {"draws": 109,"tris": 557000,"mb": 267,"garbage": 780000}
  },
  "garage": {
-  "Low": {"draws": 37,"tris": 309000,"mb": 97,"garbage": 3480000},
-  "Medium": {"draws": 59,"tris": 459000,"mb": 104,"garbage": 2630000},
-  "High": {"draws": 59,"tris": 459000,"mb": 102,"garbage": 2460000},
-  "Max": {"draws": 59,"tris": 459000,"mb": 102,"garbage": 3930000},
-  "Ultra": {"draws": 59,"tris": 459000,"mb": 134,"garbage": 660000}
+  "Low": {"draws": 37,"tris": 309000,"mb": 57,"garbage": 700000},
+  "Medium": {"draws": 59,"tris": 459000,"mb": 86,"garbage": 520000},
+  "High": {"draws": 59,"tris": 459000,"mb": 103,"garbage": 490000},
+  "Max": {"draws": 59,"tris": 459000,"mb": 103,"garbage": 490000},
+  "Ultra": {"draws": 59,"tris": 459000,"mb": 122,"garbage": 520000}
  },
  "bench": {
   "Low": {"draws": 100,"tris": 286000,"mb": 57,"garbage": 750000},
@@ -56,10 +56,10 @@
   "Ultra": {"draws": 178,"tris": 414000,"mb": 122,"garbage": 580000}
  },
  "title": {
-  "Low": {"draws": 113,"tris": 358000,"mb": 90,"garbage": 570000},
-  "Medium": {"draws": 171,"tris": 476000,"mb": 138,"garbage": 2390000},
-  "High": {"draws": 169,"tris": 476000,"mb": 123,"garbage": 710000},
-  "Max": {"draws": 168,"tris": 476000,"mb": 124,"garbage": 730000},
+  "Low": {"draws": 113,"tris": 358000,"mb": 79,"garbage": 710000},
+  "Medium": {"draws": 171,"tris": 476000,"mb": 107,"garbage": 580000},
+  "High": {"draws": 169,"tris": 476000,"mb": 124,"garbage": 540000},
+  "Max": {"draws": 168,"tris": 476000,"mb": 124,"garbage": 540000},
   "Ultra": {"draws": 168,"tris": 476000,"mb": 144,"garbage": 560000}
  }
 }
