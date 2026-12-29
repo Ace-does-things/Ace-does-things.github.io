@@ -108,7 +108,7 @@ Every line of the rest is on `main` already, so they can all be deleted, except 
 
 - `node dev/under.mjs` can fail one of its bridges, and the robot can get stuck on the job `left`. A person doesn't.
 - `odd` and `app` time out on a busy machine.
-- In deep snow the robot needs seven or eight lifts to get through an odd job, so `odd` and `high drive` can say FAIL on a job it finished. Somebody should drive one by hand and decide if deep snow's too much.
+- In deep snow the robot needs seven or eight lifts to get through an odd job, so `odd` can say FAIL on a job it finished. Somebody should drive one by hand and decide if deep snow's too much.
 - The front differential's on the passenger side on trucks with two axles, whatever they really had.
 - About ten engine and turbo combinations have a pipe through another by a few millimeters. `dev/pipes.mjs check` lists them.
 - Radiators stand 7 to 14 mm off whatever's in front of them.
