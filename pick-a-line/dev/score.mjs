@@ -7,7 +7,7 @@ const r=await p.evaluate(async()=>{const out=[],ok=(n,v,x='')=>out.push([v?'ok  
   await Sound.library();const sim=(v,surf)=>({ch:{v:[v,0,0]},wheels:[0,1,2,3].map(()=>({air:0,surf}))}),day={hour:'midday',sky:'clear'};
   const trip=async(secs,v,surf,map,L,J)=>{Sound.music(null,{fade:.02});await nap(60);const run={},s=sim(v,surf);for(let t=0;t<secs;t+=.1)Score.tick(.1,run,s,map,L,J);const n=Sound.tune?.n;return{n,run,s}};
   let q=await trip(8,12,GRAVEL,'idaho',day);ok('fast gravel plays Third Gear',q.n==='third-gear',q.n);
-  ok('it really decodes and starts',await until(()=>Sound.tune?.g),Math.round(Sound.bufs.get('third-gear')?.job.b?.duration)+' s');
+  ok('it really decodes and starts',await until(()=>Sound.tune?.g),Math.round(Sound.bufs.get('third-gear')?.job.tape?.duration)+' s, in pieces');
   const J={line:{who:'june'}};Score.tick(.1,q.run,q.s,'idaho',day,J);ok('steps back for the radio',Score.low);Score.tick(.1,q.run,q.s,'idaho',day,{});ok('and comes back',!Score.low);
   Score.enter();ok('coming back from pause keeps it',Sound.tune?.n==='third-gear');
   Sound.tune.s.stop();await until(()=>!Sound.tune);for(let i=0;i<700;i++)Score.tick(.1,q.run,q.s,'idaho',day);ok('70 quiet seconds after it ends',!Sound.tune);for(let i=0;i<600;i++)Score.tick(.1,q.run,q.s,'idaho',day);ok('then music again',Sound.tune?.n==='third-gear');
