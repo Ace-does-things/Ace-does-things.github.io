@@ -381,7 +381,7 @@ function make(v){const{K,m,W,yr,zf,zl,tall,o,P}=v,TX=W/37.9,TY=tall/50.7,kN=(v.z
     // behind the back tires, on the side of the bumper
     const C=F_.bump,w=(t,g)=>word('heavy',t,g).w/100;for(const[t,y,l,g]of[['METHOD',32.25,10.2,5],['RACE WHEELS',30.95,10.2,7],['BILSTEIN',29.05,9.5,5],['BFGoodrich',27.05,8.9,3]])both_(m.black,C,'heavy',t,[41.0-(33-y)*.05,y],l/w(t,g),{d:.05,gap:g})}
   /* ---- TOYOTA across the top of the windshield, white, with nothing behind the letters ---- */
-  if(got('windshield')){const row=G=>{const r=G.map(([x,y,z])=>[x,y,z]),l=r.slice(1).reverse().map(([x,y,z])=>[-x,y,z]);return[...l,...r]},W_=new Form([[0,.25,.5,.75,1].map(t=>row(G(t)).map(([x,y,z])=>[x,t*26.4,x,y,z]))],[0,.7,.7]);add(m.vinyl??=weather(std('#f4f4f0',.5),{low:P.rock,high:P.rock+1,hold:.3,fade:.1}),spell(W_,'vinyl','TOYOTA',[0,22.6],3.7,{d:.05,gap:46,wide:1.2}),1)}
+  if(got('windshield')&&!v.o.body.banner){const row=G=>{const r=G.map(([x,y,z])=>[x,y,z]),l=r.slice(1).reverse().map(([x,y,z])=>[-x,y,z]);return[...l,...r]},W_=new Form([[0,.25,.5,.75,1].map(t=>row(G(t)).map(([x,y,z])=>[x,t*26.4,x,y,z]))],[0,.7,.7]);add(m.vinyl??=weather(std('#f4f4f0',.5),{low:P.rock,high:P.rock+1,hold:.3,fade:.1}),spell(W_,'vinyl','TOYOTA',[0,22.6],3.7,{d:.05,gap:46,wide:1.2}),1)}
 
   /* ---------- and whatever else the shop has ----------
      The rack, the tent and the fog lights are this truck's own, so nobody else gets to draw them over the top */

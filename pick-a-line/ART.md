@@ -45,7 +45,7 @@ In code this is `HUE` in `art.js`, with the same names in the comments. Ground, 
 ## Shape and surface rules
 
 - Medium-density polygons. Facets stay visible on tires, rocks, terrain, trees and curved bodywork. Body panels are smooth and clean.
-- Vehicles read as the real thing: accurate proportions, clear front ends, windows, doors, grilles, lights and bumpers. Axles, diffs, driveshafts and shocks are visible. No logos.
+- Vehicles read as the real thing: accurate proportions, clear front ends, windows, doors, grilles, lights and bumpers. Axles, diffs, driveshafts and shocks are visible. No logos. The 4Runner is the one exception, because Corin asked for that exact truck. It has its own badges, and its stickers are the names in plain cut out letters, never a copy of somebody's artwork.
 - Trim is slim. Bezels around the headlights, windshield frames, door posts and grille bars are thin, because thick ones look like a toy.
 - Matte painted metal, weathered paint, subtle glass, dirt and mud. No noisy textures, no glossy plastic.
 - Uneven ground, distinct rocks, simplified grass, tree clusters with mixed outlines, layered mountains. Nothing uniform or repeating.
@@ -98,6 +98,7 @@ How it's put together: a rough one with the big pieces is what you see from outs
 | Sky, clouds, mountains, sun, haze | `makeSky`, `hills`, `makeLight` in `art.js` |
 | Trees, brush, grass, rocks, logs | the `...Geo` functions in `art.js` |
 | Rigs, paint, dirt | `rigview.js` |
+| The 4Runner, which is a skin cut out of measured corners instead of boxes and panels | `runner.js` |
 | Cabs: the tools for making one, the furniture, and which truck gets what | `cabin.js`, `cabfit.js`, `cabs.js` |
 | Whoever's driving: what they're cut from, what they've got on, how they sit and steer | `driver.js` |
 | The mountain, water, signs, flags | `trail.js` |

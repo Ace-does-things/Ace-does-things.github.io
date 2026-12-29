@@ -149,6 +149,7 @@ const REALS={/*reals*/
   'Subaru 2.5':[{layout:'F',cyl:4,bore:99.5,stroke:79,head:'sohc',cr:10,cam:208,feed:'port',block:'alloy',pipe:2.1,dual:false,muffler:'stock',red:6200,idle:700},[1.031,1.132]],
   'Honda K24':[{fuel:'91',guts:'forged',layout:'I',cyl:4,bore:87,stroke:99,head:'dohc',cr:10.5,cam:214,feed:'port',block:'alloy',pipe:2.36,muffler:'stock',red:7400,header:'short',idle:750},[1.036,0.996]],
   'Toyota 3.4 V6':[{layout:'V',cyl:6,bore:93.5,stroke:82,head:'dohc',cr:9.6,cam:200,feed:'port',pipe:2.25,dual:false,muffler:'stock',red:5600,idle:700},[0.744,0.92]],
+  'Toyota 1GR-FE V6':[{layout:'V',cyl:6,bore:94,stroke:95,head:'dohc',cr:10,cam:208,feed:'port',block:'alloy',pipe:2.36,dual:false,muffler:'stock',red:6000,idle:650},[0.921,0.956]],
   'GM 3800 supercharged':[{fuel:'91',layout:'V',cyl:6,bore:96.5,stroke:86.4,head:'push',cr:8.5,cam:196,feed:'port',air:'roots',psi:7,size:0.4,pipe:2.5,dual:false,muffler:'stock',red:5900,idle:650,pulley:0.799},[1.096,1.154]],
   'Ford 300 six':[{layout:'I',cyl:6,bore:101.6,stroke:101.1,head:'push',cr:8.4,cam:186,feed:'one',pipe:2.25,muffler:'stock',red:4000,intake:'long',idle:650},[1.292,1.05]],
   'Ford 351':[{layout:'V',cyl:8,bore:101.6,stroke:88.9,head:'push',cr:8.8,cam:200,feed:'four',pipe:2.25,muffler:'stock',red:5000,idle:650},[1.002,1.011]],

@@ -36,6 +36,7 @@ After this list there's a studio pass, to make it feel like a well-designed phon
 - [ ] "Add better water physics"
 - [ ] "Add better looking clouds"
 - [ ] "Also, add more realistic tire deformation at low pressures"
+- [x] "Add a very well modeled 2018 4Runner. Silver." An SR5, stock except for Bilstein 5100s, Old Man Emu springs and aftermarket upper arms for three inches, 31 inch KO2s on black seven spoke Methods, a roof rack, plates over the back windows with gas on the passenger’s side and propane on the driver’s, ditch lights, yellow fog lights, a big rooftop tent, stickers, and TOYOTA in white across the windshield. All of that is parts, so it comes off and goes back on in the shop. The body and the cab are both in `runner.js`, and its 4.0 has its own recording. Seven spoke wheels fit any rig now
 
 ## Being built right now, and where (Dec 28, 2026)
 
