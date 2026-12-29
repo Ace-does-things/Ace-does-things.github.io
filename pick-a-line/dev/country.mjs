@@ -1,0 +1,28 @@
+// fingerprints the big country, so a change can prove it moved nothing: every campaign sheet, the free roam maps, burned and granite, a few jobs' own land.
+//   node dev/country.mjs            checks against dev/country.txt, about eight minutes
+//   node dev/country.mjs write      writes dev/country.txt. Only do that from a tree where land.js is known good
+//   ONLY=5,14,cedar                 just those. DIR=some/other/copy to read the game from there
+import vm from 'vm';import fs from 'fs';import crypto from 'crypto';
+const here=new URL('.',import.meta.url).pathname,dir=(process.env.DIR||new URL('..',import.meta.url).pathname).replace(/\/?$/,'/'),c={console,performance,structuredClone,module:undefined,Backcountry:class{},document:{createElement:()=>({})},window:{}};vm.createContext(c);
+vm.runInContext(['physics.js','axle.js','frame.js','rigs.js','suspend.js','tow.js','garage.js','parts.js','words.js','gear.js','terrain.js','land.js','happen.js','trouble.js','story.js','sheets.js'].map(f=>fs.readFileSync(dir+f,'utf8')).join('\n')+'\nconst n0=v=>Math.round(v).toLocaleString("en-US"),plural=(n,w)=>n+" "+w+(n===1?"":"s");Object.assign(this,{SHEETS,Country,ROADS,rng});',c);
+const sha=()=>crypto.createHash('sha1'),H=(...a)=>{const h=sha();for(const v of a)h.update(ArrayBuffer.isView(v)?Buffer.from(v.buffer,v.byteOffset,v.byteLength):typeof v==='string'?v:JSON.stringify(v));return h.digest('hex').slice(0,12)},F=l=>Float64Array.from(l);
+// the worlds: [what to call it, map, word, brief, open the ground too]
+const L=[...Array.from({length:40},(_,i)=>['sheet '+(i+1),'forest','sheet '+(i+1),c.SHEETS[i+1]?.brief,i===17]),['cedar','forest','cedar',null,true],['creek','forest','creek'],['low range','forest','low range'],['burn cedar','burn','cedar'],['burn moose','burn','moose'],['granite cedar','granite','cedar',null,true],['granite pine','granite','pine'],
+  ['sheet 10 burnt','forest','sheet 10',{burn:[{x:0,z:1,front:4000}]}],['sheet 7 wet','forest','sheet 7',{wet:.9,floor:70,relief:180,name:'Somewhere wet'}]],only=process.env.ONLY?.split(','),out=[],T0=Date.now();
+for(const[tag,map,seed,brief,open]of L){if(only&&!only.some(k=>tag===k||tag==='sheet '+k))continue;const W=new c.Country(map,seed,brief);for(const s of['raise','water_','plan','wear','cover'])for(const _ of W[s]());
+  const land=H(W.land.a,W.floor,W.stem,W.reach,W.steep.a,W.hollow.a,W.woods.a,W.stand.a),water=H(W.creeks.map(k=>[k.main,k.len,k.pts.map(p=>[p.x,p.z,p.y,p.w,p.a])])),
+    roads=H(W.roads.map(r=>[r.id,r.kind,r.name,r.no,r.to,r.off,r.into,r.faint,r.len,r.pts.map(p=>[p.x,p.z,p.y,p.s]),r.hits.map(h=>({...h,log:h.log?1:0}))]),W.decks,W.logs,W.pads,W.spots.map(s=>[s.id,s.name,s.x,s.z,s.r]),W.units,W.line||0,W.gate,W.start,W.name,W.no,W.burn||0);
+  // the ground itself, asked the slow way: all over, along every road and down every creek, at each of the three spacings
+  const R=c.rng(7),P=[];for(let i=0;i<1500;i++)P.push([(R()-.5)*2030,(R()-.5)*2030]);for(const r of W.roads)for(let i=0;i<r.pts.length;i+=7){const p=r.pts[i];P.push([p.x+(R()-.5)*9,p.z+(R()-.5)*9])}for(const k of W.creeks)for(let i=0;i<k.pts.length;i+=9){const p=k.pts[i];P.push([p.x+(R()-.5)*7,p.z+(R()-.5)*7])}for(const d of W.decks)for(let t=-1;t<=1;t+=.25)P.push([d.x+d.ux*(d.l+3)*t,d.z+d.uz*(d.l+3)*t]);
+  const g=[];for(const[x,z]of P)for(const q of[.25,1,4]){g.push(W.shape(x,z,W.land.soft(x,z),q),W.sf,W.wl<-1e8?-1:W.wl,W.on,W.ro)}const ground=H(F(g));
+  // trees, loose rock, and what's burned
+  const t=[];for(let i=0;i<70;i++){const a=Math.floor((R()-.5)*62),b=Math.floor((R()-.5)*62);for(const q of W.block(a,b))t.push(q.x,q.z,q.y,q.r,q.h,q.tone,q.turn)}const s=[];for(let i=0;i<12;i++){const x=(R()-.5)*1900,z=(R()-.5)*1900;for(const q of W.stones(x,z,x+40,z+40,i%2))s.push(q.x,q.z,q.y,q.r,q.h)}const b=[];if(W.burn)for(const[x,z]of P.slice(0,600))b.push(W.burnt(x,z));const life=H(F(t),F(s),F(b));
+  // the road map, and a way to every landing
+  const way=H(W.landings().map(p=>[p.name,p.way.cost,p.way.len,p.way.pts.length]),W.nearest(100,-200).k,W.logs.map(l=>{W.rest(l);return[l.x,l.z,l.l,l.y]}));
+  // the ground as it's handed to the tires and the picture
+  let wins='-';if(open){for(const _ of W.open());const a=[W.max,W.spots.map(q=>q.y)];for(const w of[W.far,W.mid,W.near])a.push(H(w.h,w.w,w.s,w.on));a.push(H(W.fine.f,W.fine.lid));const x=W.start.x,z=W.start.z,m=[];for(let i=0;i<400;i++){const u=x+(R()-.5)*50,v=z+(R()-.5)*50;m.push(W.ground(u,v),W.gx,W.gz,W.surface(u,v),W.level(u,v))}
+    // and a drive up the mainline, with the windows following
+    const M=W.roads[0].pts;for(let i=0;i<M.length&&M[i].s<170;i+=3){const p=M[i];for(let k=0;k<40;k++)if(W.follow(p.x,p.z,50)===false&&!W.job)break;m.push(W.ground(p.x,p.z),W.ground(p.x+3,p.z-2),W.surface(p.x,p.z))}a.push(H(F(m)),H(W.near.h,W.mid.h,W.fine.f));wins=H(a)}
+  const line=[tag.padEnd(14),String(W.name).padEnd(20),land,water,roads,ground,life,way,wins,W.roads.length,W.creeks.length,W.decks.length,Math.round(W.roads.reduce((a,r)=>a+r.len,0))].join(' ');out.push(line);console.log(line,((Date.now()-T0)/1e3).toFixed(0)+' s')}
+const file=here+'country.txt';if(process.argv.includes('write')){if(only)throw Error('write them all or none');fs.writeFileSync(file,out.join('\n')+'\n');console.log('wrote',out.length,'lines')}
+else{const was=new Map(fs.readFileSync(file,'utf8').trim().split('\n').map(l=>[l.slice(0,14),l]));let bad=0;for(const l of out)if(was.get(l.slice(0,14))!==l){bad++;console.log(' FAIL ',l.slice(0,34).trim(),'came out different\n   was',was.get(l.slice(0,14))||'not there','\n   now',l)}console.log(bad?bad+' FAILED':`all good, ${out.length} of ${was.size} worlds the same as before`);process.exit(bad?1:0)}
