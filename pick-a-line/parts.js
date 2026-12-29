@@ -78,7 +78,7 @@ const EXTRAS=[
   {id:'tent',name:'Roof tent',part:'roof tent',lb:128,front:38,up:'roof',cost:420,tier:0,say:'Wait anything out, up off the ground.',re:/\b(roof ?-?top tent|roof tent|rtt)\b/},
   {id:'basket',name:'Hitch basket',part:'basket',lb:52,front:-34,up:26,cost:90,tier:0,say:'Eight more cubic feet, and it drags first.',re:/\b(hitch )?basket\b/},
   {id:'whip',name:'Whip and a flag',part:'whip',lb:3,front:5,up:60,cost:20,tier:0,say:'So people can find you.',re:/\b(whip( flag)?|antenna)\b/},
-  {id:'stack',name:'Stack',part:'stack',lb:28,front:42,up:60,cost:75,tier:0,say:'Straight up behind the cab.',re:/\b(smoke ?)?stacks?\b/}];
+  {id:'stack',name:'Stack',part:'stack',lb:28,front:42,up:60,cost:75,tier:0,say:'Straight up and over the roof.',re:/\b(smoke ?)?stacks?\b/}];
 /* the rest of what you can do to a body */
 const MARKS_=[['none','No stripes'],['band','One wide band'],['triple','Three, like it’s 1978'],['hood','Hood stripes'],['two','Two-tone']],INSIDE=[['Tan','#8a5f3c'],['Oxblood','#6b2f2b'],['Slate','#46545f'],['Black','#26282a'],['Saddle','#a9743f'],['Olive','#5f6548']];
 const PAINT_=[['Olive','#5f6548'],['Slate','#5f737d'],['Navy','#2f4560'],['Forest','#33503f'],['Sage','#8f9f86'],['Sand','#b9a27c'],['Cream','#e4dac4'],['Bone','#efe9dc'],['Rust','#9c5338'],['Burnt orange','#b96a3c'],['Mustard','#c39a45'],['Brick','#8b3d35'],['Burgundy','#5e2f35'],['Brown','#6a5140'],['Charcoal','#3c4144'],['Black','#26282a'],['Silver','#a9adac'],['Sky','#8aa9ba']];

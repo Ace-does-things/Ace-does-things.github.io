@@ -43,10 +43,13 @@ Object.assign(RigView.prototype,{
     if(this.W<=.95&&o.tank>0&&E.kind!=='electric'&&!this.no.has('engine')){const z=lerp(mid,zl,.46);K.add(m.iron,chunk(.27,.17,.50,.045),-(rx-.165),y+.012,z);for(const q of[-.15,.15])K.add(m.steel,chunk(.278,.178,.022,.045),-(rx-.165),y+.012,z+q)}K.deep=false},
   // how high the floor of a kei truck's bed is: over the tops of the tires
   bedAt(){const{P,yr,tall}=this,a=P.axles[P.axles.length-1];return Math.min(yr+.5*tall-.10,Math.max(yr+.3,a.y+this.R+a.susp.up+.045))},
-  // down off the motor, a muffler, up over the back axle and out under the bumper
-  exhaust(e,y0){const{K,m,zf,zl,rx,P}=this,y=this.rb,mid=(zf+zl)/2,a=P.axles[P.axles.length-1],X=rx-.125,z1=mid-.26,z2=Math.max(z1-.42,zl+.50),end=this.zT-.03,over=Math.max(this.ry(zl)-.005,a.y+a.portal+.075+Math.min(.10,a.susp.up*.6)),yt=this.ry(end)-.085,M=m.exh;
-    K.add(M,pipe([[.17,y0+.10,e-.05],[.23,y0-.0,e-.16],[X,y-.005,e-.40],[X,y-.005,z1+.01]],.026,6));if(z1-z2>.12){K.add(M,put(cyl(.072,z1-z2,10),0,0,0,PI/2,0,0,[1.12,1,.86]),X,y-.002,(z1+z2)/2);for(const z of[z1-.03,z2+.03])K.add(m.frame,chunk(.17,.13,.016,.03),X,y-.002,z)}
-    K.add(M,pipe([[X,y-.005,z2+.02],[X,lerp(y,over,.3),Math.max(zl+.36,z2-.06)],[X-.01,over,zl+.14],[X-.01,over,zl-.14],[X+.02,yt,Math.max(zl-.46,end+.16)],[X+.03,yt-.005,end]],.026,6));K.add(m.steel,pipe([[X+.03,yt-.005,end+.10],[X+.03,yt-.008,end-.03]],.034,8));K.add(m.black,put(cyl(.027,.004,8),0,0,0,PI/2),X+.03,yt-.008,end-.0315);K.add(m.frame,bar([X+.02,yt+.02,end+.12],[X+.06,this.ry(end+.12)-.03,end+.12],.02,.012))},
+  // down off the motor, a muffler, up over the back axle and out under the bumper. With a stack it goes somewhere else after that, and nobody knows where until the body's on (stack.js)
+  exhaust(e,y0){if(this.has('stack')&&!this.no.has('body')){this.pipe_=[e,y0];return}const{K,m,zl,rx}=this,X=rx-.125,end=this.zT-.03,yt=this.ry(end)-.085,M=m.exh;
+    K.add(M,pipe([...this.toAxle(e,y0),[X+.02,yt,Math.max(zl-.46,end+.16)],[X+.03,yt-.005,end]],.026,6));K.add(m.steel,pipe([[X+.03,yt-.005,end+.10],[X+.03,yt-.008,end-.03]],.034,8));K.add(m.black,put(cyl(.027,.004,8),0,0,0,PI/2),X+.03,yt-.008,end-.0315);K.add(m.frame,bar([X+.02,yt+.02,end+.12],[X+.06,this.ry(end+.12)-.03,end+.12],.02,.012))},
+  // as far as the muffler. Gives back the way over the axle from there. head: how it gets off the motor, if somebody's already worked that out
+  toAxle(e,y0,head){const{K,m,zf,zl,rx,P}=this,y=this.rb,mid=(zf+zl)/2,a=P.axles[P.axles.length-1],X=rx-.125,z1=mid-.26,z2=Math.max(z1-.42,zl+.50),over=Math.max(this.ry(zl)-.005,a.y+a.portal+.075+Math.min(.10,a.susp.up*.6)),M=m.exh;
+    K.add(M,pipe([...head||[[.17,y0+.10,e-.05],[.23,y0-.0,e-.16],[X,y-.005,e-.40]],[X,y-.005,z1-z2>.12?z1-.01:Math.min(z1,z2)]],.026,6));if(z1-z2>.12){K.add(M,put(cyl(.072,z1-z2,10),0,0,0,PI/2,0,0,[1.12,1,.86]),X,y-.002,(z1+z2)/2);for(const z of[z1-.03,z2+.03])K.add(m.frame,chunk(.17,.13,.016,.03),X,y-.002,z)}
+    return[[X,y-.005,z2+.02],[X,lerp(y,over,.3),Math.max(zl+.36,z2-.06)],[X-.01,over,zl+.14],[X-.01,over,zl-.14]]},
 
   /* ---------- plates and bolts ---------- */
   // two plates with a bolt through them, and a bushing between. p: the bolt. q: where the plates start. axis: 0 for a bolt that runs side to side, 2 for front to back

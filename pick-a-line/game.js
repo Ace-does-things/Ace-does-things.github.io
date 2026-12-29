@@ -368,7 +368,7 @@ let fpsN=0,fpsT=0;App.fps=0;App.cost=[0,0];const tick=t=>{requestAnimationFrame(
 Chart.wire();Way.wire({pref});Coach.wire({pref});Book.wire({pref});Lab.wire({pref,say:t=>toast(t,'',2.6)});App.drawMap=drawMap;App.mapped=()=>drawMap($('bigmap').getContext('2d'),720,0,0,world.map==='yard'?150:world.size,true,{ui:clamp(720/($('bigmap').clientWidth||420)/1.75,.8,1.5)});Hands.wire({act,D,pref,say:t=>toast(t,'',2),driving:()=>App.mode==='drive',paused:()=>App.mode==='pause',resume:()=>App.pause(false)});
 App.env=env;Object.defineProperties(App,{sim:{get:()=>sim},world:{get:()=>world},trail:{get:()=>trail},view:{get:()=>view},cart:{get:()=>cart},run:{get:()=>run},cam:{get:()=>cam},gl:{get:()=>gl},C:{get:()=>C},D:{get:()=>D},G:{get:()=>G},act:{get:()=>act},ctl:{get:()=>ctl},L:{get:()=>L}});
 
-Smoke.hook();
+Smoke.hook();Stack.hook();
 
 Upclose.hook();
 /* ---------- open the doors ---------- */
