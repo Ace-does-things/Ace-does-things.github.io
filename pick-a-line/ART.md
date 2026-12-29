@@ -65,7 +65,7 @@ It should not look like *Over the Hill*: no bright cyan skies, no oversized blac
 - Down south cowboy clothes. A straw hat rolled up at the sides, a brick red pearl snap shirt with a bone yoke and long collar points, jeans, a buckle you could eat off of, and boots.
 - They fit the truck. Nothing about where they sit is typed in for any one rig. The cab says where it put the seat, the wheel, the pedals and the levers, and they work it out from there, hat and all.
 - Leave the view alone. From their own eyes there's no head, no hat and not much of a chest, and nothing of theirs is ever in front of the windshield.
-- They have to stay close to free. The steering wheel is drawn as part of them and their shadow is part of the truck's, so a driver takes no more draws than an empty seat. A part of them only gets sent to the graphics chip when it's moved enough to see.
+- They have to stay close to free. The steering wheel is drawn as part of them and their shadow is part of the truck's, so a driver takes no more draws than an empty seat. A part of them only gets sent to the graphics chip when it's moved enough to see. Where the whole rig is one shape (`joined.js`) they're poured in with it, with a line in its picture for each of their joints. `dev/driver.mjs` checks all of it.
 
 ## Inside a cab
 
