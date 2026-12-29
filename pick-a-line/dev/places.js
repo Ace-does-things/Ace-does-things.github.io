@@ -10,7 +10,9 @@ const drive=async(rig,map,seed,hour,{tow=null,parts=[],mode=4,k=.4,brief=null}={
     const w=App.world,R=w.route;let n=Math.round(k*(R.length-1));
     // on the big maps, the place along the main road with the most trees around it
     if(w.big&&k==='woods'){let b=-1;for(let i=6;i<R.length-12;i++){let v=0;for(let j=-4;j<=4;j++)v+=w.woods.at(R[i+j][0],R[i+j][1]);if(v>b){b=v;n=i}}}
-    n=Math.min(R.length-8,Math.max(3,n));const a=R[n],b=R[n+3];if(w.big)jump(a[0],a[1],Math.atan2(b[0]-a[0],b[1]-a[1]));else parkAt(n/(R.length-1));App.C.mode=mode;App.act.ahead();paint();return n},
+    n=Math.min(R.length-8,Math.max(3,n));const a=R[n],b=R[n+3];const down=()=>w.big?jump(a[0],a[1],Math.atan2(b[0]-a[0],b[1]-a[1])):parkAt(n/(R.length-1));down();App.C.mode=mode;App.act.ahead();
+    // once to bring the land in, then again now that it's all there, with everything that grows planted fresh. Otherwise what's under the tires, and what's growing, depends on how busy the machine was
+    calm();App.trail.at=null;App.trail.sowing=null;down();App.act.ahead();paint();return n},
   // follow the road from wherever it's parked, the way crawl() does but one frame at a time and with nothing new made along the way
   road=window.road=()=>{const c={throttle:0,brake:0,steer:0,park:false,reel:0};let k=0;return dt=>{const s=App.sim,R=App.world.route,x=s.ch.x[0],z=s.ch.x[2],f=s.ch.R;let b=1e9;for(let j=Math.max(0,k-3);j<Math.min(R.length,k+12)||b>1e8&&j<R.length;j++){const d=(R[j][0]-x)**2+(R[j][1]-z)**2;if(d<b){b=d;k=j}}const g=R[Math.min(R.length-1,k+5)],e=Math.atan2(f[8]*(g[0]-x)-f[2]*(g[1]-z),f[2]*(g[0]-x)+f[8]*(g[1]-z)),v=s.ch.v[0]*f[2]+s.ch.v[1]*f[5]+s.ch.v[2]*f[8];c.throttle=Math.max(0,Math.min(.85,(3.4-v)*1.2+.2));c.steer=Math.max(-1,Math.min(1,e*2));App.step(dt,c)}},
   idle=()=>dt=>{};
