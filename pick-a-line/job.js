@@ -6,8 +6,8 @@ const pick1=l=>l[Math.floor(Math.random()*l.length)],hm=t=>{t=((t%1440)+1440)%14
 const dice=a=>{const f=()=>{const a=f.s=f.s+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};f.s=a;return f};
 // something about the job just changed. keep.js wants to know, because that's a moment to write down
 const stir=()=>{const J=App.job;if(J)J.fx++};
-// how warm it is out, in Celsius. The desert runs hot, and up in the snow it never gets over freezing
-const mercury=(L,map,dry=map==='red')=>{const dark=L.hour==='night',t=(dry?{rain:15,fog:14,smoke:29}:{rain:8,fog:4,snow:-4,deep:-9,smoke:24})[L.sky]??(dry?dark?17:33:dark?2:16);return map==='snow'?Math.min(t,dark?-14:-3):t};
+// the same for free roam, going by the sky, the hour and the place. The desert runs hot, and up in the snow it never gets over freezing
+const mercury=(L,map)=>{const t=Job.prototype.warmth.call({T:{L},def:{dry:map==='red'}});return map==='snow'?Math.min(t,L.hour==='night'?-14:-3):t};
 class Job{
   constructor(def,o){Object.assign(this,{def,place:`Sheet ${def.sheet}, ${SHEETS[def.sheet].name}`,from:def.from,truck:def.truck,id:def.id,title:def.title,sheet:def.sheet,hour:def.hour||'morning.clear',pack:[...(o.pack||[])],cargo:structuredClone(def.cargo||[]),pack0:[...(o.pack||[])],rng:dice(hash(def.id+(o.n||0))),log:[],ids:0,fx:0,said:[],lines:[],also:[],goals:[],tasks:[],watch:[],bad:[],bill:[],
     clock:def.at??8*60,spent:0,jolt:0,jolts:0,leaks:0,drips:0,charge:1,flat:false,torch:0,each:[],marks:[],over:null,mapped0:0,n:o.n||0,dt:1/60})}
@@ -65,7 +65,7 @@ class Job{
   spawn(it,own){this.fx++;this.side??=[];this.side.push({it,wait:null,id:own?-1:++this.ids})}
   *weather(mood,secs=9){this.hour=mood;yield*App.shift(mood,secs);this.sim.amb=this.warmth()}
   // how warm it is out, in Celsius
-  warmth(){return this.def.amb??mercury(this.T.L,this.run.map,this.def.ch===2||this.def.dry)}
+  warmth(){const L=this.T.L,dry=this.def.ch===2||this.def.dry;return this.def.amb??(dry?{rain:15,fog:14,smoke:29}[L.sky]??(L.hour==='night'?17:33):{rain:8,fog:4,snow:-4,deep:-9,smoke:24}[L.sky]??(L.hour==='night'?2:16))}
   // the creek comes up: metres, over this many seconds
   *flood(m,secs){const a=this.W.rise,t0=this.run.time;yield()=>{const k=clamp((this.run.time-t0)/secs,0,1);this.W.rise=a+(m-a)*k*k*(3-2*k);return k>=1}}
 

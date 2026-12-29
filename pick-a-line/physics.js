@@ -65,8 +65,8 @@ const SLAB=.62,slab=(d,x,y,z,eye)=>{const a=x-d.x,b=z-d.z,t=a*d.ux+b*d.uz,s=a*d.
 class Sim{
   constructor(P,world){
     this.P=P;this.world=world;this.time=0;this.ch=new Body(P.mass,P.I);this.cars=[];this.wheels=[];this.springs=[];this.links=[];this.wraps=[];this.pins=[];this.ties=P.ties?.length?P.ties:null;this.axles=[];this.units=[];
-    this.skid=P.points.map(p=>({l:p.at,mu:p.mu??.42,k:p.k??1.6e5,u:[0,0,0],part:p.part,deep:0,soft:SOFT[p.part]}));this.steer=0;this.hs=P.helm?{rate:P.helm.rate[2],psi:0,shove:0,off:0,amp:0,t:0,want:0}:null;this.mode=0;this.psi=P.psi;this.events=[];this.scrape=0;this.bang=0;
-    this.level=[0,0,0,0];this.winch={on:false,L:0,T:0,at:[0,0,0],dbl:false};this.chains=false;this.near=[];this.wet=0;this.drown=0;this.dead=false;this.sway=true;this.damp=0;this.white=0;this.burn=0;this.had=P.fuel?.kind==='reactor'||!P.fuel?.joules?Infinity:P.fuel.joules;this.temp=88;this.amb=16;this.cool=1;this.hot=1;this.brk=1;this.stop=1;this.soaked=0;this._b=0;this._n=0;this.thin=1;this.oily=0;this.cart=null;this.ball={on:false,ease:0,off:[0,0,0],ang:0};this.bumps=new Map();
+    this.skid=P.points.map(p=>({l:p.at,mu:p.mu??.42,k:p.k??1.6e5,u:[0,0,0],part:p.part,deep:0,soft:SOFT[p.part]}));this.steer=0;this.hs=P.helm?{rate:P.helm.rate[2],psi:0,shove:0,off:0,amp:0,t:0,want:0}:null;this.mode=0;this.psi=P.psi;this.events=[];this.scrape=0;this.bang=0;this.thin=1;this.oily=0;
+    this.level=[0,0,0,0];this.winch={on:false,L:0,T:0,at:[0,0,0],dbl:false};this.chains=false;this.near=[];this.wet=0;this.drown=0;this.dead=false;this.sway=true;this.damp=0;this.white=0;this.burn=0;this.had=P.fuel?.kind==='reactor'||!P.fuel?.joules?Infinity:P.fuel.joules;this.temp=88;this.amb=16;this.cool=1;this.hot=1;this.brk=1;this.stop=1;this.soaked=0;this._b=0;this._n=0;this.cart=null;this.ball={on:false,ease:0,off:[0,0,0],ang:0};this.bumps=new Map();
     P.axles.forEach((a,i)=>this.addAxle(a,i));P.units.forEach(u=>this.units.push(new Drive(u,this)));this.kBrake=clamp(P.brake*12,6e4,1.6e5);this.setPsi(P.psi);
     // linked axles share their load in pairs, the way an equalizer or a hydraulic cross-link does
     /* the frame gives a little between the axles. tw: how far the front of it's rolled past the back. tws: how much of that each axle gets */
@@ -156,9 +156,7 @@ class Sim{
   warm(dt){this._n=0;if(this.hs)this.helming(dt);if(this.deep)this.wade(dt);{const W=this.world;let w=false;if(W.water!=null)for(const q of this.wheels)if(q.c[1]-q.ax.a.wheel.R*.3<(W.level?W.level(q.c[0],q.c[2]):W.water)&&W.isWater(q.c[0],q.c[2])){w=true;break}this.soaked=w?1:this.soaked*Math.exp(-dt*(.02+.075*Math.min(1,Math.hypot(this.ch.v[0],this.ch.v[2])/4)));this.stop=1-(1-(this.P.soak??1))*this.soaked}
     if(this.P.stops)this.stoke(dt);const used=(this.burn-this._b)/dt;this._b=this.burn;let full=0,rev=0;for(const u of this.units){full+=u.u.Pmax/(u.u.gain||.26);rev=Math.max(rev,u.we/u.u.wR)}const v=this.ch.v,x=clamp(used/full,0,1.3),air=Math.pow(clamp(.10+.32*clamp(rev,0,1)*(this.dead?0:1)+Math.hypot(v[0],v[2])/15,0,1),.6),open=clamp((this.temp-80)/11,.06,1),rad=this.P.rad;
     if(rad)this.simmer(rad,dt,x,clamp(rev,0,1),Math.hypot(v[0],v[2]));else this.temp+=(1.12*(this.P.heat||1)*x-.0136*(this.P.cooling||1)*(this.P.fans?Math.max(air,.52):air)*open*(.06+.94*this.cool)*(this.temp-this.amb))*dt;if(this.temp<this.amb)this.temp=this.amb;const t=this.temp;this.hot=1-.7*clamp((t-120)/16,0,1);const top=rad?rad.boil:121;if(t>top&&!this.boil){this.boil=true;this.events.push(['boil'])}else if(t<top-17)this.boil=false;
-    if(this.burn>=this.had&&!this.dry){this.dry=true;this.dead=true;this.events.push(['dry'])}
-    // the higher up you are, the less there is to breathe. The world says how far above the sea it starts
-    if(this.world.sea!=null)this.thin=Math.pow(1-2.25577e-5*clamp(this.world.sea+this.ch.x[1],0,6e3),4.256)*Math.sqrt(289/(273+this.amb));for(const u of this.units)if(u.u.lungs)u.breathe(dt)}
+    if(this.burn>=this.had&&!this.dry){this.dry=true;this.dead=true;this.events.push(['dry'])}}
   /* steering somebody picked a piece at a time (steer.js). How fast the tires come around depends on the pump and the motor, and they only come around if there's more push than they're holding back.
      A tire that isn't rolling holds on a lot harder. One that's shoved back by a rock tries to turn itself, and if you can't hold it, it does.
      rate: radians a second. psi: how hard it's working, 0 to 1. shove: how fast it's being turned for you. off: what the axle moving and death wobble do to where the tires point */
@@ -209,11 +207,10 @@ class Sim{
     // tires
     const n=this.wheels.length;for(let i=0;i<n;i++)this.tire(this.wheels[i]);if(this.deep)for(const w of this.wheels)if(w.plow){const f=w.b.f,v=w.b.v,s=Math.hypot(v[0],v[2])+.12;f[0]-=v[0]/s*w.plow;f[2]-=v[2]/s*w.plow}if(this.deep&&this.hull){const f=ch.f,v=ch.v,s=Math.hypot(v[0],v[2])+.12;f[0]-=v[0]/s*this.hull;f[2]-=v[2]/s*this.hull}
     // engine, gears, diffs, shafts, brakes
+    for(const e of this.units)if(e.crank>0){c={...c,park:true};break} // nobody lets it roll back while they're cranking it
     {const th=c.throttle;for(let i=0;i<this.units.length;i++){if(c.per)c.throttle=c.per[i];this.units[i].step(c)}c.throttle=th}
     if(this.P.skid)this.pivot(c);
-    // nobody lets it roll back while they're cranking it
-    let held=c.park;for(const e of this.units)if(e.crank>0)held=true;
-    const cut=c.cut&&this.P.cutting?c.cut:0;for(const a of this.axles){if(!a.a.driven)a.T=0;for(const w of a.w){const wa=this.relSpin(w),cap=Math.max(w.stop&&!held?w.stop.cap*c.brake*this.brk:this.P.brake*(held?1.2:c.brake*this.brk*this.stop),cut?this.cuts(w,cut):0)+(a.sag?a.sag*2400:0)+(a.strip&&!a.free?170:0),b=w.brake;
+    const cut=c.cut&&this.P.cutting?c.cut:0;for(const a of this.axles){if(!a.a.driven)a.T=0;for(const w of a.w){const wa=this.relSpin(w),cap=Math.max(w.stop&&!c.park?w.stop.cap*c.brake*this.brk:this.P.brake*(c.park?1.2:c.brake*this.brk*this.stop),cut?this.cuts(w,cut):0)+(a.sag?a.sag*2400:0)+(a.strip&&!a.free?170:0),b=w.brake;
       let Tb=0;if(cap>1)Tb=slip(b,wa,this.kBrake,this.kBrake*.004,cap);else b.u=0;if(w.stop)w.stop.J+=Math.abs(Tb*wa);const T=w.T-Tb+w.Tg;w.om+=T*H/w.ax.a.wheel.I;
       const S=w.b.R;w.b.spin(Tb*S[0],Tb*S[3],Tb*S[6]);if(!Number.isFinite(w.om))w.om=0;w.om=clamp(w.om,-400,400);w.roll+=w.om*H}}
     // metal on rock: skid plate, sliders, bumpers, roof, diffs
@@ -419,7 +416,7 @@ class Drive{
   fit(range=this.range){for(let g=1;g<=this.u.gears.length;g++)if(!this.lost?.[g]&&this.would(g,range)<this.u.wR*.92)return g;return 0}
   /* past redline. The limiter can only cut the fuel, so when it's the wheels turning the motor there's nothing to stop it. The valves can't keep up and the pistons hit them, one after
      another. Faster than that, and a rod comes apart. Where those are depends on what it's made of (Forge.limits) */
-  mend(){this.bent=0;this.slap=this.pull=0;this.gone='';this.lost=null;this.sore={};this.warm=0;this.smelt=false;this.blown=this.cook=0}
+  mend(){this.bent=0;this.slap=this.pull=0;this.gone='';this.lost=null;this.sore={};this.warm=0;this.smelt=false;this.blown=this.cook=this.tick=0}
   /* ---------- between the motor and the axles ----------
      Only on one that's been opened up (box.js). Each piece counts how far past what it can take it's been pushed, and for how long. A short bang is fine. hold: what each takes, in newton metres where it sits */
   strain(G,load){const h=this.u.hold,s=this.sim,at=Math.abs(load),inn=at/Math.abs(G||1),[main,two]=h.split[this.range]||[1,0],q=this.sore,on=(k,r,fn)=>{if(r>1){q[k]=(q[k]||0)+(r-1)*H;if(q[k]>.014){q[k]=0;fn()}}else if(q[k]>0)q[k]=Math.max(0,q[k]-H*.02)},g=this.reverse?'r':this.gear,lose=(k,w)=>{(this.lost??={})[k]=true;s.events.push([w,this,k])};
@@ -454,7 +451,7 @@ class Drive{
       const b=a.solid?a.bodies[0]:s.ch,S=b.R,F=s.ch.R;b.spin(-T*S[0],-T*S[3],-T*S[6]);if(a.solid){b.spin(-Td*F[2],-Td*F[5],-Td*F[8]);s.ch.spin(Td*F[2],Td*F[5],Td*F[8])}}
     this.load=load;this.shiftT=Math.max(0,this.shiftT-H);if(u.hold)this.strain(G,load);
     if(u.servo)return this.motor(c,G,load);
-    const th=s.dead||this.off?0:c.throttle,rpmOut=this.out*G,w=this.we,idle=u.idle;this.wear(w);
+    const th=s.dead||this.off?0:c.throttle,rpmOut=this.out*G,w=this.we,idle=u.idle;this.wear(w);if(!(++this.tick&15))this.breathe(16*H);
     // spin the crank up and the whole truck leans the other way. The mounts take the sharp edges off it
     {const F=s.ch.R;this.rock+=(clamp((w-this.was)*u.J*HZ,-4e3,4e3)-this.rock)*H/.014;this.was=w;s.ch.spin(this.rock*F[2],this.rock*F[5],this.rock*F[8])}
     let T=s.dead?-u.drag*Math.tanh(w/5)*2:this.off?this.start(c,w):this.fire(c,w,th);
@@ -517,6 +514,8 @@ class Drive{
   /* sixty times a second: gas, oil and water getting to where they shouldn't be, and what that looks like out the back.
      puff: square meters of shadow a second (how much light it stops, spread out thin), for each kind of smoke. flow: cubic meters of exhaust a second. hot: how many times hotter than outside, less one */
   breathe(dt){const u=this.u,s=this.sim,k=u.lungs,up=s.ch.R[4],on=!s.dead&&!this.off,n=u.cyl||8,top=s.P.rad?.boil||121,p=this.puff;this.born+=dt;
+    // the higher up you are, the less there is to breathe. The world says how far above the sea it starts
+    if(s.world.sea!=null)s.thin=Math.pow(1-2.25577e-5*clamp(s.world.sea+s.ch.x[1],0,6e3),4.256)*Math.sqrt(289/(273+s.amb));
     // a carburetor's a cup of gas with a lid on it. Lean it over far enough and it pours
     if(k.tilt){const o=clamp((Math.acos(clamp(up,-1,1))*57.3-k.tilt)/12,0,1),to=o*o*(3-2*o);this.flood+=(to-this.flood)*dt*(to>this.flood?on?1:.3:.5);if(on&&this.flood>.93&&this.foot<.2)this.quit('flood')}
     // on its lid the oil runs up into the cylinders, and it'll burn every bit of that when it's back on its wheels
