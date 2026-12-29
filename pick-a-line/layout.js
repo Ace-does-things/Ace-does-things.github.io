@@ -70,7 +70,11 @@ const Lay={
     $('gfxbox').replaceChildren(el('div',{class:'shead'},el('h2',{id:'gfxh',textContent:'Settings'}),el('button',{type:'button',textContent:'Done',on:{click:shut}})),el('nav',{class:'snav','aria-label':'Settings'},names.map(n=>el('button',{type:'button','aria-pressed':n===this.tab,on:{click:()=>{this.tab=n;App.settings(true)}}},Hands.svg(this.SIGNS[n]),n)),el('button',{type:'button',class:'out_',on:{click:e=>Book.open(null,e.currentTarget)}},Hands.svg('book'),'Manual')),el('div',{class:'sbody'},S[this.tab]().filter(Boolean)));if(same)$('gfxbox').querySelector('.sbody').scrollTop=at},
 
   /* ---------- gauges that wait until they're needed ---------- */
-  watch(){const H=Hands,s=H.sim,D=H.D;if(!s||!D||App.mode!=='drive')return;const need=Math.abs(D.pitch||0)>9||Math.abs(D.roll||0)>7||s.axles.some(a=>a.locked),t=performance.now();if(need)this.t=t;document.body.classList.toggle('lean',need||t-(this.t||-1e9)<4000)},
+  // One bump isn't leaning. It has to add up to Dash.WAIT seconds before they come out, and then they stay 4 seconds past the last of it.
+  // A locker, or enough angle to turn the gauge amber, brings them out right now
+  watch(){const H=Hands,s=H.sim,D=H.D,t=performance.now(),dt=Math.min(.6,(t-(this.at||t))/1e3);this.at=t;if(!s||!D||App.mode!=='drive')return;if(this.on!==s){this.on=s;this.sum=0;this.t=-1e9}
+    const p=D.pitch||0,r=D.roll||0,lean=Math.abs(p)>9||Math.abs(r)>7,now=s.axles.some(a=>a.locked)||Dash.steeps(p,r,Shop.S.back,Shop.S.tip).some(l=>l>0);
+    this.sum=clamp((this.sum||0)+(lean?dt:-dt),0,Dash.WAIT);const out=t-this.t<4000;if(now||lean&&(out||this.sum>=Dash.WAIT))this.t=t;document.body.classList.toggle('lean',t-this.t<4000)},
 
   wire(){App.onmode=(was=>m=>{was?.(m);if(m!=='garage'||document.body.classList.contains('trip')){document.body.classList.remove('trip');$('trip').hidden=true}if(m!=='garage')document.body.classList.remove('spec')})(App.onmode);
     $('details').onclick=()=>this.spec(true);$('undetail').onclick=()=>this.spec(false);$('depart').onclick=()=>Shop.o.todo?Shop.onward():App.toWhere();$('tripset').onclick=e=>App.settings(true,e.currentTarget);$('tripback').onclick=()=>App.toTitle();$('taking').onclick=()=>{this.trip(false)};setInterval(()=>this.watch(),300)}
