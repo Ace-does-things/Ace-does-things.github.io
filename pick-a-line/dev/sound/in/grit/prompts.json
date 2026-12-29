@@ -1,0 +1,524 @@
+{
+ "gravel1": {
+  "prompt": "Car driving on a gravel road at steady speed, tire noise only recorded under the car, continuous low rumble with crunching stones, no engine",
+  "secs": 15,
+  "model": "eleven_text_to_sound_v3",
+  "id": "5MfdHO6OPZCQ1lS7EFCz"
+ },
+ "gravel2": {
+  "prompt": "Truck driving on a gravel forest road at steady speed, tire noise only recorded beside the wheel, thick crunching and rolling stones over a low rumble, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "oDQ3Esh23pVSVqqjjgpa"
+ },
+ "gravel3": {
+  "prompt": "Car driving fast on a loose gravel road, tire noise only recorded under the car, constant roar of stones with pebbles rattling in the wheel well, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "fdrhvyXtyOqwa48RkGq4"
+ },
+ "gravel4": {
+  "prompt": "Truck tires rolling fast on a loose gravel road, constant low roar with stones crunching and rattling, steady, close-mic, no engine",
+  "secs": 15,
+  "model": "eleven_text_to_sound_v3",
+  "id": "7Yo7Zt1XbvoxQKcmF4d9"
+ },
+ "gravel5": {
+  "prompt": "Heavy truck tire creeping over loose gravel at a constant slow speed, deep crunch, individual stones cracking and popping, steady, close-mic, no engine",
+  "secs": 15,
+  "model": "eleven_text_to_sound_v3",
+  "id": "xrhW9w28FJTs9ZQARqQO"
+ },
+ "gravel6": {
+  "prompt": "Truck tires rolling fast on a loose gravel road, continuous low roar with stones crunching and rattling, close-mic under the truck, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "6ibrx0cyzZvREKQTGt5B"
+ },
+ "gravel7": {
+  "prompt": "Car creeping over loose gravel at walking pace, tire noise only recorded beside the wheel, slow heavy crunching with single stones popping, steady, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "0xYwRmYgO44GOIHompDP"
+ },
+ "gravel8": {
+  "prompt": "Heavy tire rolling very slowly over coarse crushed stone, each rock grinding and cracking under the weight, steady, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "QVFxIS8w1wwO1JyfRYgx"
+ },
+ "gravel9": {
+  "prompt": "Heavy truck tire creeping slowly over loose gravel, deep low crunch, individual stones cracking and popping under the weight, close microphone at the tire, no engine",
+  "secs": 15,
+  "model": "eleven_text_to_sound_v3",
+  "id": "6tVVUK9Aef11uIMsB7wH"
+ },
+ "gravel10": {
+  "prompt": "Heavy tire crushing coarse gravel very slowly, stones cracking and grinding, dense and continuous, close recording, no footsteps, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "Eo1r3Qa8JoMfCcJi9iFV"
+ },
+ "gravel_spin1": {
+  "prompt": "Truck tire spinning in place on loose gravel, continuous churning and stones spraying hard, close-mic, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "HOZH4wROvVayVI89bAlV"
+ },
+ "gravel_spin2": {
+  "prompt": "Car tire spinning in loose gravel, stones churning and spraying against the fender, long and steady, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "8z6RAJmuDlE22uLbKQZW"
+ },
+ "gravel_spin3": {
+  "prompt": "Truck tire digging into loose gravel, stones clattering and scattering, rough and grinding, continuous, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "lt9HSUbD1XU0wfWhbuOv"
+ },
+ "gravel_skid": {
+  "prompt": "Locked truck tires sliding on loose gravel, continuous heavy grinding and scattering of stones, close-mic, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "ipxEBXqbtXTpJNVNo3GQ"
+ },
+ "dirt1": {
+  "prompt": "Car driving on a hard packed dirt road at steady speed, tire noise only recorded under the car, smooth low rumble with a little grit, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "asSWZCY8N85CihkGznay"
+ },
+ "dirt2": {
+  "prompt": "Truck tires rolling fast on a rough dirt road, continuous low rumble and dull thudding, close-mic under the truck, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "QZ8BxKy1g4yGTUbqn3XL"
+ },
+ "dirt3": {
+  "prompt": "Car driving fast on a washboard dirt road, tire noise only recorded under the car, constant low drumming rumble and loose dirt, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "vGlRJwLAbguNj89Q1tr1"
+ },
+ "dirt4": {
+  "prompt": "Heavy truck tire creeping over dry dirt and scattered pebbles, low gritty crunch and small stones popping, close-mic, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "eiiwFYOUpQWXyNAcxgEE"
+ },
+ "dirt5": {
+  "prompt": "Car creeping over a dry dirt track at walking pace, tire noise only recorded beside the wheel, soft gritty crunch with small pebbles, steady, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "u0QgdN8FejhbjL6HEJax"
+ },
+ "dirt6": {
+  "prompt": "Heavy tires on dry hardpacked dirt, dull steady rumble, no engine",
+  "secs": 5,
+  "model": "eleven_text_to_sound_v3",
+  "id": "Y335HKqWxAmCwP9D9gG1"
+ },
+ "dirt_spin1": {
+  "prompt": "Truck tire spinning and digging in dry dirt, continuous rough churning, clods and dirt thrown against the fender, close-mic, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "9N3wQy7DPkc07xm3DgzQ"
+ },
+ "dirt_spin2": {
+  "prompt": "Truck tire spinning in loose dirt, steady roar of dirt and pebbles thrown against a fender, no engine",
+  "secs": 5,
+  "model": "eleven_text_to_sound_v3",
+  "id": "jw86y0Qxf80X0psZm60v"
+ },
+ "rock1": {
+  "prompt": "Truck tires rolling steadily over rough bare rock, low rubbery rumble with light grit, close-mic, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "HGSnOdPXnCx3DN95iqsK"
+ },
+ "rock2": {
+  "prompt": "Knobby off-road tires rolling on hard rock, dense soft rubber patter and grit, continuous, close recording, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "wEw4XYJleIQJxqtfcEDg"
+ },
+ "rock3": {
+  "prompt": "Truck tires crawling over bare granite, rubber scuffing and soft gritty crunch, steady, close-mic, no engine",
+  "secs": 5,
+  "model": "eleven_text_to_sound_v3",
+  "id": "cJoKVmrBQf8FwhgmWh9K"
+ },
+ "rock4": {
+  "prompt": "Heavy rubber tire creeping over bare sandstone, gritty rubber scuff and grains crushing, low and close, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "my82ogpBfjUHsesiNs7E"
+ },
+ "rock5": {
+  "prompt": "Car creeping over bare rough rock at walking pace, tire noise only recorded beside the wheel, rubber gripping and scuffing on sandstone with a little grit, steady, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "Y9nG69Dneypzfjb79OXY"
+ },
+ "rock_spin1": {
+  "prompt": "Car tire slipping on bare rock, rough rubber scrubbing and chattering, long and steady, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "90yNe9rKkgWKGqos98fM"
+ },
+ "rock_spin2": {
+  "prompt": "Truck tire spinning and slipping on bare rock, steady rubber howl and scrub, close-mic, no engine",
+  "secs": 5,
+  "model": "eleven_text_to_sound_v3",
+  "id": "YFiVJxJmcFJynqFVSKEt"
+ },
+ "rock_spin3": {
+  "prompt": "Rubber tire scrubbing across rough rock, stuttering low rubber groan, continuous, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "875FeOBJ0lKtrtU3tnmi"
+ },
+ "rock_roll": {
+  "prompt": "A heavy boulder rolling over and settling on other rocks, deep grinding thud, several times with short gaps",
+  "secs": 15,
+  "model": "eleven_text_to_sound_v3",
+  "id": "1enyDcMRk70j4uT0oN3P"
+ },
+ "sand1": {
+  "prompt": "Car driving through deep soft sand at steady speed, tire noise only recorded beside the wheel, heavy smooth rushing hiss, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "q4jNvarP76aR7x5zXPxZ"
+ },
+ "sand2": {
+  "prompt": "Truck tires plowing through deep soft sand, continuous heavy smooth hiss, close-mic, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "CKo0qGprJYkWnKtEpcfW"
+ },
+ "sand3": {
+  "prompt": "Tires rolling through soft dry sand, steady hushed swishing, close-mic, no engine",
+  "secs": 5,
+  "model": "eleven_text_to_sound_v3",
+  "id": "1GG1bRaVGcCWdIRzr8lm"
+ },
+ "sand_spin": {
+  "prompt": "Truck tire spinning in deep sand, continuous rushing spray of sand, close-mic, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "kpyYGs09wrmU2gk4sl8c"
+ },
+ "mud1": {
+  "prompt": "Heavy truck tire rolling slowly through thick wet mud, deep squelching and sucking, close-mic, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "5GlEBVwKyfBXLVO9piiQ"
+ },
+ "mud2": {
+  "prompt": "Car driving slowly through deep wet mud, tire noise only recorded beside the wheel, thick squelching and sucking, steady, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "dRmP4530xOgYLvDKBfje"
+ },
+ "mud3": {
+  "prompt": "Truck tires churning slowly through thick wet mud, steady squelching and sucking, close-mic, no engine",
+  "secs": 5,
+  "model": "eleven_text_to_sound_v3",
+  "id": "M8AIa6xkcjP1HHtVxCLy"
+ },
+ "mud4": {
+  "prompt": "Heavy tires rolling in sloppy mud, constant wet slapping and squish, no engine",
+  "secs": 5,
+  "model": "eleven_text_to_sound_v3",
+  "id": "HEIdQ9o2SjPnm84xE05w"
+ },
+ "mud5": {
+  "prompt": "Heavy tire pressing through thick mud, dense wet squishing and slurping, continuous, close recording, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "F7hsFDRLhxY5Vl22Ly5I"
+ },
+ "mud6": {
+  "prompt": "Thick wet mud squelches, several separate deep suction squelches, close recording",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "iA44X9OVosjzaq7q1Ijt"
+ },
+ "mud_spin": {
+  "prompt": "Truck tire spinning in deep wet mud, continuous slapping and slinging of heavy mud, close-mic, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "kpvsnUBjsXYrXrOSvQHy"
+ },
+ "snow1": {
+  "prompt": "Heavy truck tire creeping over cold packed snow, slow deep creaking crunch, close-mic, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "oNzrZhTT6H0c3lKAfDcW"
+ },
+ "snow2": {
+  "prompt": "Truck tires rolling fast on a snowy road, continuous soft muffled rumble and light crunch, close-mic, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "bV7Rh5zHgx8tHFo42jQn"
+ },
+ "snow3": {
+  "prompt": "Car creeping over cold packed snow at walking pace, tire noise only recorded beside the wheel, deep squeaky crunching, steady, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "uLKaTZN5NbJC69FD4Nkd"
+ },
+ "snow4": {
+  "prompt": "Heavy tire crushing hard frozen snow, dense squeaky crunching, continuous, close recording, no footsteps, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "EdczZRSs2IdQvkXuPLTy"
+ },
+ "snow_spin": {
+  "prompt": "Car tire spinning in snow, constant soft churning of packed snow, long and steady, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "ZKEZygdI3K1UBbTLKzuw"
+ },
+ "ice1": {
+  "prompt": "Heavy truck tire creeping over crusty ice, brittle cracking and glassy crunching, close-mic, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "LIEeM5IBbcif50ytO2wm"
+ },
+ "ice_slide": {
+  "prompt": "Locked car tire sliding on hard ice, smooth icy scraping hiss, long and steady, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "jmq3PI4125YFMHfKbjDc"
+ },
+ "grass1": {
+  "prompt": "Truck rolling through tall dry grass and weeds, stems brushing and swishing along steel, close-mic, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "nA7Yg9WRvhxkCvqcZqt1"
+ },
+ "grass2": {
+  "prompt": "Car driving through tall dry grass at steady speed, stems brushing and swishing along the underside, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "MTg6LA8RcBUjWk7vekfi"
+ },
+ "grass3": {
+  "prompt": "Truck tires rolling through tall dry grass and weeds, steady soft rustling, no engine",
+  "secs": 5,
+  "model": "eleven_text_to_sound_v3",
+  "id": "e8R6HvFwsdqmxynvAbkZ"
+ },
+ "brush": {
+  "prompt": "Bushes and thin branches scraping along the side of a moving car, steady swishing and scratching, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "ZHTRPGejpwzBjpfOfGmN"
+ },
+ "duff1": {
+  "prompt": "Heavy truck tire rolling slowly over dry pine needles, leaves and small twigs, soft crunch and small snaps, close-mic, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "fuKomIEeaSPXtKJ3TApL"
+ },
+ "duff2": {
+  "prompt": "Car driving on a soft forest track covered in pine needles and sticks, tire noise only, low soft rumble with rustling and light snapping, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "VW6qhcO2NkNzlWTrG99u"
+ },
+ "duff3": {
+  "prompt": "Heavy tire crushing dry twigs and pine cones, dense crackling and snapping, continuous, close recording, no footsteps",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "ArQBbbbJNiVhQ6zAXhVg"
+ },
+ "wood1": {
+  "prompt": "Truck rolling slowly across a wooden plank bridge, hollow low rumble and boards knocking, close-mic under the bridge, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "vNbCgl5JNV5nnYTJ53vr"
+ },
+ "wood2": {
+  "prompt": "Heavy wheels rolling over loose timber planks, deep hollow wooden rumble and clatter, steady, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "Xw4Ttl2X7n5mYbv4CBzQ"
+ },
+ "planks": {
+  "prompt": "Heavy tire knocking loose planks on a timber bridge, single hollow wooden thunks with short gaps, each one different",
+  "secs": 15,
+  "model": "eleven_text_to_sound_v3",
+  "id": "9HnpAnJXlKPxWRJJcvvb"
+ },
+ "beams": {
+  "prompt": "Thick wooden beams creaking under a heavy load, several separate creaks, close recording",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "7UO6vuVSyQ67xfAakZp0"
+ },
+ "concrete": {
+  "prompt": "Car driving on smooth concrete at steady speed, tire noise only recorded under the car, soft low hum, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "fkhQRJjeEEHrUu3pOvla"
+ },
+ "water1": {
+  "prompt": "Truck tires pushing through a shallow creek, continuous heavy sloshing and churning water, close-mic, no engine",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "OhriSIKTc1BD84QpYBx6"
+ },
+ "water2": {
+  "prompt": "Wheels wading through a shallow creek, constant gentle splashing, no engine",
+  "secs": 5,
+  "model": "eleven_text_to_sound_v3",
+  "id": "8E4OQKtvnAuB49RDp9ZO"
+ },
+ "splash1": {
+  "prompt": "Truck tire dropping into deep puddles, single heavy splashes with short gaps, each one different",
+  "secs": 15,
+  "model": "eleven_text_to_sound_v3",
+  "id": "1bB4KZ9yGzaOGsnwXmkm"
+ },
+ "splash2": {
+  "prompt": "Heavy object dropping into shallow water, several separate splashes, close recording",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "25u3ClZc1yo2KSS58V0S"
+ },
+ "splash3": {
+  "prompt": "Heavy wheel dropping into knee deep water, big splash and spatter, close-mic",
+  "secs": 1.48,
+  "model": "eleven_text_to_sound_v3",
+  "id": "nISMU0aTHCfyT4jaNW1y"
+ },
+ "ping1": {
+  "prompt": "Small stones hitting the steel floor of a truck from below, many single pings and tocks with short gaps, each one different, dry, no engine",
+  "secs": 15,
+  "model": "eleven_text_to_sound_v3",
+  "id": "phhvQPYoC2aZvlCdRanD"
+ },
+ "ping2": {
+  "prompt": "Small stones hitting the steel underside of a car one at a time, sharp metallic pings and tocks, a second of silence between each hit",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "mLvFow8wwHdwzKVwIca7"
+ },
+ "spray": {
+  "prompt": "Handfuls of gravel thrown against a metal fender, short clattering bursts with short gaps, each one different, no engine",
+  "secs": 15,
+  "model": "eleven_text_to_sound_v3",
+  "id": "drzfPQZ5wqtRfjAkfEWa"
+ },
+ "boulders": {
+  "prompt": "Boulder impacts, heavy rock hitting rock, several separate solid stone knocks, outdoors, close recording",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "BPVNSaupbkUszHleUSuC"
+ },
+ "sticks": {
+  "prompt": "Dry sticks and branches snapping under a heavy tire, single sharp cracks with short gaps, each one different",
+  "secs": 15,
+  "model": "eleven_text_to_sound_v3",
+  "id": "s70HOXU7PqzSarlxjCjJ"
+ },
+ "twigs": {
+  "prompt": "Twigs and thin branches flicking against a truck door, single light taps and scratches with short gaps, each one different",
+  "secs": 15,
+  "model": "eleven_text_to_sound_v3",
+  "id": "82rmW7dYqwAPJMrjLEku"
+ },
+ "scratch": {
+  "prompt": "Tree branches scraping along car paint, several separate long scratches, close recording",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "Avf2jC4PTWSnwWRUaWvT"
+ },
+ "splats": {
+  "prompt": "Lumps of wet mud slapping against sheet metal, single heavy splats with short gaps, each one different",
+  "secs": 15,
+  "model": "eleven_text_to_sound_v3",
+  "id": "LMDXVzTFUgAFYYkfgltd"
+ },
+ "clunks": {
+  "prompt": "Truck suspension knocking over bumps, single dull heavy metal clunks with short gaps, each one different, no engine",
+  "secs": 15,
+  "model": "eleven_text_to_sound_v3",
+  "id": "7Oe8U16Tnk4bbOiYXB2h"
+ },
+ "stops": {
+  "prompt": "Axle hitting a rubber bump stop, single hard dull thuds with short gaps, each one different",
+  "secs": 15,
+  "model": "eleven_text_to_sound_v3",
+  "id": "a2E5W0fV1fZYZPHQYcYt"
+ },
+ "thumps": {
+  "prompt": "Big truck tire thumping down off a ledge onto hard ground, single deep heavy thuds with short gaps, each one different",
+  "secs": 15,
+  "model": "eleven_text_to_sound_v3",
+  "id": "BV9nlykGrZghRepmIp0W"
+ },
+ "springs": {
+  "prompt": "Rusty metal creaks, old leaf spring flexing, several separate short squeaks, dry close recording",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "2y34DfEEtw8YmPLCr2dq"
+ },
+ "bushings": {
+  "prompt": "Car suspension squeaks, worn rubber bushings, several separate short squeaks as a car rocks side to side, dry close recording",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "GcwKeiAYFJNckkLasV5W"
+ },
+ "groans": {
+  "prompt": "Steel truck frame twisting under load, single low metal groans with short gaps, each one different",
+  "secs": 15,
+  "model": "eleven_text_to_sound_v3",
+  "id": "umhdTAfTEJYQJsw0Z4WI"
+ },
+ "rattles": {
+  "prompt": "Loose dashboard and door panels rattling inside an old truck over bumps, short rattles with short gaps, each one different",
+  "secs": 15,
+  "model": "eleven_text_to_sound_v3",
+  "id": "5qTWWeZLeMBH9ZVb2Asl"
+ },
+ "tools": {
+  "prompt": "Tools, shackles and chains jumping in a steel truck bed, short metal rattles with short gaps, each one different",
+  "secs": 15,
+  "model": "eleven_text_to_sound_v3",
+  "id": "Kg1JuTYoVWyFnOweaMwE"
+ },
+ "toolbox": {
+  "prompt": "Metal toolbox and shackles bouncing in a pickup bed, several separate short clatters, close recording",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "dcQx8fDMxwJOqP0qwjJ6"
+ },
+ "slide1": {
+  "prompt": "Loose stones tumbling down a rocky slope, short small slides with short gaps, each one different",
+  "secs": 15,
+  "model": "eleven_text_to_sound_v3",
+  "id": "27UWlFNUNrzNN48yb2QG"
+ },
+ "slide2": {
+  "prompt": "Small rock slide, stones trickling and tumbling down, several separate short slides, close recording",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "zP6fPrvV8IYULDs49etE"
+ },
+ "drag1": {
+  "prompt": "Rocks dragging along a steel skid plate under a truck, short harsh scrapes with short gaps, each one different",
+  "secs": 15,
+  "model": "eleven_text_to_sound_v3",
+  "id": "xv7loNE42km069r9M5O4"
+ },
+ "drag2": {
+  "prompt": "Rocks scraping along a steel plate, several separate short harsh scrapes, close recording",
+  "secs": 12,
+  "model": "eleven_text_to_sound_v3",
+  "id": "VRTns6d8dkPo3C17fLI4"
+ }
+}
