@@ -47,8 +47,9 @@ let lead_=null;const ARM=[-.030,.165];
 Object.assign(RigView.prototype,{
   // what's on these that isn't on anything else
   shoes(){const m=this.m,d={low:-.6,high:.5};m.belt??=weather(std('#3b3937',.95,{envMapIntensity:.25}),{...d,hold:.7});m.bar??=weather(std('#7d7a75',.52,{metalness:.35}),{...d,hold:.75});m.tyre??=weather(std('#45423f',.93,{envMapIntensity:.3}),{...d,hold:.9});m.rag??=weather(std('#26272a',.96),{...d,hold:.8});return m},
-  /* a lot of the same thing, in one draw. make puts one of them in a kit */
-  crowd(n,lo,hi,make,shade=.03){const K=new Kit(lo,hi),g=new T.Group();make(K);if(shade)K.nooks(shade);K.fuse(g,this.fused);const o=new T.InstancedMesh(g.userData.fused.geometry,this.fused,n);o.frustumCulled=false;o.castShadow=o.receiveShadow=true;o.instanceMatrix.setUsage(T.DynamicDrawUsage);this.root.add(o);return o},
+  /* a lot of the same thing, in one draw. make puts one of them in a kit. Each one's put down where it is in the world, so its ball says where the rig is: that's what the shadow picture gets framed by.
+     plain: there are hundreds of these, so what throws their shadow is a rougher cut than usual, with corners this close together made into one */
+  crowd(n,lo,hi,make,shade=.03,plain=.06){const K=new Kit(lo,hi),g=new T.Group();make(K);if(shade)K.nooks(shade);K.fuse(g,this.fused);const k=g.userData.fused.geometry,o=new T.InstancedMesh(k,this.fused,n);k.computeBoundingSphere();o.frustumCulled=false;o.castShadow=o.receiveShadow=true;o.userData.cast=thin(k,plain);o.instanceMatrix.setUsage(T.DynamicDrawUsage);this.root.add(o);return o},
 
   /* ---------- the pieces ---------- */
   /* one bar of a snowcat's belt. Strips of rubber with gaps between them for the sprocket, a steel grouser bolted across the outside, and two horns on the inside that keep the tires from walking off.
@@ -68,7 +69,7 @@ Object.assign(RigView.prototype,{
      The rest of the game counts wheels, so each belt is two of them, one for each end. They don't have anything in them to draw. All of that's in the crowds */
   tracks(){const{P}=this,L=P.lanes,G=L.beam,W=L.wheels,n=W.length,o=G?[G.y,G.z]:[0,0],c=L.cog?n-1:0,e=L.drive-W[c].r,near=W.map(w=>({...w,y:w.y-o[0],z:w.z-o[1]})),row=near.map((w,j)=>j).filter(j=>W[j].road),pitch=TAU*L.drive/12;
     const tops=G?this.top_(near,e):[],loops=[0,1].map(()=>new BeltLoop(near,L.cog,e,tops)),N=Math.round(loops[0].lay(new Float64Array(n)).L/pitch),far=near[L.cog?0:n-1],T_=this.trk={loops,N,e,row,tops,idle:far,cog:near[c],k:lead_?2:0},two=P.rear?4:2,many=(k,q,...a)=>T_[k]=lead_?lead_.trk[k]:this.crowd(q*two,...a);
-    many('pads',N,-.05,.04,K=>this[G?'cleat':'grouser'](K,L,pitch,e),0);many('road',row.length,-W[1].r,W[1].r*1.6,K=>this[G?'pair':'bogie'](K,L,W[1].r));many('end',1,-far.r,far.r*1.6,K=>this[G?'pair':'idler'](K,L,far.r,1));many('teeth',1,-L.drive,L.drive*1.4,K=>this.sprocket(K,L,G?.185:.112));
+    many('pads',N,-.05,.04,K=>this[G?'cleat':'grouser'](K,L,pitch,e),0,.04);many('road',row.length,-W[1].r,W[1].r*1.6,K=>this[G?'pair':'bogie'](K,L,W[1].r));many('end',1,-far.r,far.r*1.6,K=>this[G?'pair':'idler'](K,L,far.r,1));many('teeth',1,-L.drive,L.drive*1.4,K=>this.sprocket(K,L,G?.185:.112));
     if(G){for(let i=0;i<2;i++){const g=new T.Group();this.root.add(g);this.cars.push(g)}many('roll',tops.length,-.1,.16,K=>this.pair(K,L,tops[0].r,2));many('arms',row.length,-.2,.2,K=>this.swing(K));many('bars',1,-.25,.35,K=>this.girder(K,near),.05)}
     P.axles.forEach((a,i)=>{for(const side of[1,-1]){const hub=new T.Group(),spin=new T.Group(),tire=new T.Mesh(),at=()=>({value:V3()});tire.visible=false;spin.add(tire);hub.add(spin);this.root.add(hub);this.wheels.push({hub,spin,side,tire,mat:{transparent:false,opacity:1,userData:{u:{h:at(),n:at(),a:at(),d:{value:1e3}}}},belt:a.wheel.belt,lane:side>0?0:1,end:i})}});
     // the back half's a rig of its own, with nobody in it. It rides along in here, and all four tracks get drawn together
@@ -203,7 +204,7 @@ Object.assign(RigView.prototype,{
       const go=a*L.drive,turn=(o,i,w,y=0)=>{const c=go/(w.r+e);stand_(o,i,b,x,w.y+y,w.z,Math.cos(c),Math.sin(c),f)};for(let i=0;i<n;i++)turn(road,g*n+i,l.Q[row[i]],u[row[i]]);turn(end,g,idle);stand_(teeth,g,b,x,cog.y,cog.z,Math.cos(a),Math.sin(a),f);for(let i=0;i<tops.length;i++)turn(roll,g*tops.length+i,tops[i]);
       // the arms point at the wheels, and the girder on the right is the left one in a mirror
       if(arms)for(let i=0;i<n;i++){const w=l.Q[row[i]],y=w.y+u[row[i]]-ARM[0],d=Math.hypot(ARM[1],y);stand_(arms,g*n+i,b,x,ARM[0],w.z+ARM[1],ARM[1]/d,y/d)}if(bars){stand_(bars,g,b,x,0,0,1,0);if(h){const m=bars.instanceMatrix.array;for(let i=g*16;i<g*16+3;i++)m[i]*=-1}}}
-    for(const o of[pads,road,end,teeth,roll,arms,bars])if(o)o.instanceMatrix.needsUpdate=true},
+    const at=s.ch.x;for(const o of[pads,road,end,teeth,roll,arms,bars])if(o){o.instanceMatrix.needsUpdate=true;o.geometry.boundingSphere.center.set(at[0],at[1],at[2])}},
   /* the dark spots where the belts sit on the ground. There are twelve to go around */
   under_(){const all=this.hind?.sim?[this.sim,this.sim.cart]:[this.sim];let i=0;for(const s of all)for(const l of s.lanes){const K=s.P.lanes,R=l.b.R,X=l.b.x,row=this.trk.row,m=all.length>1?3:4;for(let q=0;q<m;q++,i++){const j=row[Math.round(q/(m-1)*(row.length-1))],w=l.Q[j],k=(8+i)*4;if(l.ws[j<l.Q.length/2?0:1].air||l.F[j]<40){AIR[k+3]=0;continue}const y=w.y+l.s[j]-w.r-K.t,x=l.x;for(let c=0;c<3;c++)AIR[k+c]=X[c]+R[c*3]*x+R[c*3+1]*y+R[c*3+2]*w.z;AIR[k+3]=.46}}for(;i<12;i++)AIR[(8+i)*4+3]=0}
 });
