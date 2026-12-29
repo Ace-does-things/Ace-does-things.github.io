@@ -57,3 +57,51 @@ class Grit extends AudioWorkletProcessor{
     return true}
 }
 registerProcessor('grit',Grit);
+
+/* What's pushing the air in. wind.js says how fast it's turning, how much air is going through, and when the air has to get out. This makes the sound of it, all from nothing.
+   A whistle isn't one steady note. It wanders a little, it breathes, and there's air rushing around it. A blower is a string of puffs, one every time a lobe comes by, ringing in the case they're in. The case never
+   changes, so the same puffs sound different at every speed, and that's what makes it sound like a thing and not an organ.
+   Flutter is worked out one burp at a time. Every burp: the air comes back out through the wheel all at once, the whistle drops out from under it, and then the wheel catches and takes a new bite */
+const near=(f,at,q)=>1/Math.sqrt(1+q*q*(f/at-at/f)**2);
+// a filter that can move while it's running. b is what's near f, l is what's under it
+class Ring{constructor(){this.l=this.b=0}at(f,q){this.f=Math.min(1.2,2*Math.sin(Math.PI*Math.min(f,sampleRate/6)/sampleRate));this.q=1/q;return this}go(x){const h=x-this.l-this.q*this.b;this.b+=this.f*h;this.l+=this.f*this.b;return this.b*this.q}}
+class Blow extends AudioWorkletProcessor{
+  constructor(o){super();const A=this.A=o.processorOptions;this.to=new Float32Array(5);this.v=new Float32Array(5);
+    // [times a turn, how much of it]. Six blades on a turbo's wheel, three lobes on each of a Roots blower's two rotors, four on a twin screw's
+    this.P={turbo:[[1,1],[2,.30],[3,.05],[6,.42],[12,.12]],centrifugal:[[1,.32],[2,.22],[3,.10],[5,.10],[6,.85],[7,.18],[12,.34],[18,.08]],roots:[[1,.05],[2,.07],[3,.20],[4,.05],[5,.05],[6,1],[9,.12],[12,.62],[18,.42],[24,.30],[30,.20],[36,.13],[42,.09],[48,.06]],screw:[[1,.04],[2,.03],[4,1],[8,.55],[12,.42],[16,.26],[20,.17],[24,.11],[28,.07]]}[A.kind];
+    this.beat=A.kind==='roots'?6:A.kind==='screw'?4:0;this.R=Array.from({length:A.n||1},(_,i)=>({i,w:0,j:0,z:0,ph:i*.37,s:this.P.map((_,k)=>Math.sin(k*k*1.7+.4)),c:this.P.map((_,k)=>Math.cos(k*k*1.7+.4)),g:new Float32Array(this.P.length),halo:new Ring}));
+    this.air=new Ring;this.f1=new Ring;this.f2=new Ring;this.v1=new Ring;this.v2=new Ring;this.v3=new Ring;this.soft=this.dul=0;this.bup=null;this.pop=null;this.gate=1;this.bend=0;
+    this.port.onmessage=e=>{const d=e.data;if(d==='off')this.off=true;else if(d instanceof Float32Array)this.to=d;else this[d[0]](d[1])}}
+  // rate: burps a second to start with. A little wheel's are quick. P is what's left in the pipe, and every burp lets some out
+  flutter(p){const A=this.A;this.bup={P:p,T:1/((27-13*A.size)*(A.D?.92:1.08)*(.95+.1*Math.random())),t:-.012,k:0}}
+  // P: what's in the pipe. out: how long it takes most of it to leave. Then the valve slaps shut a few times
+  valve(p,soft){const A=this.A;this.pop={P:p,p,out:(.055+.12*p)*(.65+.55*A.big+.35*A.size),t:-.018,up:0,v:Math.pow(p,.7)*(soft?.55:A.vent*.86),dull:soft||A.vent<.9,snap:3+Math.floor(3*Math.random()),n:0,q:0}}
+  sigh(p){this.valve(p*.8,true)}
+  // back on the gas
+  take(){if(this.bup)this.bup.end=true;if(this.pop)this.pop.out*=.35}
+  process(_,outs){if(this.off)return false;const o=outs[0][0];if(!o)return true;const n=o.length,dt=n/sampleRate,A=this.A,V=this.v,k=1-Math.exp(-dt/.03);for(let i=0;i<5;i++)V[i]+=(this.to[i]-V[i])*k;const[hz,tone,rush,at,push]=V;o.fill(0);
+    const B=this.bup,Q=this.pop;if(tone<1e-5&&rush<1e-5&&!B&&!Q)return true;let gate=1,bend=0,burp=0,back=0;
+    if(B){B.t+=dt;if(B.t>=B.T){B.t-=B.T;B.k++;B.P*=(B.end?.3:.77+.07*Math.random());B.T*=1.035+.05*Math.random();B.a=.85+.3*Math.random()}
+      if(B.P<.022)this.bup=null;else if(B.t>=0){const u=B.t/B.T,a=Math.pow(B.P,.62)*(B.a||1);burp=a*Math.min(1,B.t/.0035)*Math.exp(-u*4.2);back=a*.30*Math.sin(Math.PI*Math.min(1,Math.max(0,(u-.42)/.58)))**2;gate=1-Math.min(.92,1.5*a/(a+.25)*Math.exp(-u*2.6));bend=-.035*Math.exp(-u*3)+.02*u}}
+    // the whistle, or the whine
+    const top=sampleRate*.42,cut=A.kind==='turbo'?A.D?5200:4600:A.kind==='centrifugal'?8500:7000,lobe=this.beat;
+    for(const r of this.R){r.w+=(Math.random()-.5)*.55*Math.sqrt(dt)-r.w*dt*1.6;r.j+=((Math.random()-.5)-r.j)*Math.min(1,dt*70);const f0=Math.max(4,hz*(1+.005*r.i+.010*r.w*(lobe?.35:1)+.006*r.j*(lobe?.5:1))*(1+bend)),breath=1+.28*r.w+.55*r.j,lev=tone*(r.i?.5:1)/(A.n>1?1.12:1)*breath*gate;
+      for(let h=0;h<this.P.length;h++){const[m,a0]=this.P[h],f=f0*m;let a=0;if(f<top){a=a0/(1+(f/cut)**4);if(lobe)a*=(.30+.95*near(f,820,1.1)+.75*near(f,2300,2.2)+.35*near(f,4300,3))*(m>lobe?Math.pow(.35+.65*Math.min(1,push),Math.min(3,m/lobe-1)*.6):1);else if(m>1)a*=Math.min(1,f0/700)}
+        const to=lev*a,g0=r.g[h],dg=(to-g0)/n;if(g0<1e-6&&to<1e-6){r.g[h]=0;continue}const w=2*Math.PI*f/sampleRate,cw=Math.cos(w),sw=Math.sin(w);let s=r.s[h],c=r.c[h],g=g0;for(let i=0;i<n;i++){const s1=s*cw+c*sw;c=c*cw-s*sw;s=s1;o[i]+=s*g;g+=dg}const l=1/Math.sqrt(s*s+c*c);r.s[h]=s*l;r.c[h]=c*l;r.g[h]=to}
+      // the air that's whistling along with it
+      if(!lobe){r.halo.at(Math.max(60,f0),14);const z0=r.z,z1=lev*1.7,q=(z1-z0)/n;let z=z0;for(let i=0;i<n;i++){o[i]+=r.halo.go(Math.random()*2-1)*z;z+=q}r.z=z1}
+      r.ph0=r.ph;r.ph=(r.ph+f0*Math.max(1,lobe)*dt)%1;r.st=f0*Math.max(1,lobe)/sampleRate}
+    // air going through. In a blower it comes in puffs
+    {this.air.at(at,.8);const g1=rush*gate,g0=this.ag||0,q=(g1-g0)/n,r=this.R[0];let g=g0,p=r.ph0;for(let i=0;i<n;i++){let a=g;if(lobe){p+=r.st;if(p>=1)p-=1;const u=1-p;a*=.45+1.5*u*u*u}o[i]+=this.air.go(Math.random()*2-1)*a;g+=q}this.ag=g1}
+    if(burp||back||this.b0){const s=A.size,u=B?Math.max(0,B.t/B.T):1,drop=1.18-.42*Math.min(1,u*2.2);this.f1.at((640-300*s)*drop,1.7);this.f2.at((3300-1300*s)*drop,.9);const b1=burp,c1=back,b0=this.b0||0,c0=this.c0||0;for(let i=0;i<n;i++){const e=i/n,b=b0+(b1-b0)*e,c=c0+(c1-c0)*e,x=Math.random()*2-1;this.dul+=(this.f1.go(x)*(b*.56+c*.30)+this.f2.go(x)*(b*.42+c*.06)-this.dul)*.45;o[i]+=this.dul}this.b0=b1;this.c0=c1;
+      // the push of it. You feel this more than you hear it
+      if(burp&&B&&B.t<.05){const f=150-60*s;for(let i=0;i<n;i++){const y=B.t-dt+i/sampleRate;if(y>0)o[i]+=.16*Math.pow(B.P,.62)*Math.sin(2*Math.PI*f*y)*Math.exp(-y*70)}}}
+    if(Q){Q.t+=dt;let to=0;if(Q.t>0){Q.P*=Math.exp(-dt/Q.out);const x=Q.P/Q.p;to=Q.v*Math.pow(x,.85)*Math.min(1,Q.t/.007);
+        // nearly empty, and the spring starts winning
+        if(x<.13){const T=.030+.006*Q.n;Q.q+=dt;if(Q.q>T){Q.q-=T;Q.n++}to=Q.n>=Q.snap?0:Q.v*.17*Math.pow(.72,Q.n)*(Q.q<T*.42?1:.06);if(Q.n>=Q.snap&&Q.g<1e-4)this.pop=null}
+        const f=Math.sqrt(x),d=Q.dull?.55:1,s=1.12-.32*A.size;this.v1.at((1300+3300*f)*d*s,.7);this.v2.at((900+1500*f)*d*s,3.2);this.v3.at((380+260*f)*s,1.3)}
+      else{this.v1.at(3000,.7);this.v2.at(1500,3.2);this.v3.at(500,1.3)}
+      const g0=Q.g||0,q=(to-g0)/n,lp=Q.dull?.22:.75;let g=g0;for(let i=0;i<n;i++){const x=Math.random()*2-1,y=(this.v1.go(x)*.42+this.v2.go(x)*.34+this.v3.go(x)*.20)*g;this.soft+=(y-this.soft)*lp;o[i]+=this.soft;g+=q}Q.g=to}
+    return true}
+}
+registerProcessor('blow',Blow);

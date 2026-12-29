@@ -94,7 +94,7 @@ const Sound={ac:null,lib:null,bufs:new Map(),loops:new Map(),vol:{music:.7,sound
       if(e.v&&!e.servo){const age=t-e.born,fl=age<0?0:e.flare*Math.exp(-age/.32)*1.1,rpm=Math.min(u.we,u.u.wR*1.55)*30/PI*(1+fl)*(1+.006*Math.sin(t*3.1)*Math.sin(t*1.3)),vol=age<0||dead?0:cab?1.0:.92;this.run(e.v,rpm,e.load+fl*.4,vol,Math.min(u.u.cyl||8,(u.bent||0)+(u.blown>.5?1:0)+(u.miss>.2?Math.ceil(u.miss*(u.u.cyl||8)*.6):0)));
         // valves that can't keep up clatter, and it's not a good sound
         if(u.u.valves&&u.we>u.u.valves*.985&&!sim.dead&&!(t<Z.clat)){Z.clat=t+.045+.02*Math.random();this.play('clunk1',{vol:.10+.08*Math.random(),rate:3+1.2*Math.random(),len:.08,bus:'world'})}
-        e.wind?.step(dt,{rpm,red:u.u.wR*30/PI,load:e.load,psi:u.u.lag?u.psi:u.u.curve?u.full*e.load:null,shut:u.shiftT>0&&!u.u.fluid,off:dead||age<0})}
+        e.wind?.step(dt,{rpm,red:u.u.wR*30/PI,load:e.load,thr:v2,ask:dead?0:c===Hands.ctl?Hands.ask:v2,psi:u.u.lag?u.psi:u.u.curve?u.full*e.load:null,shut:u.shiftT>0&&!u.u.fluid,off:dead||age<0})}
       else if(e.servo){const w=clamp(u.we/u.u.wR,0,1),q=clamp(Math.abs(u.T)/u.u.Tmax,0,1);if(e.whine==='motor')set('motor',(.05+.30*q)*Math.min(1,w*16),.10+2.7*w);else set('pump',.10+.26*q,.82+.22*q+.12*w);if(e.hum)set('reactor',.30+.22*q,1+.05*q);if(e.v){e.rpm=(e.rpm||1100)+((1050+1500*Math.pow(clamp(Math.abs(u.T*u.we)*sim.units.length/(u.u.Pmax*sim.units.length+1),0,1),.6))-(e.rpm||1100))*(1-Math.exp(-dt*1.4));this.run(e.v,e.rpm,.12+.7*q,t<e.born?0:.55)}}
       // a steering pump up against its valve
       if(sim.hs&&sim.P.helm.pump&&e.whine!=='pump'){const q=sim.hs.psi;set('pump',q>.45?.20*Math.pow((q-.45)/.55,1.6):0,.84+.50*(sim.P.helm.volt?.4:clamp(u.we/u.u.wR,0,1))+(sim.hs.foam?.25:0))}
