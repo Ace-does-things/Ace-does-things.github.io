@@ -87,9 +87,9 @@ class Smoke{
       // about how wide it'll be when you can see it best, and how far apart they'll be by then, so the lumps in one line up with the lumps in the next
       const wide=Math.sqrt(tip.r*tip.r+1.2*WIDEN*k.K)+.12,h=.5/(wide*rate);
       while(k.f>=1){k.f-=1;const p=this.puff(),t=k.f/rate,r=Math.sqrt(tip.r*tip.r+2*WIDEN*k.K*t),go=(r-tip.r)/WIDEN,l=k.last,g=k.gust;
-        // no two are the same, but each one takes after the one before it. Otherwise they bunch up and leave holes
+        // no two are the same, so it wanders and never quite makes a ball. But each one takes after the one before it, or they'd bunch up and leave holes
         for(let j=0;j<5;j++)g[j]+=(Math.random()-.5-g[j])*.4;const u=(1+.9*g[0])/rate;
-        p.x=x[0]+D[0]*go;p.y=x[1]+D[1]*go;p.z=x[2]+D[2]*go;p.dx=D[0]+.24*g[2];p.dy=D[1]+.24*g[3];p.dz=D[2]+.24*g[4];p.K=k.K*(1+.35*g[1]);p.r=r;p.r0=tip.r;p.ax=v[0];p.ay=v[1];p.az=v[2];p.up=0;p.hot=q.hot;
+        p.x=x[0]+D[0]*go;p.y=x[1]+D[1]*go;p.z=x[2]+D[2]*go;p.dx=D[0]+.8*g[2];p.dy=D[1]+.8*g[3];p.dz=D[2]+.8*g[4];p.K=k.K*(1+.35*g[1]);p.r=r;p.r0=tip.r;p.ax=v[0];p.ay=v[1];p.az=v[2];p.up=0;p.hot=q.hot;
         p.soot=k.soot*u;p.oil=k.oil*u;p.milk=k.milk*u;p.fog=k.fog*u;p.t=t;p.quick=rate;p.all=all*u;p.s=Math.random()*9;p.g=floorAt(w,p.x,p.z);p.n=k.id;p.sun=p.sun1=l?l.sun:AIR[30]*.4;p.dim=p.dim1=l?l.dim:1;p.going=false;p.pipe=k;p.rank=31-Math.clz32(++k.id&-k.id);p.Lx=D[0]*r;p.Ly=D[1]*r;p.Lz=D[2]*r;p.L=r;
         if(l){p.ox=l.ox-(D[0]*k.K/wide-v[0]*.55)*h;p.oy=l.oy-(D[1]*k.K/wide-v[1]*.55)*h;p.oz=l.oz-(D[2]*k.K/wide-v[2]*.55)*h;l.to=p;p.from=l}else{p.ox=Math.random()*9;p.oy=Math.random()*9;p.oz=Math.random()*9;p.from=null}p.to=null;k.last=p;this.live.push(p)}}}
   // the wind it blows around in comes off the last fire, if anything's burning. burn is a list of fires, or just true where the land's burnt and nothing's lit
