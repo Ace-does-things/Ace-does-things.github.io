@@ -51,6 +51,8 @@ class Wilds extends Country{
   shape(x,z,b,q){const t=this.tract(x,z);if(!t){this.sf=GRASS;this.wl=-1e9;this.on=0;this.ro=0;return b}const y=t.shape(x,z,b,q);this.sf=t.sf;this.wl=t.wl;this.on=t.on;this.ro=t.ro;return y}
   roadsAt(x,z){const t=this.tract(x,z);if(!t)return 0;const n=t.roadsAt(x,z);this.rq=t.rq;return n}
   creekNear(x,z){const t=this.tract(x,z);if(!t||!t.creekNear(x,z))return false;this.cd=t.cd;this.cw=t.cw;this.cy=t.cy;return true}
+  flow(x,z,d,o){const t=this.tract(x,z);if(t)return t.flow(x,z,d,o);o[0]=o[1]=0;return o}
+  along(x,z,o){const t=this.tract(x,z);if(t)return t.along(x,z,o);o[0]=o[1]=o[2]=0;o[3]=1;return o}
   burnt(x,z){const t=this.tract(x,z);return t?t.burnt(x,z):0}
   what(x,z){const t=this.tract(x,z);return t?t.what(x,z):0}
   share(m,x,z){const t=this.tract(x,z);return t?t.share(m,x,z):0}

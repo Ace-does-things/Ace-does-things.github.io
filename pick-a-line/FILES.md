@@ -16,6 +16,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `stack.js` | The stack: exhaust that goes up past the roof instead of out the back. It's one pipe, from the motor to the tip. Under the truck it's as fat as the truck's own. |
 | `driver.js` | Whoever's driving. Corin picked the look from a picture of a low poly figure: a person cut out of flat triangles, no face. Then asked for some down south cowboy clothes on them, so that's what they've got on. |
 | `ruts.js` | Draws what's been done to the ground: ruts, holes, the piles beside them, and the dirt it turned up. terrain.js keeps track of it, this only shows it. |
+| `wake.js` | The water around the truck, up close: the wave it pushes, what the current piles up against it, the foam and mud that go off downstream, what gets inside, and what gets thrown when you hit it too fast. |
 | `physics.js` | The wheeling simulation. Plain math: no drawing, no browser, so this file is the part that moves to a game engine. Units: metres, kilograms, seconds, newtons, radians. |
 | `forge.js` | Building an engine out of choices. What you can pick, what each one's made of, and how a set of choices turns into the numbers a simulator needs: bore, stroke, ports, cam, pipes, boost. |
 | `axle.js` | Building an axle out of choices. What each housing is, what fits in it, and how much every piece takes before it lets go. |
@@ -228,6 +229,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/upclose.mjs` | up close: the finer trees, plants, stones and ground near the camera (upclose.js). |
 | `dev/voices.mjs` | do people talk when they should? node dev/voices.mjs The website copy on a pretend iPhone: the opening scene, a job's radio, pausing, a missing clip and no signal |
 | `dev/wall.mjs` | node dev/wall.mjs draws all forty 1986 sheets small, the way they look before anybody's been out there, onto one picture for the wall in June's office: pics/wall.webp Eight across and five down, in order. |
+| `dev/water.mjs` | deep water, checked against people who put real trucks in it: what floats, what the current does, how long it takes to fill, what stops a motor. |
 | `dev/which.mjs` | which truck you take on a job: the last one, another one, one you change first, or a new one. node dev/which.mjs [DIR] |
 | `dev/world.mjs` | fingerprints the land the physics feels, so a visual change can prove it moved nothing |
 
