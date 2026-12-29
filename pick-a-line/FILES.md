@@ -203,6 +203,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/places.js` | The spots dev/fast.mjs measures, and the ones its pictures are taken from. Same seed, same hour, same place on the road every time, so two runs can be laid side by side. Needs dev/helpers.js. at(): go there. |
 | `dev/prop.mjs` | node dev/prop.mjs OUT.png "yaw pitch r w yorjs" ... anything that isn't a truck, by itself in the garage's light. |
 | `dev/quick.mjs` | Makes any of the tests here run faster without changing one: nothing gets painted on the screen until a test takes a picture. |
+| `dev/reverse.mjs` | when does the brake mean back up? Every way you'd press it: hung up, rocking, coming to a stop, coasting to one, stalled on a climb, easing down one, winching. |
 | `dev/revs.mjs` | what over-revving does. No picture: a stock Cherokee and a few you could build, on a flat place and a steep one. node dev/revs.mjs |
 | `dev/roads.mjs` | does every bridge meet its road, and every road the one it runs into, on all forty sheets, June's six up high and a handful of other words? node dev/roads.mjs [DIR] about two minutes. |
 | `dev/room.mjs` | the engine room, on a pretend phone: open it, change things, dyno it for real, hear it, save it, drive it, and buy one in the campaign. node dev/room.mjs [DIR]. ONLY=room, none or camp does one part |
