@@ -30,10 +30,12 @@ class Ruts{
   bed(){return new Bed(this)}
   /* what's under a spot, the way it is before anybody's been there. k: what kind of soft it is, if it is. d: how deep that goes. p: how strong it is. t: 0 when it's only deep enough to leave a mark, 1 when it's deep enough to matter.
      s: what a tire grips it like. g: what's under it. r and low: how it digs */
+  // somebody's plowed the spot you start from, and dumped gravel on it. 0 is all of the bad stuff gone
+  packed(x,z){const S=this.W.start;return S?lerp(.12,1,smooth(8,20,Math.hypot(x-S.x,z-S.z))):1}
   soil(x,z,o){const W=this.W,s=o.s=o.g=W.surface(x,z);o.k=FIRM;o.d=o.p=o.t=0;o.r=DIGS[s];o.low=DOWN[s];if(s===WOODS)return o;if(W.logged?.(x,z)){o.r=0;return o}
-    if(this.deep>.02){/* it slides off of anything much steeper than a staircase */const g=Math.hypot(W.ground(x+.5,z)-W.ground(x-.5,z),W.ground(x,z+.5)-W.ground(x,z-.5));o.d=this.deep*clamp(.72+.85*(W.n(x*.055+40,z*.055)+.4*W.n(x*.19,z*.19+9)),.12,1.45)*(1-smooth(1.1,2.2,g));if(o.d<.02){o.d=0;return o}o.k=DRIFT;o.p=26;o.t=1;o.r=.014;o.low=o.d;if(o.d>.2)o.s=SNOW;return o}
+    if(this.deep>.02){/* it slides off of anything much steeper than a staircase */const g=Math.hypot(W.ground(x+.5,z)-W.ground(x-.5,z),W.ground(x,z+.5)-W.ground(x,z-.5));o.d=this.deep*clamp(.72+.85*(W.n(x*.055+40,z*.055)+.4*W.n(x*.19,z*.19+9)),.12,1.45)*(1-smooth(1.1,2.2,g))*this.packed(x,z);if(o.d<.02){o.d=0;return o}o.k=DRIFT;o.p=26;o.t=1;o.r=.014;o.low=o.d;if(o.d>.2)o.s=SNOW;return o}
     if(W.bog?.(x,z,o))return o;const wet=s===MUD,thaw=this.mire>.02&&THAW[s]>0,rain=s===DIRT&&this.damp>.25;if(wet||thaw||rain){const a=W.n(x*.07+17,z*.07+3),b=W.n(x*.31,z*.31+60),k=clamp(1+1.1*a+.4*b,.3,1.9);let d=wet?.15*Math.min(1.4,k)*(1+.3*this.damp):rain?.035*this.damp*Math.min(1.4,k):0,p=wet?14:30;
-      if(thaw){const g=Math.hypot(W.ground(x+1,z)-W.ground(x-1,z),W.ground(x,z+1)-W.ground(x,z-1))/2,e=this.mire*THAW[s]*k*(1-.7*smooth(.12,.42,g));if(e>d){d=e;p=BEARS[s]*(1+.35*b)}}
+      if(thaw){const g=Math.hypot(W.ground(x+1,z)-W.ground(x-1,z),W.ground(x,z+1)-W.ground(x,z-1))/2,e=this.mire*THAW[s]*k*(1-.92*smooth(.08,.26,g))*this.packed(x,z);if(e>d){d=e;p=BEARS[s]*lerp(2,1,smooth(.55,1.25,k))}}
       if(d>.012){o.k=MIRE;o.d=d;o.p=p;o.t=smooth(.06,.14,d);o.r=lerp(o.r,.009,o.t);o.low=Math.max(o.low,d+.1);/* a road in the rain has its own grip already */if(d>.07&&(wet||thaw))o.s=MUD}return o}
     if(s===SAND){o.k=LOOSE;o.d=.10;o.p=60}else if(s===SNOW){o.k=DRIFT;o.d=o.low=.16;o.p=60}return o}
 

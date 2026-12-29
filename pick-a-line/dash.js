@@ -44,7 +44,7 @@ const Dash={
   WAIT:1.5,tone:[0,0],calm:[0,0],
   steep(a,lim){a=Math.abs(a);return a>lim*.88?2:a>lim*.68?1:0},
   steeps(pitch,roll,back,tip){return[this.steep(pitch,pitch>0?Math.min(55,back):50),this.steep(roll,tip)]},
-  steady(sim,pitch,roll,back,tip,dt){const W=this.WAIT;let news=false;if(this.sim!==sim){this.sim=sim;this.tone=[0,0];this.calm=[0,0]}
+  steady(sim,pitch,roll,back,tip,dt){const W=this.WAIT;let news=false;/* only to tell when it's a new truck, so it doesn't hang on to the old one. A truck hangs on to all the land it was on */if(this.sim?.deref()!==sim){this.sim=new WeakRef(sim);this.tone=[0,0];this.calm=[0,0]}
     const sit=(w,on,sum,k)=>{const n=w[sum]=clamp((w[sum]||0)+(on?dt:-dt),0,W),now=n>=W?true:n<=0?false:!!w[k];if(now!==w[k]){w[k]=now;news=true}};
     for(const w of sim.wheels){const air=w.air>.06;sit(w,!air&&w.slip>.45,'spinT','spun');sit(w,air,'hangT','hung')}
     this.steeps(pitch,roll,back,tip).forEach((l,i)=>{if(l>=this.tone[i])this.calm[i]=0;else if((this.calm[i]+=dt)<W)return;if(l!==this.tone[i]){this.tone[i]=l;this.calm[i]=0;news=true}});
