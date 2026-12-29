@@ -164,7 +164,7 @@ class World{
   // which way the water's going at a spot d metres deep, and how fast, in metres a second. The pit in the yard just sits there
   flow(x,z,d,o){o[0]=o[1]=0;const r=this.race;if(r){if(x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1)o[0]=creekSpeed(d,.03)*smooth(r.x0,r.x0+3,x)}else if(this.map==='idaho'){const k=(this.creekAt(x+2)-this.creekAt(x-2))/4,v=creekSpeed(d,.012)/Math.sqrt(1+k*k);o[0]=v;o[1]=v*k}return o}
   isWater(x,z){return this.water!=null&&this.ground(x,z)<this.water}
-  treesNear(x,z,r){const o=[];for(let i=Math.floor((x-r)/8);i<=Math.floor((x+r)/8);i++)for(let j=Math.floor((z-r)/8);j<=Math.floor((z+r)/8);j++){const c=this.grid.get(i+','+j);if(c)for(const t of c)if(!t.down&&Math.hypot(t.x-x,t.z-z)<r)o.push(t)}return o}
+  treesNear(x,z,r){const o=[];for(let i=Math.floor((x-r)/8);i<=Math.floor((x+r)/8);i++)for(let j=Math.floor((z-r)/8);j<=Math.floor((z+r)/8);j++){const c=this.grid.get(i+','+j);if(c)for(const t of c)if(!t.down&&Math.hypot(t.x-x,t.z-z)<r)o.push(t)}if(this.posts)for(const t of this.posts)if(Math.hypot(t.x-x,t.z-z)<r)o.push(t);return o}
 
   /* ---------- the long shape of the land, usable past the edge of the map for scenery ---------- */
   macro(x,z){const m=this.map,s=this.sum,wx=x+24*this.n(x*.0115,z*.0115+5)+6*this.n(x*.03,z*.03+5),wz=z+22*this.n(x*.0115+40,z*.0115)+6*this.n(x*.03+40,z*.03),d=Math.hypot((wx-s.x)*this.sx,wz-s.z),P=MAPS[m].peak,u=clamp(1-d/168,0,1),up=smooth(-92,-46,z+7*this.n(x*.03,3.3));
@@ -280,6 +280,6 @@ class World{
     // two places to get stuck on purpose. The mud's a foot deep where you drive in and better than two at the far end, and softer the farther you go. The muskeg holds you up until it doesn't
     this.bogs=[{x0:-36,x1:-26,z0:-60,z1:-36,k:MIRE,d:[.30,.66],p:[42,30]},{x0:31,x1:41,z0:-60,z1:-36,k:MAT,d:[1.2,1.2],p:[5,5]}];for(const[b,n]of[[this.bogs[0],'Mud pit, 1 to 2 feet'],[this.bogs[1],'Muskeg']])box(n,b.x0,b.x1,b.z0,b.z1,(x,z)=>(-.055+.02*this.n(x*.9,z*.9))*smooth(0,.6,Math.min(x-b.x0,b.x1-x,z-b.z0,b.z1-z)),b.k===MAT?GRASS:MUD);
     for(let j=0;j<GW;j++){for(let i=0;i<GW;i++){const x=i*CELL-HALF,z=j*CELL-HALF,k=i+j*GW,lot=Math.max(Math.abs(x)-56,Math.abs(z)-70),g=smooth(0,10,lot);let y=g*(1.1*this.fbm(x*.03,z*.03,3)+.5),s=lot>1.5+2*this.n(x*.1,z*.1)?(this.n(x*.08,z*.08)>.1?DIRT:GRASS):GRAVEL;if(lot<0)y+=.012*this.n(x*.9,z*.9);for(const b of B)if(x>=b.x0-1e-6&&x<=b.x1+1e-6&&z>=b.z0-1e-6&&z<=b.z1+1e-6){const v=b.f(x,z);if(v>.004||v<-.01){y=v;s=b.s}}h[k]=y;S[k]=s}if(j%128===0)yield .1+.3*j/GW}
-    this.water=-.28;for(let i=0;i<70;i++){const x=12+this.R()*15,z=-46+this.R()*14,r=.25+this.R()*.42;this.stamp(x,z,r,r*(.65+this.R()*.4))}}
+    this.water=-.28;this.stones=[];for(let i=0;i<70;i++){const x=12+this.R()*15,z=-46+this.R()*14,r=.25+this.R()*.42,t=r*(.65+this.R()*.4);this.stones.push([x,z,r,t]);this.stamp(x,z,r,t)}}
 }
 if(typeof module!=='undefined')module.exports={World,MAPS};

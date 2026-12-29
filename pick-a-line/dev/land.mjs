@@ -1,0 +1,18 @@
+/* node dev/land.mjs OUT.png "map|seed|hour" "js" ...   out in the real country with a camera that goes anywhere. Each js gives back {x,z,yaw,r,pitch,h}: look at that spot from r meters away. W is the land, BC draws it, LAND is its landings. node dev/land.mjs a.png "forest|sheet 18|" "(()=>{const d=W.decks[0];return{x:d.x,z:d.z,yaw:.7,r:12,pitch:.2,h:0}})()"   env WH COLS DPR RIG */
+import {createRequire} from 'module';import {spawn,execFileSync} from 'child_process';import fs from 'fs';import path from 'path';import os from 'os';
+const {chromium}=createRequire('/opt/npm-tools/')('playwright'),E=process.env,[out,where,...views]=process.argv.slice(2),[map,seed,hour]=where.split('|'),[W,H]=(E.WH||'640x460').split('x').map(Number),site=path.resolve(new URL('..',import.meta.url).pathname),port=9300+Math.floor(Math.random()*600);
+const sv=spawn('python3',['-m','http.server',String(port),'-d',site],{stdio:'ignore'});await new Promise(r=>setTimeout(r,500));
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await(await b.newContext({viewport:{width:W,height:H},deviceScaleFactor:+(E.DPR||1.5)})).newPage();p.setDefaultTimeout(180000);
+p.on('pageerror',e=>console.log('PAGE ERROR',e.message,(e.stack||'').split('\n').slice(1,5).join(' | ')));p.on('console',m=>/error/.test(m.type())&&!/GL Driver|ERR_|Failed to load|GPU stall/.test(m.text())&&console.log(m.text().slice(0,500)));
+await p.addInitScript(fs.readFileSync(site+'/dev/mock.js','utf8'));await p.addInitScript(fs.readFileSync(site+'/dev/mine.js','utf8'));await p.goto(`http://localhost:${port}/page.html#garage`);await p.waitForFunction('typeof App!=="undefined"&&App.ready',null,{timeout:240000});await p.evaluate('App.frozen=true;1');
+await p.addScriptTag({content:fs.readFileSync(site+'/dev/helpers.js','utf8')});await p.addStyleTag({content:'body>*:not(#view){visibility:hidden!important}body>*:not(#view) *{visibility:hidden!important}'});
+const q=await p.evaluate(async([rig,map,seed,hour])=>{try{await go(rig,map,seed,0,.4,hour||undefined);window.W=App.world;window.BC=App.trail;window.LAND=W.pads?.filter(p=>p.kind==='landing')||[];
+  window.see_=(x,z,{yaw=0,r=8,pitch=.2,h=1}={})=>{const y0=W.far?W.far.at(x,z,W):W.ground(x,z);App.roam=[x,y0,z];if(W.big){for(let i=0;i<200&&!(W.near.has(x-40,z-40)&&W.near.has(x+40,z+40)&&!W.job);i++)BC.slid(W.follow(x,z,60));BC.box()}const y=W.ground(x,z)+h,c=[x+Math.sin(yaw)*Math.cos(pitch)*r,y+Math.sin(pitch)*r,z+Math.cos(yaw)*Math.cos(pitch)*r];if(!App.flight)App.soar();Object.assign(App.flight,{x:c[0],y:c[1],z:c[2],yaw:yaw+Math.PI,v:[0,0,0]});App.C.yaw=0;App.C.pitch=pitch;return paint(6)};return 'ok '+W.name+' landings '+LAND.length}catch(e){return e.message+(e.stack||'').slice(0,300)}},[E.RIG||'unit4',map,seed,hour]);console.log(q);
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'land-')),files=[];
+for(const v of views){const q=await p.evaluate(async js=>{try{const o=await eval('('+js+')');if(!o)return'nothing there';see_(o.x,o.z,o);return'ok '+(o.say??'')}catch(e){return 'ERR '+e.message+(e.stack||'').slice(0,300)}},v);console.log(v.slice(0,70),q);const f=path.join(dir,files.length+'.png');await p.screenshot({path:f});files.push(f)}
+execFileSync('python3',['-c',`
+import sys
+from PIL import Image
+o,c,*f=sys.argv[1:];c=int(c);im=[Image.open(x).convert('RGB') for x in f];w,h=im[0].size;c=min(c,len(im));r=(len(im)+c-1)//c;W=min(w,2000//c);H=int(W*h/w);s=Image.new('RGB',(W*c+6*(c-1),H*r+6*(r-1)),'#222')
+for k,i in enumerate(im):s.paste(i.resize((W,H),Image.LANCZOS),((k%c)*(W+6),(k//c)*(H+6)))
+s.save(o);print(o,s.size)`,out,E.COLS||'3',...files],{stdio:'inherit'});await b.close();sv.kill();process.exit(0);

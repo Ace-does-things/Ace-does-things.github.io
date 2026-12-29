@@ -302,7 +302,7 @@ class Sim{
     for(const e of this.units)if(e.crank>0){c={...c,park:true};break} // nobody lets it roll back while they're cranking it
     {const th=c.throttle;for(let i=0;i<this.units.length;i++){if(c.per)c.throttle=c.per[i];this.units[i].step(c)}c.throttle=th}
     if(this.P.skid)this.pivot(c);else if(this.P.levers)this.levers(c);
-    const cut=c.cut&&this.P.cutting?c.cut:0;for(const a of this.axles){if(!a.a.driven)a.T=0;for(const w of a.w){const wa=this.relSpin(w),cap=Math.max(w.stop&&!c.park?w.stop.cap*c.brake*this.brk:this.P.brake*(c.park?1.2:c.brake*this.brk*this.stop),cut?this.cuts(w,cut):0)+(a.sag?a.sag*2400:0)+(a.strip&&!a.free?170:0),b=w.brake;
+    const cut=c.cut&&this.P.cutting?c.cut:0;for(const a of this.axles){if(!a.a.driven)a.T=0;for(const w of a.w){const wa=this.relSpin(w),cap=Math.max(w.stop&&!c.park?w.stop.cap*c.brake*this.brk:this.P.brake*(c.park?1.2:c.brake*this.brk*this.stop),cut?this.cuts(w,cut):0,this.P.tc?this.grab(w,c):0)+(a.sag?a.sag*2400:0)+(a.strip&&!a.free?170:0),b=w.brake;
       let Tb=0;if(cap>1)Tb=slip(b,wa,this.kBrake,this.kBrake*.004,cap);else b.u=0;if(w.stop)w.stop.J+=Math.abs(Tb*wa);const T=w.T-Tb+w.Tg;w.om+=T*H/w.ax.a.wheel.I;
       const S=w.b.R;w.b.spin(Tb*S[0],Tb*S[3],Tb*S[6]);if(!Number.isFinite(w.om))w.om=0;w.om=clamp(w.om,-400,400);w.roll+=w.om*H}}
     // metal on rock: skid plate, sliders, bumpers, roof, diffs
@@ -337,6 +337,8 @@ class Sim{
     const k=worst>.55?2:worst>.02?1:0;if(k>(this.fry||0)){this.fry=k;this.events.push(['fade',k])}else if(this.fry&&worst<-.25)this.fry=0;this.reeks=clamp(worst+.35,0,1)}
 
   /* cutting brakes. Pull while you're turning and the inside tires stop, so it pivots around them. Pull with the wheel straight and they grab whichever tire is spinning */
+  /* traction control, the kind you build out of a box of old ABS parts. When one tire on an axle's spinning a lot faster than the other, it drags that brake, and the open diff sends the work across to the one that's holding */
+  grab(w,c){if(!(c.throttle>.05))return 0;const mate=w.ax.w[w===w.ax.w[0]?1:0],e=Math.abs(w.om)*w.ax.a.wheel.R-(mate?Math.abs(mate.om)*w.ax.a.wheel.R:0)-.5;return e>0?this.P.brake*.6*Math.min(1,e/1.2):0}
   cuts(w,pull){const P=this.P,rear=w.ax.i>=this.axles.length/2;if(P.cutting!=='both'&&!rear)return 0;const st=this.steer/P.steerMax,mate=w.ax.w[w===w.ax.w[0]?1:0];
     if(Math.abs(st)>.12)return Math.sign(st)===w.side?P.brake*1.7*pull:0;const d=Math.abs(w.om)-Math.abs(mate.om);return d>.8?P.brake*pull*Math.min(1,(d-.8)/2):0}
 

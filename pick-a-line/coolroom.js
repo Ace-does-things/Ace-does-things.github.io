@@ -28,7 +28,7 @@ const CoolRoom={on:false,sec:COOLING_[0],run:null,view:null,key:'',doing:'pass',
   ends(id){const k=id+this.out;return(this.e_??={})[k]??=(()=>{const q=this.job(id),e=Cool.settle(this.r,q,this.amb,this.heat);if(e.t>this.r.boil)e.boil=Cool.run(this.r,q,this.amb,{heat:this.heat,minutes:12}).boil||12;return e})()},
 
   /* ---------- in and out ---------- */
-  open(){if(this.on||!Cool.open(Shop.o))return;this.on=true;this.sec=COOLING_[0];this.tab='';this.want='';this.doing='pass';this.out=85;this.run=this.last=null;document.body.classList.add('atbench','atbox');$('dyno').hidden=false;Bench.heard=null;App.stage.flex(0);this.sync(true);this.look();Bench.render();$('bbody').scrollTop=0},
+  open(){if(this.on||!Cool.open(Shop.o))return;this.on=true;this.sec=COOLING_[0];this.tab='';this.want='';this.doing='pass';this.out=85;this.run=this.last=null;document.body.classList.add('atbench','atbox');$('dyno').hidden=false;Bench.heard=null;App.stage.flex(0);Jig.walkUp(this);this.sync(true);this.look();Bench.render();$('bbody').scrollTop=0},
   close(){if(!this.on)return;this.hush();this.on=false;document.body.classList.remove('atbench','atbox');$('dyno').hidden=true;this.strike();Bench.put(Shop.draft||normalize(Shop.ver().build),{quiet:true,keep:true});Bench.pick('engine')},
   fresh(){this.d_=this.r_=this.W_=this.e_=null},
   sync(first){this.fresh();const o=Shop.o;if(!Cool.open(o))return this.close();const k=JSON.stringify([{...this.d,on:0,stat:0},o.body.color]);if(!first&&k===this.key){if(this.view){this.view.phys=this.r;this.last=null}this.rest();return}this.key=k;this.last=null;this.hush();this.stand(!first&&Bench.grip)},
@@ -36,7 +36,7 @@ const CoolRoom={on:false,sec:COOLING_[0],run:null,view:null,key:'',doing:'pass',
 
   /* ---------- the stand ---------- */
   stand(quick){const t=performance.now();if(quick&&t-(this.built||0)<170){clearTimeout(this.again);this.again=setTimeout(()=>this.on&&this.stand(),180);return}clearTimeout(this.again);this.built=t;const S=App.stage,was=this.view;S.group.visible=false;const v=this.view=new CoolCut(Shop.o,this.d);v.root.position.y=-v.ground;S.scene.add(v.root);if(was){v.th=was.th;v.fanA=was.fanA;v.is=was.is;S.scene.remove(was.root);was.free()}this.rest(!was);v.step(.001);SHADE.stale=2;this.look(true)},
-  look(keep){const v=this.view;if(!v)return;const s=v.see(this.run?'all':this.sec.see);App.aim={at:[s.at[0],s.at[1]-v.ground,s.at[2]],r:s.r,w:s.w,yaw:s.yaw,pitch:s.pitch,go:!keep};App.frameRig(true)},
+  look(keep){const v=this.view;if(!v)return;const s=Jig.from(this,v.see(this.run?'all':this.sec.see));App.aim={at:[s.at[0],s.at[1]-v.ground,s.at[2]],r:s.r,w:s.w,yaw:s.yaw,pitch:s.pitch,go:!keep};App.frameRig(true)},
   // what's going on, for the drawing. t: how hot, on: the electric fans, q: what it's doing
   show(t,on,q){const v=this.view,r=this.r,amb=this.amb,V=airThrough(r,q.rev,q.v,t,on),open=clamp((t-r.stat+2.2)/11,.06,1),rt=lerp(lerp(amb,t,.55),t,clamp(open*2.5,0,1)),rout=rt-(rt-amb)*clamp(.10+.11*shedding({...r,k:1},V,q.rev),.06,.48);Object.assign(v.now,{t,on:!r.belt&&r.fan>0&&on,V,open,rt,rout,out:lerp(t-4,rout,clamp(open*1.1,0,1)),rev:q.rev,x:q.x,v:q.v})},
   // nobody's testing anything, so it sits there doing whatever's picked

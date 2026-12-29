@@ -111,7 +111,7 @@ const Sound={ac:null,lib:null,bufs:new Map(),loops:new Map(),vol:{music:.7,sound
     if(sim.bang>.3&&!(t<Z.knock)){const b=Math.min(1,sim.bang*.42);Z.knock=t+.11;Grit.knock(b,Z.part)||this.knock(b,Z.part)}sim.bang=0;if(wet>.8&&run>1.2&&!(Z.wet>.8)&&!(t<Z.splash)){Z.splash=t+1.2;const vol=Math.min(.8,.25+run*.09);Grit.hit('splash',vol*.8,.88+.26*Math.random())||this.play('splash',{vol,bus:'world'})}Z.wet=wet;
     // the winch leans into its load
     const W=sim.winch,k=clamp(W.T/(sim.P.winch||1),0,1);set('winch',W.on&&c.reel?.30+.10*k:0,(c.reel<0?1.18:1.05)-.34*k,.05);if(W.on&&k>.35&&!(t<Z.rope)&&Math.random()<dt*.9*k){Z.rope=t+2.2;this.play('rope',{vol:.16*k,rate:.85+.3*Math.random(),bus:'world'})}
-    this.place(world,L,cab,dt,sim.ch.x,Math.hypot(...sim.ch.v))},
+    this.place(world,L,cab,dt,App.eyes||sim.ch.x,App.eyes?0:Math.hypot(...sim.ch.v))},
   knock(b,part){const soft=part==='tree',n=soft?'tree':b>.75?'crumple'+(1+Math.floor(Math.random()*2)):b>.3?'bang'+(1+Math.floor(Math.random()*3)):'thud'+(1+Math.floor(Math.random()*2));this.play(n,{vol:.22+.75*b,rate:.88+.24*Math.random(),pan:Math.random()*.5-.25,bus:'world'})},
 
   /* ---------- the place: birds and wind, rain on the leaves and on the roof, water you can walk toward ---------- */
@@ -123,5 +123,5 @@ const Sound={ac:null,lib:null,bufs:new Map(),loops:new Map(),vol:{music:.7,sound
     if(world?.water!=null&&x&&(Z.look=(Z.look||0)-dt)<0){Z.look=.35;let d=40;for(const q of[0,3,6,10,15,21,28])for(let i=0;i<(q?10:1)&&q<d;i++){const a=i/10*TAU+q;if(world.isWater(x[0]+Math.cos(a)*q,x[2]+Math.sin(a)*q))d=q}Z.creek=d>30?0:Math.pow(1-d/32,1.7)}{const k=(world?.water!=null?(Z.creek||0):0)*(cab?.35:.75),up=clamp(((world?.rise||0)-.15)/.5,0,1);set('creek',k*(1-up),1,.5);set('river',Math.min(1,k*up*1.25),1,.5)}},
   // standing around: the opening and the garage
   camp(dt,L,fire){const a=this.ac;if(!a||a.state!=='running')return;this.tk=(this.tk||0)+dt;if(this.tk<.1)return;dt=this.tk;this.tk=0;this.place(null,L,false,dt,null,0,.6);this.bed('fire',fire?.62:0,1,.6,'sky')},
-  leave(){Voice.stop();Voice.hold(false);this.stopEngine();this.still();this.here='';this.last={};if(this.ac){this.world.gain.cancelScheduledValues(0);this.world.gain.setTargetAtTime(1,this.ac.currentTime,.1)}Grit.leave();for(const n of['machine','hits','air','rain'])this.shut(n);for(const n of this.bufs.keys())if(n.startsWith('eng-'))this.shut(n)}
+  leave(){Voice.stop();Voice.hold(false);this.stopEngine();this.still();this.here='';this.last={};if(this.ac){this.world.gain.cancelScheduledValues(0);this.world.gain.setTargetAtTime(1,this.ac.currentTime,.1)}Grit.leave();/* everything but the buttons and what you'd hear standing in the garage */const keep=['ui','camp','music','evening',AIRS[App.map]||'forest'];for(const n of[...this.bufs.keys()])if(this.lib?.[n]&&!keep.includes(n))this.shut(n)}
 };

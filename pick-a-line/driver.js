@@ -1,6 +1,7 @@
 /* Whoever's driving. Corin picked the look from a picture of a low poly figure: a person cut out of flat triangles, no face. Then asked for some down south cowboy clothes on them, so that's what they've got on.
    They sit in the seat that's really in there, at the height you see out from, with their hands on whatever steers it and their feet on the pedals it came with. Nothing here is typed in for any one truck. The cab says where it put things (chairs, sw, pads, levers, grips) and they work it out.
    It's all one shape. Every corner is pinned to a frame, which is a place on somebody: a ring around the forearm, a knuckle, the hat. pose() moves the frames and lay() takes the corners along.
+   On top of that, joined.js pours the whole rig into one shape, and they go in with it. Then the chip moves the corners, and all it needs from here is where the frames are.
    They're supposed to be close to free. The steering wheel goes in the same shape as the hands on it, so having somebody in the truck isn't one more draw. An arm or a leg only gets sent to the graphics chip again once it's gone most of a dot on your screen. And there's next to no garbage while you drive. dev/driver.mjs checks all of that
    From their own eyes you get everything but the head and the hat, because those would be in the way.
    Driver.board(view) seats one, and view.update() moves them from there. They get out when you do. In x, plus is their left; y is up; z is ahead */
@@ -73,7 +74,9 @@ const joint=(h,j,m,o)=>{const e=h.open,g=GRIP[j],w=OPEN[j],a=lerp(g[0],w[0],e),r
 // where the ankle goes, for a heel on the floor or the ball of a foot on a pedal, tipped by a
 const heel=(f,x,y,z,a,k)=>{f.tip=a;return set(f.P,x,y+(.094*cos(a)+.050*sin(a))*k,z+(.050*cos(a)-.094*sin(a))*k)},ball=(o,x,y,z,a,k)=>set(o,x,y-(-.086*cos(a)+.125*sin(a))*k,z-(.125*cos(a)+.086*sin(a))*k);
 // what to do once it's gone to the graphics chip, and once they're done for. Out here, so they don't hang on to all the scraps from cutting somebody out
-const gone=l=>()=>{for(const q of l)q.sent=true},toss=(...l)=>()=>{for(const g of l)g.dispose()};
+const gone=l=>()=>{for(const q of l)q.sent=true},toss=(...l)=>()=>{for(const g of l)g.dispose()},
+  // for joined.js: every corner, measured in the frame it's pinned to, and which line of the picture that frame's on. P: three numbers a corner. W: four, and the line goes in the last one
+  pours=l=>(P,W,v,line)=>{for(const q of l){const S=q.spots,w=q.who;for(let i=0,j=(v+q.c)*3,k=(v+q.c)*4+3;i<w.length;i++,j+=3,k+=4){const s=w[i]*4;P[j]=S[s+1];P[j+1]=S[s+2];P[j+2]=S[s+3];W[k]=line+q.line+S[s]-q.f}}};
 let desk=new Float32Array(0);
 
 class Driver{
@@ -148,11 +151,11 @@ class Driver{
     lies(a_,h,m,.022,.044,.020);lies(b_,h,m,.052,.0225,.005);lies(c_,h,m,.076,.0130,-.004);thumb(F,i++,a_,b_,a_,out,m);thumb(F,i++,a_,c_,b_,out,m);thumb(F,i++,b_,c_,c_,out,m)}
   leg(n){const F=this.F,f=this.feet[n],k=this.k,P=f.P,K=f.K,A=f.A;spot(S_,F,1,f.s*.088,-.016,0);reach(S_,P,.415*k,.405*k,f.pole,K,A);set(u_,K[0]-S_[0],K[1]-S_[1],K[2]-S_[2]);set(v_,A[0]-K[0],A[1]-K[1],A[2]-K[2]);unit(cross(w_,u_,v_));if(w_[0]<0)set(w_,-w_[0],-w_[1],-w_[2]);let i=LEGS+LN*n;i=this.limb(i,S_,K,A,w_,ALONG[2]);i=this.limb(i,S_,K,A,w_,ALONG[3]);turned(f.yaw,0,f.tip,X_,Y_,Z_);pin(F,i,A,X_,Y_,Z_,k)}
   /* and the corners go with them. near: leave a part of somebody where it is until something on it has gone this far, in meters. Without it, everything gets put where it goes */
-  lay(near){const F=this.F,a=this.p.array,l=this.parts;let any=false;
-    for(let n=0;n<l.length;n++){const q=l[n],L=q.was,f0=q.f*12;const slack=q.leg?near*this.lax:near;if(q.hat&&this.seated)continue;
+  lay(near){const F=this.F,a=this.p.array,l=this.parts,one=!this.mesh.layers.mask;let any=false;
+    for(let n=0;n<l.length;n++){const q=l[n],L=q.was,f0=q.f*12;const slack=q.leg?near*this.lax:near;if(q.hat&&this.seated){L.fill(0);continue}
       // a frame that's turned shows the most at the far end of what's pinned to it
       if(near){let far=0;for(let i=0,j=f0;i<L.length&&far<slack;i+=12,j+=12){let t=0;for(let c=0;c<9;c++){const d=abs(F[j+c]-L[i+c]);if(d>t)t=d}far=t*q.r+max(abs(F[j+9]-L[i+9]),abs(F[j+10]-L[i+10]),abs(F[j+11]-L[i+11]))}if(far<slack)continue}
-      for(let i=0;i<L.length;i++)L[i]=F[f0+i];
+      for(let i=0;i<L.length;i++)L[i]=F[f0+i];if(one)continue;
       // each spot once, and then to every corner that's on it
       const S=q.spots,W=q.who;if(desk.length<S.length)desk=new Float32Array(S.length);for(let i=0,j=0;i<S.length;i+=4,j+=3){const f=S[i]*12,x=S[i+1],y=S[i+2],z=S[i+3];desk[j]=F[f]*x+F[f+3]*y+F[f+6]*z+F[f+9];desk[j+1]=F[f+1]*x+F[f+4]*y+F[f+7]*z+F[f+10];desk[j+2]=F[f+2]*x+F[f+5]*y+F[f+8]*z+F[f+11]}
       for(let i=0,j=q.c*3;i<W.length;i++,j+=3){const s=W[i]*3;a[j]=desk[s];a[j+1]=desk[s+1];a[j+2]=desk[s+2]}q.sent=false;any=true}
@@ -215,10 +218,12 @@ class Driver{
     const lots=[...cut.map(c=>[G,...c]),...(w?[[wg,0,wn]]:[]),...(hat?[[G,...hat]]:[])],n=lots.reduce((n,[,a,b])=>n+b-a,0),m=new T.BufferGeometry(),ix=[];let pins;
     for(const[name,a]of Object.entries(G.attributes)){const z=a.itemSize,o=new a.array.constructor(n*z);let c=0;for(const[q,i,j]of lots){o.set((name==='pin'&&q===wg?wp:q.attributes[name].array).subarray(i*z,j*z),c*z);c+=j-i}if(name==='pin')pins=o;else m.setAttribute(name,new T.BufferAttribute(o,z,a.normalized))}
     /* the same spot on somebody is a corner of five or six triangles. It only has to be worked out once */
-    this.parts=[];{let c=0;for(const[q,i,j]of lots){const h=q===G&&hat&&i===hat[0],e=new T.BufferGeometry();if(h)this.bare=ix.length;if(q===wg)this.rimmed=ix.length;if(q===wg)for(const k of wg.index.array)ix.push(c+k);else for(let k=0;k<j-i;k++)ix.push(c+k);e.setAttribute('position',new T.BufferAttribute(pins.slice(c*4,(c+j-i)*4),4));weld(e);const S=e.attributes.position.array;let f=1e9,g=0,r=0;for(let k=0;k<S.length;k+=4){f=min(f,S[k]);g=max(g,S[k]+1);r=max(r,abs(S[k+1])+abs(S[k+2])+abs(S[k+3]))}this.parts.push({hat:h,leg:f>=LEGS&&f<HELM,f,r,c,spots:S,who:e.index.array,/* its frames, the last time its corners went along */was:new Float32Array((g-f)*12),sent:false,ask:{start:0,count:0}});c+=j-i}}
+    this.parts=[];{let c=0;for(const[q,i,j]of lots){const h=q===G&&hat&&i===hat[0],e=new T.BufferGeometry();if(h)this.bare=ix.length;if(q===wg)this.rimmed=ix.length;if(q===wg)for(const k of wg.index.array)ix.push(c+k);else for(let k=0;k<j-i;k++)ix.push(c+k);e.setAttribute('position',new T.BufferAttribute(pins.slice(c*4,(c+j-i)*4),4));weld(e);const S=e.attributes.position.array;let f=1e9,g=0,r=0;for(let k=0;k<S.length;k+=4){f=min(f,S[k]);g=max(g,S[k]+1);r=max(r,abs(S[k+1])+abs(S[k+2])+abs(S[k+3]))}this.parts.push({hat:h,leg:f>=LEGS&&f<HELM,f,r,c,spots:S,who:e.index.array,n:g-f,sent:false,ask:{start:0,count:0}});c+=j-i}}
+    // was: a part's frames, the last time its corners went along. All of them side by side
+    let line=0;for(const q of this.parts){q.line=line;line+=q.n}const places=new Float32Array(line*12);for(const q of this.parts)q.was=places.subarray(q.line*12,(q.line+q.n)*12);
     this.all=ix.length;this.bare??=this.all;this.rimmed??=this.bare;m.setIndex(new T.BufferAttribute(Uint16Array.from(ix),1));this.p=m.attributes.position;this.p.setUsage(T.DynamicDrawUsage);this.p.onUpload(gone(this.parts));
     // they're never far from the seat, so there's no need to go looking for how big they are
-    m.boundingSphere=new T.Sphere(V3(this.hip[0],this.hip[1]+.30,this.hip[2]+.15),1.35);const k=this.mesh=new T.Mesh(m,v.skin);k.receiveShadow=true;k.matrixAutoUpdate=false;v.body.add(k);this.lay();
+    m.boundingSphere=new T.Sphere(V3(this.hip[0],this.hip[1]+.30,this.hip[2]+.15),1.35);const k=this.mesh=new T.Mesh(m,v.skin);k.receiveShadow=true;k.matrixAutoUpdate=false;k.userData.joints={at:places,pour:pours(this.parts)};v.body.add(k);this.lay();
     /* out in the open they throw a shadow. It goes in with the truck's, so that's not another draw either, and it's cut out once, the way they first sat down. Nobody's going to check the elbows, and it's got a hat on even when you're looking out from under it */
     if(!v.roofed&&!arms){const c=v.body.userData.fused.geometry,out=thin(c),mine=new T.BufferGeometry(),P=out.attributes.position,both=new T.BufferGeometry();mine.setAttribute('position',this.p);mine.setIndex(new T.BufferAttribute(m.index.array.filter((_,i)=>i<this.rimmed||i>=this.bare),1));const t=thin(mine),q=new Float32Array(P.array.length+t.attributes.position.array.length),j=[...out.index.array];q.set(P.array);q.set(t.attributes.position.array,P.array.length);for(const i of t.index.array)j.push(i+P.count);both.setAttribute('position',new T.BufferAttribute(q,3));both.setIndex(j);both.boundingSphere=out.boundingSphere;this.shade={of:thinned.get(c),in:both,out};m.addEventListener('dispose',toss(both,out))}
     this.aboard(true);this.sit(!!v.seated)}
@@ -229,7 +234,7 @@ class Driver{
   sit(on){if(this.seated===on)return;this.seated=on;this.mesh.geometry.setDrawRange(0,on?this.bare:this.all);this.q.back=on?this.seen:this.back;this.pose();this.lay()}
   /* ---------- driving ----------
      What the wheel, the pedals and the levers are doing is already decided. This is just somebody doing it */
-  tick(s){/* on foot, that's you standing out there */this.on(!App.walking);if(!this.is)return;const v=this.v,on=!!v.seated;this.sit(on);const first=this.t==null,W=v.sw?-v.sw.rotation.z:0,near=this.dot(on,s.ch.x);let dt=first?0:s.time-this.t;
+  tick(s){/* on foot, that's you standing out there */this.on(!App.walking);if(!this.is)return;/* back on their own after being in with the rig: catch up */const one=!this.mesh.layers.mask;if(this.one&&!one)this.lay();this.one=one;const v=this.v,on=!!v.seated;this.sit(on);const first=this.t==null,W=v.sw?-v.sw.rotation.z:0,near=this.dot(on,s.ch.x);let dt=first?0:s.time-this.t;
     // when you're in there with them, hands that are busy get every frame. Breathing room for the rest of it: twenty times a second is plenty
     if(!first&&(dt<=0||!this.eager&&dt<this.rest&&!(on&&(this.hands[0].t<1||this.hands[1].t<1||(v.sw?abs(W-this.at)*.2:abs(s.steer-this.steer)*.3)>near))))return;this.t=s.time;dt=min(dt,.06);
     const q=this.q,z=this.sway,l=this.last,c=s.ch,x=c.v,R=c.R,H=Hands.ctl,u=s.units[0],m=this.now,spin=dt?clamp((W-this.at)/dt,-9,9):0,turn=clamp(s.steer/(s.P.steerMax||1),-1,1);this.at=W;this.steer=s.steer;m.s=s;m.u=u;m.dt=dt;m.low=u?.range||0;m.two=!!s.two;m.cutting=H.cut||0;m.park=!!H.park;m.mph=abs(x[0]*R[2]+x[1]*R[5]+x[2]*R[8])*2.237;m.brake=H.brake||0;
