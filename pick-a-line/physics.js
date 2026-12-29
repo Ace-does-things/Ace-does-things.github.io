@@ -81,6 +81,10 @@ const bears=(k,p,deep,o,z,fl,firm,ease,lift)=>{const q=give(k,p,deep,z);if(k===L
 const goes=(k,p,deep,o,N,fl,firm,ease,lift)=>{let lo=0,hi=Math.min(deep,1.6);if(bears(k,p,deep,o,hi,fl,firm,ease,lift)<N)return hi;for(let i=0;i<11;i++){const m=(lo+hi)/2;if(bears(k,p,deep,o,m,fl,firm,ease,lift)<N)lo=m;else hi=m}return hi};
 // and how far down a whole rig goes just standing there. The manual wants to know
 const sinksTo=(P,k,p,deep)=>{const o=P.axles[0].wheel,q=P.rubber,air=P.psi+(q?q.carc:5),N=P.total*GRAV/2e3/P.axles.length;return goes(k,p,deep,o,N,o.belt?0:Math.min(N/(8.5*air*(o.wid/.318)*Math.sqrt(o.R/.47)*(q?q.stiff:1)),o.R*.25),6.9*air,1,0)};
+// sand with too much weight on too little rubber runs out from under it. pat: how long a flat spot it's standing on, in metres. N: kilonewtons
+const floats=(p,wid,pat,N)=>1-.55*Math.exp(-.013*p*wid*pat/Math.max(.05,N));
+// is this tire spinning, or only working for a living? Loose ground has to slide some before it pushes back, more of it the faster you're going, so out there it takes more than that
+const loosely=(w,k)=>SHEAR[w.surf]&&w.b?k*Math.hypot(w.b.v[0],w.b.v[2]):0,spinning=(w,by=.45)=>w.slip>by+loosely(w,.22);
 // how much of the ground each hard part covers, in square metres, for sitting in something soft
 const SITS={frame:.16,'skid plate':.12,slider:.115,'front bumper':.08,'rear bumper':.08,diff:.04,'axle tube':.045,fender:.12,door:.25,roof:.25,'bed corner':.12};
 
@@ -168,11 +172,11 @@ class Sim{
     const whirl=(w.om*(K?K.drive:R)-run)*(up?0:1),claw=TREAD[this.P.tread][4]*(this.chains?1.25:1)*(this.P.rubber?.g[4]||1);
     // a tire that's sliding takes the ground with it, whichever way that is. One that's only working for a living slips a little the whole time, and that doesn't count
     const drift=C[0]*lx+C[2]*lz,plows=!up&&s.r&&w.slip>.6+.15*v&&Math.hypot(whirl,drift)>.6,sx=drift*lx-whirl*fx,sz=drift*lz-whirl*fz;
-    if(s.d<.012&&s1.d<.012&&!(w.z>.004)){w.bed=null;w.z=w.zm=w.sink=w.plowF=w.plowB=w.wall=0;w.hold=w.ease=1;/* firm ground doesn't sink, but it'll still dig, and a pile somebody left on it goes down flat when you drive over it */if(plows)w.dug=G.dig(c,fx,fz,lx,lz,wid,half*.45,sx,sz,s.r*claw*dt,s.low,s.l,.12*dt,null,C[0]*dt,C[2]*dt);else{w.dug=0;if(!up&&go>.002&&G.cut(c[0],c[2])<-.006)G.tamp(c,fx,fz,lx,lz,wid,half*.4,Math.min(.6,go*3))}return}
+    if(s.d<.012&&s1.d<.012&&!(w.z>.004)){w.bed=null;w.z=w.zm=w.sink=w.plowF=w.plowB=w.wall=0;w.hold=w.ease=1;/* firm ground doesn't sink, but it'll still dig, and a pile somebody left on it goes down flat when you drive over it */if(plows)w.dug=Math.min(2,(w.dug||0)+G.dig(c,fx,fz,lx,lz,wid,half*.45,sx,sz,s.r*claw*dt,s.low,s.l,.12*dt,null,C[0]*dt,C[2]*dt));else if(!up&&go>.002&&G.cut(c[0],c[2])<-.006)G.tamp(c,fx,fz,lx,lz,wid,half*.4,Math.min(.6,go*3));return}
     let q=w.bed;const first=!q,mine=w.mine;if(first){q=w.bed=w.pad??=G.bed();q.clear(mine);w.z??=0;w.zm??=0}
     const fl=K?0:w.defl,N=w.load/1e3,S=w.sink=first||up?0:Math.max(0,q.fresh(c[0],c[2])-(this.hang||0)-(c[1]-R+fl)),arc=K?half*.95:chord(R,S+fl);
     // what's pushed down stays down, and some of it comes up along the sides
-    if(!first&&!up&&!this.hang){q.press(c,fx*dir,fz*dir,lx,lz,a[1]*il,R,wid,K?half*.95:0,Math.min(R*.95,arc+.05),go,S);w.dug=plows?q.dig(c,fx,fz,lx,lz,wid,K?half*.9:Math.max(.12,arc*.6),sx,sz,s.r*claw*dt,s.low,s.l,.12*dt,C[0]*dt,C[2]*dt):0}
+    if(!first&&!up&&!this.hang){q.press(c,fx*dir,fz*dir,lx,lz,a[1]*il,R,wid,K?half*.95:0,Math.min(R*.95,arc+.05),go,S);if(plows)w.dug=Math.min(2,(w.dug||0)+q.dig(c,fx,fz,lx,lz,wid,K?half*.9:Math.max(.12,arc*.6),sx,sz,s.r*claw*dt,s.low,s.l,.12*dt,C[0]*dt,C[2]*dt))}
     let to=0,bot=1,kind=s.k,p=s.p,pat=0;const deep=s.d;
     if(kind===MAT){const L=chord(R,w.zm+fl)+Math.sqrt(2*R*fl),E=K?K.len*.92:Math.max(.2,L),D=2*wid*E/(wid+E),P=N/(wid*E),m=240/D;
       if(q.torn(c,fx,fz,lx,lz,wid,.25)<.5){/* it hangs you up by its edges, so what counts is how much weight there is for each foot around the outside of the tire. Every pass uses some of it up, sitting still lets it creep, and spinning cuts it */
@@ -184,7 +188,7 @@ class Sim{
       w.z+=(to-w.z)*(1-Math.exp(-dt*(up?8:s.k===MAT?1.4+2*v:6+3*v)))}
     const h=Math.min(15,Math.ceil((half+.08+go*.6)*8)+1),h0=(first?this.world:q).ground(c[0],c[2]);q.move(Math.round((c[0]+C[0]*dt/2)*8),Math.round((c[2]+C[2]*dt/2)*8),h);q.rest(w.z,w.zm);q.lag=mine?0:h0-q.ground(c[0],c[2]);w.mine=false;
     // what there is to pull against: how well the mud sticks together over all the tread that's in it, and whatever's under it if you got that far
-    const t=s.t,g=K?this.gripB:this.grip;if(kind===MIRE){const T=claw*((K?3.9:3)*p/5.65*tread(o,S,give(MIRE,p,deep,S),fl,this.firm)/Math.max(.05,N)+.25);w.hold=lerp(1,clamp((.92*(1-Math.exp(-T/.75))*(1-bot)+bot*g[4])/g[s.s],.05,1.8),t);w.ease=lerp(1,.35,t)}else if(kind===LOOSE){/* sand with too much weight on too little rubber runs out from under it. A track's own number already has the bars biting in it */w.hold=(K?1:1.64)*(1-.55*Math.exp(-.013*p*wid*pat/Math.max(.05,N)));w.ease=.3}else{/* dig far enough down through snow and there's the ground again */w.hold=kind===MAT?.8:kind===DRIFT?lerp(1,g[s.g]/g[s.s],smooth(.8,.97,S/deep)*t):1;w.ease=1}
+    const t=s.t,g=K?this.gripB:this.grip;if(kind===MIRE){const T=claw*((K?3.9:3)*p/5.65*tread(o,S,give(MIRE,p,deep,S),fl,this.firm)/Math.max(.05,N)+.25);w.hold=lerp(1,clamp((.92*(1-Math.exp(-T/.75))*(1-bot)+bot*g[4])/g[s.s],.05,1.8),t);w.ease=lerp(1,.35,t)}else if(kind===LOOSE){/* sand with too much weight on too little rubber runs out from under it. A track's own number already has the bars biting in it */w.hold=(K?1:1.64)*floats(p,wid,pat,N);w.ease=.3}else{/* dig far enough down through snow and there's the ground again */w.hold=kind===MAT?.8:kind===DRIFT?lerp(1,g[s.g]/g[s.s],smooth(.8,.97,S/deep)*t):1;w.ease=1}
     // and what's in the way. Ground somebody's already pushed down doesn't have to be pushed down again, so it's easier in a rut, and easiest going back the way you came
     if(kind===LOOSE){/* packing it down is work. The sides of a deep rut in it hold you like a curb, and past a jog there's throwing it out of the way, too */
       const x=K?half*.95:chord(R,S),work=c=>{const was=Math.max(0,c);return Math.max(0,toil(LOOSE,p,deep,Math.min(deep,again(was,w.z,LOOSE)))-toil(LOOSE,p,deep,was))},fling=350*v*v*wid*S;

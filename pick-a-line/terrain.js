@@ -19,6 +19,8 @@ const WORDS=['Cedar','Tamarack','Granite','Lookout','Copper','Hemlock','Badger',
 /* ---------- what's been done to the ground ----------
    The land is how it was made. This is everything that's happened to it since: how far down each spot's been pushed, a spot every five inches, in squares of 8 metres, and only the squares somebody's been in.
    It's already taken off the ground everybody else asks about, so the tires, the frame, the camera and the picture agree. Nothing in here fills back in by itself.
+   A tire that's sliding takes the loose stuff off the top and shoves it whichever way it's going, and up into a ridge on each side. Deeper than that it's slower going.
+   Sand runs from about 1,100 to 5,400 kilopascals for every metre you go down in it. That's 16 to 81 on the Army's cone, and what they've poked on real beaches and dunes goes from 16 to 230. The soft end's the stuff they drove a K5 Blazer through
    by surface: how fast a spinning tire digs (metres down for every metre of tread that goes by), how far before it's too hard to, how deep the thaw goes in mud season, and how hard that pushes back */
 const DIGS=[0,.0015,.012,.004,.008,.010,0,.0018,0,0,.002],DOWN=[0,.14,.55,.28,.3,.3,0,.12,0,0,.18],THAW=[0,.34,0,.17,.46,0,0,.06,0,0,.25],BEARS=[0,26,0,34,19,0,0,46,0,0,32];
 // how much of it's just lying there loose on top, in metres. A tire that slides takes that off in one go, and then it's down to the hard part
@@ -32,14 +34,14 @@ class Ruts{
   bed(){return new Bed(this)}
   /* what's under a spot, the way it is before anybody's been there. k: what kind of soft it is, if it is. d: how deep that goes. p: how strong it is. t: 0 when it's only deep enough to leave a mark, 1 when it's deep enough to matter.
      s: what a tire grips it like. g: what's under it. r and low: how it digs. l: how much is lying loose on top */
-  // somebody's plowed the spot you start from, and dumped gravel on it. 0 is all of the bad stuff gone
+  // somebody's plowed the spot you start from, and dumped gravel on it. 0 is all of the bad stuff gone. In sand it's been driven on enough to pack down
   packed(x,z){const S=this.W.start;return S?lerp(.12,1,smooth(8,20,Math.hypot(x-S.x,z-S.z))):1}
   soil(x,z,o){const W=this.W,s=o.s=o.g=W.surface(x,z);o.k=FIRM;o.d=o.p=o.t=0;o.r=DIGS[s];o.low=DOWN[s];o.l=LAYER[s];if(s===WOODS)return o;if(W.logged?.(x,z)){o.r=o.l=0;return o}
     if(this.deep>.02){/* it slides off of anything much steeper than a staircase */const g=Math.hypot(W.ground(x+.5,z)-W.ground(x-.5,z),W.ground(x,z+.5)-W.ground(x,z-.5));o.d=this.deep*clamp(.72+.85*(W.n(x*.055+40,z*.055)+.4*W.n(x*.19,z*.19+9)),.12,1.45)*(1-smooth(1.1,2.2,g))*this.packed(x,z);if(o.d<.02){o.d=0;return o}o.l=0;o.k=DRIFT;o.p=26;o.t=1;o.r=.014;o.low=o.d;if(o.d>.2)o.s=SNOW;return o}
     if(W.bog?.(x,z,o))return o;const wet=s===MUD,thaw=this.mire>.02&&THAW[s]>0,rain=s===DIRT&&this.damp>.25;if(wet||thaw||rain){const a=W.n(x*.07+17,z*.07+3),b=W.n(x*.31,z*.31+60),k=clamp(1+1.1*a+.4*b,.3,1.9);let d=wet?.15*Math.min(1.4,k)*(1+.3*this.damp):rain?.035*this.damp*Math.min(1.4,k):0,p=wet?14:30;
       if(thaw){const g=Math.hypot(W.ground(x+1,z)-W.ground(x-1,z),W.ground(x,z+1)-W.ground(x,z-1))/2,e=this.mire*THAW[s]*k*(1-.92*smooth(.08,.26,g))*this.packed(x,z);if(e>d){d=e;p=BEARS[s]*lerp(2,1,smooth(.55,1.25,k))}}
       if(d>.012){o.l=0;o.k=MIRE;o.d=d;o.p=p;o.t=smooth(.06,.14,d);o.r=lerp(o.r,.009,o.t);o.low=Math.max(o.low,d+.1);/* a road in the rain has its own grip already */if(d>.07&&(wet||thaw))o.s=MUD}return o}
-    if(s===SAND){/* some of it's packed and some of it isn't, and rain sets it up */const a=W.n(x*.045+31,z*.045+7),b=W.n(x*.21+5,z*.21+80);o.k=LOOSE;o.d=.55;o.t=1;o.p=2800*Math.exp(clamp(1.35*a+.4*b,-.95,.65))*(1+1.5*this.damp)}else if(s===SNOW){o.k=DRIFT;o.d=o.low=.16;o.p=60}return o}
+    if(s===SAND){/* some of it's packed and some of it isn't, and rain sets it up */const a=W.n(x*.045+31,z*.045+7),b=W.n(x*.21+5,z*.21+80),p=2800*Math.exp(clamp(1.35*a+.4*b,-.95,.65));o.k=LOOSE;o.d=.55;o.t=1;o.p=(p+Math.max(0,4600-p)*(1-this.packed(x,z)))*(1+1.5*this.damp)}else if(s===SNOW){o.k=DRIFT;o.d=o.low=.16;o.p=60}return o}
 
   /* ---------- the squares ---------- */
   // which square, as one number. Good for 80 miles any way you go
