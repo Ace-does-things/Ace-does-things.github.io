@@ -52,7 +52,9 @@ const TREAD={ // how each tread changes that grip, by surface
 const BELT={mu:[.90,1.04,1.34,1.14,1.62,1.78,.98,1.02,.96,1.7],rr:[.042,.045,.052,.046,.060,.052,.040,.044,.040,.038]};
 
 /* what a hard hit does to each part of the body: how many newtons it shrugs off, how many more per metre of dent, and how deep it can go */
-const SOFT={fender:[7e3,2.1e5,.13],roof:[8e3,2.3e5,.15],door:[6e3,1.9e5,.12],'bed corner':[8e3,2.3e5,.12],'front bumper':[3.2e4,6e5,.06],'rear bumper':[3.2e4,6e5,.06]};
+const SOFT={fender:[7e3,2.1e5,.13],roof:[8e3,2.3e5,.15],door:[6e3,1.9e5,.12],'bed corner':[8e3,2.3e5,.12],'front bumper':[3.2e4,6e5,.06],'rear bumper':[3.2e4,6e5,.06]},
+  // a body that's glass fiber takes twice the hit before anything happens, and then it cracks. It doesn't fold up
+  GLASS=k=>k&&!(k[0]>2e4)?[k[0]*2.1,k[1]*2.4,.05]:k;
 
 /* ---------- the rays that feel the ground around each tire ---------- */
 const RAYS=21,RC=[],RS=[];for(let i=0;i<RAYS;i++){const a=(i-10)*10*Math.PI/180;RC.push(Math.cos(a));RS.push(Math.sin(a))}
@@ -65,9 +67,9 @@ const SLAB=.62,slab=(d,x,y,z,eye)=>{const a=x-d.x,b=z-d.z,t=a*d.ux+b*d.uz,s=a*d.
 class Sim{
   constructor(P,world){
     this.P=P;this.world=world;this.time=0;this.ch=new Body(P.mass,P.I);this.cars=[];this.wheels=[];this.springs=[];this.links=[];this.wraps=[];this.pins=[];this.ties=P.ties?.length?P.ties:null;this.axles=[];this.units=[];
-    this.skid=P.points.map(p=>({l:p.at,mu:p.mu??.42,k:p.k??1.6e5,u:[0,0,0],part:p.part,deep:0,soft:SOFT[p.part]}));this.steer=0;this.hs=P.helm?{rate:P.helm.rate[2],psi:0,shove:0,off:0,amp:0,t:0,want:0}:null;this.mode=0;this.psi=P.psi;this.events=[];this.scrape=0;this.bang=0;
+    this.skid=P.points.map(p=>({l:p.at,mu:p.mu??.42,k:p.k??1.6e5,u:[0,0,0],part:p.part,deep:0,soft:P.glass?GLASS(SOFT[p.part]):SOFT[p.part]}));this.steer=0;this.hs=P.helm?{rate:P.helm.rate[2],psi:0,shove:0,off:0,amp:0,t:0,want:0}:null;this.mode=0;this.psi=P.psi;this.events=[];this.scrape=0;this.bang=0;
     this.level=[0,0,0,0];this.winch={on:false,L:0,T:0,at:[0,0,0],dbl:false};this.chains=false;this.near=[];this.wet=0;this.drown=0;this.dead=false;this.sway=true;this.damp=0;this.white=0;this.burn=0;this.had=P.fuel?.kind==='reactor'||!P.fuel?.joules?Infinity:P.fuel.joules;this.temp=88;this.amb=16;this.cool=1;this.hot=1;this.brk=1;this.stop=1;this.soaked=0;this._b=0;this._n=0;this.cart=null;this.ball={on:false,ease:0,off:[0,0,0],ang:0};this.bumps=new Map();
-    if(P.lanes)this.lay(P);else P.axles.forEach((a,i)=>this.addAxle(a,i));P.units.forEach(u=>this.units.push(new Drive(u,this)));this.kBrake=clamp(P.brake*12,6e4,1.6e5);this.setPsi(P.psi);
+    if(P.lanes)this.lay(P);else P.axles.forEach((a,i)=>this.addAxle(a,i));P.units.forEach(u=>this.units.push(new Drive(u,this)));this.kBrake=clamp(P.brake*12,6e4,1.6e5);this.aired=P.axles.some(a=>!a.wheel.belt);this.setPsi(P.psi);
     // linked axles share their load in pairs, the way an equalizer or a hydraulic cross-link does
     /* the frame gives a little between the axles. tw: how far the front of it's rolled past the back. tws: how much of that each axle gets */
     this.tw=this.bow=0;this.fr=P.frame||null;if(this.fr){const z=P.axles.map(a=>a.z),f=Math.max(...z),r=Math.min(...z);this.fr.q??=H/.03;for(const a of this.axles)a.tws=(a.a.z-(f+r)/2)/Math.max(.5,f-r);for(const s of this.springs)s.out=s.b.home[0]+s.l[0]}
@@ -332,8 +334,12 @@ class Sim{
   sags(a,k){a.shoved=(a.shoved||0)+(k-1)*H;if(a.shoved<.006)return;const was=a.sag||0;a.sag=Math.min(.085,was+(k-1)*H*3.4);a.felt=(a.felt||0)+a.sag-was;if(a.felt>.011){a.felt=0;this.events.push(['sag',a])}}
   // the same thing, for the frame. Once it's bent the back axle doesn't sit square to the front one, and it goes down the road a little sideways
   bows(k){this.shook=(this.shook||0)+(k-1)*H;if(this.shook<.006)return;const was=this.bow;this.bow=Math.min(1,was+(k-1)*H*40);if(!this.lean)this.lean=this.springs.reduce((n,s)=>n+s.F*s.out,0)>0?1:-1;if(was<.12&&this.bow>=.12)this.events.push(['frame',this])}
+  // every wheel and axle under it, the back half's too if it comes in two
+  get all(){return this.both||this}
+  // how much further one side's worked than the other, in metres at the tire
+  flexed(a){const[l,r]=a.sp;if(!l){const[p,q]=a.w.map(w=>w.lane.s),n=p.length,h=n>>1;let m=0;for(let j=a.i?h:0;j<(a.i?n:h);j++)m=Math.max(m,Math.abs(p[j]-q[j]));return m}return Math.abs(l.s-r.s)*(a.solid?a.a.track/(2*a.a.susp.perch):1)}
   // everything wrong with the axles and the frame, put right
-  right(){this.bow=this.shook=this.lean=0;for(const a of this.axles){a.strip=a.free=false;a.cut=null;a.sag=a.chew=a.felt=a.shoved=0}}
+  right(){this.bow=this.shook=this.lean=0;for(const a of this.all.axles){a.strip=a.free=false;a.cut=null;a.sag=a.chew=a.felt=a.shoved=0}}
   // a wheel shoved back hard enough bends the tie rod, and from then on that tire points somewhere of its own
   knuckle(w,F){w.kp=(w.kp||0)+(F-(w.kp||0))*.05;const o=Math.abs(w.kp)/w.ax.a.tie-1;if(o<=0){w.give=Math.max(0,(w.give||0)-H*.5);return}w.give=(w.give||0)+o*H;if(w.give>.0035){w.give=-.12;const was=w.bent||0;w.bent=clamp(was-Math.sign(w.kp)*w.side*clamp(.035+.05*o,.035,.09),-.15,.15);if(Math.abs(w.bent-was)>.004)this.events.push(['bent',w])}}
   wheelAngle(w){return this.aimed(w)+(w.bent||0)+(this.hs?this.hs.off:0)}
@@ -378,7 +384,7 @@ class Sim{
       // the trunk against the body, as a rectangle seen from above
       B[0]=t.x;B[2]=t.z;B[1]=c.x[1];c.toLocal(B,A);const ov=Math.min(P.half+t.r-Math.abs(A[0]),A[2]>0?P.nose+t.r-A[2]:P.tail+t.r+A[2]);
       if(ov>0&&c.R[4]>.4){const side=P.half+t.r-Math.abs(A[0])<(A[2]>0?P.nose+t.r-A[2]:P.tail+t.r+A[2]),lx=side?-Math.sign(A[0]):0,lz=side?0:-Math.sign(A[2]),R=c.R;const px=t.x,pz=t.z;D[0]=px;D[1]=c.x[1];D[2]=pz;c.vel(D,C);const nx=R[0]*lx+R[2]*lz,nz=R[6]*lx+R[8]*lz,vn=C[0]*nx+C[2]*nz,F=Math.min(9e4,Math.max(0,2.2e5*ov-9e3*vn)),tx=C[0]-vn*nx,tz=C[2]-vn*nz,f=.35*F/(Math.hypot(tx,tz)+.05);if(this.snaps(t,-vn,true))continue;c.push(nx*F-tx*f,0,nz*F-tz*f,D);if(vn<-.6)this.bang=Math.max(this.bang,-vn*.8);
-        if(F>9e3&&P.soft!==false){const e=Math.min(.16,(F-9e3)/3.2e5),was=this.bumps.get(t)||0;if(e>was+.016){this.bumps.set(t,e);this.events.push(['dent',{at:side?[Math.sign(A[0])*P.half,(P.rock+P.hood)/2,clamp(A[2],-P.tail+.1,P.nose-.1)]:[clamp(A[0],-P.half+.1,P.half-.1),(P.rock+P.hood)/2,A[2]>0?P.nose-.12:-P.tail+.05],n:[lx,0,lz],d:e,part:side?'side':A[2]>0?'nose':'tail',tall:true}])}}}
+        if(F>9e3&&P.soft!==false){const e=Math.min(P.glass?.05:.16,(F-9e3)/3.2e5),was=this.bumps.get(t)||0;if(e>was+.016){this.bumps.set(t,e);this.events.push(['dent',{at:side?[Math.sign(A[0])*P.half,(P.rock+P.hood)/2,clamp(A[2],-P.tail+.1,P.nose-.1)]:[clamp(A[0],-P.half+.1,P.half-.1),(P.rock+P.hood)/2,A[2]>0?P.nose-.12:-P.tail+.05],n:[lx,0,lz],d:e,part:side?'side':A[2]>0?'nose':'tail',tall:true}])}}}
       for(const w of this.wheels){const p=w.c,dx=p[0]-t.x,dz=p[2]-t.z,a=w.a,l=dx*a[0]+dz*a[2],fxx=-a[2],fzz=a[0],s=dx*fxx+dz*fzz,o=w.ax.a.wheel,ex=o.wid/2+t.r-Math.abs(l),ez=o.R*.92+t.r-Math.abs(s);if(ex<=0||ez<=0)continue;
         const k=ex<ez?[a[0]*Math.sign(l),a[2]*Math.sign(l),ex]:[fxx*Math.sign(s),fzz*Math.sign(s),ez],vn=w.b.v[0]*k[0]+w.b.v[2]*k[1],F=Math.min(6e4,Math.max(0,1.4e5*k[2]-3e3*vn));if(this.snaps(t,-vn))break;w.b.push(k[0]*F,0,k[1]*F,p)}}}
 
@@ -510,7 +516,7 @@ Object.assign(Sim.prototype,{
       [1,-1].forEach((q,h)=>{const b=on[h],w={b,ax,l:G?[0,a.y-G.y,a.z-G.z]:[q*K.x,a.y,a.z],side:q,om:0,uL:0,uB:0,N:0,defl:0,n:[0,1,0],slip:0,air:0,surf:0,steer:0,T:0,broke:false,brake:{u:0},flat:false,c:[0,0,0],a:[1,0,0],roll:0,mudT:0,load:0,Tg:0};this.wheels.push(w);ax.w.push(w);
         if(G){const l=[-q*G.in,G.up,G.at[i]],sp={b,l,y:b.home[1]+l[1],k:s.k,F0:s.F0,up:s.up,down:s.down,cb:s.cb,cr:s.cr,rise:s.rise??.6,bump:false,e:0,tie:0,fr:s.friction||0,fu:{u:0},s:0,v:0,F:0,ax,side:q};this.springs.push(sp);ax.sp.push(sp)}});this.axles.push(ax)});
     const n=K.wheels.length,o=G?[G.y,G.z]:[0,0],f=()=>new Float64Array(n);
-    this.lanes=on.map((b,h)=>{const L={b,x:G?0:(h?-1:1)*K.x,Q:K.wheels.map(w=>({...w,y:w.y-o[0],z:w.z-o[1]})),ws:[this.axles[0].w[h],this.axles[last].w[h]],s:f(),v:f(),F:f(),uL:f(),uB:f(),nz:f(),ny:f(),z0:f(),y0:f(),len:f(),pull:0,fu:K.wheels.map(()=>({u:0})),at:new Float64Array(K.spots.length*3).fill(-1),nap:new Uint8Array(K.spots.length*3),on:new Uint8Array(K.spots.length*3)};for(const w of L.ws)w.lane=L;return L});this.cog=this.axles.find(a=>a.a.driven)},
+    this.lanes=on.map((b,h)=>{const L={b,x:G?0:(h?-1:1)*K.x,Q:K.wheels.map(w=>({...w,y:w.y-o[0],z:w.z-o[1]})),ws:[this.axles[0].w[h],this.axles[last].w[h]],s:f(),v:f(),F:f(),uL:f(),uB:f(),nz:f(),ny:f(),z0:f(),y0:f(),len:f(),pull:0,fu:K.wheels.map(()=>({u:0})),at:new Float64Array(K.spots.length*3).fill(-1),nap:new Uint8Array(K.spots.length*3),on:new Uint8Array(K.spots.length*3)};for(const w of L.ws)w.lane=L;return L});this.cog=this.axles.find(a=>a.a.driven);if(P.rear)this.both={wheels:this.wheels.concat(this.cart.wheels),axles:this.axles.concat(this.cart.axles)}},
   // how high the rig has to sit so the lowest wheel's just touching
   perch(b){const K=this.P.lanes,g=this.world;let t=-1e9;for(const q of[1,-1])for(const w of K.wheels){b.at([q*K.x,w.y,w.z],A);t=Math.max(t,g.ground(A[0],A[2])+w.r+K.t-A[1])}return t},
 
