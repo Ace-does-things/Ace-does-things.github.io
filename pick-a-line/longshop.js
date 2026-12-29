@@ -1,9 +1,6 @@
 /* The garage's side of anything that runs on two long tracks (rigs.js has the rest of it). There's no axle to swap and no tire to air down, and the body, the frame and the steering came as one machine, so it gets a shorter list of
    things to change. The list's built just like the one in bench.js, which everything on wheels goes by. */
 "use strict";
-// what the other lists look these up by. Nothing on wheels gets offered them, so they don't show when you go down the list
-for(const[o,k,value]of[[WHEELER,'levers',{name:'Two levers',cost:0,tier:0,say:'Pull one and that track slows down while the other one speeds up.'}],[WHEELER,'joint',{name:'Bends in the middle',cost:0,tier:0,say:'Two rams fold the halves toward each other, and the whole rig goes around the bend.'}],
-  [KITS,'long',{name:'Long tracks',track:'long',cost:0,tier:3,say:'One down each side, about as long as the rig is.'}]])Object.defineProperty(o,k,{value});
 /* how far it goes back from the middle of the front half's weight, and how to get from there to the same spot on the back half: [up, forward] */
 const endOfRig=P=>P.rear?P.rear.C.end-P.hitch[2]:P.tail,backHalf=P=>[P.rear.hs-P.hs,P.hitch[2]-P.rear.coupler[2]];
 const isLong=o=>o?.tires?.track==='long',underOf=o=>isLong(o)?'Under the belly':'Under the diffs';

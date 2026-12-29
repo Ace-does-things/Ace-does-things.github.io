@@ -130,7 +130,7 @@ Object.assign(RigView.prototype,{
     for(const s of[1,-1])K.add(F,panel([[C.z+.36,yb+.05],[C.z+.36,y-.05],[z1-.02,y-.05],[z1-.02,yb+.20],[I.z+.20,yb+.05]],.006),s*(rx+.020),0,0);
     this.guts_(y,C);
     // and one that dips under the driveshaft. If a joint lets go, that's what keeps it off the ground
-    {const t=this.tail_,q=this.pinion_,z=-.36,h=t?lerp(t[1],q[1],(z-t[2])/(q[2]-t[2]))-.092:y;K.add(F,pipe([[-rx,y,z],[-.150,y,z],[-.100,h,z],[.100,h,z],[.150,y,z],[rx,y,z]],.024,6));for(const s of[1,-1])K.add(F,chunk(.012,.11,.09,.003),s*(rx-.034),y,z)}
+    {const t=this.drop_,q=this.pinion_,z=-.36,h=t?lerp(t[1],q[1],(z-t[2])/(q[2]-t[2]))-.092:y;K.add(F,pipe([[-rx,y,z],[-.150,y,z],[-.100,h,z],[.100,h,z],[.150,y,z],[rx,y,z]],.024,6));for(const s of[1,-1])K.add(F,chunk(.012,.11,.09,.003),s*(rx-.034),y,z)}
     K.deep=false},
   /* ---------- the carrier's frame ----------
      There isn't much to it. One closed steel beam runs down the middle and everything's bolted to that: the case for the front gears right on the end of it, the shaft inside where nothing can get at it, two
@@ -170,7 +170,7 @@ Object.assign(RigView.prototype,{
     for(const s of[1,-1]){K.add(F,bar([s*(rx-.02),y,e],[s*.075,y0+.09,e],.05,.06));K.add(m.black,chunk(.05,.05,.07,.01),s*.18,lerp(y,y0+.09,.6),e)}
     // the gearbox gets thinner the farther back it goes
     const a=y0+.10,t=back-.72,tail=[0,y0+.06,t];if(o.transmission.kind!=='none'){K.add(m.steel,put(cyl(.125,.17,12,.185),0,0,0,PI/2),0,a,back-.075);K.add(m.steel,bar([0,a-.01,back-.15],[0,a-.02,back-.50],.24,.22));K.add(m.iron,chunk(.25,.05,.30,.02),0,a-.125,back-.34);for(let i=0;i<3;i++)K.add(m.steel,chunk(.256,.236,.014,.006),0,a-.012,back-.20-.12*i);K.add(m.steel,put(cyl(.052,.20,10,.085),0,0,0,PI/2),0,y0+.065,back-.60);K.add(F,chunk(rx*2,.045,.06,.006),0,a-.165,back-.58);K.add(m.black,chunk(.12,.04,.06,.008),0,a-.125,back-.58)}
-    this.tail_=tail;
+    this.drop_=tail;
     /* a round case across the middle with a bolted cover, where the bands are. The levers pull on the two arms on top */
     const c=C.y,z=C.z,R=.142,turn=(r,l,M,x,n=14,r2=r)=>K.add(M,put(cyl(r,l,n,r2),0,0,0,0,0,-PI/2),x,c,z);turn(R,.30,m.iron,0);for(const s of[1,-1]){turn(s>0?.155:.062,.06,m.iron,s*.18,14,s>0?.062:.155);turn(.165,.018,m.iron,s*.152);turn(.047,.42,m.iron,s*.39,10);turn(.088,.018,m.iron,s*.602,12);turn(.034,.09,m.steel,s*.64,10);for(let i=0;i<8;i++){const q=(i+.5)/8*TAU;K.add(m.steel,put(cyl(.009,.016,6),0,0,0,0,0,PI/2),s*.167,c+Math.sin(q)*.148,z+Math.cos(q)*.148);if(i%2)K.add(m.steel,put(cyl(.008,.014,6),0,0,0,0,0,PI/2),s*.590,c+Math.sin(q)*.070,z+Math.cos(q)*.070)}
       K.add(F,chunk(.09,.030,.13,.004),s*rx,c+.052,z);for(const q of[.052,-.052])K.add(m.steel,pipe([[s*rx-.05,c+.075,z+q],[s*rx-.05,c-.02,z+q],[s*rx-.025,c-.052,z+q],[s*rx+.025,c-.052,z+q],[s*rx+.05,c-.02,z+q],[s*rx+.05,c+.075,z+q]],.0065,4));
@@ -183,7 +183,7 @@ Object.assign(RigView.prototype,{
     // half a leaf spring for every wheel. The fat end's bolted down and the wheel's on the thin end, so the long leaf is on the bottom
     q.quart??=this.unit_('quart',K=>{for(let i=0;i<5;i++){const l=1-i*.185,h=.0096*i;K.add(i%2?m.frame:m.iron,panel([[-.40,h-.0044],[l,h-.0044],[l-.02,h+.0044],[-.40,h+.0044]],.064,0))}});
     this.at_=[0,'susp'];L.wheels.forEach((w,j)=>{if(w.road)for(const h of[0,1]){const s=h?-1:1,l=sim.lanes[h];S(q.quart,k=>ch.at([s*.60,P.belly-.070,w.z+.355],k),k=>ch.at([s*.60,w.y+l.s[j],w.z],k),{flat:1,...no})}});
-    if(this.tail_){this.at_=[1,'shaft'];const i=L.cog?2:0,A=k=>ch.at(this.tail_,k),B=k=>ch.at(this.pinion_,k),o={...no,spin:i,rate:-(P.axles[L.cog?1:0].gear||6)};S(q.shaft,A,B,o);S(q.yoke,A,B,{...o,cap:.085});S(q.yoke,B,A,{...o,cap:.085,back:1})}this.at_=null},
+    if(this.drop_){this.at_=[1,'shaft'];const i=L.cog?2:0,A=k=>ch.at(this.drop_,k),B=k=>ch.at(this.pinion_,k),o={...no,spin:i,rate:-(P.axles[L.cog?1:0].gear||6)};S(q.shaft,A,B,o);S(q.yoke,A,B,{...o,cap:.085});S(q.yoke,B,A,{...o,cap:.085,back:1})}this.at_=null},
   /* The carrier's moving parts, for both halves: the leaf springs, a rod down each side, the half shafts, and everything that goes from one half to the other. It's all in the front half's list, so there's only one of each to draw */
   slings_(sim){if(this.cart)return;const{S,proto:q,m}=this,no={mA:0,mB:0};this.shoes();
     // the long leaf's on the bottom here too, since it's the ends that carry it. It bends up a little on its way out
