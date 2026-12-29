@@ -138,11 +138,11 @@ How it works: `suspend.js` is the parts language, how each part turns into physi
 - [x] Deep snow. How far you sink depends on how much weight sits on how much rubber, spinning digs you deeper, and it all has to be pushed out of the way. How far it packs down and what that costs you come from the Army's cold lab. It's deeper in the hollows, the frame and the axles drag in it, and the second trip in the same tracks is easier. Any map, from the weather button
 - [x] Deep mud and muskeg. How far you go down, what it drags and what there is to pull against come from published formulas, for the weight, the tire and the air in it. Quit when it quits moving and you can back out. Keep your foot in it and it digs down until it's sitting on its frame, and then it takes about what the Army says it takes to pull it out. Muskeg's a mat of roots floating on peat soup. It sags and carries you, until you've been down the same track too many times or you spin. Mud season's on the weather button, there's a pit of each in the Test yard, and the mud holes on the old roads have some depth to them. `node dev/mud.mjs` checks all of it against people who measured the real thing
 - [x] Steering by slowing one side: skid steer, for anything
-- [ ] Steering by bending in the middle
+- [x] Steering by bending in the middle, with two rams at the joint. Nothing gets held back to turn, so all four tracks keep pulling the whole way around
 - [x] Track kits in place of tires on any rig: all four corners, extra wide, or a half-track. Each one rocks by itself to lie flat on whatever's under it
 - [x] A snowcat on four tracks, with both ends steering
-- [ ] Two long tracks
-- [ ] Rigs in more than one piece, joined by a powered hitch
+- [x] Two long tracks. A snowcat with one belt down each side and two levers where the wheel should be, or a pump for each track so it turns in place. Every road wheel has its own spring and finds the ground by itself
+- [x] Rigs in more than one piece, joined by a powered hitch. The Army carrier is two bodies on four belts, and it floats
 - [x] Floating. An eight-wheel puddle jumper that paddles with its tires, and foam and seals for anything else
 - [ ] The strange ones, below
 
@@ -310,6 +310,8 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 
 - `node dev/world.mjs` the old mountains must come out exactly the same
 - `node dev/drive.mjs` physics: sits still, climbs, turns, tows, bends, burns. Then drawn suspensions, tied corners, cutting brakes, and the plain-words reader (`dev/drive2.mjs`)
+
+- `node dev/cats.mjs` the two snowcats: how they climb, turn, stop, float and sink next to the real ones, then every page of the garage for them, both cabs, and a drive
 - `node dev/mud.mjs` mud, muskeg, deep snow and ruts, against people who measured the real ones. About 15 seconds. `node dev/mud.mjs snow` for just one part
 - `node dev/fuzz.mjs 60 1` sixty random rigs from seed 1. Slow, so run it when the physics or the build files change
 - `node dev/app.mjs` the phone app start to finish. `node dev/inclaude.mjs` the copy inside Claude

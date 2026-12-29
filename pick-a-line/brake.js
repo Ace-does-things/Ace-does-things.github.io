@@ -18,7 +18,7 @@ const BRAKEMAX=[8,16.5];
 
 const Brake={
   // tracks, hydraulic motors and skid steer stop themselves some other way
-  open:o=>o.axles.length>1&&o.engine.kind!=='hydraulic'&&o.steering!=='skid'&&o.tires.track!=='all',made:o=>!!o.stops,
+  open:o=>o.axles.length>1&&o.engine.kind!=='hydraulic'&&o.steering!=='skid'&&!/all|long/.test(o.tires.track),made:o=>!!o.stops,
   // the biggest rotor or drum that'll go inside a wheel this size
   room:(o,kind)=>Math.floor((o.tires.wheel-(kind==='drum'?2.4:2.1))*4)/4,
   // how much of it's sitting on each end, in pounds
