@@ -434,7 +434,7 @@ class Sim{
   // how much further one side's worked than the other, in metres at the tire
   flexed(a){const[l,r]=a.sp;if(!l){const[p,q]=a.w.map(w=>w.lane.s),n=p.length,h=n>>1;let m=0;for(let j=a.i?h:0;j<(a.i?n:h);j++)m=Math.max(m,Math.abs(p[j]-q[j]));return m}return Math.abs(l.s-r.s)*(a.solid?a.a.track/(2*a.a.susp.perch):1)}
   // everything wrong with the axles and the frame, put right
-  right(){this.bow=this.shook=this.lean=0;for(const a of this.all.axles){a.strip=a.free=false;a.cut=null;a.sag=a.chew=a.felt=a.shoved=0}}
+  right(){this.bow=this.plated=this.shook=this.lean=0;for(const a of this.all.axles){a.strip=a.free=false;a.cut=null;a.sag=a.braced=a.chew=a.felt=a.shoved=0}}
   // a wheel shoved back hard enough bends the tie rod, and from then on that tire points somewhere of its own
   knuckle(w,F){w.kp=(w.kp||0)+(F-(w.kp||0))*.05;const o=Math.abs(w.kp)/w.ax.a.tie-1;if(o<=0){w.give=Math.max(0,(w.give||0)-H*.5);return}w.give=(w.give||0)+o*H;if(w.give>.0035){w.give=-.12;const was=w.bent||0;w.bent=clamp(was-Math.sign(w.kp)*w.side*clamp(.035+.05*o,.035,.09),-.15,.15);if(Math.abs(w.bent-was)>.004)this.events.push(['bent',w])}}
   wheelAngle(w){return this.aimed(w)+(w.bent||0)+(this.hs?this.hs.off:0)}

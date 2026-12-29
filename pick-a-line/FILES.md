@@ -175,6 +175,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/frame.mjs` | frames: do they weigh, twist and bend about what real ones do, does anything already saved change, and does the page work when you press things. node dev/frame.mjs [DIR]. ONLY=paper, room or camp does one part |
 | `dev/fuzz.mjs` | node dev/fuzz.mjs [how many] [first seed] builds rigs nobody would build and makes sure none of them blows up: parked, flat out, over bumps, dropped, reversed |
 | `dev/garage.mjs` | somebody who's just started, in the garage, pressing everything: nothing that can be pressed should leave you with a rig you can't keep, and every page can be put back. node dev/garage.mjs [DIR] |
+| `dev/getout.mjs` | is Get out there every time you stop, whatever you pressed on the way? At the size of an iPhone 16 Pro and an SE 2, touch and keys. node dev/getout.mjs [DIR] |
 | `dev/grit.mjs` | tires on every kind of ground, and the truck (grit.js and the end of mill.js): is it all there, does it go quiet when you stop, does it ever repeat, do knocks and splashes come through, does it let go of… |
 | `dev/hand.js` | a careful driver for the campaign. It only knows what the game tells a player: where the goal is, what's on the map, and what it can do when it gets out. |
 | `dev/helpers.js` | things the test pictures need: park the rig part way up the line, let it settle, draw a frame |
@@ -186,6 +187,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/land.mjs` | node dev/land.mjs OUT.png "maporseedorhour" "js" ... out in the real country with a camera that goes anywhere. Each js gives back {x,z,yaw,r,pitch,h}: look at that spot from r meters away. |
 | `dev/lines.js` | lines across open ground for the test robot. Nobody playing ever sees one. The first spot on each is on a road |
 | `dev/listen.mjs` | node dev/listen.mjs OUT.wav SECONDS "setup js" "js run every frame, t is seconds" what the game actually plays, recorded without speakers. SOLO=worldorskyormusorui to hear one part. Prints loudness as it goes |
+| `dev/mends.mjs` | does a repair's button go away once you've done it? Breaks everything that can break in a job, presses each button in the Get out menu, and looks again. node dev/mends.mjs [DIR] |
 | `dev/meter.js` | What a frame asks the graphics chip for, counted at the chip's own door. dev/fast.mjs loads this before the page, so it's there when the game opens its 3D. |
 | `dev/mine.js` | how the game looks to somebody who's put the dev password in: all eleven of Corin's rigs in the garage. It only sets what lab.js already checks against |
 | `dev/mock.js` | tips out of the way so pictures are clean |
