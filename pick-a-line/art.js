@@ -257,7 +257,7 @@ const seeThrough=(m,hole)=>{m.userData.more=s=>{s.uniforms.hole=hole;s.vertexSha
 if(hole.z>0.){float r=.6+.2*length(instanceMatrix[0].xyz);vClear=smoothstep(r,r+.5,distance((modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xz,cameraPosition.xz));if(vClear<=0.)transformed*=0.;}
 #endif
 #include <project_vertex>`);s.fragmentShader=s.fragmentShader.replace('#include <clipping_planes_pars_fragment>','#include <clipping_planes_pars_fragment>\nuniform vec4 hole;varying float vClear;').replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-{float d=vViewPosition.z,k=1.;if(hole.z>0.&&d<hole.z)k=smoothstep(.55,1.25,length(-vViewPosition.xy/d-hole.xy)/hole.w);k=min(min(k,vClear),smoothstep(.7,2.4,d));if(k<1.){vec2 q=mod(floor(gl_FragCoord.xy),4.);float b=fract((q.x*5.+q.y*3.+floor(q.x*.5)*2.+floor(q.y*.5)*7.)/16.);if(k<b+.03)discard;}}`)};return m};
+{float d=vViewPosition.z,k=1.;if(hole.z>0.&&d<hole.z)k=smoothstep(.55,1.25,length(-vViewPosition.xy/d-hole.xy)/hole.w);k=min(min(k,vClear),hole.z<-1.5?1.:smoothstep(.7,2.4,d));/* on foot a tree in your face is a tree in your face */if(k<1.){vec2 q=mod(floor(gl_FragCoord.xy),4.);float b=fract((q.x*5.+q.y*3.+floor(q.x*.5)*2.+floor(q.y*.5)*7.)/16.);if(k<b+.03)discard;}}`)};return m};
 const nearMat=(m,reach)=>{const own=m.userData.more;m.userData.more=s=>{own?.(s);s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position;').replace('#include <project_vertex>',`#ifdef USE_INSTANCING
 transformed*=1.-smoothstep(${(reach*.66).toFixed(1)},${reach.toFixed(1)},distance((modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xz,air[3].xz));
 #endif

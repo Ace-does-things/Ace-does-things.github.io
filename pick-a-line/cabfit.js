@@ -35,7 +35,7 @@ return{
 Object.assign(Cabin.prototype,{
   /* the wheel and what it's on. y, z: its middle, from the top and the middle of the dash. tilt: how far back it's laid. auto: gears on a stalk */
   helm(kind,{y=-.035,z=-.29,tilt=.45,r=.190,t=.0122,stalk=1,wiper=1,key=1,shroud=[.098,.088],reach=.24,auto=0}={}){const{v,c}=this,p=[this.x,this.b+y,this.z+z];c.grip??=c.black;c.hub??=c.trim;/* one that's been swapped for a bigger or a smaller one */if(v.helmed)r=clamp(r*v.helmed.wheel/Steer.from(v.o).wheel,.125,.240);
-    if(!this.all){const g=v.sw=new T.Group();v.rw=r;this.into(new Kit(-.32,.30),()=>HELMS[kind](this,r,t)).nooks(.032).fuse(g,v.fused,false);g.position.set(...p);g.rotation.set(tilt,0,0);v.body.add(g);v.rw=r}
+    if(!this.all){const g=v.sw=new T.Group();v.rw=r;this.into(new Kit(-.32,.30),()=>HELMS[kind](this,r,t)).nooks(.032).fuse(g,v.fused,false);g.position.set(...p);g.rotation.set(tilt,0,0);v.body.add(g);v.rw=r;v.rt=t;/* a yoke goes over a quarter turn and stops. You don't let go of it */if(v.yoke=kind==='yoke')v.ratio=1.25/v.P.steerMax}
     return this.at(p,[tilt,0,0],()=>{this.rod(c.iron,[[0,0,.03],[0,0,reach+.10]],.017,8);if(!shroud)return;const[w,h]=shroud;this.box(c.trim,w,h,reach-.085,0,-.006,.075+(reach-.085)/2,.014);
       this.fine(()=>{this.box(c.black,w+.001,.0022,reach-.10,0,-.012,.075+(reach-.085)/2,.0005);const tip=(x,y,z)=>this.add(c.trim,blob(.0085,0),x,y,z);if(stalk){this.rod(c.trim,[[w*.40,.012,.105],[w*.9,.020,.092],[w*.5+.105,.030,.070]],.0055,6);tip(w*.5+.107,.0304,.069)}
         if(auto)this.move([-w*.40,.016,.125],null,(n,q)=>{const u=n.u;return u?u.reverse?.34:u.neutral?.17:n.park&&n.mph<1?.52:0:0},(L,a)=>L.makeRotationZ(a),()=>{this.rod(c.black,[[0,0,0],[-.060,.022,-.012],[-.165,.052,-.030]],[.0068,.0058,.0052],6);this.box(c.trim,.040,.017,.015,-.178,.056,-.032,.004,0,0,-.3)},{ease:.07});
@@ -47,6 +47,8 @@ Object.assign(Cabin.prototype,{
      x, z: where it comes up out of the floor. h: how tall. o.lean: where the top of it ends up, [side, back]. knob: ball, cane, tee, grip, billet. boot: rubber, leather, none.
      rule and pose: what moves it. Without them it just stands there */
   stick(x,z,h,o={}){const{c,v}=this,y=o.y??this.hump(z),[lx,lz]=o.lean||[0,.10],M=o.M||c.steel,r=o.r||.0072,K=o.K||c.black,boot=o.boot??'rubber',r0=o.wide||.042;
+    // whoever's driving has to be able to find it
+    if(!this.all)(v.levers??=[]).push({what:o.what||(o.rule===Cabin.shift?'shift':''),at:[x,y+(boot==='none'?0:.03),z],top:[lx,h+.012,-lz],rule:o.rule,pose:o.pose,ease:o.rule===Cabin.shift?0:o.x?.ease??.09});
     if(boot==='rubber'){this.box(c.black,r0*2.5,.006,r0*2.9,x,y+.003,z,.002);this.add(c.black,cyl(r0,.075,10,.017),x,y+.040,z);this.fine(()=>{for(const[q,k]of[[.018,.90],[.036,.70],[.054,.50]])this.add(c.black,cyl(r0*k*1.08,.007,10),x,y+q,z)})}
     else if(boot==='leather'){this.box(c.trim,r0*2.4,.008,r0*2.8,x,y+.004,z,.003);this.add(c.hide||c.weave||c.black,cyl(r0*1.05,.095,7,.013),x,y+.052,z)}
     const top=[lx,h,-lz],k=o.crook||[0,0],bend=smooth_([[0,0,0],[k[0]*.35,h*.26,k[1]*.6],[lx*.38+k[0],h*.56,-lz*.38+k[1]*.6],[lx*.86,h*.86,-lz*.90],top],this.all?3:2),knob=()=>{const k=o.knob||'ball',X=top;
@@ -59,14 +61,14 @@ Object.assign(Cabin.prototype,{
     if(!this.all||!o.rule)return this.at([x,y+(boot==='none'?0:.03),z],null,all);return this.move([x,y+(boot==='none'?0:.03),z],null,o.rule,o.pose||((L,a)=>L.makeRotationX(a)),all,{ease:o.rule===Cabin.shift?0:.09,...o.x})},
   /* all the levers this truck has. Where they stand: x is the first one, and they go off to the right from there. Each cab says how they look */
   sticks({x=0,z=-.36,h=.34,gap=.095,shift={},case:cs={},cut={},floor=1}={}){const o=this.o,G=o.transmission,Z=this.z+z,n=o.transferCases.filter(q=>q.low>1.05).length;if(G.kind==='manual'&&shift)this.stick(x,Z,h,{rule:Cabin.shift,pose:Cabin.gate,gears:G.gears.length>2?G.gears.length:0,...shift});
-      else if(G.kind==='automatic'&&floor&&shift)this.stick(x,Z,h*.72,{knob:'tee',boot:'none',rule:m=>{const u=m.u;return u?u.reverse?.16:u.neutral?.06:m.park&&m.mph<1?.26:-.08:0},...shift});
+      else if(G.kind==='automatic'&&floor&&shift)this.stick(x,Z,h*.72,{what:'auto',knob:'tee',boot:'none',rule:m=>{const u=m.u;return u?u.reverse?.16:u.neutral?.06:m.park&&m.mph<1?.26:-.08:0},...shift});
     // one for each transfer case. Forward's high, back is low
-    for(let i=0;i<n;i++)this.stick((cs.x??x)-gap*(i+1)*(cs.side||1),Z+(cs.z||0)-(i%2)*.012,(cs.h||h*.76)-.025*i,{lean:[-.012*(cs.side||1),.075],rule:m=>m.low>i?-.24:m.two&&!i?.20:.07,...cs});
-    if(o.cutting){const l=o.cutting==='both'?[1,-1]:[0];for(const s of l)this.stick((cut.x??x+.13)+s*.032,Z+(cut.z??.02),cut.h||.30,{lean:[0,.03],knob:'billet',boot:'none',M:this.c.steel,K:this.c.band||this.m.accent,r:.0062,rule:m=>-.42*m.cutting*(l.length<2||Math.sign(m.s.steer||1)*s>=0||Math.abs(m.s.steer)<.05?1:0),x:{ease:.05}});this.box(this.c.iron,l.length>1?.110:.050,.060,.115,cut.x??x+.13,this.hump(Z)+.030,Z+(cut.z??.02),.008)}return this},
+    for(let i=0;i<n;i++)this.stick((cs.x??x)-gap*(i+1)*(cs.side||1),Z+(cs.z||0)-(i%2)*.012,(cs.h||h*.76)-.025*i,{what:'case',lean:[-.012*(cs.side||1),.075],rule:m=>m.low>i?-.24:m.two&&!i?.20:.07,...cs});
+    if(o.cutting){const l=o.cutting==='both'?[1,-1]:[0];for(const s of l)this.stick((cut.x??x+.13)+s*.032,Z+(cut.z??.02),cut.h||.30,{what:'cut',lean:[0,.03],knob:'billet',boot:'none',M:this.c.steel,K:this.c.band||this.m.accent,r:.0062,rule:m=>-.42*m.cutting*(l.length<2||Math.sign(m.s.steer||1)*s>=0||Math.abs(m.s.steer)<.05?1:0),x:{ease:.05}});this.box(this.c.iron,l.length>1?.110:.050,.060,.115,cut.x??x+.13,this.hump(Z)+.030,Z+(cut.z??.02),.008)}return this},
 
   /* pedals, hung from under the dash. n: how many. They go down when you press them */
   pedals({x=this.x,style='rubber',z,big=1}={}){const{c,v,o}=this,t=v.toe_,Z=z??(t?t.z-.165:this.z-.16),f=this.f,n=o.transmission.kind==='manual'?3:2,top=[0,this.b-.27-f,.10],pad=(X,w,h,y,q,k)=>{const F=(L,a)=>L.makeRotationX(-a*q);this.move([x+X,f+top[1],Z+top[2]],null,m=>m[k],F,()=>{const Y=y-top[1];this.rod(c.iron,[[0,0,0],[0,Y*.45,.012],[0,Y+.03,-top[2]+.030]],.0085,6);this.box(c.iron,w*.9,h*.9,.008,0,Y,-top[2]+.012,.002,.52);this.box(c.black,w,h,.012,0,Y,-top[2]+.004,.003,.52);for(let i=0;i<4;i++)this.box(c.iron,w*.82,.0028,.002,0,Y+(i-1.5)*h*.21*.87,-top[2]-.0025+(i-1.5)*h*.21*.5,.0004,.52)},{ease:.04})};
-    if(!this.all)return this;if(n>2)pad(.115,.070*big,.058*big,.175,.26,'clutch');pad(n>2?.010:.035,(n>2?.074:.115)*big,.060*big,.175,.18,'brake');
+    if(!this.all){v.pads={x,z:Z,f,n,big};return this}if(n>2)pad(.115,.070*big,.058*big,.175,.26,'clutch');pad(n>2?.010:.035,(n>2?.074:.115)*big,.060*big,.175,.18,'brake');
     this.move([x-.115,f+.020,Z+.075],null,m=>m.gas,(L,a)=>L.makeRotationX(a*.20),()=>{this.box(c.black,.052,.170,.013,0,.090,-.045,.004,.55);for(let i=0;i<7;i++)this.box(c.iron,.042,.0028,.002,0,.030+.020*i,-.086+.0123*i,.0004,.55)},{ease:.04});
     if(style==='dead')this.box(c.iron,.075,.19,.012,x+.23,f+.105,Z+.060,.003,.55);return this},
 
@@ -77,7 +79,9 @@ Object.assign(Cabin.prototype,{
 
   /* ---------- seats ----------
      x: its middle. y: the top of what you sit on. z: the back of the cushion. kind: bucket, high, bench, low, army, shell, captain */
-  seat(kind,x,y,z,o={}){const{c}=this,w=o.w||.50,d=o.d||.47,f=o.floor??this.f,lean=o.lean??.24,E=o.edge||c.seat,I=o.mid||c.weave||c.seat;
+  // the front ones are on a track. If the wheel's a long way up there, slide ahead until you can reach it
+  track(z){return Math.max(z,this.eye_()[2]-.09)},
+  seat(kind,x,y,z,o={}){const{c}=this,w=o.w||.50,d=o.d||.47,f=o.floor??this.f,lean=o.lean??(kind==='shell'?.30:.24),E=o.edge||c.seat,I=o.mid||c.weave||c.seat;if(!this.all)(this.v.chairs??=[]).push({kind,x,y,z,w,d,lean,flat:kind==='army'||kind==='low'});
     if(kind==='shell')return this.shell(x,y,z,o);const th=o.th||.135,h=o.h||(kind==='low'?.40:kind==='army'?.44:kind==='high'?.80:.60),Y=y-th,flat=kind==='army'||kind==='low',S=flat?{n:1,bol:0,rib:0,crown:.014,round:.026,cut:.7}:{n:o.n||(this.all?w>.8?14:6:w>.8?4:3),bol:o.bol??(kind==='bench'?.006:.024),rib:o.rib??.0045,cut:kind==='bench'?.90:.60};
     // what it's bolted to
     if(Y-f>.02){this.box(c.black,w*.80,Math.max(.03,Y-f+.01),d*.80,x,(Y+f)/2+.005,z+d*.52,.012);this.fine(()=>{for(const s of[1,-1])this.box(c.iron,.024,.022,d*.98,x+s*w*.32,f+.012,z+d*.50,.004);if(!flat)this.rod(c.steel,[[x+w*.18,Y-.02,z+d*.87],[x+w*.18,Y-.03,z+d*1.03],[x-w*.18,Y-.03,z+d*1.03],[x-w*.18,Y-.02,z+d*.87]],.0055,5)})}
@@ -221,6 +225,8 @@ Object.assign(Cabin.prototype,{
 });
 /* where the gearshift is. It goes through the middle on its way from one gear to the next */
 Cabin.shift=(n,q)=>{const u=n.u;let a=0,b=0;if(u&&!u.neutral&&!(u.shiftT>.10)){const N=u.u.gears.length,k=Math.ceil(N/2),g=u.reverse?(N%2?N:-1):u.gear-1;a=g<0?1.6:1-(g>>1)*2/Math.max(1,k-1);b=g<0?1:g%2?-1:1}const e=1-Math.exp(-n.dt/.045);q.a=(q.a||0)+(a-(q.a||0))*e;q.b=(q.b||0)+(b-(q.b||0))*e;return q.a*3.1+q.b*1.7};
+/* a hull that steers with two levers: pull one back to turn that way, pull both to stop. s: which one, 1 for the left */
+Cabin.tiller=(steer,brake,s)=>-.24*clamp(steer*s*2.2,0,1)-.20*brake*.6;
 Cabin.gate=(L,v,q)=>L.makeRotationFromEuler(new T.Euler((q?.b||0)*.17,0,-(q?.a||0)*.13));
 /* the kind of map you get at a gas station: green, with a lot of roads that aren't there anymore */
 Cabin.mapDraw=(g,W,H)=>{g.fillStyle='#dcd6bd';g.fillRect(-1,-1,W+2,H+2);const R=n=>h2(n,7.3,2);g.fillStyle='#b9c49a';for(let i=0;i<7;i++){g.beginPath();g.ellipse(R(i)*W,R(i+20)*H,W*(.10+.14*R(i+40)),H*(.12+.2*R(i+60)),R(i)*3,0,TAU);g.fill()}g.strokeStyle='#a9ab88';g.lineWidth=.8;for(let i=0;i<9;i++){g.beginPath();for(let k=0;k<=16;k++){const x=W*k/16,y=H*(i+.5)/9+Math.sin(k*.7+i*1.7)*H*.06;k?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}g.strokeStyle='#7fa3b5';g.lineWidth=2;g.beginPath();g.moveTo(W*.1,-2);g.bezierCurveTo(W*.3,H*.4,W*.15,H*.6,W*.45,H+2);g.stroke();g.strokeStyle='#b8573f';g.lineWidth=2.2;g.beginPath();g.moveTo(-2,H*.72);g.bezierCurveTo(W*.35,H*.55,W*.5,H*.95,W+2,H*.35);g.stroke();g.strokeStyle='#6a5a48';g.lineWidth=1;for(let i=0;i<5;i++){g.beginPath();g.moveTo(W*(.2+.16*i),H*(.62+.1*Math.sin(i)));g.lineTo(W*(.25+.16*i),H*(.2+.3*R(i+80)));g.stroke()}};

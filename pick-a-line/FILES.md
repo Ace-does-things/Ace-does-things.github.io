@@ -8,6 +8,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 
 | File | What it is |
 |---|---|
+| `driver.js` | Whoever's driving. Corin picked the look from a picture of a low poly figure: a person cut out of flat triangles, no face. Then asked for some down south cowboy clothes on them, so that's what they've got on. |
 | `physics.js` | The wheeling simulation. Plain math: no drawing, no browser, so this file is the part that moves to a game engine. Units: metres, kilograms, seconds, newtons, radians. |
 | `forge.js` | Building an engine out of choices. What you can pick, what each one's made of, and how a set of choices turns into the numbers a simulator needs: bore, stroke, ports, cam, pipes, boost. |
 | `axle.js` | Building an axle out of choices. What each housing is, what fits in it, and how much every piece takes before it lets go. |
@@ -32,6 +33,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `land.js` | Big country from a word: two kilometres of drainage, wall to wall. No drawing in here. Rain cuts the hills first, so every draw runs downhill to one creek and the creek runs out the bottom. |
 | `art.js` | The look. A hand-built miniature of a real place: matte paint, soft low sun, earthy colour, and haze that stacks the ridgelines. Shared by rigs, worlds and the garage. Uses the global T (three.js). |
 | `rigview.js` | Draws any build file. Bodies are cut to fit the rig's own wheelbase and tires; everything under them follows the physics. |
+| `jig.js` | The shop. Every bench in the vehicle creator gets its steel, its bolts, its bearings, its gears, its oil and the stand it's on from here, so they all look like they came out of the same place. |
 | `cutaway.js` | The engine you're building, sliced through its front cylinders the way a museum does it, with the cut faces painted. |
 | `plumbing.js` | Every pipe on the engine you're building: how the air gets in, how the exhaust gets out, fuel lines, mufflers. Turbos and coolers are in boost.js. A pipe is a list of places it goes through. |
 | `boost.js` | What pushes the air in: turbos, the one on a belt, the cooler, and every pipe between them and the engine. Same rules as plumbing.js, which has the rest of the pipes. A turbo is two spirals on one shaft. |
@@ -46,13 +48,20 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `fit.js` | Everything else you can hang on a rig, and the ways to finish one: wheels, paint, stripes, beds, lights, racks, armor. |
 | `treads.js` | Tracks, drawn. One unit is a frame that rocks on the hub, a sprocket up top, a big wheel at each end, small ones between, and a belt that really goes around. |
 | `bolts.js` | Everything that holds one thing to another: frame rails that climb over the axles, link brackets, spring hangers, shackles, shock towers, yokes, boots, wheel wells, and feet for whatever's sitting on top. |
+| `hardware.js` | The small stuff that holds everything else down: bolts, hooks, chain, webbing, ratchets, D-rings. Then the things people strap to a truck: cans, a jack, a shovel, boards. |
+| `freight.js` | What people send you off with, and how it rides. Every load's drawn at its real size, standing on y 0 with its long way along z. |
+| `outfit.js` | What you bolt on that everybody can see: bumpers, a winch, racks, lights, sliders, a snorkel, a tent, cans and a basket. |
 | `bareview.js` | What you see while you're building one from a bare frame. The stands it's up on, the floor of a unibody before there's a body on it, and a truck that never gets a body at all. |
 | `cabin.js` | What it's like in there. Everything a cab is made of: dashes, dials, seats, doors, levers, and what moves when you drive. There are two of each. |
 | `cabfit.js` | What goes in a cab besides the dash: steering wheels, levers, pedals, seats, doors, what's overhead, and what's been left lying around. Builds on Cabin (cabin.js), same rules. |
 | `cabs.js` | Which cab goes in which truck, and what's in each one. The pieces come from cabin.js and cabfit.js. Everything's measured from the top and the middle of the dash. |
-| `towview.js` | What trailers look like, and what a hard day does to a rig's body. Both build on RigView. |
+| `towview.js` | A trailer dressed up so the same code can draw it, and what a hard day does to a rig's body. The trailers themselves are in hitch.js and carts.js. |
+| `hitch.js` | Everything between a truck and what it's pulling, and what a trailer rides on. On the truck: a receiver, a ball on a drop, a plug. |
+| `carts.js` | The three trailers. A trail trailer that started out behind an army jeep, a squared off camper on 33s, and twenty feet of car hauler, with whatever's tied down on them. |
+| `campsite.js` | What's sitting around camp on the opening screen: a chair, a cooler, a coffee pot, a mug, split wood and what you split it on, the tracks the truck left driving in, and the big pines you're looking past. |
 | `overlook.js` | The opening picture: whatever rig you drove last, parked on a ledge over a big lake at the end of the day, with a fire going. |
 | `stage.js` | The garage, and the picture the whole look is judged by: one rig on a dirt two-track, a few boulders, a stand of trees, hills behind, one low sun. |
+| `timber.js` | What a tree weighs, how it stands, what your cuts do to it, and where it goes. No drawing in here, so it runs in plain node. dev/tree.mjs checks it. Lengths in metres, forces in newtons, angles in radians. |
 | `trail.js` | Draws a World: the mountain, everything growing on it, water, flags, dust, tire tracks and the winch line. |
 | `country.js` | Draws a Country: two kilometres of it, sharp under the tires and simpler the farther off it gets. Dust, tracks, grass and flags are the same ones the mountains use |
 | `happen.js` | What happens to a place after it's been made, and a way to ask its road map questions. The land is only numbers. |
@@ -81,6 +90,9 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `steerview.js` | The steering, on a stand. A front axle with both tires on it, the rods, the box with its top sawn off, the pump with its front off, the ram with its near side gone, and the wheel you'd be holding. |
 | `steerroom.js` | The steering bench. The box, the rods, the pump, the ram and the wheel, all hooked up to the front axle on a stand. You pick each piece. One chart shows what it can turn sitting on what. |
 | `controls.js` | Hands and feet. Touch, keys and gamepad come in; steering, gas, brake and buttons go out. Two rules shape it: a thumb never has to look for anything, and nothing needs a third hand. |
+| `foot.js` | On foot. Stop, get out, and walk around seeing what you'd see from there. |
+| `sawview.js` | What cutting down a tree looks like, from a foot away: the trunk with your cuts in it, the stump, logs with their rings, boughs, the saw with its chain going, gloves, an axe, wedges and the lines on the… |
+| `saw.js` | The chainsaw. Get it out of the truck, walk up to a tree, and drop it where you want it. Then limb it, cut it to length, or drag it off with the winch. timber.js knows what the wood does. |
 | `coach.js` | The first few minutes. A hint sits on the control it's about, one or two at a time, and it's gone for good once you've done the thing. Touch only: with a keyboard there's nothing on the screen to point at. |
 | `trouble.js` | The deck of things that go wrong with a rig. Each one does the real thing to the simulation: no belt means no air through the radiator, so it gets hot because it's hot. hit: what happens. |
 | `story.js` | The North Line. Who's in it, who's paying, and every job, as plain data plus a script for each one. STORY.md is the whole thing on paper. |
@@ -100,6 +112,10 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `career.js` | The campaign: its own save, its own money, its own rigs. It borrows the garage's screens for changing a rig and gives them back when you leave, so nothing here ever touches your free garage. |
 | `intro.js` | The opening film. It plays once, the first time you open the campaign, and again any time you ask for it in Settings. |
 | `figures.js` | The moving drawings in the manual. Each one is a function that draws itself 320 across and 200 tall: g is the canvas, t the seconds since the page opened, p which button is picked, and e remembers things… |
+| `ember.js` | How a campfire burns. No drawing and no browser in here: dev/camp.mjs runs it on paper. Three things decide all of it. |
+| `wood.js` | Firewood, and everything else you can pick up off the ground and carry: sticks, limbs, cones, needles, dry grass, bark, pitch, rounds, splits and rocks. Grain makes the shapes. |
+| `flame.js` | What a campfire looks like. The wood lies where it was put and chars from the end that's in the fire, the coals breathe, and the flames stand on whatever's actually burning, as tall as the heat says. |
+| `camp.js` | Camp: rings of rock, the fire, sitting by it, and putting it out. Everything you do out there is one big button (foot.js) plus a few small ones beside it for whatever else makes sense right then. |
 | `manual.js` | The manual. Everything in the game, explained, with a drawing that moves for the parts that are easier to see than to read about (figures.js). |
 | `lab.js` | The dev screen. It's behind a password in Settings, so play testers don't wander into it. None of it is in the way until it's unlocked. The password isn't written down here, only what it scrambles to. |
 | `reel.js` | What you watch while something loads: an electric XJ, as few flat pieces as it takes, driving along a lake at the end of the day with a drone alongside. |
@@ -118,6 +134,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/box.mjs` | the gearbox bench: do the teeth make the ratios in the catalog, does anything already saved change, do the right things break, and does the bench work when you press things. node dev/box.mjs [DIR]. |
 | `dev/brake.mjs` | the brake bench: do the numbers add up, does anything already saved change, does the sim do what the bench says, and does the bench work when you press things. node dev/brake.mjs [DIR]. |
 | `dev/cab.mjs` | the cabs: does every rig get its own, is anything missing or sticking out, do the needles and levers move, can you see out, and does it come and go cleanly. node dev/cab.mjs [DIR] |
+| `dev/camp.mjs` | node dev/camp.mjs [only] firewood, rock rings and campfires. only: paper (no browser), game or dry The fire on paper first, in plain node. |
 | `dev/career.mjs` | plays the campaign by itself, with no picture: can every job be finished, and does what's supposed to go wrong go wrong? node dev/career.mjs [DIR] [job,job] env WARP=1 checks the story and skips the driving |
 | `dev/check.sh` | Tests a commit on a copy of it, in the background, so you can keep working: dev/check.sh NAME "lab.mjs;room.mjs;career.mjs . posted" [commit] What each one said ends up in /tmp/check-NAME.txt. |
 | `dev/clash.mjs` | node dev/clash.mjs every script shares one set of names. This says if two of them want the same one |
@@ -125,8 +142,10 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/cost.mjs` | What a frame costs, piece by piece. node dev/cost.mjs [rig map seed hour k] (env: WH=874x402 SCALE=2 SITE=dir N=6 PARTS=0) There's no graphics chip here, so the milliseconds are a stand-in: only compare them… |
 | `dev/drive.mjs` | physics with no picture: does it sit still, move, tow, bend and burn the way it should? node dev/drive.mjs |
 | `dev/drive2.mjs` | part two of drive.mjs: suspensions somebody drew or said, tied corners, cutting brakes |
+| `dev/driver.mjs` | whoever's driving: do they fit in everything, with their hands on the wheel, their hat under the roof and nothing in the way of the view. |
 | `dev/engine.mjs` | engines you build, with no picture and no simulator: do the choices always add up to something, do the real ones come out real, and do they drive right? node dev/engine.mjs |
 | `dev/fell.mjs` | small trees: how fast each rig has to be going to knock one over, and what stays standing. node dev/fell.mjs |
+| `dev/foot.mjs` | node dev/foot.mjs [only] getting out of the truck and walking around, on a pretend phone with real thumbs. only: roam, yard, far or job |
 | `dev/frame.mjs` | frames: do they weigh, twist and bend about what real ones do, does anything already saved change, and does the page work when you press things. node dev/frame.mjs [DIR]. ONLY=paper, room or camp does one part |
 | `dev/fuzz.mjs` | node dev/fuzz.mjs [how many] [first seed] builds rigs nobody would build and makes sure none of them blows up: parked, flat out, over bumps, dropped, reversed |
 | `dev/garage.mjs` | somebody who's just started, in the garage, pressing everything: nothing that can be pressed should leave you with a rig you can't keep, and every page can be put back. node dev/garage.mjs [DIR] |
@@ -150,6 +169,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/room.mjs` | the engine room, on a pretend phone: open it, change things, dyno it for real, hear it, save it, drive it, and buy one in the campaign. node dev/room.mjs [DIR]. ONLY=room, none or camp does one part |
 | `dev/score.mjs` | node dev/score.mjs which song plays when: gravel, a day off, the survey cap, night, rain, June on the radio, and the quiet after a song ends |
 | `dev/sheets.mjs` | Reads the forty sheets the way a surveyor would and writes down what's on each one, so the job board can talk about a place without having to build it first. |
+| `dev/shop.mjs` | the benches as things you could build: is every piece touching something that's touching the floor, does anything go through the floor, and is it light enough for an old phone. No browser. |
 | `dev/shot.mjs` | node dev/shot.mjs OUT.png WxH "js step" "js step" ... |
 | `dev/slide.js` | for the tests: put a slider that clicks between sizes on the one with this name, and let go of it. False if none of them has it |
 | `dev/start.mjs` | a brand new player: one stock Cherokee, everything else earned, and starting over. Then an old phone that already has versions of Corin's rigs on it. node dev/start.mjs [DIR] |
@@ -157,6 +177,8 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/studio.js` | A plain grey room for looking at a rig, and a check for anything that isn't bolted to anything. Used by dev/studio.mjs |
 | `dev/studio.mjs` | Look hard at a rig. node dev/studio.mjs look OUT.jpg RIG view view ... views: front34 rear34 side front rear top under axle0 axle1 ... |
 | `dev/tire.mjs` | the tire bench: are the numbers close to tires people have measured, does anything already saved change, do the right things go wrong, and does the bench work when you press things. node dev/tire.mjs [DIR]. |
+| `dev/towed.mjs` | Trailers, loads, tracks and bolt-ons: is all of it fastened to something, and does the picture leave the physics alone? No browser. node dev/towed.mjs everything. |
+| `dev/tree.mjs` | felling a tree with your own cuts. node dev/tree.mjs [paperorgameorbigorjob] paper: the wood and the hinge by themselves, in plain node. The rest is on a pretend phone with real thumbs. OUT=dir keeps pictures |
 | `dev/turn.sh` | Runs one test or picture tool when there's room for it: dev/turn.sh node dev/lab.mjs A test opens a whole browser with no graphics chip, and a small machine can only stand about three of those at once. |
 | `dev/under.mjs` | bridges: over them, off the side of them, and under them. A tire down in the creek used to feel the deck as a wall it could climb. node dev/under.mjs [DIR] [how many sheets] |
 | `dev/voices.mjs` | do people talk when they should? node dev/voices.mjs The website copy on a pretend iPhone: the opening scene, a job's radio, pausing, a missing clip and no signal |
@@ -184,7 +206,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/sound/sounds.py` | The sound library, everything that isn't music: python3 dev/sound/sounds.py -> sound/*.mp4 and sound/library.json Engines and buttons are made from scratch here. |
 | `dev/sound/theme.py` | LOW RANGE. The main theme for Pick a line. E major, 84 to the minute, with a lope. The guitar part is real: E shapes slid up the neck with the top two strings left open, so a person could play it. |
 | `dev/film/cut.py` | Cut the opening film together: python3 dev/film/cut.py SHOTS_DIR [WATCH.mp4] SHOTS_DIR is where film.mjs roll put the shots. Run dev/sound/northline_fx.py first for the sounds. |
-| `dev/film/driver.js` | Whoever's driving: a person cut out of flat triangles, no clothes, no face, one gray all over. Corin picked the look from a picture of a low poly figure. |
+| `dev/film/driver.js` | Who's driving in the film. It's the same one that drives in the game now (driver.js), hat and all, and view.update() already moves them. This only makes sure there's one in the seat. |
 | `dev/film/film.js` | Runs the shots: puts a rig somewhere, drives it with the real physics, and moves a camera around it. |
 | `dev/film/film.mjs` | node dev/film/film.mjs stills OUT.png shot@secs shot@secs ... looks at moments node dev/film/film.mjs roll OUTDIR shot shot ... |
 | `dev/film/lens.js` | The film camera. The game draws a frame the way it always does; this draws it several times with the lens, the shutter and the dots moved a little, and adds them up. |

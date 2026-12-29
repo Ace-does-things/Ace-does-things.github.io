@@ -37,6 +37,21 @@ After this list there's a studio pass, to make it feel like a well-designed phon
 - [ ] "Add better looking clouds"
 - [ ] "Also, add more realistic tire deformation at low pressures"
 
+## Being built right now, and where (Dec 28, 2026)
+
+Several chats work on this at once. Before starting something, look here and at the branches on GitHub. These are close to done in one chat, on their own branches, and go on main as each one passes its tests. Please don't start a second one of any of them.
+
+| What | Branch | Its own files |
+|---|---|---|
+| Chapter three, The high side: all six jobs, a mine, slabs, odd jobs in the fall | `high-side` | `high.js`, `bore.js`, `crags.js`, `dev/high.mjs` |
+| Getting out on foot, and felling a tree with your own cuts | `felling` | `foot.js`, `saw.js`, `sawview.js`, `timber.js`, `dev/foot.mjs`, `dev/tree.mjs` |
+| Firewood, brush, rock fire rings, campfires | `campfire` | `wood.js`, `ember.js`, `flame.js`, `camp.js`, `dev/camp.mjs` |
+| Free roam land that keeps going | `open-country` | `atlas.js`, `folio.js`, `frontier.js`, `tract.js`, `survey.js`, `wilds.js`, `places.js`, `dev/country.mjs` |
+| Speed on every phone down to an iPhone SE 2, and a level above High | `speed` | `joined.js`, `dev/fast.mjs`, `dev/quick.mjs` |
+| Models of trailers, loads, bolt-ons and track kits | `tow-models` | `carts.js`, `freight.js`, `hardware.js`, `hitch.js`, `dev/towed.mjs` |
+| Models on the benches, and the opening camp | `bench-models` | `jig.js`, `outfit.js`, `dev/shop.mjs` |
+| Every other model gone over, body shapes, the test yard, new sounds. Everything above lands here first | `model-pass` | `works.js`, `yard.js`, `things.js`, `shapes.js` |
+
 ## Rules for working on it
 
 1. One step at a time. Each one goes live when it works, then gets ticked off here.
@@ -161,7 +176,7 @@ Its own mode on the opening screen, with its own save. The whole plot and every 
 - [x] Corin's Suno take of it is the one in the game: `dev/sound/in/northline-suno.m4a`, put on the cuts by `dev/sound/bring_northline.py`. The paper, the pencil and the lake ice are ElevenLabs (`dev/sound/in/film`), and every engine is the one that rig really has
 - [x] Every rig bolted together properly, in the game as well as the film (`bolts.js`). Frame rails and crossmembers, brackets on both ends of every arm, link, spring and shock, engines and gearboxes on mounts, seats and tanks and bars held by something, wheel wells, bearings on the cat's shafts. Tie rods, drag links and steering racks move when you steer. The trailers got the same
 - [x] The truck bugs from the December 27 list. You can see out of the Samurai camper, and the engine bay is closed off from every driver's seat. No more slots in pickup beds beside the wheels, square flaps hanging out past the front bumper, ragged corners on the pickups' hoods, or two side markers on one corner of a wagon. Both campers' boxes sit on their trucks instead of in them, and the snowcat's step clears its tracks. Shackles, coils and driveshaft joints don't turn around their own length when the truck turns
-- [ ] A driver in the seat. The film has one, cut out of flat triangles the way Corin wanted (`dev/film/driver.js`): hands on the wheel, arms that follow it, head that looks where he's going. The game doesn't yet
+- [x] A driver in the seat, in the game as well as the film (`driver.js`). Cut out of flat triangles the way Corin wanted, in down south cowboy clothes: straw hat, pearl snap shirt, jeans, big buckle, boots. They sit in whatever seat the rig's really got, sized to fit under its roof, with their hands on the wheel and their feet on the pedals. One hand does the shifting. They look into a turn, and over their shoulder backing up. From their own eyes you see arms and knees and never the hat. They take the same number of draws as an empty seat, and they get out when you do. `dev/driver.mjs` checks all of that in every rig
 
 - [x] Hired: Long Draw Field Company, Harlow, Idaho. A company truck, forty blank sheets from 1986, and a first job
 - [x] Chapter one, "Thaw": six jobs you can play start to finish. Every one of them changes on you partway through: a hillside goes, a pipe blows out, a bridge knows what you weigh, trees come down at night, somebody's hurt, the creek takes the bridges
@@ -256,8 +271,17 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 - [x] Pick a rig before each later job: the last one, another you own, or a new build. `node dev/which.mjs`
 - [x] Anything that's a number going up or down is a slider: tire size, air, transfer case and axle gears, shaft splines. A group of choices whose names are all numbers in order turns into one by itself (`Shop.rungs`), so new parts get it for free. Corin asked for this Dec 27
 - [x] Real interiors, a different one for every rig: its own dash with gauges that read what the truck's doing, a wheel, levers and pedals that move when you use them, seats, doors, a ceiling, and whatever people leave in a truck. The rules are in `ART.md` under Inside a cab. `node dev/cab.mjs`
-- [ ] Get out and fell a tree with your own cuts
-- [ ] Firewood, brush, rock fire rings, campfires
+- [x] Get out and fell a tree with your own cuts. Walk around outside the truck anywhere, get the saw out of the back, and drop any tree the way you want it: aim it, cut the face, leave a hinge, drive wedges, bore it, or pull it with the winch. Then limb it, cut it to length, roll it or drag it off. Trees across roads get cut the same way. How it works is just below. `node dev/foot.mjs` and `node dev/tree.mjs`
+- [x] Firewood, brush, rock fire rings, campfires. Gather it, split it, stack it, haul it, build a ring, light it, sit by it till morning, put it out. See Firewood and campfires below. `node dev/camp.mjs`
+
+How being on foot works: `foot.js` is all of it. `Foot.out()` puts you beside the truck and `Foot.in_()` puts you back in. Anything you can do out there makes an offer, `Foot.offer(id,fn)`, and the nearest one you're facing gets the one big button. `Foot.hands` is what you're carrying. The top of the file lists everything another file can use. The truck keeps being worked out while you're close to it and sleeps where it sat past 27 metres.
+
+How felling works, in three files:
+- `timber.js` is the wood, with no drawing in it. A tree has a weight, a middle, a lean and a heavy side, always the same ones for the same tree (`weigh`). A cut is a handful of numbers (`cuts`): which way it's aimed, how deep and how open the face is, how high the back cut sits, how far in it's come. `hold` takes the shape of the wood that's left, works out how strong it is, and says whether the tree stands, goes, sits back on the bar or splits. `step` is the fall: a stiff pole on a hinge that lets go a bit at a time, with wind, other trees, the winch and the truck all pushing on it. `plan` runs that ahead of time for the line on the ground, so the line is never a promise the wood can't keep. `rest`, `bend` and `buck` are the log afterwards: what it's lying on, which side is squeezed, and when that shuts on the bar.
+- `sawview.js` is what it looks like. `Bark` builds a trunk with your cuts in it, `Kitbag` is the saw, gloves, axe and wedges, `Chalk` is the lines on the ground.
+- `saw.js` is the part you play. `Saw.trees` is every tree you've put a saw to and `Saw.logs` is every length of trunk on the ground. `lay()` puts logs and stumps in the ground the tires feel. `write()` and `read()` are the save: by map and word in free roam (`line-cuts`, the last twelve places), and inside the job in the campaign (`keep.js`).
+- When a piece comes off short enough to carry, or a limb comes off, it goes to `Wood.drop(kind,n,kg,at)` if there is a `Wood`, which is where firewood takes over.
+- Trees really lean now, in the picture too (`leant` in `trail.js`). What you see is what you cut for.
 - [ ] Land that keeps going, for free roam
 - [ ] Faster at every quality level, down to an iPhone SE 2, and a level above High
 
@@ -278,23 +302,49 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - [x] Brakes: discs or drums, calipers, rotors, pads, what helps your foot and how much goes to the back, on a stand you can watch work. Stop it from 60, or ride it down a mountain till they glow
 - [x] Cooling: the radiator, fans, pump, thermostat, cap and what's in it, sawn in half so you can follow the water. See how hot it runs doing six things on any kind of day, or run it and watch
 - [x] Steering: the box, the rods, the pump, a ram, the wheel and how the front end's lined up, cut open on a stand with the tires on it. See what it can turn sitting on what, how fast, and how much road it takes
-- [ ] Every model, side by side. Gone over so far: every truck's body, face, wheels and hubs, the people, the road grader, the cabins, buses, mines and tanks at the end of old roads, bridges, gates, culverts, the lookout, the power line, signs, flags and the test yard. Going over now: trailers, loads, tracks, the benches, and the camp on the opening screen. What they have to live up to is in `ART.md`
+- [x] Every model, side by side. Gone over: every truck's body, face, wheels and hubs, the people, the road grader, the cabins, buses, mines and tanks at the end of old roads, bridges, gates, culverts, the lookout, the power line, signs, flags, the test yard, the three trailers and how they hook up, everything they and the trucks haul, tracks, what you bolt on (winch, bumpers, sliders, racks, lights, snorkel, tent, cans, basket), every bench in the vehicle creator, and the camp on the opening screen. What they have to live up to is in `ART.md`
+- [ ] The models nobody's gone over yet: the inside of the snowcat, and flares, side steps, cages and the toolbox, which are still drawn by each body
 - [ ] Sound
+
+## Firewood and campfires
+
+A play tester asked to collect trees and brush as firewood, light fires and build fire pits out of rocks. All of it happens on foot: one big button for whatever you're looking at, up to three small ones beside it, and hold for anything that takes effort.
+
+**The four files.** `ember.js` is the fire as numbers and nothing else, so it runs in plain node. `wood.js` is the shapes (`Grain`) and everything you handle (`Wood`): what lies on the ground, your arms, stacks, the axe, the truck bed. `flame.js` is what a fire looks like. `camp.js` (`Camp`) is rings, buttons, sitting, putting out, saving, the map mark and the grass fire.
+
+**The fire.** Every piece on it has a kind (`Ember.K`), thickness, length, dry weight and water in it. A piece catches when the heat soaked into its skin covers warming it and boiling its water off, so grass goes with a match and a log doesn't. Fine stuff heaped on is a mat that cuts off the air, and so does dirt. Burnt wood drops into a bed of coals under ash that holds heat for hours. Water boils off before anything gets hotter, and the ground under it keeps its own heat, which is why you stir and feel. Rain, wind, shelter (rocks and a pit), snow, the hour and the weather all go in. Real units: kilograms, seconds, watts.
+
+**Wood on the ground** is made as you walk, 10 m squares, the same every time for the same map word: under trees, thick in cuts and burns, no wood on slickrock or road, small stuff hidden by deep snow. Only what you've taken is remembered. Rocks go from fist size up to `Wood.LIFT` (45 kg). An armload is 13 kg.
+
+**Rings.** Five rocks set down close together make a camp. After that each one you set down takes the nearest open place on the circle and settles on the ground or on the rock under it.
+
+**The truck.** `Wood.weigh` adds the load's mass and pull to the truck you're in without rebuilding it (so it stays dented, rolled or hitched). It takes room like other gear. Roll an open bed or a roof rack and it all lands on the ground. A closed body keeps it.
+
+**What's kept.** `localStorage` `line-camps`: by map and word, the camps, loose pieces, stacks and what's been picked up, plus what's in the back of each rig. Limits: 8 maps, 3 camps a map, 90 loose pieces, 6 stacks of 60, 22 rocks a ring, 40 pieces on a fire. Time away is run off the fires when you come back, up to 10 hours. Backups carry it. On a job nothing is kept after the job, and you need the axe, shovel, water and gas can in your load. In free roam the truck has all of them.
+
+**Hooks into the rest.** `Foot.offer('camp',...)` for the buttons, `Foot.hands` for your arms, `Foot.rig` for tools in view, `Foot.duck` for sitting. Cutting up a felled tree calls `Wood.drop(kind,n,kg,at)` with `'rounds'` or `'brush'`. `App.draw` calls `Camp.frame`. `Camp.wire` wraps `Chart.marks` (the map), `Lay.trip` and `App.setMap` (the Start at camp button) and `Foot.end` (your armload goes down). `job.js` lets `Camp.warm` stand in for a bedroll.
+
+**Left burning.** Only in free roam on the big maps, clear or smoky, little snow, in the dry country or at midday and evening elsewhere, with wind of 3.2 m/s or more (5 with a pit and six rocks) and you over 55 m off. Smoke and a warning after 20 seconds, into the grass at 170. Coming within 30 m ends it.
+
+**Sounds** are in `sound/ring.mp4`. Four loops hand over to each other as a fire goes (`twigfire`, the old `fire`, `coals`, and `greenwood` under it) in `Camp.hear`, and the one-shots play through `Camp.snd`.
 
 ## How to check a change
 
 - `node dev/world.mjs` the old mountains must come out exactly the same
+- `node dev/camp.mjs` firewood and campfires: the fire on paper, then gathering to putting it out on a pretend phone, saving and coming back, and one left burning. `paper` for just the numbers, which is quick
 - `node dev/drive.mjs` physics: sits still, climbs, turns, tows, bends, burns. Then drawn suspensions, tied corners, cutting brakes, and the plain-words reader (`dev/drive2.mjs`)
 - `node dev/fuzz.mjs 60 1` sixty random rigs from seed 1. Slow, so run it when the physics or the build files change
 - `node dev/app.mjs` the phone app start to finish. `node dev/inclaude.mjs` the copy inside Claude
 - `node dev/cost.mjs` what a frame costs, piece by piece. Compare before and after, never as real speed
 - `node dev/lab.mjs` the dev screen, the repair button and every page of the manual. `node dev/roads.mjs` every bridge and fallen tree on every sheet. `node dev/under.mjs` over, off and under the bridges. `node dev/keep.mjs` closing the game partway through a job
+- `node dev/foot.mjs` getting out and walking around, with real thumbs. `node dev/tree.mjs` felling: the wood on paper, then every step by touch, a log you can drive over, one on the truck, and closing the game. Add `paper`, `game`, `big` or `job` for one part of it. `paper` needs no browser and takes a second
 - `node dev/start.mjs` somebody new: one rig, what's locked, what opens it, the reset button, and a phone that already had his rigs on it. The other tests load `dev/mine.js`, which puts the dev password in
 - `node dev/garage.mjs` somebody who's just started, pressing everything in the garage: nothing they can press leaves them with a rig they can't keep, and every page can be put back
 - `node dev/revs.mjs` over-revving: what's safe, what isn't, and what it costs you
 - `node dev/axle.mjs` axles you build: the numbers, every button on the bench, and buying one in the campaign. `ONLY=paper` for just the numbers, which is quick
 - `node dev/box.mjs` the same for gearboxes, transfer cases and driveshafts
 - `node dev/tire.mjs` tires and wheels, the same way. `node dev/brake.mjs` brakes, and that the sim gets as hot as the bench says. `node dev/cool.mjs` cooling, the same way
+- `node dev/shop.mjs` every bench with every kind of part on it, no browser needed, about ten minutes: nothing floats, nothing goes through the floor, nothing's too heavy for an old phone. `ONLY=axle` for one bench, `SAY=1` to name what's loose. The parts are in `jig.js`, and `ART.md` says how to use them
 - `node dev/frame.mjs` frames, the same way
 - `node dev/bare.mjs` building a truck from a bare frame, the same way: 1,500 random ones on paper, one built by pressing things, and one paid for a piece at a time
 - `node dev/engine.mjs` engines you build, as numbers. `node dev/room.mjs` the engine room on a pretend phone, dyno and recording included
@@ -308,6 +358,8 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - `node dev/film/stills.mjs p-red,j-first` takes those two pictures again, after the land or the light changes. No names takes all of them, a few minutes. They go in `pics/`: `p-` is a world, `s-` is the same world for the short wide tiles a phone has room for, `j-` is a job, `g-` is any other day by its weather. `dev/film/stills.js` says where each one's taken from. `node dev/wall.mjs` draws June's forty sheets again
 - `python3 tools/dialfont.py` makes the digits the readouts use, `fonts/dial.woff2`. It needs `pip install fonttools brotli`
 - `node dev/score.mjs` which song plays when
+- `node dev/towed.mjs` trailers, loads, tracks and bolt-ons, with no browser: everything's fastened to something, every load fits in four kinds of truck with two straps on it, teeth meet the belt, and the physics doesn't change with the picture. Add `loads`, `trailers`, `tracks` or `bolts` for just one
+- `node dev/soft.cjs OUT.png "new:toyota~{\"haul\":{\"cargo\":[\"drum*2\"]}}" front34 rear34 under side` pictures of any rig, trailer or load in a few seconds, with no browser. The top of the file says what else it takes
 - `node dev/studio.mjs built` thirteen trucks put together from a bare frame, checked the same way. Run it when a frame, body or axle drawing changes
 - `node dev/studio.mjs check` every rig on the stand: nothing loose, no link ending in thin air, nothing inside a tire, no shackle or link turning around its own length when the rig does. `node dev/studio.mjs tight` measures it: anything that stops more than about 4 mm short of the part it's bolted to, and by how much. `node dev/studio.mjs through` lists bars that pass through something solid. Tie rods are clear. Still to do: shocks that brush a spring plate or a frame rail, and a driveshaft through the middle crossmember on some of the trucks. All of it's up underneath `node dev/studio.mjs look OUT.jpg monster under front` pictures of one, from any side. Run it after touching a model
 - `node dev/film/film.mjs stills OUT.png bridge@3` one frame of the opening film. `node dev/film/film.mjs focus - bridge` says how soft the background is. `node dev/film/film.mjs roll DIR bridge` films a shot (slow, five minutes each or so), then `python3 dev/film/cut.py DIR` cuts it all together

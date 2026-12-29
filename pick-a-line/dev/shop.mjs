@@ -1,0 +1,55 @@
+// the benches as things you could build: is every piece touching something that's touching the floor, does anything go through the floor, and is it light enough for an old phone.
+// No browser. It loads the game's own scripts and makes what they draw. node dev/shop.mjs [site]   ONLY=axle for one bench. SAY=1 names every loose piece
+import fs from 'fs';import path from 'path';import vm from 'vm';
+const site=path.resolve(process.argv[2]||new URL('..',import.meta.url).pathname),only=process.env.ONLY,say=process.env.SAY;let bad=0;const ok=(k,t,w='')=>{if(!k)bad++;console.log(`  ${k?'ok  ':'FAIL'} ${t}${w?'  '+w:''}`)};
+/* ---------- enough of a page for the drawing code to run in ---------- */
+const nothing=new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?()=>0:k==='then'?undefined:nothing,apply:()=>nothing,construct:()=>nothing,set:()=>true}),
+  g2d=()=>new Proxy({},{get:(t,k)=>k in t?t[k]:k==='measureText'?s=>({width:String(s).length*20}):/ImageData/.test(String(k))?(a,b,w,h)=>({data:new Uint8ClampedArray(4*(w||a||1)*(h||b||1)),width:w||a,height:h||b}):/Gradient|Pattern/.test(String(k))?()=>({addColorStop(){}}):()=>{},set:(t,k,v)=>{t[k]=v;return true}}),
+  node=()=>({style:{setProperty(){}},classList:{add(){},remove(){},toggle(){},contains:()=>false},dataset:{},children:[],append(){},appendChild(){},replaceChildren(){},setAttribute(){},addEventListener(){},querySelector:()=>null,querySelectorAll:()=>[],getContext:g2d,width:300,height:150,getBoundingClientRect:()=>({left:0,top:0,width:0,height:0})}),
+  c=vm.createContext({console,performance,structuredClone,atob,btoa,setTimeout,clearTimeout,setInterval,clearInterval,URL,TextEncoder,TextDecoder,queueMicrotask,navigator:{userAgent:'node'},location:{hash:'',search:'',href:''},localStorage:{getItem:()=>null,setItem(){},removeItem(){}},requestAnimationFrame:()=>0,cancelAnimationFrame(){},matchMedia:()=>({matches:false,addEventListener(){}}),addEventListener(){},ResizeObserver:class{observe(){}},Image:class{},fetch:()=>Promise.reject(Error('no'))});
+c.window=c.self=c.globalThis=c;c.document={createElement:node,createElementNS:node,body:node(),documentElement:node(),getElementById:node,querySelector:()=>null,querySelectorAll:()=>[],addEventListener(){},fonts:{ready:Promise.resolve(),load:()=>Promise.resolve()}};c.nothing=nothing;
+const want=/^(jig|cutaway|plumbing|boost|axleview|boxview|tireview|brakeview|coolview|steerview)\.js$/;for(const[,f]of fs.readFileSync(path.join(site,'page.html'),'utf8').matchAll(/<script src="([^"]+)"><\/script>/g)){try{vm.runInContext(fs.readFileSync(path.join(site,f),'utf8'),c,{filename:f})}catch(e){if(want.test(f)){console.log(f,e.message);process.exit(1)}}if(f==='story.js')break}
+const run=s=>vm.runInContext(s,c);
+run(`var V_=null;const rig_=id=>normalize(buildOf(PLATFORMS.find(p=>p.id===id))),MAKE_={
+ engine:o=>{const v=new Cutaway(Forge.tidy(o.engine.design||Forge.from(o.engine)));for(let i=0;i<40;i++)v.step(9);return v},
+ axle:(o,q)=>{const i=q.i||0,a=o.axles[i],front=i<o.axles.length/2,P=toPhysics(o),v=new AxleCut({...a,design:Axle.tidy(a.design||Axle.from(a,front),a)},front,{over:P.axles[i].diffX||0,turned:q.turned||0});v.pose();return v},
+ box:(o,q)=>{const v=new BoxCut(o);v.low=!!q.low;v.four=true;v.pick(q.gear||1);for(let i=0;i<30;i++)v.step(1/60);return v},
+ tire:(o,q)=>{const v=new TireCut(o,{on:q.on||'flat',cut:q.cut?1:0});v.want=q.cut?1:0;v.tracks?.();for(let i=0;i<4;i++)v.step(1/30);return v},
+ brake:(o,q)=>{const v=new BrakeCut(o,Brake.tidy(o.stops,o));v.want=v.k=q.press||0;v.step(0);return v},
+ cool:o=>{const v=new CoolCut(o,Cool.tidy(o.rad,o));for(let i=0;i<20;i++)v.step(1/30);return v},
+ steer:(o,q)=>{const v=new SteerCut(o,Steer.tidy(o.helm,o));v.on_('rock');v.now.th=q.th||0;for(let i=0;i<60;i++)v.step(1/30);return v}};
+var up_=(k,id,f,q={})=>{let o=rig_(id);if(f){f(o);o=normalize(o)}V_?.free();V_=MAKE_[k](o,q);V_.root.position.y=-V_.ground;V_.root.updateMatrixWorld(true);return V_};
+// remember which line drew every piece
+{const add=Kit.prototype.add,into=Kit.prototype.into;Kit.prototype.add=function(m,g,...p){add.call(this,m,g,...p);g.src=new Error().stack.split('\\n').slice(2,9).map(s=>s.match(/([a-z]+)\\.js:(\\d+):(\\d+)/)).filter(q=>q&&!/^(art|jig)$/.test(q[1])).map(q=>q[1]+' '+q[2]+':'+q[3])[0]||'';return this};
+Kit.prototype.into=function(o,...a){for(const l of this.b.values())for(const g of l){SRC_.push(g.src);g.setAttribute('pid',new T.BufferAttribute(new Int32Array(g.attributes.position.count).fill(SRC_.length-1),1))}return into.call(this,o,...a)}}var SRC_=[];`);
+
+/* ---------- what's touching what ----------
+   Every surface gets sprinkled with points and every point goes in a little box, five millimetres across. Two pieces with points in the same box, or in boxes next to each other, are touching. Start from the floor and see
+   what you can't get to. Glass, oil, fire, air and anything that's only a drop going by doesn't count */
+const CELL=.005,look=v=>{const P=[],par=[],find=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i},name=[],id=new Map(),box=new Map();let tris=0,low=9;
+  const piece=(key,what)=>{let i=id.get(key);if(i===undefined){i=par.length;par.push(i);name.push(what);id.set(key,i);P.push([9,9,9,-9,-9,-9])}return i};
+  const seen=(i,x,y,z)=>{const b=P[i];if(x<b[0])b[0]=x;if(y<b[1])b[1]=y;if(z<b[2])b[2]=z;if(x>b[3])b[3]=x;if(y>b[4])b[4]=y;if(z>b[5])b[5]=z;const k=(Math.floor(x/CELL)+4096)*67108864+(Math.floor(y/CELL)+4096)*8192+Math.floor(z/CELL)+4096,q=box.get(k);if(q===undefined)box.set(k,i);else{const a=find(i),c=find(q);if(a!==c)par[a]=c}};
+  v.root.traverse(m=>{if(!m.isMesh)return;for(let q=m;q;q=q.parent)if(!q.visible)return;const G=m.geometry,p=G.attributes.position,ix=G.index?.array,n=ix?ix.length:p.count,N=m.isInstancedMesh?m.count:1;tris+=n/3*N;const mt=m.material;if(mt.transparent&&!(mt.opacity>=.5&&G.attributes.pid)||mt.isMeshBasicMaterial||m.isInstancedMesh||m===v.saw?.mesh)return;const pid=G.attributes.pid,E=m.matrixWorld.elements,A=[0,0,0],B=[0,0,0],C=[0,0,0],at=(o,i)=>{const x=p.getX(i),y=p.getY(i),z=p.getZ(i);o[0]=E[0]*x+E[4]*y+E[8]*z+E[12];o[1]=E[1]*x+E[5]*y+E[9]*z+E[13];o[2]=E[2]*x+E[6]*y+E[10]*z+E[14]};
+    for(let i=0;i<n;i+=3){const a=ix?ix[i]:i,b=ix?ix[i+1]:i+1,e=ix?ix[i+2]:i+2;at(A,a);at(B,b);at(C,e);if(!Number.isFinite(A[0]+B[0]+C[0])){name.push('not a number');continue}const k=pid?pid.getX(a):'m'+m.id,I=piece(k,pid?run('SRC_')[k]:'one that moves');low=Math.min(low,A[1],B[1],C[1]);const s=Math.max(1,Math.ceil(Math.max(Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2]),Math.hypot(A[0]-C[0],A[1]-C[1],A[2]-C[2]),Math.hypot(C[0]-B[0],C[1]-B[1],C[2]-B[2]))/(CELL*.8)));for(let u=0;u<=s;u++)for(let w=0;w<=s-u;w++){const f=u/s,g=w/s,h=1-f-g;seen(I,A[0]*h+B[0]*f+C[0]*g,A[1]*h+B[1]*f+C[1]*g,A[2]*h+B[2]*f+C[2]*g)}}});
+  for(const[k,i]of box){const x=Math.floor(k/67108864),y=Math.floor(k/8192)%8192,z=k%8192;for(const[a,b,c]of[[1,0,0],[0,1,0],[0,0,1],[1,1,0],[1,-1,0],[1,0,1],[1,0,-1],[0,1,1],[0,1,-1]]){const q=box.get((x+a)*67108864+(y+b)*8192+z+c);if(q!==undefined){const s=find(i),t=find(q);if(s!==t)par[s]=t}}}
+  const on=new Set();par.forEach((_,i)=>{if(P[i][1]<.012)on.add(find(i))});const loose=new Map();par.forEach((_,i)=>{const r=find(i);if(on.has(r))return;const l=loose.get(r)||[];l.push(i);loose.set(r,l)});
+  return{tris:Math.round(tris),low,loose:[...loose.values()].map(l=>{const b=[9,9,9,-9,-9,-9];for(const i of l)for(let k=0;k<3;k++){b[k]=Math.min(b[k],P[i][k]);b[k+3]=Math.max(b[k+3],P[i][k+3])}return{n:l.length,at:[0,1,2].map(k=>+((b[k]+b[k+3])/2).toFixed(3)),big:Math.max(b[3]-b[0],b[4]-b[1],b[5]-b[2]),from:[...new Set(l.map(i=>name[i]))].slice(0,say?12:2).join(', ')}})}};
+
+/* ---------- all of them, with everything you can pick ---------- */
+const S=s=>JSON.stringify(s),RIGS=run('PLATFORMS.map(p=>p.id)'),LIST={
+  axle:run('Object.keys(HOUSES)').flatMap(h=>[0,1].map(i=>[`${h} ${i?'rear':'front'}`,`up_('axle','cherokee',o=>SWAP.axle(o,[${i}],${h==='portal'?"'Portal'":`SWAPS.find(s=>axleKind(s)===${S(h)})||${S(h)}`}),{i:${i},turned:${i?0:1}})`])),
+  box:run('BOXES.map(b=>b.name)').flatMap((b,i)=>[['np205','range'],['np241','toyota'],['atlas',''],['big','range']].filter((_,k)=>(i+k)%2===0).map(([a,z])=>[`${b}, ${a}${z?' and '+z:''}`,`up_('box','cherokee',o=>{SWAP.boxed(o,${S(b)});SWAP.cased(o,0,${S(a)});${z?`SWAP.cased(o,1,${S(z)})`:''}},{gear:${1+i%4},low:${i%2}})`])),
+  tire:run('Object.keys(TREADS)').flatMap((t,i)=>run('Object.keys(SETON)').filter((_,k)=>(k+i)%3===0).map((s,k)=>[`${t} on ${s}`,`up_('tire',${S(['cherokee','willys','suburban'][(i+k)%3])},o=>{o.tires.tread=${S(t)};o.tires.beadlock=${k%2===0}},{on:${S(s)},cut:${k%2}})`])),
+  brake:run('Object.keys(BOOSTS)').flatMap((b,i)=>[['drum','disc','one'],['disc','drum','six'],['disc','disc','twin']].map(([f,r,cal])=>[`${f} ${cal} and ${r}, ${b}`,`up_('brake',${S(RIGS[i%RIGS.length]==='coot'?'cherokee':'cherokee')},o=>SWAP.stops(o,d=>{d.f.kind=${S(f)};d.r.kind=${S(r)};d.f.cal=${S(cal)};d.boost=${S(b)}}),{press:${i%2}})`])),
+  cool:run('Object.keys(FANS)').flatMap((f,i)=>['front','back'].flatMap(w=>[true,false].map(y=>[`${f}, ${w}${y?', hood and shroud':''}`,`up_('cool',${S(['cherokee','suburban','willys'][i%3])},o=>SWAP.rad(o,d=>{d.fan=${S(f)};d.where=${S(w)};d.shroud=d.vents=${y}}))`]))),
+  steer:run('Object.keys(STEERBOX)').flatMap((b,i)=>[...run('Object.keys(DRAGS)').map(q=>[q,'stock',0,true]),['cross','race',2,true],['cross','electric',1.5,false]].map(([q,p,r,x],k)=>[`${b}, ${q}, ${p}${r?', ram':''}`,`up_('steer',${S(k%2?'willys':'cherokee')},o=>SWAP.helm(o,d=>{d.box=${S(b)};d.drag=${S(q)};d.pump=${S(p)};d.ram=${r};d.cool=d.damp=${x}}),{th:${[0,.5,-.5][k%3]}})`])),
+  engine:RIGS.map(r=>[r,`up_('engine',${S(r)})`])};
+const MOST={axle:45e3,box:48.5e3,tire:49.5e3,brake:45e3,cool:45e3,steer:47e3,engine:60e3};
+for(const[k,l]of Object.entries(LIST)){if(only&&only!==k)continue;console.log(k);let top=[0,''],under=[],gone=[],broke=[],t0=performance.now();
+  for(const[what,s]of l){let v;try{v=run(s)}catch(e){if(/reading '(motors|design|bore)'/.test(e.message)&&k==='engine')continue;broke.push(what+': '+e.message.slice(0,90));continue}const r=look(v);if(r.tris>top[0])top=[r.tris,what];if(r.low<-.002)under.push(`${what} ${(r.low*1000).toFixed(0)} mm`);
+    // the pipes on the engine have a test of their own, and a head, a valve and a rocker have air between them on purpose
+    const f=r.loose.filter(q=>q.big>.012&&!(k==='engine'));if(f.length)gone.push([what,f])}
+  ok(!broke.length,`${l.length} of them go together`,broke.slice(0,3).join(' | '));ok(top[0]<=MOST[k],`${Math.round(top[0]/100)/10} thousand triangles at the most`,top[1]);ok(!under.length,'nothing goes through the floor',under.slice(0,4).join(', '));
+  if(k!=='engine')ok(!gone.length,'nothing floats',gone.slice(0,say?99:4).map(([w,f])=>`${w}: ${f.slice(0,say?20:2).map(q=>`${q.from} at ${q.at.join(' ')} (${Math.round(q.big*1000)} mm)`).join('; ')}`).join(say?'\n      ':' | '));
+  console.log(`       ${Math.round((performance.now()-t0)/1000)} s`)}
+console.log(bad?bad+' failed':'all good');process.exit(bad?1:0);

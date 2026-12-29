@@ -27,7 +27,7 @@ const BrakeRoom={on:false,sec:BRAKING[0],test:null,run:null,view:null,key:'',gro
   get G(){return this.G_??=Brake.holds(this.o)},get S(){return this.S_??=Brake.stop(this.o,this.G[8],60,this.d)},get B(){return this.B_??=Brake.hill(this.o,{low:this.low},this.d)},
 
   /* ---------- in and out ---------- */
-  open(){if(this.on||!Brake.open(Shop.o))return;this.on=true;this.sec=BRAKING[0];this.tab='';this.want='';this.ground=8;this.low=false;this.test=this.run=this.last=null;document.body.classList.add('atbench','atbox');$('dyno').hidden=false;Bench.heard=null;App.stage.flex(0);this.sync(true);this.look();Bench.render();$('bbody').scrollTop=0},
+  open(){if(this.on||!Brake.open(Shop.o))return;this.on=true;this.sec=BRAKING[0];this.tab='';this.want='';this.ground=8;this.low=false;this.test=this.run=this.last=null;document.body.classList.add('atbench','atbox');$('dyno').hidden=false;Bench.heard=null;App.stage.flex(0);Jig.walkUp(this);this.sync(true);this.look();Bench.render();$('bbody').scrollTop=0},
   close(){if(!this.on)return;this.hush();this.on=false;document.body.classList.remove('atbench','atbox');$('dyno').hidden=true;this.strike();Bench.put(Shop.draft||normalize(Shop.ver().build),{quiet:true,keep:true});Bench.pick('control')},
   fresh(){this.d_=this.G_=this.S_=this.B_=null},
   sync(first){this.fresh();const o=Shop.o;if(!Brake.open(o))return this.close();const k=JSON.stringify([{...this.d,bal:0},o.body.color]);if(!first&&k===this.key){if(this.view&&this.view.d.bal!==this.d.bal){this.view.d.bal=this.d.bal;this.view.knob.rotation.z=-(this.d.bal-.65)*4.2;this.last=null}return}this.key=k;this.last=null;this.hush();this.stand(!first&&Bench.grip)},
@@ -36,7 +36,7 @@ const BrakeRoom={on:false,sec:BRAKING[0],test:null,run:null,view:null,key:'',gro
   /* ---------- the stand ---------- */
   stand(quick){const t=performance.now();if(quick&&t-(this.built||0)<150){clearTimeout(this.again);this.again=setTimeout(()=>this.on&&this.stand(),160);return}clearTimeout(this.again);this.built=t;const S=App.stage,was=this.view;S.group.visible=false;const v=this.view=new BrakeCut(Shop.o,this.d);v.root.position.y=-v.ground;S.scene.add(v.root);if(was){v.th=was.th;v.w=was.w;v.k=was.k;S.scene.remove(was.root);was.free()}v.step(0);SHADE.stale=2;this.look(true)},
   spot(){const v=this.view,s=this.run?.see||this.test?.see||this.sec.see;return v.see(s)},
-  look(keep){const v=this.view;if(!v)return;const s=this.spot();App.aim={at:[s.at[0],s.at[1]-v.ground,s.at[2]],r:s.r,w:s.w,yaw:s.yaw,pitch:s.pitch,go:!keep};App.frameRig(true)},
+  look(keep){const v=this.view;if(!v)return;const s=Jig.from(this,this.spot());App.aim={at:[s.at[0],s.at[1]-v.ground,s.at[2]],r:s.r,w:s.w,yaw:s.yaw,pitch:s.pitch,go:!keep};App.frameRig(true)},
   // nobody's testing anything, so it rolls along and somebody taps the pedal now and then
   tick(dt){const v=this.view;if(!v)return;if(this.run)return this.stopping(dt);if(this.test)return this.riding(dt);const t=this.t_=((this.t_||0)+dt)%5.2,on=t>2.7&&t<4.5;v.want=on?1:0;v.go.f=v.go.r=on?0:2.4;v.t.f+=(30-v.t.f)*Math.min(1,dt*.5);v.t.r+=(30-v.t.r)*Math.min(1,dt*.5);v.step(dt);if(on!==this.press_){this.press_=on}},
 
