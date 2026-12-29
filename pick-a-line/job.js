@@ -65,7 +65,7 @@ class Job{
   spawn(it,own){this.fx++;this.side??=[];this.side.push({it,wait:null,id:own?-1:++this.ids})}
   *weather(mood,secs=9){this.hour=mood;yield*App.shift(mood,secs);this.sim.amb=this.warmth()}
   // how warm it is out, in Celsius
-  warmth(){const L=this.T.L,dry=this.def.ch===2||this.def.dry;return this.def.amb??(dry?{rain:15,fog:14,smoke:29}[L.sky]??(L.hour==='night'?17:33):{rain:8,fog:4,snow:-4,deep:-9,smoke:24}[L.sky]??(L.hour==='night'?2:16))}
+  warmth(){const L=this.T.L,dry=this.def.ch===2||this.def.dry;return this.def.amb??(dry?{rain:15,fog:14,smoke:29}[L.sky]??(L.hour==='night'?17:33):{rain:8,fog:4,snow:-4,deep:-9,mud:7,smoke:24}[L.sky]??(L.hour==='night'?2:16))}
   // the creek comes up: metres, over this many seconds
   *flood(m,secs){const a=this.W.rise,t0=this.run.time;yield()=>{const k=clamp((this.run.time-t0)/secs,0,1);this.W.rise=a+(m-a)*k*k*(3-2*k);return k>=1}}
 
@@ -96,8 +96,8 @@ class Job{
   /* ---------- get out and do something ----------
      Anything that changes the job or the road carries a key, so it can be done again by name when you come back to a job (keep.js) */
   mend_(b,w){for(const k of w.need||[])this.use(k);if(w.once)w.done=true;if(w.go(this)){this.bad=this.bad.filter(x=>x!==b);this.fixed=(this.fixed||0)+1}}
-  ramp(h){h.dug=(h.dug||0)+1;h.a*=.62;h.b*=1.3;const W=this.W;W.reach_?.(W.roads[h.r]);this.T.redo(h.x,h.z,9,true)}
-  knock(h){h.dug=(h.dug||0)+1;h.a*=.4;this.T.redo(h.x,h.z,9,true)}
+  ramp(h){h.dug=(h.dug||0)+1;h.a*=.62;h.b*=1.3;const W=this.W;W.reach_?.(W.roads[h.r]);W.ruts.wipe(h.x,h.z,h.b+3);this.T.redo(h.x,h.z,9,true)}
+  knock(h){h.dug=(h.dug||0)+1;h.a*=.4;this.W.ruts.wipe(h.x,h.z,h.b+3);this.T.redo(h.x,h.z,9,true)}
   options(){const o=[],S=this.sim,W=this.W,R=S.ch.R,lack=n=>(n||[]).filter(k=>!this.has(k));
     for(const t of this.tasks)if(t.near())o.push(t);
     for(const b of this.bad)for(const w of b.T.ways){if(w.done||w.if&&!w.if(this))continue;o.push({name:w.name,sub:b.name,icon:b.T.icon,need:w.need,mins:typeof w.mins==='function'?w.mins(this):w.mins,key:['b',b.k,b.T.ways.indexOf(w)],go:()=>this.mend_(b,w)})}
@@ -107,7 +107,7 @@ class Job{
       if(h.t==='gully'&&(h.dug||0)<3&&!(h.a<.28))o.push({name:h.dug?'Ramp it some more':'Ramp the edges of the washout',icon:'shovel',need:['shovel'],mins:18,sound:'dig',key:['ramp',r.id,h.s],go:()=>this.ramp(h)});
       if(h.t==='berm'&&(h.dug||0)<2)o.push({name:'Knock the berm down',icon:'shovel',need:['shovel'],mins:12,sound:'dig',key:['berm',r.id,h.s],go:()=>this.knock(h)})}
     if(this.has('boards')){const down=W.planks?.length;if(!down&&(S.wheels.some(w=>w.surf===MUD||w.slip>.4)||this.dug))o.push({name:'Lay the boards under the tires',icon:'boards',need:['boards'],mins:6,sound:'dig',go:()=>this.T.layBoards(S)});if(down)o.push({name:'Pick the boards up',icon:'boards',mins:4,go:()=>this.T.liftBoards()})}
-    if((!W.planks?.length)&&this.has('jack')&&(S.wheels.some(w=>w.slip>.4||w.surf===MUD)||this.dug))o.push({name:'Jack it up and stack rocks under the tires',icon:'boards',need:['jack'],mins:24,sound:'dig',go:()=>this.T.layBoards(S,'#8d8a80')});
+    if((!W.planks?.length)&&this.has('jack')&&(S.wheels.some(w=>w.slip>.4||w.surf===MUD)||this.dug))o.push({name:'Jack it up and stack rocks under the tires',icon:'boards',need:['jack'],mins:24,sound:'dig',go:()=>this.T.layBoards(S,'#8d8a80',true)});
     if(S.winch.on&&!S.winch.dbl&&this.has('snatch'))o.push({name:'Run the line double',sub:'Twice the pull, half the speed',icon:'hook',need:['snatch'],mins:6,sound:'winch',go:()=>{S.winch.dbl=true;App.toastG('Line’s doubled. Take it slow, it will.')}});
     if(this.has('chains')&&S.aired)o.push(S.chains?{name:'Take the chains off',icon:'tire',mins:9,go:()=>{S.chains=false;S.setPsi(S.psi)}}:{name:'Put the chains on',sub:'For mud, snow and ice. Keep it under 25',icon:'tire',need:['chains'],mins:18,go:()=>{S.chains=true;S.setPsi(S.psi)}});
     if(!S.aired);else if(this.has('air'))o.push(S.psi<18?{name:'Air up for the road',icon:'gauge',need:['air'],mins:12,sound:'air',go:()=>App.act.air(28-S.psi,true)}:{name:'Air down for grip',icon:'gauge',mins:5,sound:'hiss',go:()=>App.act.air(12-S.psi,true)});else if(S.psi>14)o.push({name:'Air down for grip',sub:'No compressor, so it stays down',icon:'gauge',mins:5,sound:'hiss',go:()=>App.act.air(12-S.psi,true)});
