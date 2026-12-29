@@ -22,7 +22,7 @@ const Roam={
   got(p){const w=App.world;if(w.found.has(p.id))return;const f=App.trail.paper,top=p.kind==='lookout';f.got(p);App.trail.reach(p.id);App.save();if(p.kind==='landing')return;Sound.bell(top?'summit':'flag');if(top){f.look(p.x,p.z,12);App.toast(`${p.name}, ${n0(p.y*FTM)} feet. Everything you can see from up here is on your map now.`,'good',7)}else App.toast(`${p.name}. ${Places.SAY[p.what]||''}`.trim(),'good',5.5)},
   // the small print under the name
   info(){const f=App.trail.paper,r=App.D.road,m=f.ink/1609.34;return`${r?r.name||r.no:'Off the road'}, ${m<10?m.toFixed(1):n0(m)} miles of road mapped`},
-  paused(){const f=App.trail.paper,n=[...f.places.values()].filter(p=>p.got&&p.kind!=='landing').length,m=f.ink/1609.34;return`${m<10?m.toFixed(1):n0(m)} miles of road on paper${n?`, and ${plural(n,'place')} found`:''}. Dashes are roads you’ve seen but not driven. It keeps going in every direction.`},
+  paused(){const f=App.trail.paper,n=[...f.places.values()].filter(p=>p.got&&p.kind!=='landing').length,m=f.ink/1609.34;return`${m<10?m.toFixed(1):n0(m)} miles of road on paper${n?`, and ${plural(n,'place')} found.`:'. Dashes are roads you’ve only seen.'}`},
 
   /* ---------- the big map ---------- */
   // how high a spot is, however far off
