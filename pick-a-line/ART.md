@@ -45,7 +45,7 @@ In code this is `HUE` in `art.js`, with the same names in the comments. Ground, 
 ## Shape and surface rules
 
 - Medium-density polygons. Facets stay visible on tires, rocks, terrain, trees and curved bodywork. Body panels are smooth and clean.
-- Vehicles read as the real thing: accurate proportions, clear front ends, windows, doors, grilles, lights and bumpers. Axles, diffs, driveshafts and shocks are visible. No logos. The 4Runner is the one exception, because Corin asked for that exact truck. It has its own badges, and its stickers are the names in plain cut out letters, never a copy of somebody's artwork.
+- Vehicles read as the real thing: accurate proportions, clear front ends, windows, doors, grilles, lights and bumpers. Axles, diffs, driveshafts and shocks are visible. No logos. The 4Runner is the one exception, because Corin asked for that exact truck. It has its own badges, and its stickers are the names in plain cut out letters, never a copy of somebody's artwork. Its body is one skin cut out of measured corners, not boxes and panels, and all of it is in `runner.js`.
 - Trim is slim. Bezels around the headlights, windshield frames, door posts and grille bars are thin, because thick ones look like a toy.
 - Matte painted metal, weathered paint, subtle glass, dirt and mud. No noisy textures, no glossy plastic.
 - Uneven ground, distinct rocks, simplified grass, tree clusters with mixed outlines, layered mountains. Nothing uniform or repeating.
@@ -100,7 +100,6 @@ How it's put together: a rough one with the big pieces is what you see from outs
 | Rigs, paint, dirt | `rigview.js` |
 | Cabs: the tools for making one, the furniture, and which truck gets what | `cabin.js`, `cabfit.js`, `cabs.js` |
 | Whoever's driving: what they're cut from, what they've got on, how they sit and steer | `driver.js` |
-| The 4Runner, which is a skin cut out of measured corners instead of boxes and panels | `runner.js` |
 | The mountain, water, signs, flags | `trail.js` |
 | The ground up close and far off, its walls and its marks | `groundCloth` in `trail.js` |
 | Far creeks, and the land past the edge of a big map | `brooklines` and `beyond` in `country.js` |
