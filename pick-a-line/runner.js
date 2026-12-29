@@ -150,7 +150,8 @@ function make(v){const{K,m,W,yr,zf,zl,tall,o,P}=v,TX=W/37.9,TY=tall/50.7,kN=(v.z
   // a list of corners in inches to a piece of the truck. What goes on both sides goes on as one piece, so left and right come out the same
   const geo=l=>{const p=new Float32Array(l.length);for(let i=0;i<l.length;i+=3){p[i]=X(l[i]);p[i+1]=Y(l[i+1]);p[i+2]=Z(l[i+2])}const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.thin=1;return g},
     // every piece of paint gets the same shade of it. Anything else can vary a little, the way the rest of the rigs do
-    tone=K.n,flat=[],add=(M,l,one,even)=>{const n=K.n,p=M===m.paint,g=geo(one?l:both(l));if(p)K.n=tone;K.add(M,g);if(p)K.n=Math.max(n,tone)+1;if(even)flat.push(g)},
+    // Lamps go on one side at a time, so you can break the left one and still have the right one
+    tone=K.n,flat=[],add=(M,l,one,even)=>{if(!one&&[m.lamp,m.led,m.tail,m.amber,m.fog].includes(M)){for(const q of[l,flip(l)])K.add(M,geo(q));return}const n=K.n,p=M===m.paint,g=geo(one?l:both(l));if(p)K.n=tone;K.add(M,g);if(p)K.n=Math.max(n,tone)+1;if(even)flat.push(g)},
     // something made from a shape in art.js, where it goes in inches. s: 1 left, -1 right, 0 both
     put_=(M,g,x,y,z,rx=0,ry=0,rz=0,s=0)=>{for(const k of s?[s]:[1,-1])K.add(M,s?g:g.clone(),k*X(x),Y(y),Z(z),rx,k*ry,k*rz)},
     // a panel: a gap around it, a rolled edge, and some depth, over something black so you can't see through the gaps
@@ -240,7 +241,7 @@ function make(v){const{K,m,W,yr,zf,zl,tall,o,P}=v,TX=W/37.9,TY=tall/50.7,kN=(v.z
     add(m.black,[...E.cut([[0,28.3],[16.3,28.3],[17.2,26.9],[19.5,19],[0,19]],[],-1.7),...E.band([[0,19],[19.5,19]],[[0,19],[19.5,19]],-1.7,-.2,false)]);for(const y of[26.3,24.1,21.9]){const u=along([[19,19.2],[21,18.5],[26.9,16.9]],y);add(m.trim,skin([[y+.35,-1.7],[y+.22,-.7],[y-.3,-.75],[y-.4,-1.7]].map(([q,d])=>[0,9,u].map(k=>E.at(k,q,d)))))}
     // the pockets the fog lights sit in, black, with fins across the top half
     const P2=inset(POCKET,.9);add(m.trim,[...E.band(POCKET,P2,0,-1.9),...E.cut(P2,[],-1.9)]);for(const[y,a,b]of[[30.2,25.2,35.4],[28.6,25.3,36.3]])add(m.black,skin([[y+.3,-1.9],[y+.2,-.9],[y-.3,-1],[y-.4,-1.9]].map(([q,d])=>[a,lerp(a,b,.5),b].map(k=>E.at(k,q,d)))));
-    const O=(r,n=14)=>Array.from({length:n},(_,i)=>{const a=(i+.5)/n*TAU;return[30.2+r*Math.cos(a),24.2+r*Math.sin(a)]});add(m.black,[...E.band(O(2.75),O(2.75),-1.9,-.6),...E.band(O(2.75),O(2.1),-.6,-.75)]);const fog=got('fog light')?m.fog??=weather(std('#ffcf33',.35,{emissive:'#ffb000',emissiveIntensity:.45}),{hold:0}):m.lamp;if(m.fog)m.fog.userData.lit=1.7;add(fog,[...E.band(O(2.1),O(1.25),-.8,-.42),...E.cut(O(1.25),[],-.42)]);
+    const O=(r,n=14)=>Array.from({length:n},(_,i)=>{const a=(i+.5)/n*TAU;return[30.2+r*Math.cos(a),24.2+r*Math.sin(a)]});add(m.black,[...E.band(O(2.75),O(2.75),-1.9,-.6),...E.band(O(2.75),O(2.1),-.6,-.75)]);const fog=got('fog light')?m.fog??=weather(std('#ffcf33',.35,{emissive:'#ffb000',emissiveIntensity:.45}),{hold:0}):m.lamp;if(m.fog){m.fog.userData.lit=1.7;const p=E.at(30.2,24.2);v.fogs=[1,-1].map(k=>[X(p[0])*k,Y(p[1]),Z(p[2])])}add(fog,[...E.band(O(2.1),O(1.25),-.8,-.42),...E.cut(O(1.25),[],-.42)]);
     // a lip along the bottom, painted, then the black tray that runs back under the motor
     const us=[0,9,17,20.6,24.3,29.3,34,38.9,41.2],V=[[19.25,-.4],[19.2,.35],[18.6,.55],[17.6,.3],[16.9,-.6]];add(m.paint,skin(V.map(([y,d])=>us.map((u,i)=>E.at(Math.min(u,end(19)-.1),y,i>7?d-.3:d)))),0,1);add(m.black,skin([[16.95,-.6],[16.3,-3.5],[15.9,-9]].map(([y,d])=>[0,17,24.3,29.3,34].map(u=>{const p=E.at(u,17,d);return[p[0],y,p[2]]}))))}
 
@@ -319,7 +320,9 @@ function make(v){const{K,m,W,yr,zf,zl,tall,o,P}=v,TX=W/37.9,TY=tall/50.7,kN=(v.z
       K.add(m.steel,panel(R.slice(2,6).map(([z,y])=>[Z(z),Y(y)+.012]).concat([[Z(-106),Y(69.85)],[Z(-49),Y(69.75)]]),.038,.008),s*x,0,0);for(const e of[[[-44.4,67.9],[-46.6,69.7],[-49.4,70.6],[-54.4,70.8],[-55.4,69.6],[-55.6,67.95]],[[-101.6,67.95],[-101.8,69.7],[-102.8,70.8],[-107,70.7],[-110.6,69.8],[-112.8,67.9]]])K.add(m.iron,panel(e.map(([z,y])=>[Z(z),Y(y)]),.046,.010),s*x,0,0);K.add(m.iron,panel([[-76.5,67.95],[-76.9,69.9],[-80.1,69.9],[-80.5,67.95]].map(([z,y])=>[Z(z),Y(y)]),.036,.008),s*x,0,0)}}}
   /* ---- what's under it. Liners in the wheel openings, a floor, a firewall, and what hangs down where you can see it ---- */
   const A=P.axles,a0=A[0],a1=A.at(-1),pz=l=>l.map(([z,y])=>[Z(z),Y(y)]),fo=pz(hole('front','frontLow').reverse()),ro=pz(hole('door','rear','rearLow')),wf=v.wall(a0),wr=v.wall(a1);
-  v.liner(fo,X(34.6),wf,z=>z>zf-.28?Y(21.6):v.yr+.02,m.black);v.liner(ro,X(34.6),wr,z=>v.yr+.02,m.black);
+  // the liner starts a hair farther from the wheel than the flare's inside edge does, so it's always behind it and never pokes through
+  const out=(l,c)=>l.map(([z,y])=>{const a=z-c,b=y-v.yA,r=Math.hypot(a,b);return[z+a/r*.0075,y+b/r*.0075]});
+  v.liner(out(fo,zf),X(34.6),wf,z=>z>zf-.28?Y(21.6):v.yr+.02,m.black);v.liner(out(ro,zl),X(34.6),wr,z=>v.yr+.02,m.black);
   {const cf=Math.max(Y(28.5),v.yr+.055+v.kick.at(-1)+.035),step=Math.min(zl+.34,ro[0][0]-.02),w=X(34.2),fw=zf-.64;v.lid=q=>q.z<(zf+zl)/2?cf-.055:9;v.hole=[ro,wr+.005];v.W=X(34.6);
     v.floor(step+.02,Z(-133),cf,X(33.5),m.frame,0);add(m.frame,skin([[-132.9,33.5],[-137.5,32.6],[-141,30.2],[-144.4,26]].map(([z,x])=>[-x,0,x].map(q=>[q,up(cf+.02),z]))),1);v.floor(fw+.03,step,v.yr+.05,w,m.frame,0);v.cargo=cf+.02;K.add(m.frame,chunk(wr*2,cf-v.yr-.03,.03,.006),0,(cf+v.yr)/2+.02,step);
     add(m.frame,skin([[17.6,34.2],[44,34.2],[47.7,33],[48.6,29]].map(([y,x])=>[-x,0,x].map(q=>[q,y,(fw-zf)/IN]))),1);v.toes(fw,X(33.6));
@@ -485,11 +488,13 @@ const spin=(L,n)=>wheelOf(L,n).rotateZ(-PI/2),
   // front, deep: where the face of a spoke is at each of those stops, and how deep it is
   seven=(R,front,deep)=>{const o=[];for(let i=0;i<7;i++){const a=(i+.5)/7*TAU,c=Math.cos(a),s=Math.sin(a),rows=SPOKE.map(([r,w],j)=>{const X=front(j),d=deep(j),W=w*R,q=.0065,g=j>0&&j<5?.0050:0,u=W*.44;return[[X-d,-W*.86],[X-q,-W],[X,-W+q],[X,-u],[X-g,-u+.004],[X-g,u-.004],[X,u],[X,W-q],[X-q,W],[X-d,W*.86]].map(([x,t])=>[x,c*r*R-s*t,s*r*R+c*t])});o.push(sheet(rows))}return o};
 // all of it, for a rig. m: what it's made of
-function rimSeven(v,hub){const R=v.P.axles[0].wheel.rim,lx=v.P.wid*.44,K=new Kit(-R,R),{m}=v,f=clamp((v.o.tires.design?.out||0)*IN,-lx*.42,lx*.8),x0=lx*.47-f*.85,nut=.0699;K.add(m.rim,spin(LIP.map(([r,x])=>[r*R,x*lx]),28));for(const g of seven(R,j=>lx*SPOKE[j][2]-f*(j>3?.7:.85),j=>SPOKE[j][3]))K.add(m.rim,g);
+function rimSeven(v,hub){const R=v.P.axles[0].wheel.rim,lx=v.P.wid*.44,K=new Kit(-R,R),{m}=v,f=clamp((v.o.tires.design?.out||0)*IN,-lx*.42,lx*.8),x0=lx*.47-f*.85,nut=.0699,
+  // black wheels have to read as black, so dust doesn't take to these the way it does to a steel one
+  M=m.seven??=weather(std(v.o.wheels.color||'#26282a',.42,{metalness:.3}),{hold:.4});K.add(M,spin(LIP.map(([r,x])=>[r*R,x*lx]),28));for(const g of seven(R,j=>lx*SPOKE[j][2]-f*(j>3?.7:.85),j=>SPOKE[j][3]))K.add(M,g);
   // the hub: a dished face the spokes grow out of, holes for the nuts, and a cap. bare: it's a spare, so there's nothing in the holes
-  K.add(m.rim,spin([[R*.40,x0-.046],[R*.415,x0-.010],[R*.385,x0+.0035],[R*.215,x0+.0035],[R*.205,x0+.013],[R*.148,x0+.015]],21));
-  K.add(m.black,spin([[.001,x0+.0235],[R*.128,x0+.0230],[R*.152,x0+.0140]],16));
-  for(let i=0;i<6;i++){const a=(i+.25)/6*TAU,y=Math.cos(a)*nut,z=Math.sin(a)*nut;K.add(m.frame,raw(new T.CircleGeometry(.0165,9)).rotateY(PI/2),x0+.0052,y,z);if(hub!=='bare')K.add(m.black,put(cyl(.0100,.024,6,.0088),0,0,0,0,0,-PI/2),x0+.0140,y,z)}
+  K.add(M,spin([[R*.40,x0-.046],[R*.415,x0-.010],[R*.385,x0+.0035],[R*.215,x0+.0035],[R*.205,x0+.013],[R*.148,x0+.015]],21));
+  K.add(M,spin([[.001,x0+.0235],[R*.128,x0+.0230],[R*.152,x0+.0140]],16));
+  for(let i=0;i<6;i++){const a=(i+.25)/6*TAU,y=Math.cos(a)*nut,z=Math.sin(a)*nut;K.add(m.frame,raw(new T.CircleGeometry(.0165,9)).rotateY(PI/2),x0+.0052,y,z);if(hub!=='bare')K.add(M,put(cyl(.0100,.024,6,.0088),0,0,0,0,0,-PI/2),x0+.0140,y,z)}
   // the valve
   K.add(m.black,put(cyl(.0046,.034,6),0,0,0,0,0,PI/2),lx*.86,-R*.868,0);
   if(v.o.tires.beadlock){K.add(m.accent,spin([[R*.80,lx*.93],[R*.82,lx*1.06],[R*1.05,lx*1.06],[R*1.09,lx*.88]],30));for(let i=0;i<20;i++){const a=i/20*TAU;K.add(m.brass,put(cyl(.0085,.014,6),0,0,0,0,0,PI/2),lx*1.065,Math.sin(a)*R*.94,Math.cos(a)*R*.94)}}return K}
@@ -508,9 +513,12 @@ return{Form,form,inset,along,both,rays,ROW,rowY,sideX,make,
     const tools=R.tools;R.tools=function(){tools.apply(this,arguments);if(!mine(this))return;const{m}=this,q=this.proto,make=f=>{const K=new Kit(-1,2),g=new T.Group();f(K);K.fuse(g,this.fused);return g.userData.fused.geometry},ring=(M,r,y,h,n=10,cap)=>K=>K.add(M,put(cap?cyl(r,h,n):raw(new T.CylinderGeometry(r,r,h,n,1,true)),0,y,0)),W_=this.o.axles[0].suspension?.name||'';
       if(!/bilstein/i.test(W_))return;const blue=m.label??=weather(std('#1f4f9c',.5),{hold:.7,fade:.3}),gold=m.gold??=weather(std('#e8b92c',.5),{hold:.7,fade:.3});
       q.shU=this.strutG.shU=make(K=>{ring(m.accent,.0285,.5,1)(K);ring(blue,.0292,.52,.34)(K);for(const y of[.34,.70])ring(gold,.0294,y,.03)(K);ring(m.black,.0315,.975,.05,10,1)(K);ring(m.steel,.040,.045,.05,8,1)(K)});
-      const p=[];for(let i=0;i<=52;i++){const k=i/52;p.push([Math.cos(k*TAU*8)*.056,k,Math.sin(k*TAU*8)*.056])}q.coil=this.strutG.coil=make(K=>K.add(m.trim,pipe(p,.0092,3)))};
+      // wound at the length it sits at, so stretching it to fit doesn't squash the wire flat
+      const p=[],L=.38;for(let i=0;i<=49;i++){const k=i/49*TAU*7;p.push([Math.cos(k)*.056,i/49*L,Math.sin(k)*.056])}q.coil=this.strutG.coil=make(K=>K.add(m.trim,put(pipe(p,.0085,4),0,0,0,0,0,0,[1,1/L,1])))};
     // yellow fog lights count as fog lights. For as long as it takes to read them off, they're in with the rest of the LEDs
     const tag=R.tagLamps;R.tagLamps=function(){const{K,m}=this,F=m.fog&&K.b.get(m.fog);if(!F)return tag.apply(this,arguments);const L=K.b.get(m.led),n=L?.length;if(L)L.push(...F);else K.b.set(m.led,[...F]);tag.call(this);if(L)L.length=n;else K.b.delete(m.led)};
+    // and at night they get a halo like the other lamps do, only yellow
+    if(typeof Overlook!=='undefined'){const G=Overlook.glows;Overlook.glows=function(view){G.apply(this,arguments);const q=this.glow?.children[0];if(q&&view.fogs)for(const p of view.fogs){if(view.lamps?.some(l=>l.out&&/fog/.test(l.name)&&l.at[0]*p[0]>0))continue;const h=q.clone(),M=h.material=q.material.clone();h.geometry=q.geometry.clone();M.uniforms.c.value.set(.05,.05);M.uniforms.s.value.set(.39,.35);M.fragmentShader=M.fragmentShader.replace('1.,.86,.62','1.,.68,.12');h.position.set(...p);this.glow.add(h)}}}
     // seven spokes, for any rig that wants them, and in the room where you pick tires
     const rim=R.rimGeo;R.rimGeo=function(...a){return this.o.wheels?.style==='seven'?rimSeven(this,...a):rim.apply(this,a)};
     if(typeof TireCut!=='undefined'){const C=TireCut.prototype,face=C.faceOn;C.faceOn=function(K,st,ra,xh,k,t){if(st!=='seven')return face.apply(this,arguments);const{m}=this;
