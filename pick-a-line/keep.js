@@ -8,7 +8,7 @@ const HEAVY=['rigs','runs','past','odd','sheets','log'];
 const Keep={
   /* ---------- the campaign, the way it was before you left ----------
      So a job can be started over like it never happened: the money, the gear, the map and the dents */
-  before(S,j){const l={};for(const k in S)if(!HEAVY.includes(k))l[k]=S[k];const q=S.sheets[j.sheet];return structuredClone({S:l,sheet:j.sheet,page:q?{...q,img:undefined}:null,map:Store.local('sheet-'+j.sheet),rig:Shop.id,hurt:Shop.hurt()||null})},
+  before(S,j){const l={};for(const k in S)if(!HEAVY.includes(k))l[k]=S[k];const q=S.sheets[j.sheet];return structuredClone({/* what deck.js knew how to deal when this job began */deck:1,S:l,sheet:j.sheet,page:q?{...q,img:undefined}:null,map:Store.local('sheet-'+j.sheet),rig:Shop.id,hurt:Shop.hurt()||null})},
   // that campaign again. Pictures and anything big come from the one you have now
   as(S,s){const q={...S,...structuredClone(s.S),sheets:{...S.sheets}};for(const k in q)if(!(k in s.S)&&!HEAVY.includes(k))delete q[k];if(s.page)q.sheets[s.sheet]={...structuredClone(s.page),img:S.sheets[s.sheet]?.img};else delete q.sheets[s.sheet];return q},
   undo(S,H){const s=H.start,q=this.as(S,s);q.runs=(S.runs||[]).filter(r=>r.id!==H.run.id);if(s.map)Store.put('sheet-'+s.sheet,()=>s.map);else this.drop('sheet-'+s.sheet);const a=Shop.hurts();if(s.hurt)a[s.rig]=s.hurt;else delete a[s.rig];Store.local('hurt',a);return q},

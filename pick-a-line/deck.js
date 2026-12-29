@@ -5,8 +5,12 @@
 Object.assign(Job.prototype,{
   // every four metres of the best way there from here, and how far along it is
   ahead(to,{from,no}={}){const w=this.W.way(from||{x:this.x[0],z:this.x[2]},to,{no:no||(h=>h.shut)});if(!w)return null;const l=[];let d=0,p=null;for(const g of w.legs){const P=g.r.pts,v=g.a<=g.b?1:-1;for(let i=g.a;;i+=v){const q=P[i];if(p)d+=Math.hypot(q.x-p.x,q.z-p.z);l.push({r:g.r,i,s:q.s,x:q.x,z:q.z,y:q.y,d,v});p=q;if(i===g.b)break}}l.len=d;l.way=w;return l},
-  // the way around, if this spot were gone
-  around(r,s,b,to,from){const h={t:'x',s,b,shut:1};r.hits.push(h);const l=this.ahead(to,{from});r.hits.splice(r.hits.indexOf(h),1);return l},
+  /* the way around, if this spot were gone. It used to be called around, and so is the one in dry.js that goes around a fire, and that one won. So a hill never came down on the way out, and on the way back
+     a hill or a bridge could go whether or not there was another way. A job somebody was in the middle of back then still gets the cards it was dealt */
+  from_before(){return!!this.start&&!this.start.deck},
+  bypass(r,s,b,to,from){if(this.from_before())return this.around(r,s,b,to,from);const h={t:'x',s,b,shut:1};r.hits.push(h);const l=this.ahead(to,{from});r.hits.splice(r.hits.indexOf(h),1);return l},
+  // that way, if this rig could drive it, and could get home again from the far end of it
+  detour(r,s,b,to){const l=this.bypass(r,s,b,to),h=this.home;return this.fair(l)&&(this.from_before()||!h||h===to||this.fair(this.bypass(r,s,b,h,to)))?l:null},
   /* could this rig, the way it sits right now, get down a given way? Climbs, ledges, logs and washouts, against tires, lockers and what's in the back. Careful on purpose: it would rather say no */
   fair(l){if(!l||l.len>5200)return false;const R=this.sim.P.R,o=Shop.o,lock=o.axles.filter(a=>!['open','lsd'].includes(a.diff)).length,wet=App.trail?.L.wet||0,dig=this.has('shovel'),cut=this.has('saw')||this.has('bow')||this.has('strap'),up=.23+.035*lock+(R>.42?.02:0)-.06*wet;let q=0;
     for(let i=5;i<l.length;i++){const a=l[i-5],b=l[i],d=b.d-a.d;if(d>8&&(b.y-a.y)/d>up)return false}
@@ -27,10 +31,10 @@ Object.assign(Job.prototype,{
 });
 
 const DECK={
-  slide:{odds:3,if:J=>J.W.scars<3,plan(J,e){for(const q of J.spots(J.ahead(e.to),{min:190,keep:120})){const l=J.around(q.r,q.s,13,e.to);if(l&&l.len>60&&J.fair(l))return q}},
+  slide:{odds:3,if:J=>J.W.scars<3,plan(J,e){for(const q of J.spots(J.ahead(e.to),{min:190,keep:120})){const l=J.detour(q.r,q.s,13,e.to);if(l&&l.len>60)return q}},
     *go(J,e,q){yield()=>!e.on||J.far(q)<60;if(!e.on)return;yield*J.slide(q.r,q.s,{b:10,a:3.1,keep:!Object.keys(FENCE).includes(String(J.sheet))});J.say('june',J.one('What was that?','Tell me that was thunder.','That was loud. What was that?'),{secs:2.2});J.say('you',J.one('The hill came down. The road’s gone.','That was the hillside. It took the road with it.','The road just went down the hill.'));yield J.quiet;J.ask(1);J.say('june',J.one('There’s another way on the old map. It’s not a better way. I marked it for you.','Give me a second. Here, there’s another way. It’s on your map.','Turn around if you can. I’ve put another way on your map.'))}},
 
-  wash:{odds:3,plan(J,e){const l=J.ahead(e.to);if(!l)return;const open=J.has('shovel')||J.has('boards')||J.sim.P.winch>0&&J.has('strap');for(const q of J.mix(l.filter(q=>q.d>170&&q.d<l.len-60))){const h=q.r.hits.find(h=>h.t==='pipe'&&Math.abs(h.s-q.s)<3&&!h.used);if(!h)continue;if(open||J.fair(J.around(q.r,h.s,5,e.to)))return h}},
+  wash:{odds:3,plan(J,e){const l=J.ahead(e.to);if(!l)return;const open=J.has('shovel')||J.has('boards')||J.sim.P.winch>0&&J.has('strap');for(const q of J.mix(l.filter(q=>q.d>170&&q.d<l.len-60))){const h=q.r.hits.find(h=>h.t==='pipe'&&Math.abs(h.s-q.s)<3&&!h.used);if(!h)continue;if(open||J.detour(q.r,h.s,5,e.to))return h}},
     *go(J,e,h){h.used=1;J.blowout(h);yield()=>!e.on||J.far(h)<34;if(!e.on)return;J.say('you',J.one('A culvert blew out. The creek’s using the road.','There’s a hole across the road where a culvert was.'));J.say(J.boss==='gil'?'gil':'june',J.boss==='gil'?J.one('Which culvert? Never mind. It’ll be all of them, eventually.','That culvert’s not on my list. The ones that go never are.'):J.one('How big a hole?','Can you get across it?'));yield J.quiet;J.say('june',J.has('shovel')?'Dig the edges down with your shovel and cross it slow. Or ask me, and I’ll look for another way.':'You didn’t bring a shovel. I’ll look for another way.');if(!J.has('shovel'))J.ask(1)}},
 
   trees:{odds:3,if:J=>J.has('saw')||J.has('bow')||J.has('strap'),plan(J,e){const l=J.spots(J.ahead(e.to),{min:150,keep:60});return l.length?l:null},
@@ -47,7 +51,7 @@ const DECK={
   slump:{odds:2,plan(J,e){const tip=(Shop.S?.tip||38)-13,l=J.ahead(e.to);return J.spots(l,{min:170,keep:90,kinds:['main','good','rough','old']}).filter(q=>{const s=Math.atan(J.W.land.slope(q.x,q.z,8))/DEG;return s>12&&s<Math.min(27,tip)})[0]},
     *go(J,e,q){J.W.harm(q.r,{t:'slide',s:q.s,b:4.5+2*J.rng()});J.T.redo(q.x,q.z,17);yield()=>!e.on||J.far(q)<34;if(!e.on)return;J.say('you',J.one('Half the hill’s on the road.','There’s a slide over the road here. I can see the other side.'));J.say('dell',J.one('You can drive across that. Go slow, and don’t stop in the middle.','If the truck feels like it’s tipping over, turn downhill. Not up. Down.'))}},
 
-  gone:{odds:3,if:J=>J.W.scars<3,plan(J,e){const l=J.ahead(e.to);if(!l)return;for(const q of J.mix(l.filter(q=>q.d>200&&q.d<l.len-60))){const h=q.r.hits.find(h=>h.t==='bridge'&&Math.abs(h.s-q.s)<3);if(h&&J.W.deckOf(h)&&J.fair(J.around(q.r,h.s,h.l+3,e.to)))return h}},
+  gone:{odds:3,if:J=>J.W.scars<3,plan(J,e){const l=J.ahead(e.to);if(!l)return;for(const q of J.mix(l.filter(q=>q.d>200&&q.d<l.len-60))){const h=q.r.hits.find(h=>h.t==='bridge'&&Math.abs(h.s-q.s)<3);if(h&&J.W.deckOf(h)&&J.detour(q.r,h.s,h.l+3,e.to))return h}},
     *go(J,e,h){const d=J.W.deckOf(h);if(!d)return;J.T.dropDeck(d);h.shut=1;yield()=>!e.on||J.far(h)<44;h.known=1;if(!e.on)return;J.say('you',J.one('Bridge is out.','There’s no bridge here.'));J.say(J.boss,J.boss==='gil'?'It was there Tuesday.':J.one('The bridge is out? How bad?','The whole bridge?'));yield J.quiet;J.ask(1);J.say('june','There’s a way around on the old map. It’s longer. I marked it for you.')}},
 
   weather:{odds:3,if:J=>/clear|overcast/.test(J.hour),plan(J,e){const l=J.ahead(e.to);return l&&l.len>500&&{k:J.def.dry?'smoke':J.pick(J.hour.startsWith('evening')?['fog','rain']:['rain','rain','fog'])}},
