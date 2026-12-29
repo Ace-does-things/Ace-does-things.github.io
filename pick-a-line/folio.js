@@ -6,11 +6,11 @@ SEA.open=0; // this one's measured from the sea to begin with
 const FCELL=16,FN_=ASPAN/FCELL,KNOWN=['main','good','rough','old','jeep'],FMARK=['gully','slide','scar','log','ford','bridge'],PAGES=160,ALLOF_=260,FTM=3.28084;
 class Folio{
   constructor(w){this.w=w;this.word=w.atlas.word;this.pages=new Map();this.prints=new Map();this.layers={};this.ver=0;const s=Folio.of(this.word);this.places=new Map((s.places||[]).filter(p=>p&&p.id&&Number.isFinite(p.x+p.z)).map(p=>[p.id,p]));this.have=new Set(s.have||[]);this.wax=Array.isArray(s.wax)?s.wax.filter(l=>Array.isArray(l)&&l.length>3&&l.every(Number.isFinite)):[];this.miles=s.ink||0;w.found=new Set([...this.places.values()].filter(p=>p.got).map(p=>p.id))}
-  static of(word){const s=Store.local('open/'+word);return s&&typeof s==='object'?s:{}}
+  static of(word){const s=Store.local('open/'+word),l=v=>Array.isArray(v)?v:[];return s&&typeof s==='object'?{...s,have:l(s.have),places:l(s.places)}:{}}
   // the same questions a Paper gets asked
   get ink(){return this.miles}get total(){return this.miles}get done(){return 0}
   // what you know about one sheet. Reads it back in if you've been here before
-  page(I,J){const K=I+','+J;let p=this.pages.get(K);if(p)return p;const s=this.have.has(K)&&Store.local(`page/${K}/${this.word}`)||{},n=s.n||0;p={I,J,K,seen:unpack(s.seen,FN_*FN_),n,ink:unpack(s.ink,n),spy:unpack(s.spy,n),marks:Array.isArray(s.marks)?s.marks:[],lines:s.lines?this.open_(s.lines):[]};p.any=p.seen.some(Boolean);this.pages.set(K,p);return p}
+  page(I,J){const K=I+','+J;let p=this.pages.get(K);if(p)return p;const s=this.have.has(K)&&Store.local(`page/${K}/${this.word}`)||{},n=clamp(s.n|0,0,1e5);p={I,J,K,seen:unpack(s.seen,FN_*FN_),n,ink:unpack(s.ink,n),spy:unpack(s.spy,n),marks:Array.isArray(s.marks)?s.marks.filter(q=>Array.isArray(q)&&q.length>4&&q.every(Number.isFinite)):[],lines:s.lines?this.open_(s.lines):[]};p.any=p.seen.some(Boolean);this.pages.set(K,p);return p}
   // a page and the land it's about, once that's been built. Every road point has a number
   fit(t){const p=this.page(t.I,t.J);if(p.t===t)return p;p.t=t;let n=0;for(const r of t.roads){r.k0=n;n+=r.pts.length}if(p.n!==n){p.n=n;p.ink=new Uint8Array(n);p.spy=new Uint8Array(n);p.marks=[]}return p}
   // the roads you know, as short lines, so they can be drawn when the land they're on isn't here. A point goes if the line would pass within three metres of it anyway
@@ -39,6 +39,12 @@ class Folio{
     // and all the worlds together get so many pages, a megabyte and a half at the most. The one you haven't been to in the longest gives its up
     if(this.grew){this.grew=false;let n=this.have.size;for(let i=L.length-2;i>=0;i--){n+=(Folio.of(L[i]).have||[]).length;if(n>ALLOF_){for(const k of L.splice(0,i+1))Folio.toss(k);break}}}Store.local('worlds',L);const was=Folio.of(this.word);ok=Store.put('open/'+this.word,()=>({...was,...at,have:[...this.have],places:[...this.places.values()].slice(-900),ink:Math.round(this.miles),wax:this.wax.length?this.wax.slice(-80):undefined}),say)&&ok;if(ok)this.dirty=false}
   static drop(k){try{localStorage.removeItem('line-'+k)}catch{}}
+  // worlds out of a backup. One you've already been to on this device stays the way it is here, and nothing here goes to make room
+  static merge(m,n){const L=[...(Store.local('worlds')||[])],obj=v=>v&&typeof v==='object'&&!Array.isArray(v);let c=L.reduce((a,w)=>a+(Folio.of(w).have||[]).length,0);
+    for(const w of(Array.isArray(m.worlds)?m.worlds:[]).slice(-5).reverse()){const s=typeof w==='string'&&w.length<25&&m['open/'+w],page=K=>`page/${K}/${w}`;if(!obj(s)||L.length>4||L.includes(w)||Store.local('open/'+w))continue;
+      const have=(Array.isArray(s.have)?s.have:[]).filter(K=>/^-?\d+,-?\d+$/.test(K)&&obj(m[page(K)])).slice(-PAGES);if(c+have.length>ALLOF_)continue;
+      if(!have.every(K=>Store.put(page(K),()=>m[page(K)]))||!Store.put('open/'+w,()=>({...s,have}))){have.forEach(K=>Folio.drop(page(K)));Folio.drop('open/'+w);break}L.unshift(w);c+=have.length;n.maps++}
+    Store.local('worlds',L)}
   // everything kept about one world
   static toss(word){for(const K of Folio.of(word).have||[])Folio.drop(`page/${K}/${word}`);Folio.drop('open/'+word)}
 

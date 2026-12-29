@@ -4,7 +4,7 @@
 const Places={
   KINDS:['cabin','bus','mine','tank','wagon','grader','pumpkin','spring','windmill','plane','corral','station','store','pumps','house:0','house:1','house:2'],
   // what you'd say about it, the first time you pull up
-  SAY:{cabin:'The door’s open. Nobody’s been in for a while.',bus:'It went up here once and never came back down.',mine:'Stay out of the hole. The timbers are older than the truck.',tank:'It still holds water.',wagon:'Everything they owned is on the roof.',grader:'It ran out of something. Probably money.',pumpkin:'Leave it for the helicopter.',spring:'About a hundred and four degrees.',windmill:'It still turns. There’s water in the trough.',plane:'They walked out, going by the tracks.',corral:'No cows since fall.',station:'There’s a fuel tank out back. Stop next to it to fill up.',town:'They’ve got gas. Pull up to the pumps.'},
+  SAY:{cabin:'The door’s open. Nobody’s been in for a while.',bus:'It went up here once and never came back down.',mine:'Stay out of the hole. The timbers are older than the truck.',tank:'It still holds water.',wagon:'Everything they owned is on the roof.',grader:'It ran out of something. Probably money.',pumpkin:'Leave it for the helicopter.',spring:'About a hundred and four degrees.',windmill:'The fan’s rusted in place. Cows used to drink here.',plane:'They walked out, going by the tracks.',corral:'No cows since fall.',station:'There’s a fuel tank out back. Stop next to it to fill up.',town:'They’ve got gas. Pull up to the pumps.'},
   FUEL:{station:[6.6,.4],town:[0,3.2]},
   tools(K){return{C:(M,w,h,d,q,...at)=>K.add(M,chunk(w,h,d,q),...at),B:(M,a,b,w,h)=>K.add(M,bar(a,b,w,h)),tube:(M,p,r,n=7)=>K.add(M,pipe(p,r,n))}},
   solid(S,l){for(const[x,z,r,h]of l)S.w.posts.push({x,z,r,h,y:0})},
