@@ -177,6 +177,7 @@ About how many triangles: a load 700 to 3,500, a trailer's body 9 to 11,000 with
 | Palette, ground, undergrowth | `HUE`, `PAINT`, `BRUSH` in `art.js` |
 | Hours of the day, and what each map does to the light | `MOODS`, `PLACES` in `art.js` |
 | Sky, clouds, mountains, sun, haze | `makeSky`, `hills`, `makeLight` in `art.js` |
+| What only Ultra has: haze in the low ground, sun through the needles, sky on the water. More of the same place, never a filter over it | `FINE` in `art.js`, `dew` and `creekMesh` in `trail.js` |
 | Trees, brush, grass, rocks, logs | the `...Geo` functions in `art.js` |
 | Rigs, paint, dirt | `rigview.js`, and the shape of each kind of truck in `shapes.js` and `bodies.js` |
 | What holds a rig together | `bolts.js` |

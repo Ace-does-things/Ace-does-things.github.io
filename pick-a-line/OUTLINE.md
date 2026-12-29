@@ -46,7 +46,6 @@ Several chats work on this at once. Before starting something, look here and at 
 | Getting out on foot, and felling a tree with your own cuts | `felling` | `foot.js`, `saw.js`, `sawview.js`, `timber.js`, `dev/foot.mjs`, `dev/tree.mjs` |
 | Firewood, brush, rock fire rings, campfires | `campfire` | `wood.js`, `ember.js`, `flame.js`, `camp.js`, `dev/camp.mjs` |
 | Free roam land that keeps going | `open-country` | `atlas.js`, `folio.js`, `frontier.js`, `tract.js`, `survey.js`, `wilds.js`, `places.js`, `dev/country.mjs` |
-| Speed on every phone down to an iPhone SE 2, and a level above High | `speed` | `joined.js`, `dev/fast.mjs`, `dev/quick.mjs` |
 | Models of trailers, loads, bolt-ons and track kits | `tow-models` | `carts.js`, `freight.js`, `hardware.js`, `hitch.js`, `dev/towed.mjs` |
 | Models on the benches, and the opening camp | `bench-models` | `jig.js`, `outfit.js`, `dev/shop.mjs` |
 | Every other model gone over, body shapes, the test yard, new sounds. Everything above lands here first | `model-pass` | `works.js`, `yard.js`, `things.js`, `shapes.js` |
@@ -291,7 +290,8 @@ How felling works, in three files:
 - When a piece comes off short enough to carry, or a limb comes off, it goes to `Wood.drop(kind,n,kg,at)` if there is a `Wood`, which is where firewood takes over.
 - Trees really lean now, in the picture too (`leant` in `trail.js`). What you see is what you cut for.
 - [ ] Land that keeps going, for free roam
-- [ ] Faster at every quality level, down to an iPhone SE 2, and a level above High
+- [x] Faster at every quality level, and a level above Max called Ultra. In thick woods with a trailer on, draws a frame went from 110 to 64 at Low, 148 to 83 at Medium, 159 to 98 at High, 167 to 103 at Max, and memory on the graphics chip from 117 to 52 MB at Low, 128 to 78 MB at Medium, 144 to 93 MB at High, 146 to 94 MB at Max. The pictures come out the same. How it works, and what not to undo, is under "Speed, and the level above Max"
+- [ ] Ten minutes on a real iPhone SE 2, which nobody's done yet
 
 ## Step 9. The vehicle creator
 
@@ -337,6 +337,80 @@ A play tester asked to collect trees and brush as firewood, light fires and buil
 
 **Sounds** are in `sound/ring.mp4`. Four loops hand over to each other as a fire goes (`twigfire`, the old `fire`, `coals`, and `greenwood` under it) in `Camp.hear`, and the one-shots play through `Camp.snd`.
 
+## Speed, and the level above Max
+
+What a phone pays for a frame is how many separate things get handed to the graphics chip, how many dots get worked out, and how much memory it all sits in. The oldest phone this is for is an iPhone SE 2, 667 by 375 points. **It has never been run on one.** The test machine has no graphics chip and there's no phone here, so everything below is counted, not timed, and nobody has measured how much memory an SE 2 gives a web page before it closes it. The numbers are the same game with and without this work, on Dec 28.
+
+Thick woods, towing the camp trailer:
+
+| Level | Draws a frame | Commands to the chip | MB on the chip | MB in all |
+|---|---|---|---|---|
+| Low | 110 to 64 | 617 to 414 | 117 to 52 | 267 to 217 |
+| Medium | 148 to 83 | 819 to 570 | 128 to 78 | 291 to 249 |
+| High | 159 to 98 | 847 to 598 | 144 to 93 | 307 to 265 |
+| Max | 167 to 103 | 856 to 607 | 146 to 94 | 311 to 268 |
+| Ultra | 103 | 617 | 113 | 291 |
+
+Rain at night, every lamp on:
+
+| Level | Draws a frame | Commands to the chip | MB on the chip | MB in all |
+|---|---|---|---|---|
+| Low | 79 to 50 | 529 to 398 | 105 to 40 | 218 to 137 |
+| Medium | 102 to 61 | 682 to 516 | 115 to 64 | 259 to 195 |
+| High | 107 to 66 | 690 to 524 | 130 to 80 | 274 to 210 |
+| Max | 112 to 71 | 701 to 535 | 131 to 80 | 275 to 212 |
+| Ultra | 72 | 540 | 98 | 233 |
+
+The garage:
+
+| Level | Draws a frame | Commands to the chip | MB on the chip |
+|---|---|---|---|
+| Low | 59 to 31 | 295 to 167 | 69 to 33 |
+| Medium | 59 to 31 | 385 to 241 | 80 to 43 |
+| High | 59 to 31 | 385 to 241 | 95 to 58 |
+| Max | 59 to 31 | 385 to 241 | 95 to 58 |
+| Ultra | 31 | 239 | 76 |
+
+The opening screen:
+
+| Level | Draws a frame | Commands to the chip | MB on the chip |
+|---|---|---|---|
+| Low | 123 to 99 | 743 to 616 | 72 to 35 |
+| Medium | 119 to 95 | 812 to 661 | 83 to 46 |
+| High | 118 to 94 | 807 to 656 | 98 to 61 |
+| Max | 117 to 93 | 798 to 647 | 98 to 61 |
+| Ultra | 93 | 647 | 78 |
+
+Draws are what's on the screen plus the shadow of whatever moves, which is drawn every frame. MB on the chip counts the screen as an SE 2's. There's no "in all" for the garage and the opening screen, because for the first while in there the game's taking its photos of the trucks in the background, and what that holds comes and goes.
+
+**What does it**
+
+- A rig is one draw, or two with its tires (`joined.js`, the comment at the top says how). It used to be 20 to 30, a trailer was about 20 more, and their shadows were another 15 to 25. The pieces are all still there and still move the way they did. They just get poured into one shape, and a small picture tells the chip where each piece is.
+- The two shadow pictures keep only how deep things are, two bytes a dot. The color picture three.js makes beside each one comes off right away (`depthOnly` in `art.js`). With Shadows off they don't get made at all.
+- The picture of the sky that things reflect is a quarter of the size it was, and its depths are let go once it's drawn (`skyEnv`).
+- On the small maps a square of ground isn't made until you first need it (`cut` in `trail.js`). On the big maps the land already worked that way.
+- The three ridgelines are one shape, except on the opening screen, where the camp turns each one by itself (`sky.rings`).
+- A gauge that would come out looking the same doesn't get painted again (`Dash.same`).
+- Moving the rig no longer makes a dozen throwaway vectors and lists a frame (`RigView.hands`), and checking what throws a shadow no longer makes a list unless something changed (`sameOnes` in `art.js`).
+
+**The level above Max** is Ultra. It only comes on by hand, like the rest. Three settings go one past where they used to stop: Shadows at Long takes in half again as much ground at the same sharpness, Grass at Thick plants out to 44 meters where it was 27, and Light at Full puts haze in the low ground (`dew` in `trail.js`), sun through the needles, and the sky on the water. Light at Full is `FINE` in the shaders, and `fine()` turns it on for a scene. It's a define, so no other level carries any of it. It shows most in green country and near water. On slickrock and in falling snow it's nearly the same picture as Max.
+
+**Keep in mind, so it doesn't come undone**
+
+- Anything on a rig painted with its own paint (`fused` or `skin`) goes into the one shape by itself. To move a piece, move the piece. If its corners move every frame, call `setUsage(T.DynamicDrawUsage)` on its position and it stays out. `node dev/joined.mjs` finds the ones that don't.
+- Don't let go of anything three.js still has its hands on. Deleting one texture it was done drawing to made every truck vanish, with no error on the page. `dev/fast.mjs` paints a frame in every place and asks the chip if it turned anything down.
+- Low, Medium, High and Max mean what they always have, because people have them saved. A new choice goes on the end of its row, and a saved set that doesn't mention it means off.
+- Something new for Ultra goes behind `FINE`. If you can't see it side by side, leave it out. Real sunbeams and ripples on the water both got made and dropped.
+- `dev/fast.json` is the budget. If a change goes over it, look for why first. `WRITE=1` sets a new one, and that's for when the change is worth what it costs.
+
+**Not done**
+
+- Ten minutes of driving on a real SE 2. Start at Low with the frame rate showing. If it slows down, Sharpness comes down first, then Shadows.
+- A simpler truck for far away. The ones that got counted are about 35 to 50 thousand triangles with their tires, at any distance. Leaving out what can't be seen from outside, or pieces too small to see, only saved about a tenth, so that isn't in.
+- The ground. In thick woods it's the biggest thing in the picture now: 29 draws and 106 thousand triangles at High, 218 thousand at Max, where the truck and its trailer together are 58 thousand. It's `pick` in `country.js`, and it's where to look next. Its shader covers most of the screen, and nothing in that got cheaper either.
+- The garage works out the springs of a truck that's sitting still, 960 times a second, for as long as you look at it (`Stage.step`). It could stop once nothing's moving and start again when something changes.
+- `dev/fast.mjs` counts garbage too, but nearly all of it is Chrome boxing up the numbers in the physics and the land. Safari keeps numbers in place, so a phone shouldn't see it.
+
 ## How to check a change
 
 - `node dev/world.mjs` the old mountains must come out exactly the same
@@ -345,6 +419,10 @@ A play tester asked to collect trees and brush as firewood, light fires and buil
 - `node dev/fuzz.mjs 60 1` sixty random rigs from seed 1. Slow, so run it when the physics or the build files change
 - `node dev/app.mjs` the phone app start to finish. `node dev/inclaude.mjs` the copy inside Claude
 - `node dev/cost.mjs` what a frame costs, piece by piece. Compare before and after, never as real speed
+- `node dev/fast.mjs` what a frame asks for, against a budget: draws, triangles, memory. The woods, night rain, the garage and the opening screen at Low and High. `all all` for every place at every level. It also opens the opening screen the way a phone does, and checks that no quality level changed what it means
+- `node dev/joined.mjs` every truck and every trailer, as one shape and in pieces, has to be the same picture. Two minutes. Run it on every merge
+- `node dev/same.mjs origin/main` the physics as it is now against any commit you name. The same drives have to end up in the same place to the last digit. No browser
+- `node --import ./dev/quick.mjs dev/start.mjs` any browser test without painting the screen. Two or three times faster when it's mostly driving, no faster when it's mostly menus. Not for `dev/cost.mjs` or anything that reads the screen itself
 - `node dev/lab.mjs` the dev screen, the repair button and every page of the manual. `node dev/roads.mjs` every bridge and fallen tree on every sheet. `node dev/under.mjs` over, off and under the bridges. `node dev/keep.mjs` closing the game partway through a job
 - `node dev/foot.mjs` getting out and walking around, with real thumbs. `node dev/tree.mjs` felling: the wood on paper, then every step by touch, a log you can drive over, one on the truck, and closing the game. Add `paper`, `game`, `big` or `job` for one part of it. `paper` needs no browser and takes a second
 - `node dev/start.mjs` somebody new: one rig, what's locked, what opens it, the reset button, and a phone that already had his rigs on it. The other tests load `dev/mine.js`, which puts the dev password in
