@@ -201,6 +201,9 @@ Its own mode on the opening screen, with its own save. The whole plot and every 
 - [x] Chapter three, The high side: six jobs up in the granite, on six new sheets June numbers H1 to H6. A slope that leans you 28 degrees, a mine tunnel you have to fit in, a real truck to stand back up, a meadow that holds five pounds on a square inch with elk in it, ledges under the snow, and Walt's camp from 1986. The forty sheets are the same to the centimeter. How it's put together is at the end of `STORY.md` (Dec 28, 2026)
 - [ ] First snow: the ground goes white, your tires sink and slide, but the ledges keep their shape. Snow that fills them in and drifts goes with "deep realistic snow physics" above
 - [ ] Seventy-four inches: on foot you can walk around in the mine, but only while the truck's in it or parked at the mouth. Otherwise you walk up over the hill
+- [ ] Repeater: with all 960 lb in one trip, a truck on 35s with lockers gets up the nose at 7 mph, wet or dry, and got stuck partway at 5 in the dry. The hint says to carry some speed. The left side has only been driven with 180 lb, where it leaned 31 degrees, so nobody knows yet what it's like with all of it
+- [ ] The robot can't drive Repeater's nose or Cole's gap from start to finish yet. It crawls slower than the nose takes, parks 5 m short of Cole, and counts waiting for somebody to stop talking as being stuck. `dev/high.mjs drive` says FAIL for both. The same ground passes in plain physics at the right speed
+- [ ] First snow has never been closed partway through and opened again in a test. The other five have. The way down hasn't been driven start to finish with snow on it either. At 4 mph on 14 psi a truck on 35s gets stuck in the rock garden, and 8 psi or 8 mph gets it through
 - [x] Traction control, homemade: drags the brake on whichever tire's spinning. A part like any other
 - [ ] Chapters four through eight
 
