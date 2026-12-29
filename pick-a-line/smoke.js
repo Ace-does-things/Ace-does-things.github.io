@@ -142,7 +142,7 @@ Smoke.hook=()=>{
   // where a rig's pipes end, in its own frame, and which way they point. The part that draws each pipe says so, since it's the one that knows
   const pipe0=RigView.prototype.exhaust,fit0=RigView.prototype.fit;
   RigView.prototype.exhaust=function(...a){pipe0.apply(this,a);const end=this.zT-.03;this.tail_={p:[this.rx-.095,this.ry(end)-.093,end-.035],d:[0,-.06,-1],r:.034}};
-  RigView.prototype.fit=function(q){fit0.call(this,q);this.hung=q;const B=this.block,{K,m}=this,st=this.o.body.style;if(this.tail_||!B||this.cart||this.no.has('engine')||!/^(gas|diesel)$/.test(this.o.engine.kind))return;
+  RigView.prototype.fit=function(q){fit0.call(this,q);this.hung=q;const B=this.block,{K,m}=this,st=this.o.body.style;if(this.tail_||!B||this.has('stack')||this.cart||this.no.has('engine')||!/^(gas|diesel)$/.test(this.o.engine.kind))return;
     // a little one with the motor under its bed gets a short pipe out the back
     if(st==='kei'&&!this.has('bed engine')){const x=this.rx-.07,z=this.zT-.02,y=this.ry(z)-.055;K.add(m.exh,pipe([[B.x1-.05,this.rb+.05,this.zl+.10],[x,this.rb,this.zl-.12],[x,y,z+.18],[x,y,z]],.019,7));K.add(m.black,put(cyl(.0165,.004,8),x,y,z-.0005,PI/2));this.tail_={p:[x,y,z],d:[0,-.04,-1],r:.019}}if(st!=='buggy')return;
     // a motor hanging out in the open at the back gets a stinger
