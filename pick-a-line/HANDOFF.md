@@ -85,7 +85,7 @@ Voices are in `dev/sound/CAST.md`.
 
 `OUTLINE.md` has every open box. These are the ones worth starting on, roughly in order.
 
-1. **What's left of his asks from Dec 28**, at the top of the outline: a reason in the campaign for every technology, better water, better clouds, and tires that bulge and wrinkle when they're low. Mud, snow and ruts are done.
+1. **What's left of his asks from Dec 28**, at the top of the outline: a reason in the campaign for every technology, better water (another chat has it), better clouds, and tires that bulge and wrinkle when they're low. Mud, snow and ruts are done.
 2. **Chapters four through eight.** `STORY.md` has the plot. Chapter three is the pattern to copy: `high.js` for the jobs, `crags.js` for ground nobody else has, `dev/high.mjs` to play them. How it was put together is at the end of `STORY.md`.
 3. **Design your own version at each unlock**, inside a budget, and it goes on your shelf with your name on it. The benches are all there. What's missing is the campaign asking for it.
 4. **Land that fits the contract.** The generator already takes a brief (how tall, how steep, how wet) and the campaign already proves there's a way through. The two haven't met yet.
@@ -98,12 +98,18 @@ Voices are in `dev/sound/CAST.md`.
 
 ## Branches
 
-As of Dec 29, two have something the game doesn't:
+As of Dec 29, 10:30 in the morning, four pull requests from other chats are open. They're on top of an older version, so all four clash on `index.html` and `sw.js` and on nothing else. Bring one in, run `ship.py`, run its tests, push, then do the next.
 
-- `claude/project-thread-uhj7ak` is a 4Runner, body and inside. Look at its last commit and ask him before touching it.
-- `claude/project-thread-5uaddv` is a second try at chapter three's ground. The one in the game is further along, but its mine and its slab are worth a look before it goes.
+- **#22** JT's 4Runner, body and inside
+- **#29** Get out shows up every time you stop, and a repair's button goes away once it's done
+- **#30** Sand that swallows you if you spin, gravel you can slide on, furrows that stay. It's the dirt half of what he asked for, and the water half is coming in one of its own
+- **#31** Big bumps show up from behind the truck, and no more steps where roads meet
 
-Every line of the rest is on `main` already, so they can all be deleted, except `ascent-v0.1`, which is a different game. Don't touch that one.
+Check that the chat that made it is finished with it before you touch it.
+
+`claude/project-thread-5uaddv` is a second try at chapter three's ground. The one in the game is further along, but its mine and its slab are worth a look before it goes.
+
+The rest of the branches from before today are on `main` already, so they can be deleted, except `ascent-v0.1`, which is a different game. Don't touch that one.
 
 ## Known, and left alone
 

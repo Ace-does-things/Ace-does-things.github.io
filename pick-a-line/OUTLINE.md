@@ -297,7 +297,7 @@ He had two chats go through the game and write down what was wrong: a visual bug
 - [ ] A voice is only kept once you've heard it, so a job you haven't played yet is silent with no signal. A button in Settings to keep them all would cover it
 - [ ] The first visit downloads 36 MB at once while the game's starting. If one file fails, there's no offline copy till the next visit
 - [ ] In Safari, without the home screen app, everything can be erased after seven days without a visit, and nothing says so
-- [ ] Nobody but us runs the tests. GitHub could run `clash.mjs` and the quick ones on every pull request
+- [ ] Nobody but us runs the tests. GitHub could run `clash.mjs` and the quick ones on every pull request. It could build `index.html` and `sw.js` too, and then those two would stop clashing on every merge
 - [ ] Lines are very long, so two chats changing the same one clash even when they touched different parts of it. A formatter would fix that once, on a day when nothing else is open
 - [ ] What opens the next part of the story is a list of job names in `career.js`. It'd be cleaner if each job said what it opens, before chapters four to eight add more
 - [x] Starting over twice keeps the copy from before the first time, a full phone still plays a voice it can't keep, and the name of the camp isn't cut off with the island on the right (Dec 29, 2026)
