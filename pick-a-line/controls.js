@@ -97,7 +97,7 @@ const Hands={
 
   /* ---------- buttons ---------- */
   items(){const A=this.act,s=this.sim,u=s.units[0].u,half=f=>s.axles.filter(a=>a.a.diff==='selectable'&&(a.a.z>0)===f),on=f=>half(f).every(a=>a.locked),r=half(false).length,f=half(true).length;return[
-    {side:'r',cta:1,icon:'wrench',name:()=>'Fix it',key:'B',show:()=>!App.job&&(s.dead||s.units.some(u=>u.bent||u.lost)||s.all.wheels.some(w=>w.broke||w.flat||w.bent)||s.all.axles.some(a=>a.strip||a.sag||a.cut)||s.bow>.12||s.cool<.9),tap:A.fix},
+    {side:'r',cta:1,icon:'wrench',name:()=>'Fix it',key:'B',show:()=>!App.job&&(s.dead||s.damp_||s.units.some(u=>u.bent||u.lost)||s.all.wheels.some(w=>w.broke||w.flat||w.bent)||s.all.axles.some(a=>a.strip||a.sag||a.cut)||s.bow>.12||s.cool<.9),tap:A.fix},
     {side:'r',cta:1,wide:1,icon:()=>App.job?.hand_?.icon||'boot',name:()=>App.job?.hand_?.short||App.job?.hand_?.name||'',more:()=>App.job?.hand_?.mins?App.job.hand_.mins+' min':'',key:'Enter',show:()=>App.job?.hand_&&this.held&&!App.walking&&!App.job.busy,tap:()=>{const h=App.job?.hand_;if(h)App.job.do_(h)}},
     {side:'r',cta:()=>App.job?.handy&&!App.job.hand_,icon:'boot',name:()=>'Get out',key:'H',show:()=>App.job&&this.held&&!App.walking&&!App.job.busy&&(this.D.dist>12||App.job.handy),tap:()=>App.job.out()},
     {side:'r',cta:1,icon:'cab',name:()=>'Bring it back',short:'Land it',key:'H',show:()=>!!App.flight,tap:()=>App.land()},

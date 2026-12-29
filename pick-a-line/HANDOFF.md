@@ -47,7 +47,7 @@ A test opens a real browser with no graphics chip, and that's slow. Three at onc
 | You changed | Run |
 |---|---|
 | Any screen, saving, the app itself | `app`, `start`, `garage`, `inclaude`, `stays`, `fingers`, `steady` |
-| Driving, tires, engines, anything in `physics.js` | `drive`, `drive2`, `engine`, `revs`, `smoke`, `mud`, `dirt`, `cats`, `fuzz`, `fell`, and the paper half of every bench |
+| Driving, tires, engines, anything in `physics.js` | `drive`, `engine`, `revs`, `smoke`, `mud`, `dirt`, `water`, `cats`, `fuzz`, `fell`, and the paper half of every bench |
 | A bench | its own test (`axle`, `frame`, `bare`, `box`, `tire`, `brake`, `cool`, `steer`, `room`), and `shop` for the models on it |
 | The land, roads, bridges | `world`, `country` for what moved and on which maps, `roads`, `under`, `open` for open country, `creeks` for where they meet and whether the picture's water is the tires' water, `bumps` for whether you can see what's in the road, `edge` for how it's drawn past the map, `upclose` for the plants and rocks around you |
 | A truck's looks | `studio check`, `studio look`, `pipes check`, `stack`, `cab`, `driver`, and `joined`, which is every truck drawn in one piece against the same truck in all its pieces |
@@ -85,7 +85,7 @@ Voices are in `dev/sound/CAST.md`.
 
 `OUTLINE.md` has every open box. These are the ones worth starting on, roughly in order.
 
-1. **What's left of his asks from Dec 28**, at the top of the outline: a reason in the campaign for every technology, better water (another chat has it), better clouds, and tires that bulge and wrinkle when they're low. Mud, snow and ruts are done.
+1. **What's left of his asks from Dec 28**, at the top of the outline: a reason in the campaign for every technology, better clouds, and tires that bulge and wrinkle when they're low. Mud, snow, ruts and water are done.
 2. **Chapters four through eight.** `STORY.md` has the plot. Chapter three is the pattern to copy: `high.js` for the jobs, `crags.js` for ground nobody else has, `dev/high.mjs` to play them. How it was put together is at the end of `STORY.md`.
 3. **Design your own version at each unlock**, inside a budget, and it goes on your shelf with your name on it. The benches are all there. What's missing is the campaign asking for it.
 4. **Land that fits the contract.** The generator already takes a brief (how tall, how steep, how wet) and the campaign already proves there's a way through. The two haven't met yet.
@@ -98,10 +98,7 @@ Voices are in `dev/sound/CAST.md`.
 
 ## Branches
 
-As of Dec 29, 11 in the morning, two pull requests from other chats are open. Both clash on `index.html` and `sw.js` with whatever went in ahead of them. Bring one in, run `ship.py`, run its tests, push, then do the next.
-
-- **#30** Sand that swallows you if you spin, gravel you can slide on, furrows that stay. It's the dirt half of what he asked for, and the water half is coming in one of its own
-- **#32** Rivers join up where they meet, and no more flat sheets of water on dry ground
+As of noon on Dec 29, everything the other chats sent is on `main`. When there's more than one pull request open, they clash on `index.html` and `sw.js` with whatever went in ahead of them. Bring one in, run `ship.py`, run its tests, push, then do the next.
 
 Check that the chat that made it is finished with it before you touch it.
 

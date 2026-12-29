@@ -55,7 +55,7 @@ const EXTRAS=[
   {id:'cage',name:'Cab cage',part:'cab cage',lb:165,front:45,up:52,cost:900,tier:1,say:'For when it goes over.',re:/\b(cab|interior|inside|roll) cage\b/},
   {id:'exo',name:'Exo cage',part:'exo cage',lb:330,front:52,up:50,cost:1500,tier:2,say:'Saves the whole body. Heavy, and up high.',re:/\bexo( ?-?cage| ?skeleton)?\b/},
   {id:'rollbar',name:'Roll bar',part:'roll bar',lb:75,front:35,up:55,cost:180,tier:0,say:'Some protection if it rolls.',re:/\broll ?bar\b/},
-  {id:'snorkel',name:'Snorkel',part:'snorkel',lb:10,front:85,up:60,cost:120,tier:0,say:'Breathes up at the roof.',re:/\bsnorkel\b/,on:d=>d.snorkel=true,off:d=>d.snorkel=false},
+  {id:'snorkel',name:'Snorkel',part:'snorkel',lb:10,front:85,up:60,cost:120,tier:0,say:'Breathes up at the roof. The plug wires get sealed while you’re in there, so the spark stays dry too.',re:/\bsnorkel\b/,on:d=>d.snorkel=true,off:d=>d.snorkel=false},
   {id:'lights',name:'Light bar',part:'light bar',lb:14,front:70,up:'roof',cost:90,tier:0,say:'Daylight, wherever you point it.',re:/\blight ?bar\b/},
   {id:'ditch',name:'Ditch lights',part:'ditch lights',lb:4,front:85,up:48,cost:60,tier:0,say:'See into the corners before you get there.',re:/\b(ditch|a-?pillar|pod) lights?\b/},
   {id:'rack',name:'Roof rack',part:'roof rack',lb:85,front:42,up:'roof',cost:250,tier:0,say:'Room up top, weight up top.',re:/\broof ?rack\b/},
