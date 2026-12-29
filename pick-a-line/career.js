@@ -35,7 +35,7 @@ const Price={
     if(a.active!==b.active)add('Self-leveling',b.active?1400:-400);{const t=o=>JSON.stringify(o.ties||[]);if(t(a)!==t(b))add('Hydraulic ties',(b.ties||[]).reduce((s,q)=>s+380+(q.valve?90:0),0)-(a.ties||[]).length*130)}
     if(a.frame||b.frame)for(const[n,v]of Frame.bill(a,b))add(n,v);if(a.body.style===b.body.style&&a.body.nose!==b.body.nose)add('Front end work',160);
     if(a.belly!==b.belly)add(b.belly>a.belly?`${n1(b.belly-a.belly)} inches of lift`:'Lowered',b.belly>a.belly?60+45*(b.belly-a.belly):40);if(Math.abs(a.axles.at(-1).position-b.axles.at(-1).position)>.6)add('Moved the axles',220);if(a.tank!==b.tank)add('Fuel tank',40+Math.max(0,b.tank-a.tank)*7);
-    if(a.body.style!==b.body.style)add('Another body',1600);if(a.body.color!==b.body.color)add('Paint',60);if(a.body.accent!==b.body.accent)add('Trim paint',15);if((a.extras||[]).length!==(b.extras||[]).length)add('Fabrication',Math.max(0,b.extras.length-a.extras.length)*30);
+    if(a.body.style!==b.body.style||(a.body.cut||'')!==(b.body.cut||''))add('Another body',1600);if(a.body.color!==b.body.color)add('Paint',60);if(a.body.accent!==b.body.accent)add('Trim paint',15);if((a.extras||[]).length!==(b.extras||[]).length)add('Fabrication',Math.max(0,b.extras.length-a.extras.length)*30);
     return{usd:L.reduce((s,l)=>s+l[1],0),lines:L}},
   // what's inside a motor from the catalog. If you've got one, you can build with whatever it's made of
   guts(o){const E=o.engine;return E.design||E.kind!=='gas'&&E.kind!=='diesel'||E.motors!=='one'?[]:Forge.needs(Forge.from(E)).map(q=>q.k)},
