@@ -49,7 +49,7 @@ A test opens a real browser with no graphics chip, and that's slow. Three at onc
 | Any screen, saving, the app itself | `app`, `start`, `garage`, `inclaude`, `stays`, `fingers`, `steady` |
 | Driving, tires, engines, anything in `physics.js` | `drive`, `drive2`, `engine`, `revs`, `smoke`, `mud`, `cats`, `fuzz`, `fell`, and the paper half of every bench |
 | A bench | its own test (`axle`, `frame`, `bare`, `box`, `tire`, `brake`, `cool`, `steer`, `room`), and `shop` for the models on it |
-| The land, roads, bridges | `world`, `roads`, `under`, `creeks` for where they meet and whether the picture's water is the tires' water, `edge` for how it's drawn past the map, `upclose` for the plants and rocks around you |
+| The land, roads, bridges | `world`, `country` for what moved and on which maps, `roads`, `under`, `open` for open country, `creeks` for where they meet and whether the picture's water is the tires' water, `edge` for how it's drawn past the map, `upclose` for the plants and rocks around you |
 | A truck's looks | `studio check`, `studio look`, `pipes check`, `stack`, `cab`, `driver`, and `joined`, which is every truck drawn in one piece against the same truck in all its pieces |
 | Trailers, loads, bolt-ons, tracks | `towed` |
 | A job, the radio, the campaign | `career` (plays every job by itself), `odd`, `keep` (closes the game halfway through each one), `which`, `voices`, `high` for chapter three |
