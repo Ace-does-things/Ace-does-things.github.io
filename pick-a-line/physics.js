@@ -176,7 +176,7 @@ class Sim{
     let q=w.bed;const first=!q,mine=w.mine;if(first){q=w.bed=w.pad??=G.bed();q.clear(mine);w.z??=0;w.zm??=0}
     const fl=K?0:w.defl,N=w.load/1e3,S=w.sink=first||up?0:Math.max(0,q.fresh(c[0],c[2])-(this.hang||0)-(c[1]-R+fl)),arc=K?half*.95:chord(R,S+fl);
     // what's pushed down stays down, and some of it comes up along the sides
-    if(!first&&!up&&!this.hang){q.press(c,fx*dir,fz*dir,lx,lz,a[1]*il,R,wid,K?half*.95:0,Math.min(R*.95,arc+.05),go,S);if(plows)w.dug=Math.min(2,(w.dug||0)+q.dig(c,fx,fz,lx,lz,wid,K?half*.9:Math.max(.12,arc*.6),sx,sz,s.r*claw*dt,s.low,s.l,.12*dt,C[0]*dt,C[2]*dt))}
+    if(!first&&!up&&!this.hang){q.press(c,fx*dir,fz*dir,lx,lz,a[1]*il,R,wid,K?half*.95:0,Math.min(R*.95,arc+.05),go,S);if(plows){/* a hole in sand caves in while you're digging it, and the deeper it is the more comes back in from the sides */const cave=s.k===LOOSE?1+18*Math.max(0,G.cut(c[0],c[2])):1;w.dug=Math.min(2,(w.dug||0)+q.dig(c,fx,fz,lx,lz,wid,K?half*.9:Math.max(.12,arc*.6),sx,sz,s.r*claw*dt/cave,s.low,s.l,.12*dt,C[0]*dt,C[2]*dt))}}
     let to=0,bot=1,kind=s.k,p=s.p,pat=0;const deep=s.d;
     if(kind===MAT){const L=chord(R,w.zm+fl)+Math.sqrt(2*R*fl),E=K?K.len*.92:Math.max(.2,L),D=2*wid*E/(wid+E),P=N/(wid*E),m=240/D;
       if(q.torn(c,fx,fz,lx,lz,wid,.25)<.5){/* it hangs you up by its edges, so what counts is how much weight there is for each foot around the outside of the tire. Every pass uses some of it up, sitting still lets it creep, and spinning cuts it */
