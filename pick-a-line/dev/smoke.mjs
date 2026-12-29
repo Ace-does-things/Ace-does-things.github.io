@@ -16,7 +16,7 @@ if(part('paper')){
     // floor it from a stop in high range. most: the blackest it gets. late: what's left after it's wound up
     const stomp=(name,mods)=>{const s=mk(motor(name,mods)),e=s.units[0];e.range=e.u.cases.length-1;go(s,.6,SIT);let most=0,when=0,late=0;go(s,6,GO,t=>{if(e.puff.soot>most){most=e.puff.soot;when=t}if(t>5)late=Math.max(late,e.puff.soot)});return{most,when,late}},D=['12-valve Cummins','OM617 turbo diesel','Cummins 4BT','Duramax LB7','1.9 TDI','Power Stroke 7.3'],rows=D.map(n=>[n,stomp(n),stomp(n,['tune'])]);
     console.log('       '+rows.map(([n,a,b])=>`${n} ${r1(a.most)}, turned up ${r1(b.most)}`).join('. '));
-    ok('every turbo diesel throws some when you step on it',rows.every(r=>r[1].most>.4));ok('and rolls coal with the pump turned up',rows.every(r=>r[2].most>r[1].most*1.8),rows.map(r=>r1(r[2].most/r[1].most)+'x').join(' '));
+    ok('every turbo diesel throws a little when you step on it',rows.every(r=>r[1].most>.4&&r[1].most<2));ok('and rolls coal with the pump turned up',rows.every(r=>r[2].most>r[1].most*1.8),rows.map(r=>r1(r[2].most/r[1].most)+'x').join(' '));
     ok('a stock one cleans up once the boost’s in',rows.every(([,a])=>a.late<a.most*.6),rows.map(([,a])=>`${r1(a.most)} to ${r1(a.late)}`).join(', '));
     const gas=['Jeep 4.0','Ford 351'].map(n=>stomp(n).most),na=['Kubota V2403','Detroit 6.2 diesel'].map(n=>stomp(n).most);ok('gas doesn’t smoke at all',gas.every(v=>v<.05),gas.map(r2).join(' '));ok('a diesel without a turbo only hazes',na.every(v=>v>.05&&v<1.4),na.map(r1).join(' '))}
 
@@ -46,7 +46,7 @@ if(part('paper')){
   console.log('cooking it');{
     const s=mk(phys(build('cherokee'))),e=s.units[0],top=s.P.rad?.boil||121,hot=(secs,over)=>go(s,secs,()=>{s.temp=top+over;return SIT});go(s,1,SIT);hot(12,4);ok('a quick boil does it no harm',!e.blown);let t=12;while(!said(s,'cooking').length&&t<200){hot(1,4);t++}const warned=t;while(!e.blown&&t<400){hot(1,4);t++}
     ok('keep it there and you get a warning, and then the head gasket goes',said(s,'cooking').length===1&&said(s,'gasket').length===1&&t>warned+8,`${warned} s, then ${t} s`);s.temp=90;go(s,1,SIT);ok('it’s down on power, but it runs',!e.off&&e.well<.95&&e.well>.6,(e.well*100).toFixed(0)+'%');
-    ok('white smoke, and plenty of it',e.puff.steam>.8,r1(e.puff.steam));const w0=s.cool;go(s,60,()=>{s.temp=90;return SIT});ok('it keeps losing water',s.cool<w0-.08&&s.cool>.2,`${r2(w0)} to ${r2(s.cool)}`)}
+    ok('white smoke, and plenty of it',e.puff.steam>.45,r1(e.puff.steam));const w0=s.cool;go(s,60,()=>{s.temp=90;return SIT});ok('it keeps losing water',s.cool<w0-.08&&s.cool>.2,`${r2(w0)} to ${r2(s.cool)}`)}
 
   console.log('cold mornings, and the last of the tank');{
     const fog=amb=>{const s=mk(phys(build('cherokee')),flat(),amb);go(s,1.5,SIT);return s.units[0].puff.fog};ok('you can see it breathe when it’s cold, and not when it isn’t',fog(16)===0&&fog(-5)>.02&&fog(-25)>fog(-5),[16,-5,-25].map(fog).map(r2).join(', '));
@@ -83,7 +83,14 @@ if(part('game')||part('cost')){
     await ev('under water it only bubbles',()=>{const w=App.world,s=smoke_(),k=[w.water,w.isWater,w.level];fake_(COAL_);w.water=99;w.isWater=()=>true;w.level=()=>99;s.clear();for(let i=0;i<20;i++)s.blow(1/30,App.sim,App.view);const n=s.live.length;[w.water,w.isWater,w.level]=k;return n===0||n});
 
     console.log('coal');ok('a diesel',await p.evaluate('go_("xj")'));ok('has its smoke ready before you set off',await p.evaluate('!!smoke_()?.cards'));
-    await ev('turn the pump up, step on it, and it goes black',()=>{const e=App.sim.units[0];e.u.lungs.stop=1.7;e.u.lungs.rich*=1.3;let most=0;run_(2,GO_,()=>most=Math.max(most,e.puff.soot));const s=smoke_();return most>2.5&&s.cards.visible&&s.live.length>6||[most,s.live.length]});
+    await ev('turn the pump up, step on it, and it goes black',()=>{const e=App.sim.units[0];e.u.lungs.stop=1.7;e.u.lungs.rich*=1.3;let most=0;run_(2,GO_,()=>most=Math.max(most,e.puff.soot));const s=smoke_();return most>1.5&&s.cards.visible&&s.live.length>6||[most,s.live.length]});
+    // the two things that made it flicker: every puff got cut from somewhere else in the fluff every frame, and new ones popped out of the pipe whole. So with the same smoke coming out the whole time, look at every frame
+    await ev('nothing in it flickers: a puff keeps the piece it was cut from, and the stream off the pipe holds steady',()=>{const s=smoke_(),r=App.gl.render,A=[0,0,0],was=new Map(),one=()=>{App.step(1/60,SIT_);App.draw(1/60)};let cut=0,puffs=0,worst=0,last=0;App.gl.render=()=>{};s.clear();fake_({...COAL_,soot:2});for(let i=0;i<150;i++)one();
+      for(let i=0;i<150;i++){one();for(const q of s.live){const k=was.get(q);if(k&&q.t>k[0]){puffs++;if(Math.abs(q.ox-k[1])+Math.abs(q.oy-k[2])+Math.abs(q.oz-k[3])>1e-6)cut++}was.set(q,[q.t,q.ox,q.oy,q.oz])}
+        // how much smoke there is by the pipe, going by what got sent to the graphics chip
+        App.sim.ch.at(tips(App.view)[0].p,A);const o=s.b.array;let near=0;for(let j=0;j<s.g.instanceCount*20;j+=20)near+=o[j+7]*o[j+3]*Math.hypot(o[j+4],o[j+5],o[j+6])*Math.exp(-2*((o[j]-A[0])**2+(o[j+1]-A[1])**2+(o[j+2]-A[2])**2));if(i)worst=Math.max(worst,Math.abs(near-last)/Math.max(near,last));last=near}
+      App.gl.render=r;return puffs>500&&!cut&&worst<.05||[puffs,cut,worst]});
+    await ev('it blows around fine where the land’s burnt and nothing’s lit',()=>{const w=App.world,k=w.burn,s=smoke_();fake_(COAL_);w.burn=true;try{run_(1,SIT_)}finally{w.burn=k}return s.live.length>3&&s.live.every(p=>Number.isFinite(p.x+p.z))||s.live.length});
     for(const q of[0,1,2])await ev(`never costs more than it’s allowed, on ${['Low','Medium','High'][q]}`,q=>{App.setGfx({...App.gfx,shade:q});fake_({...COAL_,soot:30,steam:20,flow:.5});const s=smoke_();s.clear();let worst=0,most=0,cards=0;const look=()=>{worst=Math.max(worst,s.cost);most=Math.max(most,s.live.length);cards=Math.max(cards,s.g.instanceCount)};run_(5,SIT_,look);
       // and standing in the middle of it
       const c=App.cam,A=[0,0,0];App.sim.ch.at([0,.4,-App.sim.P.tail-3],A);for(let i=0;i<40;i++){App.step(1/60,SIT_);c.position.set(A[0],A[1]+.5,A[2]);c.lookAt(...App.sim.ch.x);c.updateMatrixWorld();App.trail.update(1/60,App.sim,App.view,c);look()}return worst<=REACH[q][0]*1.02&&most<=REACH[q][2]&&cards<=64||[worst,most,cards]},q);

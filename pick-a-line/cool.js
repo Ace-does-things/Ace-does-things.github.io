@@ -13,7 +13,7 @@ const FANS={fixed:{name:'Bolted on',belt:1,go:1.02,lb:7,cost:20,say:'Always turn
 const PUMPS={stock:{name:'Stock pump',low:0,high:0,cost:0,say:'It turns with the motor, so at an idle it’s barely moving any.'},high:{name:'High flow pump',low:.13,high:.06,lb:2,cost:90,say:'Better vanes and more of them. Helps most down low.'},electric:{name:'Electric pump',low:.24,high:.08,lb:4,cost:320,tier:1,say:'Runs flat out no matter what the motor’s doing, and it keeps going after you shut it off. There’s no pulley on it, so the fan has to be electric too.'}};
 const SPOTS_={front:{name:'Up front',say:'Right behind the grille, where the air is. So are the rocks and the sticks.'},back:{name:'In the back',cost:260,lb:26,tier:1,say:'Nothing can poke it, and there’s room for a big one. It hardly gets any wind back there, so it lives on its fans.'}};
 // how big an opening each body's got up front: part of how wide it is, and inches tall
-const GRILLES={pickup:[.47,18],wagon:[.45,15],flatfender:[.34,20],kei:[.42,15],suv:[.43,20],runner:[.44,17],cabover:[.46,28],buggy:[.42,18],cat:[.46,28],tub:[.42,18],bare:[.42,19]};
+const GRILLES={pickup:[.47,18],wagon:[.45,15],flatfender:[.34,20],kei:[.42,15],suv:[.43,20],runner:[.44,17],cabover:[.46,28],buggy:[.42,18],cat:[.46,28],tub:[.42,18],bare:[.42,19],deckcat:[.40,17],jointed:[.275,18]};
 const C_=f=>(f-32)/1.8,F_=c=>c*1.8+32;
 
 /* how fast the air's going through it, in metres a second. r: from Cool.phys. t: how hot the water is. on: whether the electric ones are running */
@@ -23,6 +23,8 @@ const shedding=(r,V,rev)=>r.k*(1+lerp(r.low,r.high,clamp(rev,0,1)))*V*(1-Math.ex
 
 const Cool={
   open:o=>o.engine.kind==='gas'||o.engine.kind==='diesel',made:o=>!!o.rad,
+  // where it can go. On a rig that bends, the back half's too far for a hose
+  spots:o=>Object.keys(SPOTS_).filter(k=>k!=='back'||o.body.style!=='jointed'),
   // how big a one there's room for: [across, tall]
   room(o,where='front'){const st=o.body.style,g=GRILLES[st]||GRILLES.pickup;return where==='back'?[Math.min(36,Math.floor(o.body.width*.52)),st==='kei'||st==='flatfender'?20:24]:[Math.floor(o.body.width*g[0]),g[1]]},
   // heat going into the water at full tilt, in watts. A diesel wastes less
@@ -43,7 +45,7 @@ const Cool={
   /* what a truck like this would've come with. of: which of the three on the motor's own page it is */
   from(o){const of=o.cooling|0,back=of===2,want=COOLING[of].k*this.need(o),[W,H]=this.room(o,back?'back':'front'),make=(metal,rows,w,h)=>{const d={of,where:back?'back':'front',metal,w,h,rows,fan:of?w>=h*1.45?'two':'one':'clutch',size:0,shroud:true,on:200,pump:'stock',stat:180,psi:10,mix:50};d.size=Math.min(d.fan==='clutch'?18:16,this.fits(d));return d};let best=null,b=0;
     for(const[m,n]of of?[['alum',2],['alum',3]]:[['copper',2],['copper',3],['copper',4]]){let d=make(m,n,W,H);const c=this.can(d);if(c>b){b=c;best=d}if(c<want*.99)continue;/* no bigger than it has to be */for(let w=W,h=H;w>10&&h>8;){const q=w/W>h/H||h<=10&&w>12?make(m,n,--w,h):make(m,n,w,--h);if(this.can(q)<want)break;d=q}return d}return best},
-  tidy(q,o){const S=this.from(o),d=q&&typeof q==='object'&&(q.of==null||q.of===S.of)?q:{},num=(v,a,b,c,st)=>Number.isFinite(v)?+(Math.round(clamp(v,b,c)/st)*st).toFixed(2):a,pick=(T,k)=>d[k]in T?d[k]:S[k],where=pick(SPOTS_,'where'),[W,H]=this.room(o,where),metal=pick(CORES,'metal'),r={of:S.of,where,metal,w:num(d.w,Math.min(W,S.w),10,W,1),h:num(d.h,Math.min(H,S.h),8,H,1),rows:num(d.rows,S.rows,1,4,1),fan:pick(FANS,'fan')};
+  tidy(q,o){const S=this.from(o),d=q&&typeof q==='object'&&(q.of==null||q.of===S.of)?q:{},num=(v,a,b,c,st)=>Number.isFinite(v)?+(Math.round(clamp(v,b,c)/st)*st).toFixed(2):a,pick=(T,k)=>d[k]in T?d[k]:S[k],where=o.body.style==='jointed'?'front':pick(SPOTS_,'where'),[W,H]=this.room(o,where),metal=pick(CORES,'metal'),r={of:S.of,where,metal,w:num(d.w,Math.min(W,S.w),10,W,1),h:num(d.h,Math.min(H,S.h),8,H,1),rows:num(d.rows,S.rows,1,4,1),fan:pick(FANS,'fan')};
     // a belt can't reach the back
     if(where==='back'&&FANS[r.fan].belt)r.fan='two';const top=this.fits(r);r.size=r.fan==='none'?0:num(d.size,Math.min(top,r.fan===S.fan&&S.size?S.size:FANS[r.fan].n?16:18),Math.min(8,top),top,1);r.shroud=d.shroud==null?S.shroud:!!d.shroud;r.on=num(d.on,S.on,170,225,5);r.pump=pick(PUMPS,'pump');/* a fan on a belt bolts to the pump's pulley, and an electric one hasn't got a pulley */if(r.pump==='electric'&&FANS[r.fan].belt)r.pump='high';r.stat=num(d.stat,S.stat,160,205,5);r.psi=num(d.psi,Math.min(S.psi,CORES[metal].psi),0,CORES[metal].psi,1);r.mix=num(d.mix,S.mix,0,70,5);if(d.vents&&where==='front')r.vents=true;return r},
   plain(o){return JSON.stringify(this.tidy(o.rad,o))===JSON.stringify(this.tidy({},o))},

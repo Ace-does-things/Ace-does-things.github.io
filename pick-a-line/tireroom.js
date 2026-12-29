@@ -39,7 +39,7 @@ const TireRoom={on:false,sec:TIRING[0],test:null,run:null,view:null,key:'',place
   get under(){return this.sat||this.sec.on},get open_(){return this.saw??!!this.sec.cut},
 
   /* ---------- in and out ---------- */
-  open(){if(this.on||!Tire.open(Shop.o))return;this.on=true;this.sec=TIRING[0];this.tab='';this.want='';this.sat='';this.saw=null;this.test=this.run=this.last=null;App.gl.localClippingEnabled=true;document.body.classList.add('atbench','atbox');$('dyno').hidden=false;Bench.heard=null;App.stage.flex(0);this.sync(true);this.look();Bench.render();$('bbody').scrollTop=0},
+  open(){if(this.on||!Tire.open(Shop.o))return;this.on=true;this.sec=TIRING[0];this.tab='';this.want='';this.sat='';this.saw=null;this.test=this.run=this.last=null;App.gl.localClippingEnabled=true;document.body.classList.add('atbench','atbox');$('dyno').hidden=false;Bench.heard=null;App.stage.flex(0);Jig.walkUp(this);this.sync(true);this.look();Bench.render();$('bbody').scrollTop=0},
   close(){if(!this.on)return;if(this.test)this.done();this.hush();this.on=false;App.gl.localClippingEnabled=false;document.body.classList.remove('atbench','atbox');$('dyno').hidden=true;this.strike();Bench.put(Shop.draft||normalize(Shop.ver().build),{quiet:true,keep:true});Bench.pick('tires')},
   sync(first){this.P_=null;const o=Shop.o,t=o.tires;if(!Tire.open(o))return this.close();this.d=Tire.tidy(t.design,t);this.lb=Tire.corner(o);this.g=Tire.grips(t);this.print=Tire.print(t,t.psi,this.lb);this.low=Tire.low(o);
     const k=JSON.stringify([t.size,t.width,t.wheel,t.tread,t.beadlock,{...this.d,hard:0},o.wheels,o.body.accent,Math.round(this.lb/25)]);if(!first&&k===this.key){if(this.view&&!this.test&&this.view.psi!==t.psi)this.view.air_(t.psi);return}this.key=k;this.last=null;if(this.test)this.done();if(this.run)this.hush();this.stand(!first&&Bench.grip)},
@@ -48,7 +48,7 @@ const TireRoom={on:false,sec:TIRING[0],test:null,run:null,view:null,key:'',place
   /* ---------- the stand ---------- */
   stand(quick){const t=performance.now();if(quick&&t-(this.built||0)<150){clearTimeout(this.again);this.again=setTimeout(()=>this.on&&this.stand(),160);return}clearTimeout(this.again);this.built=t;const S=App.stage,was=this.view;S.group.visible=false;const v=this.view=new TireCut(Shop.o,{on:this.under,cut:this.open_?1:0});v.root.position.y=-v.ground;S.scene.add(v.root);if(was){v.t_=was.t_;v.th=was.th;v.cut=was.cut;S.scene.remove(was.root);was.free()}v.want=this.open_?1:0;v.tracks();v.step(0);SHADE.stale=2;this.look(true)},
   spot(){const v=this.view,s=this.test?.see||this.run?.see;return s?v.see(s):v.see(this.sec.see)},
-  look(keep){const v=this.view;if(!v)return;const s=this.spot();App.aim={at:[s.at[0],s.at[1]-v.ground,s.at[2]],r:s.r,w:s.w,yaw:s.yaw,pitch:s.pitch,go:!keep};App.frameRig(true)},
+  look(keep){const v=this.view;if(!v)return;const s=Jig.from(this,this.spot());App.aim={at:[s.at[0],s.at[1]-v.ground,s.at[2]],r:s.r,w:s.w,yaw:s.yaw,pitch:s.pitch,go:!keep};App.frameRig(true)},
   // set it down on something else
   sit(k){this.sat=k;const v=this.view;if(!v||v.on===k)return;v.setOn(k);v.air_(this.t.psi);v.settle(30);v.tracks();v.step(0)},
   tick(dt){const v=this.view;if(!v)return;if(this.test)return this.push(dt);if(this.run)return this.spin(dt);if(v.dig>0)v.dig=Math.max(0,v.dig-dt*.05);v.step(dt,{bead:.45,side:.7,wheel:.9}[this.sec.id]||1)},

@@ -65,8 +65,17 @@ It should not look like *Over the Hill*: no bright cyan skies, no oversized blac
 - No outlines. Where rock meets dirt the edge breaks up a facet at a time and nothing gets darker along it. A hillside looks the same from 80 m as it does from 79.
 - A creek too far off to be a whole dot wide is still a steady blue line. That line is painted into the ground, and the real water takes over as you get close.
 - Big maps don't look like they end. The hills past the edge start out the color of the ground they carry on from, turn into woods with openings in them, then haze. A hem hangs off the seam so sky never shows through it. `node dev/edge.mjs` looks for cracks.
+- A rut is cut into the ground, not drawn on top of it. The walls are steep, torn and dark, and what came out of it is piled along both sides. Water only stands in the bottom, and torn up mud is rough, so it never shines like plastic. Two tires that go two ways leave two tracks. From the next hillside it's a dark line that's still in the right place (`ruts.js`).
 - Mountains painted on the sky stand behind every real hill, never in front of one. Power line is dark wire, not string that glows.
 - Of the solid things, the ground gets painted last, with only the painted mountains and the sky after it. It's the most work of anything on the screen, so whatever's going to cover it goes first (`LATE` in `trail.js`).
+
+## Up close
+
+- From the road a tree is folded leaves on a plain pole, and that's all it needs to be. Within a few steps of the camera its boughs turn into sprays with a crease down every one, and its trunk grows bark: orange plates on a ponderosa, long furrows on a fir, a split silver pole on a dead one. Right up against it, the sprays grow needles. Grass, ferns, brush, sage, stones, boulders, ledges and dirt all go the same way.
+- More shapes, not more texture. It's still flat faces you can count, in the same colors and the same light. When something changes over you shouldn't be able to say what changed, only that there's more to look at.
+- Everything changes over by the same pattern of holes that clears a tree out from in front of your rig. The plain one leaves exactly the dots the fine one fills, so there's never a gap. Anything new that needs a closer look should use those too (`HOLES` in `upclose.js`).
+- It goes by the bough, not by the tree, and only so many get to. Any more than that around you and the line comes in closer until they fit, so the thickest woods there are cost what they're allowed to and no more (`WOOD` and `LOW`). The closest step is only for when you're on foot or flying, and it's one or two trees' worth.
+- A drive shouldn't cost anything. With nothing near, nothing gets drawn, and boulders, ledges and dirt are cut finer in the ground's own paint, so they never add a thing. `node dev/upclose.mjs` checks all of this.
 
 ## Whoever's driving
 
@@ -74,7 +83,63 @@ It should not look like *Over the Hill*: no bright cyan skies, no oversized blac
 - Down south cowboy clothes. A straw hat rolled up at the sides, a brick red pearl snap shirt with a bone yoke and long collar points, jeans, a buckle you could eat off of, and boots.
 - They fit the truck. Nothing about where they sit is typed in for any one rig. The cab says where it put the seat, the wheel, the pedals and the levers, and they work it out from there, hat and all.
 - Leave the view alone. From their own eyes there's no head, no hat and not much of a chest, and nothing of theirs is ever in front of the windshield.
-- They have to stay close to free. The steering wheel is drawn as part of them and their shadow is part of the truck's, so a driver takes no more draws than an empty seat. A part of them only gets sent to the graphics chip when it's moved enough to see.
+- They have to stay close to free. The steering wheel is drawn as part of them and their shadow is part of the truck's, so a driver takes no more draws than an empty seat. A part of them only gets sent to the graphics chip when it's moved enough to see. Where the whole rig is one shape (`joined.js`) they're poured in with it, with a line in its picture for each of their joints. `dev/driver.mjs` checks all of it.
+
+## The shop
+
+Every bench in the vehicle creator gets its parts from one file, `jig.js`, so an axle, a gearbox and a radiator all look like they came out of the same place. If you're making something for a bench, look in there before you draw anything. If one of its parts is wrong for what you need, fix it there, for all of them.
+
+**The three things in it**
+
+- `Slice` is flat shapes and what a saw leaves: `face`, `side`, `solid` (a flat shape with thickness and holes), `off` (a line pushed sideways), `arc`, `ring`, `coil` (a spring), `hull` (a belt around pulleys).
+- `Cog` is round shapes and teeth. `turn` spins an outline of `[along, out from the middle]` part of the way around and gives back `skin` (what's painted) and `cut` (what the saw left). `ring`, `lean`, `spur`, `inner`, `cone` and `splines` are teeth. They run along x unless you give them `Cog.Z`.
+- `Jig` is parts you'd find in a drawer, and what color they are. It adds them to whatever `Kit` you hand it. The comment over each one in the file says what its numbers are.
+
+| You need | Use |
+|---|---|
+| Paint | `Jig.stock()`: `cut`, `steel`, `raw` (ground or polished), `dark` (forged), `iron`, `alloy`, `brass`, `gear`, `hot` (a gear that's working right now), `weld`, `black`, `rubber`, `stripe` (a line on something round, so you can see it turn), `stand`, `oil`, `swept`. A bench only makes its own for what's painted, with `this.paints({...})` |
+| A bolt, or a circle of them | `bolt`, `bolts`. The way it points is where its head is. `washer` puts one under it, `stud` makes it a nut on a stud |
+| A weld | `bead` |
+| A bearing | `cup` stays in the housing and gets sawn with it. `race` is the inside, the cage and what rolls, and it goes in whatever turns. Give both the same sizes. `taper` for tapered rollers |
+| A seal | `seal` |
+| A gear | `gear` |
+| A driveshaft joint | `ujoint` for a whole one. `fork`, `cross`, `forked` and `tail` for one that has to bend |
+| What a wheel bolts to | `hub`, `disc`, `caliper` |
+| The end of a front axle | `cee` is welded to the tube, `knuckle` turns in it |
+| A tie rod or a drag link | `rod`. It has a real ball joint on each end, and its stud goes up or down through what it's holding |
+| A hose | `hose`. Say where each end screws on and which way that hole faces, and it leaves both of them straight |
+| A dial | `dial` and `needle` |
+| Hot and cold, or oil being pushed | `warmth(degrees, color)`, `push(how hard, color)` |
+
+**What holds it up**
+
+- One stand: two inch square tube, welded, in one color, on four round feet that screw up and down. The engine gets three inch. Nothing on a stand is orange, yellow or red.
+- `sled` is the bottom of it and gives back how high its top is. `post` goes up from there. `saddle` holds something round, `chock` holds something round that's been sawn in half, `pad` holds something flat, and `plate` bolts to a face. Each of those gives back where the post has to stop, so nothing's guessed: `Jig.post(K,x,z,y,Jig.pad(K,x,bottom,z))`.
+- A post stands on a runner or a crosspiece. Name the crosspieces you need with `cross`. A gusset only goes on a side that has tube under it.
+- Size it to what it's holding, and keep the legs out of the way of anything that swings.
+
+**Rules**
+
+- Sawn faces are one color, on everything, moving or not. Rubber stays black. Red is only for the saw, and for trouble. Boiling water is a brighter red than either.
+- Everything that turns has something it turns in, and every hose, belt and wire has two ends that go to something. If the real part goes to something that isn't on the bench, put a small version of that on the stand: a vacuum can, a pump, a motor for the belt.
+- Put it together the way it goes together. A stud goes through what it holds and has a nut on the other side. A rod never comes out of its cylinder. A lever's bolted to the case it works.
+- Sizes come from the math file, not from what looks good. If the picture and the numbers disagree, the picture's wrong.
+- Under about 45,000 triangles with everything on it. Bearings, teeth and splines are where they go. Don't draw the end of a shaft that's inside something.
+
+**Making a new one**
+
+- `class ThingCut extends Cutout`, in its own `thingview.js`, loaded after `jig.js`. `Cutout` has `root`, `paints`, `bit` (a lump of parts that moves together), `back` (the half that's away from you), `along`, `coil`, `bolt` and `free`. Set `ground` to how high the floor is, and give it `see(page)` for where to stand and `step(dt)` for what moves.
+- The room calls `Jig.walkUp(this)` when it opens and `Jig.from(this, ...)` in `look()`. That starts every bench from the same spot with all of it in the picture, then walks you up to the first page. Chart words are 11.5 or 12.5.
+- Add it to `dev/shop.mjs`. That makes every bench with every kind of part on it and finds anything that floats, goes through the floor or weighs too much. `SAY=1` tells you the line that drew the loose piece.
+
+The camp on the opening screen is in `campsite.js`: the chair, the cooler, the pot, the wood, the tracks behind the truck and the big pines.
+
+## Stacks
+
+- You can follow one with your finger from the motor to the tip. It starts inside something, a turbo or a manifold or a set of headers, and it never just stops at a floor.
+- Nothing about where it stands is typed in for any one truck. It feels around behind the cab for a clear spot with floor under it, and works out how to get there past the frame, the axle, the springs and the driveshaft (`stack.js`). A new body gets a stack for free.
+- What makes it look like one: a heat shield with long slots in it, two straps that hold on to something, a collar where it comes through the floor, and a turnout at the top you can see down into.
+- Steel that's been hot. Warm gray, brown toward the tip, black where the smoke leaves. No chrome and no flames.
 
 ## Inside a cab
 
@@ -89,6 +154,47 @@ It should not look like *Over the Hill*: no bright cyan skies, no oversized blac
 
 How it's put together: a rough one with the big pieces is what you see from outside. The whole thing gets built while a drive loads, and it's only drawn when you're sitting in it, or when there's no roof to hide it. It has to stay under 26,000 triangles and nine draws.
 
+## Trucks, people and everything somebody built
+
+- Build it the way the real one is built, out of what it's really made of. A log cabin is logs, notched and stacked. A bridge is five big logs with planks across them, on a crib of logs and rock. If it holds weight, you can see what holds it.
+- Look up the real size, in inches, and use it.
+- Every kind of truck has its own shape, not a stretched copy of another one. The Cherokee's wheel openings are squared off. The Samurai's are round with a lip. The bullnose Ford has a crease down the side and a big flat grille. Which shape a truck has is saved with it (`body.cut`, picked on the Body page), so calling it something else doesn't change it. Stock ones wear the wheels they came with, and hubs match the axle: locking hubs, a bare floater, or a flat flange with five nuts.
+- Detail goes where you look. The faces of trucks, wheels, hands, tools and door handles get it. Backs, bottoms and roofs get enough.
+- Sheet metal has thickness, edges turn under, glass sits in something, and lamps have a bucket behind the lens.
+- Nothing floats, nothing pokes through, nothing stops short. A post goes down to the dirt it stands in, whatever the slope.
+- Things show how old they are and who's used them. Curbs on bridges are painted where trucks hit them. The bus in the woods has moss on the roof and half its glass. The one that still runs is clean, and it's down on the corner with the broken axle.
+- People are the same low poly as the trucks. They stand the way somebody would who's waiting on you: hands in pockets, arms crossed, holding a coffee, sitting down if they're hurt. No two in a row look alike.
+- Words on signs are real lettering you can read. Everything else that would have words on it goes without.
+- About how many triangles: a person 2,500, a cabin 8,000, a road grader 12,000, a bridge 7,000, a truck body 15 to 30,000.
+
+Look at a new one three ways before it goes in: by itself (`dev/prop.mjs`), where it'll really be (`dev/land.mjs`), and next to a truck.
+
+## Trailers, loads, tracks and what you bolt on
+
+Everything small that holds something else is drawn once, in `hardware.js`, and used everywhere. If you need a hook, a shackle, a strap or a can, take it from there and don't draw another one.
+
+| What | Where |
+|---|---|
+| Bolts, hooks, chain, webbing, ratchets, tie down rings, shackles, checker plate, lamps, steel by the foot. Cans, a jack, a shovel, an axe, traction boards, a cooler, a rolled bag, firewood, a propane bottle | `Bit` in `hardware.js` |
+| What people send you off with: drums, crates, chain, seedlings, groceries, a bearing, culvert, cold patch, hose, a pump, signs, insulators, steel, batteries, a water tank and more | `Bit.FREIGHT` in `freight.js` |
+| What you packed, and what holds it down | `Bit.PACKED` in `freight.js` |
+| Finding where a load sits in a truck, and strapping it | `stowed` and `lash` in `freight.js` |
+| Winch, bumpers, sliders, racks, light bars, snorkel, tent, cans, basket, spare carrier, whip | `outfit.js` |
+| Receiver, ball, coupler, chains, cord, jack, and what a trailer rides on | `hitch.js` |
+| The three trailers, and the straps on a rig that's on the hauler | `carts.js` |
+| Tracks, and the snowcat and amphibious bodies | `treads.js` |
+
+How it works:
+
+- `Bit.stuff(m)` fills in what everything's made of. Hand it a rig's own list and the pieces get muddy with the rig (`this.bits()` does that). Hand it `{}` for something standing on the ground.
+- `Bit.in(K, Bit.mat(x,y,z,rx,ry,rz))` gives back a kit that draws somewhere else, so a model made standing on zero can go anywhere, turned any way.
+- A strap is never drawn by eye. `Bit.over` works out where a tight one touches, `Bit.dring` puts a ring on a surface and says where its far side is, `Bit.finger` hooks on to that, and `Bit.band` is the webbing between.
+- The physics carries a load as a plain box. `Hold.show` in `gear.js` makes that box and puts a name on it (`look`). `freight.js` finds the nearest spot to it where the real thing sits flat, clear of the cage and the wheel wells, and draws it there. If there's no room it isn't drawn, because one that's floating is worse. So a model can change without changing how anything drives.
+- To add a load: put it in `Bit.FREIGHT` with its size (across, up, along) and a `make` that draws it standing on zero. Give it an `over` if a strap would lie on something other than the top of that box. Then say `as:'its name'` on the job. The same model stands on the ground at the landing (`stack` in `guide.js`).
+- A track's lugs and its sprocket's teeth are the same distance apart, so they mesh wherever the belt is. The sprocket turns with the belt, not with the axle, because the belt is what you can see slipping.
+
+About how many triangles: a load 700 to 3,500, a trailer's body 9 to 11,000 without its wheels, one track 5 to 8,000, a rig with every bolt-on there is adds about 15,000.
+
 ## Where it lives in the code
 
 | What | Where |
@@ -96,14 +202,23 @@ How it's put together: a rough one with the big pieces is what you see from outs
 | Palette, ground, undergrowth | `HUE`, `PAINT`, `BRUSH` in `art.js` |
 | Hours of the day, and what each map does to the light | `MOODS`, `PLACES` in `art.js` |
 | Sky, clouds, mountains, sun, haze | `makeSky`, `hills`, `makeLight` in `art.js` |
+| What only Ultra has: haze in the low ground, sun through the needles, sky on the water. More of the same place, never a filter over it | `FINE` in `art.js`, `dew` and `creekMesh` in `trail.js` |
 | Trees, brush, grass, rocks, logs | the `...Geo` functions in `art.js` |
-| Rigs, paint, dirt | `rigview.js` |
+| Rigs, paint, dirt | `rigview.js`, and the shape of each kind of truck in `shapes.js` and `bodies.js` |
+| What holds a rig together | `bolts.js` |
+| People, machines, cabins, buses, mines and tanks | `things.js` |
+| Bridges, gates, culverts, the lookout, the power line | `works.js` |
+| The test yard | `yard.js`. The ground under it is in `terrain.js` |
 | Cabs: the tools for making one, the furniture, and which truck gets what | `cabin.js`, `cabfit.js`, `cabs.js` |
+| The two on long tracks: belts, wheels and running gear, then the bodies and the cabs | `longview.js`, `longcats.js` |
 | Whoever's driving: what they're cut from, what they've got on, how they sit and steer | `driver.js` |
+| A trunk with cuts in it, stumps, logs, the chainsaw, gloves, the axe | `Bark` and `Kitbag` in `sawview.js` |
 | The mountain, water, signs, flags | `trail.js` |
 | The ground up close and far off, its walls and its marks | `groundCloth` in `trail.js` |
+| Trees, plants, stones and rock from a few steps away | `upclose.js` |
 | Far creeks, and the land past the edge of a big map | `brooklines` and `beyond` in `country.js` |
 | The garage, which doubles as the test scene for the look | `stage.js` |
-| The opening scene | `overlook.js`, and `MOODS.dusk` in it |
+| The benches: shared parts, bearings, bolts, stands | `jig.js`, and one `...view.js` for each bench |
+| The opening scene | `overlook.js`, and `MOODS.dusk` in it. What’s sitting around camp is in `campsite.js` |
 | The loading film | `FILM` in `reel.js`, shown in `#loading` in `page.html` |
 | Interface colors | `:root` at the top of `page.html` |

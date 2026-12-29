@@ -9,11 +9,11 @@ const stir=()=>{const J=App.job;if(J)J.fx++};
 // the same for free roam, going by the sky, the hour and the place. The desert runs hot, and up in the snow it never gets over freezing
 const mercury=(L,map)=>{const t=Job.prototype.warmth.call({T:{L},def:{dry:map==='red'}});return map==='snow'?Math.min(t,L.hour==='night'?-14:-3):t};
 class Job{
-  constructor(def,o){Object.assign(this,{def,place:`Sheet ${def.sheet}, ${SHEETS[def.sheet].name}`,from:def.from,truck:def.truck,id:def.id,title:def.title,sheet:def.sheet,hour:def.hour||'morning.clear',pack:[...(o.pack||[])],cargo:structuredClone(def.cargo||[]),pack0:[...(o.pack||[])],rng:dice(hash(def.id+(o.n||0))),log:[],ids:0,fx:0,said:[],lines:[],also:[],goals:[],tasks:[],watch:[],bad:[],bill:[],
+  constructor(def,o){Object.assign(this,{def,place:`Sheet ${sheetTag(def.sheet)}, ${SHEETS[def.sheet].name}`,from:def.from,truck:def.truck,id:def.id,title:def.title,sheet:def.sheet,hour:def.hour||'morning.clear',pack:[...(o.pack||[])],cargo:structuredClone(def.cargo||[]),pack0:[...(o.pack||[])],rng:dice(hash(def.id+(o.n||0))),log:[],ids:0,fx:0,said:[],lines:[],also:[],goals:[],tasks:[],watch:[],bad:[],bill:[],
     clock:def.at??8*60,spent:0,jolt:0,jolts:0,leaks:0,drips:0,charge:1,flat:false,torch:0,each:[],marks:[],over:null,mapped0:0,n:o.n||0,dt:1/60})}
   /* ---------- the rig, with everything on it ---------- */
   load(o){const stuff=[],d=structuredClone(o),[,y,z]=Hold.bed(o),rack=o.body.parts.some(p=>p.includes('roof rack')),T=o.tires;for(const k of this.pack){const up=['boards','fuel','water','jack'].includes(k)&&rack?o.belly+3.5+o.body.tall+8:y+9;stuff.push({lb:Hold.weigh([k],T),up,back:up>y+9?undefined:z})}for(const c of this.cargo)stuff.push({lb:c.lb*(c.n||1),up:y+(c.high||16),back:z});
-    d.extras=[...(d.extras||[]),...Hold.show(o,this.pack,this.cargo)].slice(0,60);this.lb=stuff.reduce((s,x)=>s+x.lb,0);return Hold.load(d,stuff)}
+    d.extras=[...(d.extras||[]),...Hold.show(o,this.pack,this.cargo)].slice(0,60);this.lb=stuff.reduce((s,x)=>s+x.lb,0);const k=Hold.load(d,stuff);this.o_=k.o;return k}
   get weight(){return Math.round(this.sim.P.total/LB)}
   // what you packed, plus what's bolted to the rig and does the same thing
   has(k){return this.pack.includes(k)||{air:'onboard air',bedroll:'roof tent'}[k]&&Shop.o.body.parts.includes({air:'onboard air',bedroll:'roof tent'}[k])}
@@ -65,7 +65,7 @@ class Job{
   spawn(it,own){this.fx++;this.side??=[];this.side.push({it,wait:null,id:own?-1:++this.ids})}
   *weather(mood,secs=9){this.hour=mood;yield*App.shift(mood,secs);this.sim.amb=this.warmth()}
   // how warm it is out, in Celsius
-  warmth(){const L=this.T.L,dry=this.def.ch===2||this.def.dry;return this.def.amb??(dry?{rain:15,fog:14,smoke:29}[L.sky]??(L.hour==='night'?17:33):{rain:8,fog:4,snow:-4,deep:-9,smoke:24}[L.sky]??(L.hour==='night'?2:16))}
+  warmth(){const L=this.T.L,dry=this.def.ch===2||this.def.dry;return this.def.amb??(dry?{rain:15,fog:14,smoke:29}[L.sky]??(L.hour==='night'?17:33):{rain:8,fog:4,snow:-4,deep:-9,mud:7,smoke:24}[L.sky]??(L.hour==='night'?2:16))}
   // the creek comes up: metres, over this many seconds
   *flood(m,secs){const a=this.W.rise,t0=this.run.time;yield()=>{const k=clamp((this.run.time-t0)/secs,0,1);this.W.rise=a+(m-a)*k*k*(3-2*k);return k>=1}}
 
@@ -87,7 +87,7 @@ class Job{
   // the load changed: put the same rig back down in the same spot, weighing what it weighs now
   repack(){this.fx++;if(this.re){this.sim.P=this.load(Shop.o).P;return}const at=[this.wheel,this.holed].map(w=>this.sim.wheels.indexOf(w));App.reload(this.load(Shop.o));this.sim=App.sim;['wheel','holed'].forEach((k,i)=>{if(at[i]>=0)this[k]=this.sim.wheels[at[i]]})}
   trouble(k,o={}){// nothing to puncture on tracks, so something else goes
-    if((k==='tire'||k==='puncture')&&this.sim.wheels.every(w=>w.ax.a.wheel.belt))k='leak';const T=TROUBLE[k];if(this.bad.some(b=>b.k===k))return;this.fx++;for(const w of T.ways)w.done=false;const b={k,T,name:T.name};this.bad.push(b);T.hit(this,o);if(!o.quiet){App.warn(T.name+'.');Sound.play(T.sound||'snap',{vol:.7})}this.run.broke.push(T.name.toLowerCase());return b}
+    if((k==='tire'||k==='puncture')&&this.sim.wheels.every(w=>w.ax.a.wheel.belt)||k==='driveshaft'&&this.sim.P.lanes&&!this.sim.P.rear)k='leak';const T=TROUBLE[k];if(this.bad.some(b=>b.k===k))return;this.fx++;for(const w of T.ways)w.done=false;const b={k,T,name:T.name};this.bad.push(b);T.hit(this,o);if(!o.quiet){App.warn(T.name+'.');Sound.play(T.sound||'snap',{vol:.7})}this.run.broke.push(T.name.toLowerCase());return b}
   // you hit something hard enough to matter. What breaks is whatever was behind it
   bang(e){if(!this.on||this.run.time-this.t0<20||this.bad.length>1)return;const p=e.part,n=this.fx,s=this.rng.s,r=this.rng();const on=k=>Shop.o.body.parts.includes(k);if(['front bumper','nose'].includes(p)&&e.d>.05&&this.sim.P.fans<2&&r<(.08+e.d*1.9)*(on('grille guard')?.2:1)){this.trouble('radiator');this.say('dell','Something go through your radiator? Stop and look at it before all your coolant’s on the ground.')}else if(['bed corner','rear bumper','tail'].includes(p)&&e.d>.07&&!on('skid plate')&&r<.2){this.trouble('leak');this.say('dell','You hit pretty close to the fuel line. If you smell gas, stop.')}if(this.fx!==n&&!this.re)this.keep('b',0,s,[p,+e.d.toFixed(3)])}
   // how far along a road you are, if you're on it
@@ -96,8 +96,8 @@ class Job{
   /* ---------- get out and do something ----------
      Anything that changes the job or the road carries a key, so it can be done again by name when you come back to a job (keep.js) */
   mend_(b,w){for(const k of w.need||[])this.use(k);if(w.once)w.done=true;if(w.go(this)){this.bad=this.bad.filter(x=>x!==b);this.fixed=(this.fixed||0)+1}}
-  ramp(h){h.dug=(h.dug||0)+1;h.a*=.62;h.b*=1.3;const W=this.W;W.reach_?.(W.roads[h.r]);this.T.redo(h.x,h.z,9,true)}
-  knock(h){h.dug=(h.dug||0)+1;h.a*=.4;this.T.redo(h.x,h.z,9,true)}
+  ramp(h){h.dug=(h.dug||0)+1;h.a*=.62;h.b*=1.3;const W=this.W;W.reach_?.(W.roads[h.r]);W.ruts.wipe(h.x,h.z,h.b+3);this.T.redo(h.x,h.z,9,true)}
+  knock(h){h.dug=(h.dug||0)+1;h.a*=.4;this.W.ruts.wipe(h.x,h.z,h.b+3);this.T.redo(h.x,h.z,9,true)}
   options(){const o=[],S=this.sim,W=this.W,R=S.ch.R,lack=n=>(n||[]).filter(k=>!this.has(k));
     for(const t of this.tasks)if(t.near())o.push(t);
     for(const b of this.bad)for(const w of b.T.ways){if(w.done||w.if&&!w.if(this))continue;o.push({name:w.name,sub:b.name,icon:b.T.icon,need:w.need,mins:typeof w.mins==='function'?w.mins(this):w.mins,key:['b',b.k,b.T.ways.indexOf(w)],go:()=>this.mend_(b,w)})}
@@ -107,17 +107,17 @@ class Job{
       if(h.t==='gully'&&(h.dug||0)<3&&!(h.a<.28))o.push({name:h.dug?'Ramp it some more':'Ramp the edges of the washout',icon:'shovel',need:['shovel'],mins:18,sound:'dig',key:['ramp',r.id,h.s],go:()=>this.ramp(h)});
       if(h.t==='berm'&&(h.dug||0)<2)o.push({name:'Knock the berm down',icon:'shovel',need:['shovel'],mins:12,sound:'dig',key:['berm',r.id,h.s],go:()=>this.knock(h)})}
     if(this.has('boards')){const down=W.planks?.length;if(!down&&(S.wheels.some(w=>w.surf===MUD||w.slip>.4)||this.dug))o.push({name:'Lay the boards under the tires',icon:'boards',need:['boards'],mins:6,sound:'dig',go:()=>this.T.layBoards(S)});if(down)o.push({name:'Pick the boards up',icon:'boards',mins:4,go:()=>this.T.liftBoards()})}
-    if((!W.planks?.length)&&this.has('jack')&&(S.wheels.some(w=>w.slip>.4||w.surf===MUD)||this.dug))o.push({name:'Jack it up and stack rocks under the tires',icon:'boards',need:['jack'],mins:24,sound:'dig',go:()=>this.T.layBoards(S,'#8d8a80')});
+    if((!W.planks?.length)&&this.has('jack')&&(S.wheels.some(w=>w.slip>.4||w.surf===MUD)||this.dug))o.push({name:'Jack it up and stack rocks under the tires',icon:'boards',need:['jack'],mins:24,sound:'dig',go:()=>this.T.layBoards(S,'#8d8a80',true)});
     if(S.winch.on&&!S.winch.dbl&&this.has('snatch'))o.push({name:'Run the line double',sub:'Twice the pull, half the speed',icon:'hook',need:['snatch'],mins:6,sound:'winch',go:()=>{S.winch.dbl=true;App.toastG('Line’s doubled. Take it slow, it will.')}});
-    if(this.has('chains'))o.push(S.chains?{name:'Take the chains off',icon:'tire',mins:9,go:()=>{S.chains=false;S.setPsi(S.psi)}}:{name:'Put the chains on',sub:'For mud, snow and ice. Keep it under 25',icon:'tire',need:['chains'],mins:18,go:()=>{S.chains=true;S.setPsi(S.psi)}});
-    if(this.has('air'))o.push(S.psi<18?{name:'Air up for the road',icon:'gauge',need:['air'],mins:12,sound:'air',go:()=>App.act.air(28-S.psi,true)}:{name:'Air down for grip',icon:'gauge',mins:5,sound:'hiss',go:()=>App.act.air(12-S.psi,true)});else if(S.psi>14)o.push({name:'Air down for grip',sub:'No compressor, so it stays down',icon:'gauge',mins:5,sound:'hiss',go:()=>App.act.air(12-S.psi,true)});
+    if(this.has('chains')&&S.aired)o.push(S.chains?{name:'Take the chains off',icon:'tire',mins:9,go:()=>{S.chains=false;S.setPsi(S.psi)}}:{name:'Put the chains on',sub:'For mud, snow and ice. Keep it under 25',icon:'tire',need:['chains'],mins:18,go:()=>{S.chains=true;S.setPsi(S.psi)}});
+    if(!S.aired);else if(this.has('air'))o.push(S.psi<18?{name:'Air up for the road',icon:'gauge',need:['air'],mins:12,sound:'air',go:()=>App.act.air(28-S.psi,true)}:{name:'Air down for grip',icon:'gauge',mins:5,sound:'hiss',go:()=>App.act.air(12-S.psi,true)});else if(S.psi>14)o.push({name:'Air down for grip',sub:'No compressor, so it stays down',icon:'gauge',mins:5,sound:'hiss',go:()=>App.act.air(12-S.psi,true)});
     if(S.temp>104)o.push({name:'Shut it off and let it cool',icon:'temp',mins:12,go:()=>{S.temp=Math.max(S.amb+45,S.temp-34);S.boil=false}});
     if(W.big&&this.has('drone')&&(this.flown||0)<2)o.push({name:'Send up the drone',sub:this.flown?'Last battery':'Two batteries',icon:'drone',mins:3,go:()=>{this.flown=(this.flown||0)+1;App.fly()}});
     if(W.big)o.push({name:'Walk ahead',sub:'See it before you drive it',icon:'boot',go:()=>App.walk(true),now:1});
     if(W.big&&App.goal&&!this.noradio)o.push({name:'Ask June for another way',icon:'radio',mins:2,key:['ask'],go:()=>this.ask()});
-    if(this.has('bedroll')&&this.sleep)o.push({name:this.sleep.name,icon:'moon',need:['bedroll'],mins:this.sleep.mins,key:['sleep'],go:()=>this.sleep.go()});
+    if((this.has('bedroll')||Camp.warm(this))&&this.sleep)o.push({name:this.sleep.name,icon:'moon',need:Camp.warm(this)?[]:['bedroll'],mins:this.sleep.mins,key:['sleep'],go:()=>this.sleep.go()});
     if(W.big&&(App.D.rolled>1.5||this.offRoad>3))o.push(S.P.winch>0?{name:'Winch it back up to the road',icon:'hook',mins:20,last:.5,sound:'winch',go:()=>App.act.recover(true)}:{name:'Get pulled back up to the road',sub:'June finds somebody with a winch',icon:'hook',mins:40,last:.5,sound:'winch',go:()=>App.act.recover(true)});
-    if(this.bad.length||S.dead||S.wheels.some(w=>w.broke||w.flat)||S.axles.some(a=>a.strip||a.cut)||S.units.some(u=>u.lost)||App.D.rolled>1.5||this.run.rescue>1)o.push({name:'Call Dell for a tow',sub:'He’ll come get you, and that’s the job over',icon:'radio',mins:90,last:1,go:()=>{this.towed=1;this.fail('He brought the wrecker and didn’t say much.')}});
+    if(this.bad.length||S.dead||S.all.wheels.some(w=>w.broke||w.flat)||S.all.axles.some(a=>a.strip||a.cut)||S.units.some(u=>u.lost)||App.D.rolled>1.5||this.run.rescue>1)o.push({name:'Call Dell for a tow',sub:'He’ll come get you, and that’s the job over',icon:'radio',mins:90,last:1,go:()=>{this.towed=1;this.fail('He brought the wrecker and didn’t say much.')}});
     for(const q of o){q.lack=lack(q.need);if(q.lack.length)q.off=1}return o.sort((a,b)=>(a.last||0)-(b.last||0)||(b.main||0)-(a.main||0)||(a.off||0)-(b.off||0))}
   // a road the old sheet shows, even though it's been closed for years
   sheet86(p){const w=p&&this.W.way(this.W.start,p);if(w)this.T.paper?.print(w.legs.filter(g=>g.r.kind==='old').map(g=>g.r))}
@@ -145,6 +145,6 @@ class Job{
   // how far off the edge of the closest road you are
   get offRoad(){const q=this.W.roadHere(this.x[0],this.x[2]);if(q)return this.W.decks.some(d=>{const a=this.x[0]-d.x,b=this.x[2]-d.z,t=a*d.ux+b*d.uz;return Math.abs(t)<d.l&&this.x[1]<d.y+d.g*t-.4&&Math.abs(a*d.uz-b*d.ux)<d.w+8})?9:q[0]-ROADS[q[4].kind].w;return 9}
   // is there something here worth getting out for?
-  get handy(){const S=this.sim;if(!S)return false;return this.tasks.some(t=>t.near())||this.bad.length>0||!!S.dead||S.units.some(u=>u.bent&&!u.trued||u.blown>.5)||S.temp>108||S.wheels.some(w=>w.broke||w.flat)||S.axles.some(a=>a.strip&&!a.free||a.cut==='shaft'||a.sag&&this.has('welder'))||S.units.some(u=>u.warm>1||u.lost?.c&&!u.taken)||S.bow>.12&&(S.P.winch>0||this.has('welder'))||App.light?.()===0&&!this.torch&&this.has('lamp')||!!this.W.big&&this.W.roads.some(r=>r.hits.some(h=>(h.t==='log'||(h.t==='gully'||h.t==='berm')&&!(h.dug>0)&&h.a>.3)&&Math.hypot(h.x-this.x[0],h.z-this.x[2])<11))}
+  get handy(){const S=this.sim;if(!S)return false;return this.tasks.some(t=>t.near())||this.bad.length>0||!!S.dead||S.units.some(u=>u.bent&&!u.trued||u.blown>.5)||S.temp>108||S.all.wheels.some(w=>w.broke||w.flat)||S.all.axles.some(a=>a.strip&&!a.free||a.cut==='shaft'||a.sag&&this.has('welder'))||S.units.some(u=>u.warm>1||u.lost?.c&&!u.taken)||S.bow>.12&&(S.P.winch>0||this.has('welder'))||App.light?.()===0&&!this.torch&&this.has('lamp')||!!this.W.big&&this.W.roads.some(r=>r.hits.some(h=>(h.t==='log'||(h.t==='gully'||h.t==='berm')&&!(h.dug>0)&&h.a>.3)&&Math.hypot(h.x-this.x[0],h.z-this.x[2])<11))}
   stop(){this.on=false;Voice.stop();this.meter=null;App.gauge?.();this.lines.length=0;this.line=null;document.documentElement.style.setProperty('--rh','0px');App.goal=null;for(const k of['radio','out','work'])$(k).hidden=true;App.lamps?.(1,0)}
 }

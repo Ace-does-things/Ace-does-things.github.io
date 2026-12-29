@@ -34,7 +34,7 @@ Units: inches, pounds, foot-pounds, horsepower, psi, degrees.
 - A truck somebody's still building has a `todo`: the pages nobody's picked yet, out of `engine`, `gears`, `axle-f`, `axle-r`, `susp-f`, `susp-r`, `tires`, `control`, `body` and `name`. Whatever's in the file for those is only standing in. It isn't drawn, it doesn't count in the weight, and the truck can't be driven. While there's a `todo`, `weight`, `frontWeight` and `cgHeight` are worked out from the pieces and whatever's written is ignored. Leave it out of a finished truck.
 
 ## Body
-- `style`: `pickup`, `wagon` (boxy SUV), `suv` (full-size, long roof, three rows), `flatfender` (old open 4x4), `kei` (tiny cab-over truck), `cabover` (big military or expedition cab on a bare frame, right for 6x6, 8x8 and 10x10), `buggy` (tube chassis), `cat` (snowcat cab with a deck behind), `tub` (open plastic hull, floats), `bare` (no body: seats, a hoop, a firewall and a slat deck, right on the frame), `runner` (a 2018 4Runner).
+- `style`: `pickup`, `wagon` (boxy SUV), `suv` (full-size, long roof, three rows), `flatfender` (old open 4x4), `kei` (tiny cab-over truck), `cabover` (big military or expedition cab on a bare frame, right for 6x6, 8x8 and 10x10), `buggy` (tube chassis), `cat` (snowcat cab with a deck behind), `tub` (open plastic hull, floats), `bare` (no body: seats, a hoop, a firewall and a slat deck, right on the frame), `runner` (a 2018 4Runner). Two more, `deckcat` and `jointed`, come as whole machines. They're under "Two long tracks".
 - `width` body width. `nose` and `tail` are how far the rig sticks out past the first and last axle. `tall` is rocker panel to roof.
 - `accent` colors the beadlock rings, springs and hubs. `stripe` adds a color block on a wagon.
 - `doors`: `full`, `half`, `none`.
@@ -107,6 +107,15 @@ Points are `[out, up, in]` in inches from the middle of the axle: out toward the
 - `cutting` puts cutting brakes on the `rear` or on `both` ends. They need open diffs or lockers that turn off.
 - `ties` joins corners with oil, air or a beam. A list of `{ "link": "corners", "valve": true }`, where `link` is `front sides`, `rear sides` or `ends` (they share the load, so one goes up as the other goes down), `corners` (cross-linked: stiff in a lean, loose in a twist, the best trick for a side hill that still flexes) or `pitch` (keeps the nose level). `valve` lets the driver open it from the cab.
 - `steerAngle` 20 to 48. `steering`: `manual`, `assist`, `full hydro`. `winch` pull in pounds, 0 for none. `snorkel` true for deep water. `tank` is gallons of fuel, or kWh for a battery. `active` true for hydraulic struts that level the body.
+
+## Two long tracks
+Two styles aren't bodies you can set on a truck. Each one's a whole machine. The body, the belts and the steering are one set, and those don't mix with anybody else's.
+- `deckcat` is a two-track snowcat, one belt down each side, with the cab up front and a deck behind. Think of a Thiokol Spryte. `jointed` is a carrier in two pieces on four belts, and it steers by bending in the middle. Think of a Hägglunds BV206. That one floats without any help.
+- `tires` is just `{ "track": "long", "belt": 36 }`. `belt` is how wide in inches: 24 to 40 on `deckcat`, 18.4 to 28.4 on `jointed`.
+- `axles` is two of them, and they're the two ends of the belts. `position` is 0 and 114 on `deckcat`, 0 and 82.7 on `jointed`, give or take a tenth. The sprocket's at the back on `deckcat` and at the front on `jointed`, so that's the one whose `gear` counts. `suspension` takes `up`, `down`, `rate` (pounds an inch) and `damping`, the same at both ends.
+- `steering` on `deckcat` is `levers` or `skid`. With `levers`, pulling one slows that track down and speeds the other one up, so it has to be rolling to turn. `skid` is a pump for each track, and it'll turn standing still. `jointed` is always `joint`, and `steerAngle` is how far it bends, 16 to 38.
+- `jointed` has a back half: `"rear": { "weight": 4360, "frontWeight": 52, "cgHeight": 33 }`. The rig's own `weight` is both halves together.
+- `frame`, `helm`, `stops`, `ties`, `cutting` and an axle's `design` get left out. The motor, the gearbox, `rad` and most bolt-ons work like they do on anything.
 
 ## Extras: draw anything
 `extras` is a list of up to 60 simple shapes bolted to the body, for things no part covers: a camper box, a reactor, a crane, fuel drums.

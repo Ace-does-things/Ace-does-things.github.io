@@ -19,7 +19,7 @@ const TROUBLE={
   leak:{name:'Fuel line rubbed through',icon:'drop',hit(J){J.drips=.00042},say:'You can smell it.',
     ways:[{name:'Cut out the bad piece',need:['tools','lines'],mins:10,go(J){J.drips=0;return true}},{name:'Wrap it and hope',need:['tools'],mins:9,once:1,go(J){J.drips*=.25}}]}};
 // breaks the physics does on its own, answered the same way
-const BROKE=J=>{const o=[],S=J.sim,two=S.axles.length<3;for(const w of S.wheels){const n=`${w.ax.a.z>0?'front':'rear'} ${w.side>0?'left':'right'}`;
+const BROKE=J=>{const o=[],S=J.sim,all=S.all,two=S.axles.length<3,half=b=>!S.P.rear?'':b?'back half’s ':'front half’s ';for(const w of all.wheels){const n=(w.lane?half(w.ax.own):w.ax.a.z>0?'front ':'rear ')+(w.side>0?'left':'right');
     if(w.broke&&w.how==='joint')o.push({key:'joint'+n,name:`Put a new joint in the ${n}`,icon:'shaft',need:['tools','joints'],mins:34,go(){w.broke=false;w.snap=0}});
     if(w.broke)o.push({key:'shaft'+n,name:`Swap the ${n} shaft`,icon:'shaft',need:['tools','shaft'],mins:30,go(){w.broke=false;w.snap=0}});
     if(w.broke&&w.how!=='joint')o.push({key:'weld'+n,name:`Weld the ${n} shaft and hope`,sub:'It won’t take what a new one would',icon:'shaft',need:['welder'],mins:45,go(){w.broke=false;w.snap=.012}});
@@ -28,7 +28,7 @@ const BROKE=J=>{const o=[],S=J.sim,two=S.axles.length<3;for(const w of S.wheels)
     if(w.flat&&!w.cut&&!w.hole&&!w.rim)o.push({key:'bead'+n,name:`Seat the ${n} tire back on the rim`,icon:'tire',need:['tools',J.has('air')?'air':'strap'],mins:J.has('air')?10:22,go(){w.flat=false;w.kp=0;S.setPsi(S.psi)}});
     if(w.bent)o.push({key:'rod'+n,name:`Straighten the ${n} tie rod`,icon:'shaft',need:[J.has('welder')?'welder':'tools'],mins:J.has('welder')?22:15,go(){w.bent*=J.has('welder')?0:.35;if(Math.abs(w.bent)<.015)w.bent=0;w.told=false}})}
   // an axle that's come apart inside isn't getting fixed out here. You can stop it from grinding, though
-  for(const a of S.axles){const n=two?a.i?'rear':'front':'axle '+(a.i+1);if(a.strip&&!a.free)o.push({key:'pull'+n,name:`Pull the ${n} driveshaft`,sub:S.axles.some(q=>q.a.driven&&!q.strip)?'Quits the grinding. You drive out on what’s left':'Quits the grinding. It still isn’t going anywhere',icon:'shaft',need:['tools'],mins:14,go(){a.free=true}});
+  for(const a of all.axles){const n=a.w[0].lane?half(a.own).trim()||'main':two?a.i?'rear':'front':'axle '+(a.i+1);if(a.strip&&!a.free)o.push({key:'pull'+n,name:`Pull the ${n} driveshaft`,sub:all.axles.some(q=>q.a.driven&&!q.strip)?'Quits the grinding. You drive out on what’s left':'Quits the grinding. It still isn’t going anywhere',icon:'shaft',need:['tools'],mins:14,go(){a.free=true}});
     if(a.cut==='shaft'){o.push({key:'ujoint'+n,name:`Put new joints in the ${n} driveshaft`,icon:'shaft',need:['tools','joints'],mins:26,go(){a.cut=null}});if(J.has('welder'))o.push({key:'weldprop'+n,name:`Weld the ${n} driveshaft back together`,sub:'It’ll shake. It’ll turn, too',icon:'shaft',need:['welder'],mins:34,go(){a.cut=null}})}
     if(a.sag>.012)o.push({key:'brace'+n,name:`Weld a brace under the ${n} axle`,sub:'It won’t be straight. It’ll be straighter',icon:'shaft',need:['welder'],mins:50,go(){a.sag*=.35}})}
   // a clutch can be left alone till it cools, and there's usually some adjustment left in one

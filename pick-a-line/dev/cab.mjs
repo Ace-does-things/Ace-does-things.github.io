@@ -3,7 +3,7 @@ import {createRequire} from 'module';import {spawn} from 'child_process';import 
 const {chromium}=createRequire('/opt/npm-tools/')('playwright'),site=path.resolve(process.argv[2]||new URL('..',import.meta.url).pathname),port=8600+Math.floor(Math.random()*290);
 let bad=0;const ok=(t,v,x='')=>{if(v!==true)bad++;console.log(v===true?'  ok  ':' FAIL ',t,x,v===true||v===false?'':JSON.stringify(v)?.slice(0,300))};
 const sv=spawn('python3',['-m','http.server',String(port),'-d',site],{stdio:'ignore'});await new Promise(r=>setTimeout(r,500));
-const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await(await b.newContext({viewport:{width:640,height:300},hasTouch:true,isMobile:true})).newPage(),errs=[];
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await(await b.newContext({viewport:{width:640,height:300},hasTouch:true,isMobile:true})).newPage(),errs=[];p.setDefaultTimeout(180000);
 p.on('pageerror',e=>errs.push(e.message+' '+(e.stack||'').split('\n').slice(1,3).join(' ')));p.on('console',m=>m.type()==='error'&&!/GL Driver|ERR_|Failed to load/.test(m.text())&&errs.push(m.text().slice(0,300)));await p.route(/googleapis|gstatic/,r=>r.abort());
 for(const f of['mock.js','mine.js'])await p.addInitScript(fs.readFileSync(site+'/dev/'+f,'utf8'));
 try{await p.goto(`http://localhost:${port}/page.html#garage`);await p.waitForFunction('typeof App!=="undefined"&&App.ready',{timeout:120000});await p.evaluate(()=>{App.frozen=true;App.fast=true;window.nap=ms=>new Promise(r=>setTimeout(r,ms));

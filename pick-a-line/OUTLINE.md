@@ -32,26 +32,11 @@ After this list there's a studio pass, to make it feel like a well-designed phon
 ## Added Dec 28, in Corin's words
 
 - [ ] "Make sure there is a campaign reason for every technology to exist."
-- [ ] "Add deep realistic snow physics"
+- [x] "Add deep realistic snow physics". Under Step 5
 - [ ] "Add better water physics"
 - [ ] "Add better looking clouds"
 - [ ] "Also, add more realistic tire deformation at low pressures"
 - [x] "Add a very well modeled 2018 4Runner. Silver." An SR5, stock except for Bilstein 5100s, Old Man Emu springs and aftermarket upper arms for three inches, 31 inch KO2s on black seven spoke Methods, a roof rack, plates over the back windows with gas on the passenger’s side and propane on the driver’s, ditch lights, yellow fog lights, a big rooftop tent, stickers, and TOYOTA in white across the windshield. All of that is parts, so it comes off and goes back on in the shop. The body and the cab are both in `runner.js`, and its 4.0 has its own recording. Seven spoke wheels fit any rig now
-
-## Being built right now, and where (Dec 28, 2026)
-
-Several chats work on this at once. Before starting something, look here and at the branches on GitHub. These are close to done in one chat, on their own branches, and go on main as each one passes its tests. Please don't start a second one of any of them.
-
-| What | Branch | Its own files |
-|---|---|---|
-| Chapter three, The high side: all six jobs, a mine, slabs, odd jobs in the fall | `high-side` | `high.js`, `bore.js`, `crags.js`, `dev/high.mjs` |
-| Getting out on foot, and felling a tree with your own cuts | `felling` | `foot.js`, `saw.js`, `sawview.js`, `timber.js`, `dev/foot.mjs`, `dev/tree.mjs` |
-| Firewood, brush, rock fire rings, campfires | `campfire` | `wood.js`, `ember.js`, `flame.js`, `camp.js`, `dev/camp.mjs` |
-| Free roam land that keeps going | `open-country` | `atlas.js`, `folio.js`, `frontier.js`, `tract.js`, `survey.js`, `wilds.js`, `places.js`, `dev/country.mjs` |
-| Speed on every phone down to an iPhone SE 2, and a level above High | `speed` | `joined.js`, `dev/fast.mjs`, `dev/quick.mjs` |
-| Models of trailers, loads, bolt-ons and track kits | `tow-models` | `carts.js`, `freight.js`, `hardware.js`, `hitch.js`, `dev/towed.mjs` |
-| Models on the benches, and the opening camp | `bench-models` | `jig.js`, `outfit.js`, `dev/shop.mjs` |
-| Every other model gone over, body shapes, the test yard, new sounds. Everything above lands here first | `model-pass` | `works.js`, `yard.js`, `things.js`, `shapes.js` |
 
 ## Rules for working on it
 
@@ -136,14 +121,14 @@ How it works: `suspend.js` is the parts language, how each part turns into physi
 
 ## Step 5. Tracks and the weird stuff
 
-- [x] Deep snow. How far you sink depends on how much weight sits on how much rubber, spinning digs you deeper, and it all has to be pushed out of the way. Any map, from the weather button
-- [ ] The same for deep mud and muskeg
+- [x] Deep snow. How far you sink depends on how much weight sits on how much rubber, spinning digs you deeper, and it all has to be pushed out of the way. How far it packs down and what that costs you come from the Army's cold lab. It's deeper in the hollows, the frame and the axles drag in it, and the second trip in the same tracks is easier. Any map, from the weather button
+- [x] Deep mud and muskeg. How far you go down, what it drags and what there is to pull against come from published formulas, for the weight, the tire and the air in it. Quit when it quits moving and you can back out. Keep your foot in it and it digs down until it's sitting on its frame, and then it takes about what the Army says it takes to pull it out. Muskeg's a mat of roots floating on peat soup. It sags and carries you, until you've been down the same track too many times or you spin. Mud season's on the weather button, and it's worst in the flats because water runs off the hills. The spot you start from is packed down on every map, in mud and snow both, so you get a run at it. There's a pit of each in the Test yard, and the mud holes on the old roads have some depth to them. `node dev/mud.mjs` checks all of it against people who measured the real thing
 - [x] Steering by slowing one side: skid steer, for anything
-- [ ] Steering by bending in the middle
+- [x] Steering by bending in the middle, with two rams at the joint. Nothing gets held back to turn, so all four tracks keep pulling the whole way around
 - [x] Track kits in place of tires on any rig: all four corners, extra wide, or a half-track. Each one rocks by itself to lie flat on whatever's under it
 - [x] A snowcat on four tracks, with both ends steering
-- [ ] Two long tracks
-- [ ] Rigs in more than one piece, joined by a powered hitch
+- [x] Two long tracks. A snowcat with one belt down each side and two levers where the wheel should be, or a pump for each track so it turns in place. Every road wheel has its own spring and finds the ground by itself
+- [x] Rigs in more than one piece, joined by a powered hitch. The Army carrier is two bodies on four belts, and it floats
 - [x] Floating. An eight-wheel puddle jumper that paddles with its tires, and foam and seals for anything else
 - [ ] The strange ones, below
 
@@ -182,6 +167,7 @@ Its own mode on the opening screen, with its own save. The whole plot and every 
 - [x] What breaks stays broken: flipping a truck back over doesn't revive a drowned, blown or empty engine, and one-time gear is gone once you've used it. Coming back to a job puts every piece of the truck exactly where it was
 - [x] Songs come off the tape a few seconds at a time (`tape.js`), and a finished job lets go of its land, so a phone holds a lot less
 - [x] A driver in the seat, in the game as well as the film (`driver.js`). Cut out of flat triangles the way Corin wanted, in down south cowboy clothes: straw hat, pearl snap shirt, jeans, big buckle, boots. They sit in whatever seat the rig's really got, sized to fit under its roof, with their hands on the wheel and their feet on the pedals. One hand does the shifting. They look into a turn, and over their shoulder backing up. From their own eyes you see arms and knees and never the hat. They take the same number of draws as an empty seat, and they get out when you do. `dev/driver.mjs` checks all of that in every rig
+- [x] The stack is a real pipe now (`stack.js`). It starts in the turbo, the manifold or the headers, runs under the truck, and comes up behind the cab through a collar in the bed floor. A wagon hasn't got anywhere to do that, so there it goes up the back corner. A V8's two sides get joined by a crossover, and the big army trucks get a fat upright muffler. There's a slotted heat shield, straps that hold on to something, and a turnout with soot in it that the smoke comes out of. Corin: "it looks a little plain and drawn in the wrong way" and "make sure it's all connected"
 
 - [x] Hired: Long Draw Field Company, Harlow, Idaho. A company truck, forty blank sheets from 1986, and a first job
 - [x] Chapter one, "Thaw": six jobs you can play start to finish. Every one of them changes on you partway through: a hillside goes, a pipe blows out, a bridge knows what you weigh, trees come down at night, somebody's hurt, the creek takes the bridges
@@ -196,11 +182,20 @@ Its own mode on the opening screen, with its own save. The whole plot and every 
 - [x] Odd jobs that never run out, from anybody you've worked for: haul it, open it, pull it out, find them, map it, mark it, get steel up to a tower. Each has one thing you know going in and one or two you don't
 - [x] Forty sheets on the wall, filled in as far as you've driven them. Go to any of them just to look
 - [x] Things that can happen to a road are a deck of cards. Before one gets played, it checks there's another way your rig could take, or that you brought something that'll open it
+- [x] A slide, a dead bridge or a blown culvert on an odd job only goes where there's another way around, both out and back. Dig out a washout and the rocks are out of it too (Dec 29, 2026)
+- [x] Close the game partway through the backburn and every fire is still lit when you come back, and so is the count of gaps you left (Dec 29, 2026)
 - [x] Doing right by a company gets you parts nobody else will sell you yet
 - [ ] At each unlock you design your own version, in plain words or drawn, inside a budget. It goes in your catalog under your name
 - [x] Chapter two, Dry: six jobs, a real fire, water that slops, a race, a choice, a backburn (Dec 25, 2026)
 - [x] Went over chapters one and two: Second place no longer gets stuck on the W, bridges hold the same on any phone, every brief says how far and how high, and rough driving counts when you give somebody a ride (Dec 28, 2026)
-- [ ] Chapters three through eight
+- [x] Chapter three, The high side: six jobs up in the granite, on six new sheets June numbers H1 to H6. A slope that leans you 28 degrees, a mine tunnel you have to fit in, a real truck to stand back up, a meadow that holds five pounds on a square inch with elk in it, ledges under the snow, and Walt's camp from 1986. The forty sheets are the same to the centimeter. How it's put together is at the end of `STORY.md` (Dec 28, 2026)
+- [ ] First snow: the ground goes white, your tires sink and slide, but the ledges keep their shape. Snow that fills them in and drifts goes with "deep realistic snow physics" above
+- [ ] Seventy-four inches: on foot you can walk around in the mine, but only while the truck's in it or parked at the mouth. Otherwise you walk up over the hill
+- [ ] Repeater: with all 960 lb in one trip, a truck on 35s with lockers gets up the nose at 7 mph, wet or dry, and got stuck partway at 5 in the dry. The hint says to carry some speed. The left side has only been driven with 180 lb, where it leaned 31 degrees, so nobody knows yet what it's like with all of it
+- [ ] The robot can't drive Repeater's nose or Cole's gap from start to finish yet. It crawls slower than the nose takes, parks 5 m short of Cole, and counts waiting for somebody to stop talking as being stuck. `dev/high.mjs drive` says FAIL for both. The same ground passes in plain physics at the right speed
+- [ ] First snow has never been closed partway through and opened again in a test. The other five have. The way down hasn't been driven start to finish with snow on it either. At 4 mph on 14 psi a truck on 35s gets stuck in the rock garden, and 8 psi or 8 mph gets it through
+- [x] Traction control, homemade: drags the brake on whichever tire's spinning. A part like any other
+- [ ] Chapters four through eight
 
 First sketch of the ladder, each rung for every kind of part:
 
@@ -226,7 +221,7 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 
 - [ ] Friends
 - [ ] A real map from real elevation data around Coeur d'Alene
-- [ ] Ground that keeps your ruts
+- [x] Ground that keeps your ruts (`ruts.js` draws and saves them, `Ruts` in `terrain.js` is what the tires feel). They're still there when you come back, on the last eight maps you were on. A job keeps its own until it's done, and the Test yard gets raked every time. Snow covers the old ones, and its own go when it melts. Smooth out the ruts is on the pause screen
 
 ---
 
@@ -249,6 +244,7 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 - [x] Dents and cracked glass can be fixed from the pause menu, for now
 - [x] Close the game in the middle of a job and it's waiting where you left it: same spot, same minute, everything you'd done still done
 - [x] New sound for everything but the engines, made with ElevenLabs and mixed here. `dev/sound/real.py` has every take and what it became. Engines wait for a better idea
+- [x] "Generate a lot more gravel and other driving noise in general so it doesn't sound quite so repetitive." The tires were ten loops, about four seconds each, and you could hear them come around. Nothing under a tire is a loop anymore. There are nine and a half minutes of it, on twelve kinds of ground, and each side of the truck picks its own pieces to play. On top of that there are about 1,400 single sounds, dealt off a shuffled pile: stones, sticks, splats, springs, knocks and whatever's loose in the back. Go slow and you hear each stone. `grit.js` says what each tire is doing, and the bottom of `mill.js` plays it. A kind of ground opens when a tire's about to touch it and closes when memory gets tight. The recordings are ElevenLabs, in `dev/sound/in/grit`, with what was asked for in `prompts.json`. `dev/sound/grit.py` cuts them up and packs them. `node dev/grit.mjs`
 
 ## From the play testers
 
@@ -275,10 +271,21 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 - [x] Anything that's a number going up or down is a slider: tire size, air, transfer case and axle gears, shaft splines. A group of choices whose names are all numbers in order turns into one by itself (`Shop.rungs`), so new parts get it for free. Corin asked for this Dec 27
 - [x] Real interiors, a different one for every rig: its own dash with gauges that read what the truck's doing, a wheel, levers and pedals that move when you use them, seats, doors, a ceiling, and whatever people leave in a truck. The rules are in `ART.md` under Inside a cab. `node dev/cab.mjs`
 - [x] The land from far off and up close. Far creeks run in a steady line instead of broken dashes, ledges and boulders are solid rock instead of a row of teeth, patches on a hillside don't have outlines, and big maps carry on past their edge with no sky showing through the seam. The rules are in `ART.md` under Land, near and far. `node dev/edge.mjs`
-- [ ] Get out and fell a tree with your own cuts
-- [ ] Firewood, brush, rock fire rings, campfires
+- [x] "I also want the trees to have another step up in detail, but only when you get close-ish to them." "Do the same thing with trees, rocks, shrubs, and grass on the ground." Boughs turn into sprays and then into needles as you come up to them, trunks grow bark, and grass, ferns, brush, sage, stones, boulders and ledges do the same, all by the fade the trees already had. It's only what's within a few steps of the camera, so a drive costs what it did. `upclose.js`, and the rules are in `ART.md` under Up close. `node dev/upclose.mjs`
+- [x] Get out and fell a tree with your own cuts. Walk around outside the truck anywhere, get the saw out of the back, and drop any tree the way you want it: aim it, cut the face, leave a hinge, drive wedges, bore it, or pull it with the winch. Then limb it, cut it to length, roll it or drag it off. Trees across roads get cut the same way. How it works is just below. `node dev/foot.mjs` and `node dev/tree.mjs`
+- [x] Firewood, brush, rock fire rings, campfires. Gather it, split it, stack it, haul it, build a ring, light it, sit by it till morning, put it out. See Firewood and campfires below. `node dev/camp.mjs`
+
+How being on foot works: `foot.js` is all of it. `Foot.out()` puts you beside the truck and `Foot.in_()` puts you back in. Anything you can do out there makes an offer, `Foot.offer(id,fn)`, and the nearest one you're facing gets the one big button. `Foot.hands` is what you're carrying. The top of the file lists everything another file can use. The truck keeps being worked out while you're close to it and sleeps where it sat past 27 metres.
+
+How felling works, in three files:
+- `timber.js` is the wood, with no drawing in it. A tree has a weight, a middle, a lean and a heavy side, always the same ones for the same tree (`weigh`). A cut is a handful of numbers (`cuts`): which way it's aimed, how deep and how open the face is, how high the back cut sits, how far in it's come. `hold` takes the shape of the wood that's left, works out how strong it is, and says whether the tree stands, goes, sits back on the bar or splits. `step` is the fall: a stiff pole on a hinge that lets go a bit at a time, with wind, other trees, the winch and the truck all pushing on it. `plan` runs that ahead of time for the line on the ground, so the line is never a promise the wood can't keep. `rest`, `bend` and `buck` are the log afterwards: what it's lying on, which side is squeezed, and when that shuts on the bar.
+- `sawview.js` is what it looks like. `Bark` builds a trunk with your cuts in it, `Kitbag` is the saw, gloves, axe and wedges, `Chalk` is the lines on the ground.
+- `saw.js` is the part you play. `Saw.trees` is every tree you've put a saw to and `Saw.logs` is every length of trunk on the ground. `lay()` puts logs and stumps in the ground the tires feel. `write()` and `read()` are the save: by map and word in free roam (`line-cuts`, the last twelve places), and inside the job in the campaign (`keep.js`).
+- When a piece comes off short enough to carry, or a limb comes off, it goes to `Wood.drop(kind,n,kg,at)` if there is a `Wood`, which is where firewood takes over.
+- Trees really lean now, in the picture too (`leant` in `trail.js`). What you see is what you cut for.
 - [ ] Land that keeps going, for free roam
-- [ ] Faster at every quality level, down to an iPhone SE 2, and a level above High
+- [x] Faster at every quality level, and a level above Max called Ultra. In thick woods with a trailer on, draws a frame went from 110 to 64 at Low, 148 to 83 at Medium, 159 to 98 at High, 167 to 103 at Max, and memory on the graphics chip from 117 to 52 MB at Low, 128 to 78 MB at Medium, 144 to 93 MB at High, 146 to 94 MB at Max. The pictures come out the same. How it works, and what not to undo, is under "Speed, and the level above Max"
+- [ ] Ten minutes on a real iPhone SE 2, which nobody's done yet
 
 ## Step 9. The vehicle creator
 
@@ -288,6 +295,7 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - [x] An engine bench: pick everything, watch the air and fuel go through it, pull it on a dyno, hear it
 - [x] Turbos and blowers that sound like the size they are
 - [x] "We should add volumetric coal rolling and exhaust based on engine problems as well as more realistic engine behavior in game." Black is fuel it didn't have the air to burn, blue is oil, white that hangs around is coolant, and white that's gone in a second is a cold day. Turbos take a second to wake up. Thin air costs 3 percent for every thousand feet. Carburetors flood when you lean them over too far. If you're shifting for yourself, a ledge in third kills it. Boil it long enough and the head gasket goes. The motor's half is `fire` and `breathe` in `physics.js`, with what's different about each one in `lungs` (`rigs.js`). The smoke is `smoke.js`. It's one draw, nothing at all when there isn't any, and `REACH` is the most it's ever allowed to cost
+- [x] "The smoke looks good. It's a bit aggressive though. Could we turn it down and make it disperse a little more naturally?" and "Also if there are any numbers you can tweak to have the noise pattern behavior go away that'd be great. It looks like it's flickering almost." There's about half as much of it now. It wanders as it comes out, spreads faster the bigger it gets, comes apart and thins out to nothing. The flicker was two things. Every puff was getting cut from a different piece of the pattern each frame, and new puffs popped out of the pipe whole, about ten times a second. Now a puff keeps the piece it was cut from, and it leaves the pipe in one steady stream. How much there is of each kind is in `breathe` (`physics.js`), and how it spreads is `WIDEN` and `drift` (`smoke.js`)
 - [x] Every pipe on the engine you're building, drawn over: manifolds, headers, mufflers, intakes, fuel lines, turbos, coolers and what runs between them, on all thirteen layouts. Each one starts on something, ends on something and goes around whatever's in its way. `plumbing.js` and `boost.js`
 - [x] Over-revving: a money shift hurts the motor, and what goes depends on what you built it with. Bent valves first, a cylinder at a time, then a rod
 - [x] Axles: housing, gears, diff, shafts, joints, tubes, tie rod and paint, cut open on stands, and a way to twist one until something breaks
@@ -298,34 +306,151 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - [x] Brakes: discs or drums, calipers, rotors, pads, what helps your foot and how much goes to the back, on a stand you can watch work. Stop it from 60, or ride it down a mountain till they glow
 - [x] Cooling: the radiator, fans, pump, thermostat, cap and what's in it, sawn in half so you can follow the water. See how hot it runs doing six things on any kind of day, or run it and watch
 - [x] Steering: the box, the rods, the pump, a ram, the wheel and how the front end's lined up, cut open on a stand with the tires on it. See what it can turn sitting on what, how fast, and how much road it takes
-- [ ] Every model, side by side
+- [x] Every model, side by side. Gone over: every truck's body, face, wheels and hubs, the people, the road grader, the cabins, buses, mines and tanks at the end of old roads, bridges, gates, culverts, the lookout, the power line, signs, flags, the test yard, the three trailers and how they hook up, everything they and the trucks haul, tracks, what you bolt on (winch, bumpers, sliders, racks, lights, snorkel, tent, cans, basket), every bench in the vehicle creator, and the camp on the opening screen. What they have to live up to is in `ART.md`
+- [ ] The models nobody's gone over yet: the inside of the snowcat, and flares, side steps, cages and the toolbox, which are still drawn by each body
 - [ ] Sound
+
+## Firewood and campfires
+
+A play tester asked to collect trees and brush as firewood, light fires and build fire pits out of rocks. All of it happens on foot: one big button for whatever you're looking at, up to three small ones beside it, and hold for anything that takes effort.
+
+**The four files.** `ember.js` is the fire as numbers and nothing else, so it runs in plain node. `wood.js` is the shapes (`Grain`) and everything you handle (`Wood`): what lies on the ground, your arms, stacks, the axe, the truck bed. `flame.js` is what a fire looks like. `camp.js` (`Camp`) is rings, buttons, sitting, putting out, saving, the map mark and the grass fire.
+
+**The fire.** Every piece on it has a kind (`Ember.K`), thickness, length, dry weight and water in it. A piece catches when the heat soaked into its skin covers warming it and boiling its water off, so grass goes with a match and a log doesn't. Fine stuff heaped on is a mat that cuts off the air, and so does dirt. Burnt wood drops into a bed of coals under ash that holds heat for hours. Water boils off before anything gets hotter, and the ground under it keeps its own heat, which is why you stir and feel. Rain, wind, shelter (rocks and a pit), snow, the hour and the weather all go in. Real units: kilograms, seconds, watts.
+
+**Wood on the ground** is made as you walk, 10 m squares, the same every time for the same map word: under trees, thick in cuts and burns, no wood on slickrock or road, small stuff hidden by deep snow. Only what you've taken is remembered. Rocks go from fist size up to `Wood.LIFT` (45 kg). An armload is 13 kg.
+
+**Rings.** Five rocks set down close together make a camp. After that each one you set down takes the nearest open place on the circle and settles on the ground or on the rock under it.
+
+**The truck.** `Wood.weigh` adds the load's mass and pull to the truck you're in without rebuilding it (so it stays dented, rolled or hitched). It takes room like other gear. Roll an open bed or a roof rack and it all lands on the ground. A closed body keeps it.
+
+**What's kept.** `localStorage` `line-camps`: by map and word, the camps, loose pieces, stacks and what's been picked up, plus what's in the back of each rig. Limits: 8 maps, 3 camps a map, 90 loose pieces, 6 stacks of 60, 22 rocks a ring, 40 pieces on a fire. Time away is run off the fires when you come back, up to 10 hours. Backups carry it. On a job nothing is kept after the job, and you need the axe, shovel, water and gas can in your load. In free roam the truck has all of them.
+
+**Hooks into the rest.** `Foot.offer('camp',...)` for the buttons, `Foot.hands` for your arms, `Foot.rig` for tools in view, `Foot.duck` for sitting. Cutting up a felled tree calls `Wood.drop(kind,n,kg,at)` with `'rounds'` or `'brush'`. `App.draw` calls `Camp.frame`. `Camp.wire` wraps `Chart.marks` (the map), `Lay.trip` and `App.setMap` (the Start at camp button) and `Foot.end` (your armload goes down). `job.js` lets `Camp.warm` stand in for a bedroll.
+
+**Left burning.** Only in free roam on the big maps, clear or smoky, little snow, in the dry country or at midday and evening elsewhere, with wind of 3.2 m/s or more (5 with a pit and six rocks) and you over 55 m off. Smoke and a warning after 20 seconds, into the grass at 170. Coming within 30 m ends it.
+
+**Sounds** are in `sound/ring.mp4`. Four loops hand over to each other as a fire goes (`twigfire`, the old `fire`, `coals`, and `greenwood` under it) in `Camp.hear`, and the one-shots play through `Camp.snd`.
+
+## Speed, and the level above Max
+
+What a phone pays for a frame is how many separate things get handed to the graphics chip, how many dots get worked out, and how much memory it all sits in. The oldest phone this is for is an iPhone SE 2, 667 by 375 points. **It has never been run on one.** The test machine has no graphics chip and there's no phone here, so everything below is counted, not timed, and nobody has measured how much memory an SE 2 gives a web page before it closes it. The numbers are the same game with and without this work, on Dec 28.
+
+Thick woods, towing the camp trailer:
+
+| Level | Draws a frame | Commands to the chip | MB on the chip | MB in all |
+|---|---|---|---|---|
+| Low | 110 to 64 | 617 to 414 | 117 to 52 | 267 to 217 |
+| Medium | 148 to 83 | 819 to 570 | 128 to 78 | 291 to 249 |
+| High | 159 to 98 | 847 to 598 | 144 to 93 | 307 to 265 |
+| Max | 167 to 103 | 856 to 607 | 146 to 94 | 311 to 268 |
+| Ultra | 103 | 617 | 113 | 291 |
+
+Rain at night, every lamp on:
+
+| Level | Draws a frame | Commands to the chip | MB on the chip | MB in all |
+|---|---|---|---|---|
+| Low | 79 to 50 | 529 to 398 | 105 to 40 | 218 to 137 |
+| Medium | 102 to 61 | 682 to 516 | 115 to 64 | 259 to 195 |
+| High | 107 to 66 | 690 to 524 | 130 to 80 | 274 to 210 |
+| Max | 112 to 71 | 701 to 535 | 131 to 80 | 275 to 212 |
+| Ultra | 72 | 540 | 98 | 233 |
+
+The garage:
+
+| Level | Draws a frame | Commands to the chip | MB on the chip |
+|---|---|---|---|
+| Low | 59 to 31 | 295 to 167 | 69 to 33 |
+| Medium | 59 to 31 | 385 to 241 | 80 to 43 |
+| High | 59 to 31 | 385 to 241 | 95 to 58 |
+| Max | 59 to 31 | 385 to 241 | 95 to 58 |
+| Ultra | 31 | 239 | 76 |
+
+The opening screen:
+
+| Level | Draws a frame | Commands to the chip | MB on the chip |
+|---|---|---|---|
+| Low | 123 to 99 | 743 to 616 | 72 to 35 |
+| Medium | 119 to 95 | 812 to 661 | 83 to 46 |
+| High | 118 to 94 | 807 to 656 | 98 to 61 |
+| Max | 117 to 93 | 798 to 647 | 98 to 61 |
+| Ultra | 93 | 647 | 78 |
+
+Draws are what's on the screen plus the shadow of whatever moves, which is drawn every frame. MB on the chip counts the screen as an SE 2's. There's no "in all" for the garage and the opening screen, because for the first while in there the game's taking its photos of the trucks in the background, and what that holds comes and goes.
+
+**What does it**
+
+- A rig is one draw, or two with its tires (`joined.js`, the comment at the top says how). It used to be 20 to 30, a trailer was about 20 more, and their shadows were another 15 to 25. The pieces are all still there and still move the way they did. They just get poured into one shape, and a small picture tells the chip where each piece is.
+- The two shadow pictures keep only how deep things are, two bytes a dot. The color picture three.js makes beside each one comes off right away (`depthOnly` in `art.js`). With Shadows off they don't get made at all.
+- The picture of the sky that things reflect is a quarter of the size it was, and its depths are let go once it's drawn (`skyEnv`).
+- On the small maps a square of ground isn't made until you first need it (`cut` in `trail.js`). On the big maps the land already worked that way.
+- The three ridgelines are one shape, except on the opening screen, where the camp turns each one by itself (`sky.rings`).
+- A gauge that would come out looking the same doesn't get painted again (`Dash.same`).
+- Moving the rig no longer makes a dozen throwaway vectors and lists a frame (`RigView.hands`), and checking what throws a shadow no longer makes a list unless something changed (`sameOnes` in `art.js`).
+
+**The level above Max** is Ultra. It only comes on by hand, like the rest. Three settings go one past where they used to stop: Shadows at Long takes in half again as much ground at the same sharpness, Grass at Thick plants out to 44 meters where it was 27, and Light at Full puts haze in the low ground (`dew` in `trail.js`), sun through the needles, and the sky on the water. Light at Full is `FINE` in the shaders, and `fine()` turns it on for a scene. It's a define, so no other level carries any of it. It shows most in green country and near water. On slickrock and in falling snow it's nearly the same picture as Max.
+
+**Keep in mind, so it doesn't come undone**
+
+- Anything on a rig painted with its own paint (`fused` or `skin`) goes into the one shape by itself. To move a piece, move the piece. If its corners move every frame, call `setUsage(T.DynamicDrawUsage)` on its position and it stays out. `node dev/joined.mjs` finds the ones that don't.
+- Don't let go of anything three.js still has its hands on. Deleting one texture it was done drawing to made every truck vanish, with no error on the page. `dev/fast.mjs` paints a frame in every place and asks the chip if it turned anything down.
+- Low, Medium, High and Max mean what they always have, because people have them saved. A new choice goes on the end of its row, and a saved set that doesn't mention it means off.
+- Something new for Ultra goes behind `FINE`. If you can't see it side by side, leave it out. Real sunbeams and ripples on the water both got made and dropped.
+- `dev/fast.json` is the budget. If a change goes over it, look for why first. `WRITE=1` sets a new one, and that's for when the change is worth what it costs.
+
+**Not done**
+
+- Ten minutes of driving on a real SE 2. Start at Low with the frame rate showing. If it slows down, Sharpness comes down first, then Shadows.
+- A simpler truck for far away. The ones that got counted are about 35 to 50 thousand triangles with their tires, at any distance. Leaving out what can't be seen from outside, or pieces too small to see, only saved about a tenth, so that isn't in.
+- The ground. In thick woods it's the biggest thing in the picture now: 29 draws and 106 thousand triangles at High, 218 thousand at Max, where the truck and its trailer together are 58 thousand. It's `pick` in `country.js`, and it's where to look next. Its shader covers most of the screen, and nothing in that got cheaper either. What to try first: let the squares past the first ring use half their points at High too, then put neighboring squares of the same size in one draw. `pick` and `follow` each stop when a clock runs out (2.5 and 2 milliseconds), so a slow phone pays a steady 4.5 milliseconds a frame whenever there's land to make. Trees at Max are 169 thousand triangles against 62 at High (`sortTrees`).
+- The garage works out the springs of a truck that's sitting still, 960 times a second, for as long as you look at it (`Stage.step`). It could stop once nothing's moving and start again when something changes.
+- `dev/fast.mjs` counts garbage too, but nearly all of it is Chrome boxing up the numbers in the physics and the land. Safari keeps numbers in place, so a phone shouldn't see it.
 
 ## How to check a change
 
 - `node dev/world.mjs` the old mountains must come out exactly the same
+- `node dev/camp.mjs` firewood and campfires: the fire on paper, then gathering to putting it out on a pretend phone, saving and coming back, and one left burning. `paper` for just the numbers, which is quick
 - `node dev/drive.mjs` physics: sits still, climbs, turns, tows, bends, burns. Then drawn suspensions, tied corners, cutting brakes, and the plain-words reader (`dev/drive2.mjs`)
+
+- `node dev/cats.mjs` the two snowcats: how they climb, turn, stop, float and sink next to the real ones, then every page of the garage for them, both cabs, and a drive
+- `node dev/mud.mjs` mud, muskeg, deep snow and ruts, against people who measured the real ones. About 15 seconds. `node dev/mud.mjs snow` for just one part
 - `node dev/fuzz.mjs 60 1` sixty random rigs from seed 1. Slow, so run it when the physics or the build files change
 - `node dev/app.mjs` the phone app start to finish. `node dev/inclaude.mjs` the copy inside Claude
 - `node dev/cost.mjs` what a frame costs, piece by piece. Compare before and after, never as real speed
-- `node dev/lab.mjs` the dev screen, the repair button and every page of the manual. `node dev/roads.mjs` every bridge and fallen tree on every sheet. `node dev/under.mjs` over, off and under the bridges. `node dev/keep.mjs` closing the game partway through a job
+- `node dev/fast.mjs` what a frame asks for, against a budget: draws, triangles, memory. The woods, night rain, the garage and the opening screen at Low and High. `all all` for every place at every level. It also opens the opening screen the way a phone does, and checks that no quality level changed what it means
+- `node dev/joined.mjs` every truck and every trailer, as one shape and in pieces, has to be the same picture. Two minutes. Run it on every merge
+- `node dev/same.mjs origin/main` the physics as it is now against any commit you name. The same drives have to end up in the same place to the last digit. No browser
+- `node --import ./dev/quick.mjs dev/start.mjs` any browser test without painting the screen. Two or three times faster when it's mostly driving, no faster when it's mostly menus. Not for `dev/cost.mjs` or anything that reads the screen itself
+- `node dev/lab.mjs` the dev screen, the repair button and every page of the manual. `node dev/roads.mjs` every bridge and fallen tree on every sheet. `node dev/under.mjs` over, off and under the bridges. `node dev/keep.mjs` closing the game partway through a job (`FROM=` an older copy of the game starts the jobs in that one and opens them in this one)
+- `node dev/foot.mjs` getting out and walking around, with real thumbs. `node dev/tree.mjs` felling: the wood on paper, then every step by touch, a log you can drive over, one on the truck, and closing the game. Add `paper`, `game`, `big` or `job` for one part of it. `paper` needs no browser and takes a second
 - `node dev/start.mjs` somebody new: one rig, what's locked, what opens it, the reset button, and a phone that already had his rigs on it. The other tests load `dev/mine.js`, which puts the dev password in
 - `node dev/garage.mjs` somebody who's just started, pressing everything in the garage: nothing they can press leaves them with a rig they can't keep, and every page can be put back
+- `node dev/fingers.mjs` fingers on the garage, Where to, driving and the map when the phone never says one of them lifted: one still looks around, two still zoom
 - `node dev/revs.mjs` over-revving: what's safe, what isn't, and what it costs you
 - `node dev/axle.mjs` axles you build: the numbers, every button on the bench, and buying one in the campaign. `ONLY=paper` for just the numbers, which is quick
 - `node dev/box.mjs` the same for gearboxes, transfer cases and driveshafts
 - `node dev/tire.mjs` tires and wheels, the same way. `node dev/brake.mjs` brakes, and that the sim gets as hot as the bench says. `node dev/cool.mjs` cooling, the same way
+- `node dev/shop.mjs` every bench with every kind of part on it, no browser needed, about ten minutes: nothing floats, nothing goes through the floor, nothing's too heavy for an old phone. `ONLY=axle` for one bench, `SAY=1` to name what's loose. The parts are in `jig.js`, and `ART.md` says how to use them
 - `node dev/frame.mjs` frames, the same way
 - `node dev/bare.mjs` building a truck from a bare frame, the same way: 1,500 random ones on paper, one built by pressing things, and one paid for a piece at a time
 - `node dev/engine.mjs` engines you build, as numbers. `node dev/room.mjs` the engine room on a pretend phone, dyno and recording included
-- `node dev/smoke.mjs` engines that breathe, stall and get hurt, and what comes out the back: how black every diesel gets, that every truck's smoke starts at the end of a real pipe, and that it never costs more than it's allowed to. `ONLY=paper` for just the numbers
+- `node dev/smoke.mjs` engines that breathe, stall and get hurt, and what comes out the back: how black every diesel gets, that every truck's smoke starts at the end of a real pipe, that it doesn't flicker, and that it never costs more than it's allowed to. `ONLY=paper` for just the numbers
 - `node dev/pipes.mjs check` every pipe on 503 engines, about a minute: every layout with every header and every kind of boost, the rest picked at random. It lists pipes that go through each other or the engine, stop short, kink, stick out in front of the cut or touch the floor. About ten engines still come up, a few millimeters each or on sizes nobody builds. `node dev/pipes.mjs look OUT.jpg '{"d":"Jeep 4.0","v":"f34l"}'` takes a picture of one
+- `node dev/stack.mjs` follows the stack from the motor to the tip on every truck, every bare frame build, every gas and diesel motor, and a couple of random piles of bolt-ons each. It lists any that come apart, don't reach the motor, stand on nothing, run into a tire or a driveshaft, or don't have the smoke at the tip. About 40 seconds. Run it when a frame, a body or a motor changes shape, or there's a new one
 - `node dev/listen.mjs OUT.wav SECONDS "setup" "every frame"` records what the game plays and prints how loud each part is
+- `node dev/grit.mjs` tires on every kind of ground, and the truck: it's all there, it goes quiet when you stop, it never comes around in a loop, it lets go of memory, and an old phone still gets something. Run it after `python3 dev/sound/grit.py`, or when `grit.js` changes
 - `node dev/edge.mjs` the seam where a big map's real land stops: 480 views on six maps, and no sky through the land in any of them. Run it when `beyond()` or the ground tiles change
+- `node dev/upclose.mjs` what's right next to the camera, about four minutes: not one dot goes empty as a plain one turns into a fine one, nothing's missing in the thickest trees there are at any graphics setting, a drive costs next to nothing, and every paint is mixed before the loading screen lifts. Run it when the trees, the plants or the ground's paint change. `ONLY=wood` or `ONLY=limits` does a part
 - `node dev/shot.mjs OUT.png 874x402 "go('monster','idaho','cedar')"` pictures
+- `node dev/prop.mjs OUT.png ".6 .14 2.1 3 1.5|B.leftovers('cabin',0,0,0)"` one thing by itself in the garage's light, and how many triangles it is. `node dev/land.mjs` the same out in the real country, from a camera that goes anywhere
+- `node dev/high.mjs` chapter three: the story of all six jobs, both ways through each choice, with the truck put down where it's headed. `node dev/high.mjs drive repeater:nose,repeater:shoulder` drives them for real, and what comes after the colon is which way it goes. The lines the robot takes over open ground are in `dev/lines.js`
+- `node dev/sheets.mjs write` measures June's sheets along with the forty. Run it if a brief in `high.js` changes
+- `node dev/clash.mjs` whether two scripts want the same name. Run it whenever you add a file
 - `node dev/film/stills.mjs p-red,j-first` takes those two pictures again, after the land or the light changes. No names takes all of them, a few minutes. They go in `pics/`: `p-` is a world, `s-` is the same world for the short wide tiles a phone has room for, `j-` is a job, `g-` is any other day by its weather. `dev/film/stills.js` says where each one's taken from. `node dev/wall.mjs` draws June's forty sheets again
 - `python3 tools/dialfont.py` makes the digits the readouts use, `fonts/dial.woff2`. It needs `pip install fonttools brotli`
 - `node dev/score.mjs` which song plays when. `node dev/tape.mjs` that songs come off the tape in pieces with no seams. `node dev/stays.mjs` that broken, used up and finished things stay that way, and that memory comes back after a job
+- `node dev/towed.mjs` trailers, loads, tracks and bolt-ons, with no browser: everything's fastened to something, every load fits in four kinds of truck with two straps on it, teeth meet the belt, and the physics doesn't change with the picture. Add `loads`, `trailers`, `tracks` or `bolts` for just one
+- `node dev/soft.cjs OUT.png "new:toyota~{\"haul\":{\"cargo\":[\"drum*2\"]}}" front34 rear34 under side` pictures of any rig, trailer or load in a few seconds, with no browser. The top of the file says what else it takes
 - `node dev/studio.mjs built` thirteen trucks put together from a bare frame, checked the same way. Run it when a frame, body or axle drawing changes
 - `node dev/studio.mjs check` every rig on the stand: nothing loose, no link ending in thin air, nothing inside a tire, no shackle or link turning around its own length when the rig does. `node dev/studio.mjs tight` measures it: anything that stops more than about 4 mm short of the part it's bolted to, and by how much. `node dev/studio.mjs through` lists bars that pass through something solid. Tie rods are clear. Still to do: shocks that brush a spring plate or a frame rail, and a driveshaft through the middle crossmember on some of the trucks. All of it's up underneath `node dev/studio.mjs look OUT.jpg monster under front` pictures of one, from any side. Run it after touching a model
 - `node dev/film/film.mjs stills OUT.png bridge@3` one frame of the opening film. `node dev/film/film.mjs focus - bridge` says how soft the background is. `node dev/film/film.mjs roll DIR bridge` films a shot (slow, five minutes each or so), then `python3 dev/film/cut.py DIR` cuts it all together

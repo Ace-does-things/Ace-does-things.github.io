@@ -1,66 +1,12 @@
-/* What trailers look like, and what a hard day does to a rig's body. Both build on RigView. */
+/* A trailer dressed up so the same code can draw it, and what a hard day does to a rig's body. The trailers themselves are in hitch.js and carts.js. */
 "use strict";
 // a trailer, dressed up as a build so the same drawing code can handle it
-const cartLook=(kind,color)=>{const C=CARTS[kind];return{name:C.name,body:{style:C.style,color:color||C.color,trim:'#2a2c2d',accent:kind==='camp'?HUE.sea:HUE.rust,stripe:HUE.pine,parts:[],doors:'none',banner:'',badge:''},engine:{motors:'none',name:'',source:''},transferCases:[],extras:[],tires:{...C.tire,tread:kind==='hauler'?'street':'mud',beadlock:false,psi:30},axles:C.axles.map(()=>({weight:C.axle,suspension:{spring:'leaf'}}))}};
+const cartLook=(kind,color)=>{const C=CARTS[kind];return{name:C.name,body:{style:C.style,color:color||C.color,trim:'#2a2c2d',accent:kind==='camp'?HUE.sea:HUE.rust,stripe:HUE.pine,parts:[],doors:'none',banner:'',badge:''},engine:{motors:'none',name:'',source:''},transferCases:[],extras:[],wheels:{color:{scout:C.color,camp:'#34383a',hauler:'#d3d2ca'}[kind]},tires:{...C.tire,tread:kind==='hauler'?'street':'mud',beadlock:false,psi:30},axles:C.axles.map(()=>({weight:C.axle,suspension:{spring:'leaf'}}))}};
 const cartView=(P,load)=>{const v=new RigView(cartLook(P.kind),P,{cart:true});if(load)v.carry(load.o,load.P);return v};
 
 Object.assign(RigView.prototype,{
   // places on a trailer: metres behind the coupler, height off the ground
   tz(u){return this.P.xs-u},ty(h){return h-this.P.hs},
-  // which rails the springs bolt to: x out from the middle, h off the ground. lid: how high a shock can go before it's in the floor
-  hang_(x,h,lid){const C=this.P.C;this.rx=x;this.ry=()=>this.ty(h);this.rz=[this.tz(C.end),this.tz(C.front)];this.lid=()=>this.ty(lid)},
-  tongue(x,y,u0,u1){const{K,m}=this,Z=u=>this.tz(u),Y=this.ty(y),wide=u=>lerp(.035,x,(u-.10)/(u1-.10));this.across=(u,h,t=.04,l=.10,M=m.frame)=>K.add(M,chunk(wide(u)*2+.07,t,l,.008),0,this.ty(h),Z(u));this.across(u0,y+.005,.05,.13);for(const s of[1,-1]){K.add(m.frame,bar([s*.035,Y,Z(.10)],[s*x,Y,Z(u1)],.05,.085));K.add(m.steel,pipe(bend([s*.05,Y-.05,Z(.16)],[s*.10,Y-.17,Z(.02)],[s*.06,Y-.03,Z(-.12)],5),.008,4))}K.add(m.iron,chunk(.075,.075,.22,.018),0,Y+.01,Z(.06));K.add(m.black,put(blob(.045,1),0,0,0),0,Y+.015,Z(-.0));K.add(m.steel,put(cyl(.026,.62,7),0,0,0),0,Y+.13,Z(u0));K.add(m.steel,put(cyl(.05,.018,9),0,0,0),0,Y-.17,Z(u0));K.add(m.iron,pipe([[0,Y+.44,Z(u0)],[.13,Y+.45,Z(u0)]],.011,5));
-    // the jack's leg only shows when it's holding the tongue up
-    const k=new Kit(-.5,.5),g=this.leg=new T.Group();k.add(m.steel,put(cyl(.021,y-.02,7),0,0,0),0,-(y-.02)/2,0);k.add(m.steel,put(cyl(.09,.018,9),0,0,0),0,-(y-.02),0);k.fuse(g,this.fused);g.position.set(0,Y-.04,Z(u0));g.visible=false;this.body.add(g)},
-  lampRed(x,h,u){this.K.add(this.m.tail,chunk(.11,.055,.03,.008),x,this.ty(h),this.tz(u)-.012)},
-
-  scout(){const{K,m,W}=this,C=this.P.C,Z=u=>this.tz(u),Y=h=>this.ty(h),b=C.box,f=C.floor,u0=C.front,u1=C.end,L=u1-u0,c=(u0+u1)/2,wall=.46;this.hang_(.38,.52,f-.04);this.tongue(.40,.53,.42,u0+.1);
-    for(const s of[1,-1]){K.add(m.frame,chunk(.05,.08,L,.012),s*.38,Y(.52),Z(c));K.add(m.paint,chunk(.03,wall,L,.008),s*b,Y(f+wall/2),Z(c));for(let i=0;i<5;i++)K.add(m.paint,chunk(.022,wall-.05,.045,.006),s*(b+.02),Y(f+wall/2),Z(lerp(u0+.12,u1-.12,i/4)));K.add(m.dark,chunk(.045,.035,L+.02,.01),s*(b+.006),Y(f+wall),Z(c));
-      // flat army fenders
-      const a=C.axles[0];K.add(m.paint,sheet([[[s*b,Y(.70),Z(a-.62)],[s*W,Y(.70),Z(a-.62)]],[[s*b,Y(.90),Z(a-.40)],[s*W,Y(.90),Z(a-.40)]],[[s*b,Y(.90),Z(a+.40)],[s*W,Y(.90),Z(a+.40)]],[[s*b,Y(.72),Z(a+.62)],[s*W,Y(.72),Z(a+.62)]]]));K.add(m.dark,bar([s*W,Y(.895),Z(a-.40)],[s*W,Y(.895),Z(a+.40)],.018,.03));this.lampRed(s*.40,.66,u1+.02);
-      // cans of water and gas on the front corners
-      K.add(s>0?m.red:m.canvas,chunk(.17,.44,.33,.03),s*.27,Y(f+.20),Z(u0-.13),0,PI/2);K.add(m.iron,chunk(.36,.02,.19,.006),s*.27,Y(f-.03),Z(u0-.13))}
-    for(const u of[u0,u1])K.add(m.paint,chunk(b*2,wall,.03,.008),0,Y(f+wall/2),Z(u));K.add(m.frame,chunk(b*1.9,.03,L*.98,.006),0,Y(f),Z(c));K.add(m.dark,chunk(b*2+.03,.035,.045,.01),0,Y(f+wall),Z(u1));
-    // the load, under canvas and straps, with the good stuff on top
-    K.add(m.canvas,panel([[-L*.47,0],[-L*.485,.05],[-L*.42,.13],[-L*.12,.17],[L*.2,.12],[L*.44,.15],[L*.485,.05],[L*.47,0]],b*1.9,.03),0,Y(f+wall),Z(c));for(const q of[-.55,.02,.58]){const h=.165;K.add(m.black,pipe([[-b-.012,Y(f+wall-.10),Z(c+q)],[-b*.92,Y(f+wall+.10),Z(c+q)],[0,Y(f+wall+h+.015),Z(c+q)],[b*.92,Y(f+wall+.10),Z(c+q)],[b+.012,Y(f+wall-.10),Z(c+q)]],.012,4))}
-    K.add(m.white,chunk(.36,.24,.58,.03),-.24,Y(f+wall+.27),Z(c+.46),0,PI/2);K.add(m.red,chunk(.38,.05,.60,.02),-.24,Y(f+wall+.40),Z(c+.46),0,PI/2);K.add(m.accent,put(cyl(.115,.86,9),0,0,0,0,0,PI/2),0,Y(f+wall+.228),Z(c-.34));K.add(m.seat,put(cyl(.095,.80,9),0,0,0,0,0,PI/2),.02,Y(f+wall+.215),Z(c-.58));for(let i=0;i<6;i++)K.add(m.wood,put(cyl(.042,.52,6),0,0,0,PI/2),.20+(i%3)*.085-(i>2?.042:0),Y(f+wall+.19+(i>2?.075:0)),Z(c+.42));K.add(m.black,pipe([[.12,Y(f+wall+.16),Z(c+.30)],[.28,Y(f+wall+.33),Z(c+.30)],[.42,Y(f+wall+.16),Z(c+.30)]],.009,4))},
-
-  camp(){const{K,m,W}=this,C=this.P.C,Z=u=>this.tz(u),Y=h=>this.ty(h),b=Math.min(C.box,C.track/2-this.P.wid/2-.022),f=C.floor,u0=C.front,u1=C.end,c=(u0+u1)/2,L=u1-u0,top=1.96,a=C.axles[0];this.hang_(.55,.63,f-.04);this.tongue(.46,.66,.34,u0+.15);for(const u of[u0-.42,u0-.10])this.across(u,.715,.06,.05);this.across(u0-.64,.715,.04,.28);
-    for(const s of[1,-1])K.add(m.frame,chunk(.055,.09,L,.012),s*.55,Y(.63),Z(c));K.add(m.black,chunk(b*2-.02,.05,L-.04,.01),0,Y(f),Z(c));
-    const side=[[Z(u0),Y(f+.02)],[Z(u0),Y(f+.62)],[Z(u0+.30),Y(top-.05)],[Z(u0+.42),Y(top)],[Z(u1-.34),Y(top)],[Z(u1-.20),Y(top-.05)],[Z(u1),Y(top-.50)],[Z(u1),Y(f+.02)]];K.add(m.paint,panel(side,b*2,.022),0,0,0);
-    // slim aluminum along every edge, dark panel down low, one stripe
-    for(const s of[1,-1]){const x=s*(b+.004);for(let i=0;i<side.length-1;i++){const[p,q]=[side[i],side[i+1]];K.add(m.steel,bar([x,p[1],p[0]],[x,q[1],q[0]],.022,.022))}K.add(m.dark,panel([[Z(u0)-.01,Y(f+.03)],[Z(u0)-.01,Y(f+.30)],[Z(u1)+.01,Y(f+.30)],[Z(u1)+.01,Y(f+.03)]],.010,.002),x,0,0);K.add(m.accent,panel([[Z(u0)-.01,Y(f+.32)],[Z(u0)-.01,Y(f+.385)],[Z(u1)+.01,Y(f+.385)],[Z(u1)+.01,Y(f+.32)]],.010,.002),x,0,0);
-      // door with a window, and a window up front
-      const d0=u0+.52,d1=u0+1.14,ds=[[Z(d0),Y(f+.09)],[Z(d0),Y(top-.32)],[Z(d0+.10),Y(top-.17)],[Z(d1-.10),Y(top-.17)],[Z(d1),Y(top-.32)],[Z(d1),Y(f+.09)]];K.add(m.paint,panel(ds,.022,.006),s*(b+.012),0,0);for(let i=0;i<5;i++)K.add(m.trim,bar([s*(b+.022),ds[i][1],ds[i][0]],[s*(b+.022),ds[i+1][1],ds[i+1][0]],.010,.016));K.add(m.tint,panel([[Z(d0+.12),Y(f+.62)],[Z(d0+.12),Y(top-.30)],[Z(d1-.12),Y(top-.30)],[Z(d1-.12),Y(f+.62)]],.012,.003),s*(b+.026),0,0);K.add(m.black,chunk(.03,.035,.10,.008),s*(b+.035),Y(f+.46),Z(d1-.09));
-      const w0=u1-.98,w1=u1-.42;K.add(m.trim,panel([[Z(w0-.03),Y(f+.60)],[Z(w0-.03),Y(top-.30)],[Z(w1+.03),Y(top-.30)],[Z(w1+.03),Y(f+.60)]],.012,.003),s*(b+.006),0,0);K.add(m.tint,panel([[Z(w0),Y(f+.63)],[Z(w0),Y(top-.33)],[Z(w1),Y(top-.33)],[Z(w1),Y(f+.63)]],.012,.003),s*(b+.013),0,0);
-      // fenders over the 33s, porch light, corner jacks
-      K.add(m.trim,sheet([[[s*b,Y(.72),Z(a-.62)],[s*W,Y(.72),Z(a-.62)]],[[s*b,Y(1.03),Z(a-.36)],[s*W,Y(1.03),Z(a-.36)]],[[s*b,Y(1.03),Z(a+.36)],[s*W,Y(1.03),Z(a+.36)]],[[s*b,Y(.72),Z(a+.62)],[s*W,Y(.72),Z(a+.62)]]]));K.add(m.led,chunk(.03,.05,.12,.01),s*(b+.012),Y(top-.11),Z(d1+.10));this.lampRed(s*(b-.12),f+.16,u1);K.add(m.amber,chunk(.02,.03,.08,.006),s*(b+.012),Y(f+.18),Z(u0+.12));for(const u of[u0+.1,u1-.1])K.add(m.steel,chunk(.04,.05,.26,.01),s*.60,Y(f-.07),Z(u))}
-    K.add(m.trim,chunk(b*1.9,.008,.012,.002),0,Y(f+.42),Z(u1+.006));K.add(m.black,chunk(.26,.03,.03,.008),0,Y(f+.50),Z(u1+.022));K.add(m.steel,put(cyl(.012,.05,6),0,0,0,PI/2),0,Y(f+.50),Z(u1+.012));
-    // rack, solar panel, fan, awning
-    this.rack(Z(u1-.40),Z(u0+.50),Y(top)+.03,b*.92);K.add(m.tint,chunk(.62,.025,1.05,.006),-.26,Y(top+.10),Z(c-.12));K.add(m.steel,chunk(.65,.014,1.08,.004),-.26,Y(top+.085),Z(c-.12));for(const x of[-.54,.02])for(const u of[-.60,.36])K.add(m.steel,chunk(.035,.095,.035,.005),x,Y(top+.04),Z(c+u));K.add(m.white,chunk(.36,.09,.36,.03),.36,Y(top+.07),Z(c+.42));K.add(m.stripe,put(cyl(.062,1.9,8),0,0,0,PI/2),b+.07,Y(top+.05),Z(c));for(const u of[-.72,0,.72])K.add(m.trim,chunk(.17,.022,.045,.005),b+.005,Y(top+.045),Z(c+u));
-    // tongue: a box for gear and a bottle of propane
-    K.add(m.plate,chunk(.82,.36,.40,.025),0,Y(.92),Z(u0-.26));K.add(m.plate,chunk(.86,.05,.44,.018),0,Y(1.115),Z(u0-.26));K.add(m.black,chunk(.08,.05,.02,.006),0,Y(1.07),Z(u0-.475));K.add(m.white,put(cyl(.125,.30,12),0,0,0),0,Y(.88),Z(u0-.64));K.add(m.white,put(blob(.123,2),0,0,0,0,0,0,[1,.6,1]),0,Y(1.03),Z(u0-.64));K.add(m.brass,put(cyl(.025,.07,7),0,0,0),0,Y(1.12),Z(u0-.64));K.add(m.red,put(cyl(.035,.02,8),0,0,0),0,Y(1.16),Z(u0-.64));
-    this.spareAt(0,Y(f+.92),Z(u1+.17),0,PI/2,.80);this.carrier(0,Y(f+.92),Z(u1+.11),Z(u1)+.024)},
-
-  hauler(){const{K,m,W}=this,C=this.P.C,Z=u=>this.tz(u),Y=h=>this.ty(h),b=C.box,f=C.floor,u0=C.front,u1=C.end,c=(u0+u1)/2,L=u1-u0;this.hang_(b-.06,f-.09,f-.05);this.tongue(.62,.48,.50,u0+.3);const f0=C.axles[0]-.68,f1=C.axles[1]+.68;K.add(m.frame,chunk(b*2-.02,.13,.05,.010),0,Y(f-.09),Z(u1-.02));
-    for(const s of[1,-1]){K.add(m.frame,chunk(.07,.13,L,.012),s*(b-.06),Y(f-.09),Z(c));K.add(m.frame,chunk(.06,.11,L*.8,.012),s*.42,Y(f-.08),Z(c-.4));for(const[p,q]of[[u0,f0],[f1,u1]])K.add(m.dark,chunk(.03,.03,q-p,.008),s*(b+.05),Y(f-.02),Z((p+q)/2));for(let i=0;i<9;i++){const u=lerp(u0+.15,u1-.15,i/8);if(u<f0-.05||u>f1+.05)K.add(m.dark,chunk(.07,.10,.09,.012),s*(b+.01),Y(f-.05),Z(u))}
-      // fenders you can drive over
-      const a0=C.axles[0]-.50,a1=C.axles[1]+.50;K.add(m.dark,sheet([[[s*(b-.012),Y(f+.02),Z(a0-.16)],[s*W,Y(f-.02),Z(a0-.16)]],[[s*(b-.012),Y(f+.25),Z(a0+.10)],[s*W,Y(f+.25),Z(a0+.10)]],[[s*(b-.012),Y(f+.25),Z(a1-.10)],[s*W,Y(f+.25),Z(a1-.10)]],[[s*(b-.012),Y(f+.02),Z(a1+.16)],[s*W,Y(f-.02),Z(a1+.16)]]]));K.add(m.dark,chunk(.014,.09,a1-a0-.2,.004),s*(W-.004),Y(f+.21),Z((a0+a1)/2));K.add(m.dark,panel([[Z(a0-.16),Y(f-.02)],[Z(a0+.10),Y(f+.25)],[Z(a1-.10),Y(f+.25)],[Z(a1+.16),Y(f-.02)]],.030,.002),s*(b-.003),0,0);
-      for(const u of[u0+.1,(u0+f0)/2,u1-.12])K.add(m.amber,chunk(.02,.03,.08,.006),s*(b+.068),Y(f-.02),Z(u));this.lampRed(s*(b-.12),f-.09,u1-.002);
-      // ramps, slid away along the back
-      K.add(m.steel,chunk(.36,.05,1.5,.01),s*.52,Y(f-.155),Z(u1-.78))}
-    K.add(m.dark,chunk(b*2-.02,.035,L,.006),0,Y(f-.012),Z(c));for(let i=1;i<12;i++)K.add(m.frame,chunk(b*2-.06,.006,.02,.001),0,Y(f+.008),Z(u0+L*i/12));for(const s of[1,-1])for(let i=0;i<26;i++)K.add(m.steel,chunk(.30,.006,.018,.001),s*.68,Y(f+.009),Z(u0+.18+i*.225),0,(i%2?.5:-.5));
-    for(let i=0;i<7;i++)K.add(m.frame,chunk(b*1.9,.07,.05,.008),0,Y(f-.08),Z(u0+.25+i*(L-.5)/6));
-    // a steel box in the V of the tongue, a spare, and a stop to pull up against
-    K.add(m.plate,panel([[-.30,-.19],[-.30,.17],[.30,.17],[.30,-.19]],.62,.02),0,Y(.70),Z(u0-.42));K.add(m.plate,chunk(.66,.04,.64,.014),0,Y(.885),Z(u0-.42));K.add(m.black,chunk(.07,.05,.024,.006),0,Y(.83),Z(u0-.728));K.add(m.dark,pipe([[-b*.8,Y(f),Z(u0+.05)],[-b*.8,Y(f+.24),Z(u0+.05)],[b*.8,Y(f+.24),Z(u0+.05)],[b*.8,Y(f),Z(u0+.05)]],.026,6));this.spareAt(-.72,Y(f+.36),Z(u0-.02),0,PI/2,.86)},
-
-  /* a rig riding on the deck: posed once on its springs, then carried around like cargo, strapped at all four corners */
-  carry(o,P){const flat={top:1e6,gx:0,gz:0,water:null,ground(){return 0},surface(){return 1},isWater(){return false}},s=new Sim(P,flat).place(0,0,0,1.1),v=this.load=new RigView(o,P);v.riding=true;v.bind(s);for(const w of v.wheels)w.mat.userData.u.d.value=1e3;v.root.position.set(0,this.P.deck,this.P.loadAt);this.body.add(v.root);
-    const K=new Kit(-1,1),m=this.m,W=this.P.C.box,at=(x,y,z)=>[x,y+this.P.deck,z+this.P.loadAt];for(const ax of s.axles)for(const q of[1,-1]){const z=ax.bodies[0].x[2],y=ax.bodies[0].x[1],d=z>0?1:-1;K.add(m.amber,bar(at(q*.24,y-.02,z),at(q*(W-.02),.006,z+d*.75),.045,.006))}const g=new T.Group();K.fuse(g,this.fused,false);this.body.add(g)},
-  // where its shade falls, and where the carried rig's dirt line is
-  shade(s){const c=s.ch,P=this.P,n=this.first||0,C=P.C,mid=C?P.xs-(C.front+C.end)/2:(P.nose-P.tail)/2;if(this.leg)this.leg.visible=s.skid.some(p=>p.jack);air(25,c.x[0]+c.R[2]*mid,c.x[1]+c.R[5]*mid,c.x[2]+c.R[8]*mid,1);air(26,c.R[0],c.R[3],c.R[6],C?C.box:P.half);air(27,c.R[2],c.R[5],c.R[8],C?(C.end-C.front)/2:(P.nose+P.tail)/2);this.U.sunAt.value.set(AIR[100],AIR[101],AIR[102],AIR[30]);this.U.rigUp.value.set(c.R[1],c.R[4],c.R[7]);
-    for(let i=0;i<s.wheels.length&&n+i<12;i++){const w=s.wheels[i],q=(8+n+i)*4;if(w.air){AIR[q+3]=0;continue}AIR[q]=w.c[0]-w.n[0]*this.R;AIR[q+1]=w.c[1]-w.n[1]*this.R;AIR[q+2]=w.c[2]-w.n[2]*this.R;AIR[q+3]=this.R*.8}
-    if(this.load){const u=this.load.U,z=P.loadAt,y=P.deck+this.load.P.hs;u.sunAt.value.set(c.x[0]+c.R[1]*y+c.R[2]*z,c.x[1]+c.R[4]*y+c.R[5]*z,c.x[2]+c.R[7]*y+c.R[8]*z,AIR[30]);u.rigUp.value.set(c.R[1],c.R[4],c.R[7])}},
 
   /* ---------- dents ----------
      Big flat panels get cut into small pieces around the hit, then the pieces get shoved in. at and n are in the rig's own space, d is how deep */

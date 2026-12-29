@@ -73,7 +73,7 @@ const JOBS=[
   line:'260 pounds of steel to the tower, before five.',art:'tower',
   about:'The wind took an arm off the tower by the lookout and the hospital’s on its generator until five. Hob’s crew walked in. What they need is too heavy to walk. The road around is two miles with trees coming down on it. The trail’s a mile, and it’s straight up.',
   steps:['Take the steel up to the tower by the lookout. It’s already in the truck','Pick your way: Lookout Road is longer with trees across it, the Shortcut is steep and quick','Unload it before 5:00'],
-  known:['Dark, and it’s blowing','Trees down on the long way, more by the minute','The generator’s good till 5:00'],unknown:'How many trees.',cargo:[{name:'Crossarm and insulators',lb:260,n:1,look:'crate',high:14}],by:5*60,wants:['saw','bow','lamp'],bring:'A saw. Anything that makes light.',miles:'1.7 mi, either way',feet:'570 ft up',
+  known:['Dark, and it’s blowing','Trees down on the long way, more by the minute','The generator’s good till 5:00'],unknown:'How many trees.',cargo:[{name:'Crossarm and insulators',lb:260,n:1,look:'crate',as:'crossarm',high:14}],by:5*60,wants:['saw','bow','lamp'],bring:'A saw. Anything that makes light.',miles:'1.7 mi, either way',feet:'570 ft up',
   *run(J){const W=J.W,m=W.roads[0],up=roadTo(W,'lookout'),trail=roadTo(W,'top'),top=W.spots[0],T=W.line.map(t=>({x:t[0],z:t[1]})).sort((a,b)=>Math.hypot(a.x-top.x,a.z-top.z)-Math.hypot(b.x-top.x,b.z-top.z))[0],near=W.nearest(T.x,T.z,r=>r===up),spot={x:W.web().x[near.k],z:W.web().z[near.k]};J.T.workLights?.(T.x,T.z);
     // what's already down, on the long way
     for(const f of[.16,.42,.61,.83])J.treeDown(up,up.len*f,{quiet:1,fat:.2+.11*J.rng(),k:(J.rng()-.5)*.7});
