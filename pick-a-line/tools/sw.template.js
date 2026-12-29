@@ -14,5 +14,5 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const n of await 
 self.addEventListener('message',e=>{if(e.data==='go')self.skipWaiting()});
 self.addEventListener('fetch',e=>{const q=e.request;if(q.method!=='GET'||!q.url.startsWith(ROOT))return;
   const key=q.mode==='navigate'?ROOT+'index.html':q.url,p=decodeURI(key.slice(ROOT.length).split(/[?#]/)[0]),heavy=Object.hasOwn(BIG,p);
-  const kept=p.startsWith('sim/')?SIM:/^voice\/.+\.mp3$/.test(p)?VOICE:'';if(kept){e.respondWith((async()=>{const c=await caches.open(kept),k=ROOT+p,r=await c.match(k);if(r)return r;const n=await fetch(new Request(k,{cache:'no-cache'}));if(n.ok)await c.put(k,n.clone());return n})());return}
+  const kept=p.startsWith('sim/')?SIM:/^voice\/.+\.mp3$/.test(p)?VOICE:'';if(kept){e.respondWith((async()=>{const c=await caches.open(kept),k=ROOT+p,r=await c.match(k);if(r)return r;const n=await fetch(new Request(k,{cache:'no-cache'}));if(n.ok)await c.put(k,n.clone()).catch(()=>{});/* no room to keep it is no reason not to play it */return n})());return}
   e.respondWith((async()=>{const c=await caches.open(heavy?'line-big':'line-'+V),r=await c.match(heavy?big(p):key);if(r)return r;return fetch(q)})())});
