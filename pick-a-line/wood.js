@@ -120,7 +120,7 @@ const Wood={
   // a piece, as wet as the day is
   piece(k,o={}){const hour=App.trail?.L.hour||'midday',D=Ember.damp(k,clamp(AIR[80],0,1),hour,this.snowed()?1:0),mc=o.mc??D.mc*(.85+.3*((o.s||1)*.618%1));return{...Ember.piece(k,{...o,mc}),wet:o.wet??D.wet}},
   cell(i,j){const K=i+','+j;let c=this.cells.get(K);if(c)return c;const W=App.world,R=rng((this.seed^Math.imul(i+7919,73856093)^Math.imul(j+104729,19349663))>>>0),S=this.CELL,x0=i*S,z0=j*S,L=[];c={items:L,mesh:null,i,j};this.cells.set(K,c);
-    const lim=W.big?1000:W.half-3,red=W.map==='red',yard=W.map==='yard';if(yard||Math.abs(x0+S/2)>lim||Math.abs(z0+S/2)>lim)return c;
+    const lim=W.open_?1/0:W.big?1000:W.half-3,red=W.map==='red'||W.open_&&W.what(x0+S/2,z0+S/2)===4,yard=W.map==='yard';if(yard||Math.abs(x0+S/2)>lim||Math.abs(z0+S/2)>lim)return c;
     let n=0;
     const put=(k,x,z,o={})=>{const id=K+','+(n++),a=R(),b=R();if(this.taken.has(id))return;const s=W.surface(x,z);if(W.water!=null&&W.isWater(x,z)||s===CONCRETE||s===ICE)return;if(k!=='rock'&&(s===ROCK&&(red||a<.8)||W.bare?.(x,z)))return;const p=k==='rock'?{k,r:o.r,rk:o.rk,smooth:o.smooth,wet:o.wet||0,s:1+Math.floor(a*997),m:0,w:0}:k==='stump'?{k,s:1+Math.floor(a*997),m:40,w:6}:this.piece(k,{...o,s:1+Math.floor(a*997)});p.id=id;p.x=x;p.z=z;p.yaw=b*TAU;L.push(p)};
     const spot=()=>[x0+R()*S,z0+R()*S],burnt=W.burn?W.burnt(x0+S/2,z0+S/2):0,char=burnt>.35?'char':undefined,
