@@ -9,6 +9,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | File | What it is |
 |---|---|
 | `tape.js` | Songs, a few seconds at a time. A phone unpacks a sound file before it plays it, and unpacked, the main theme is 72 MB. |
+| `smoke.js` | What comes out of the tailpipe. The motor says how much of what (breathe, in physics.js). This blows it around and draws it. Every puff is a ball of real smoke, not a picture of one. |
 | `driver.js` | Whoever's driving. Corin picked the look from a picture of a low poly figure: a person cut out of flat triangles, no face. Then asked for some down south cowboy clothes on them, so that's what they've got on. |
 | `physics.js` | The wheeling simulation. Plain math: no drawing, no browser, so this file is the part that moves to a game engine. Units: metres, kilograms, seconds, newtons, radians. |
 | `forge.js` | Building an engine out of choices. What you can pick, what each one's made of, and how a set of choices turns into the numbers a simulator needs: bore, stroke, ports, cam, pipes, boost. |
@@ -145,6 +146,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/drive.mjs` | physics with no picture: does it sit still, move, tow, bend and burn the way it should? node dev/drive.mjs |
 | `dev/drive2.mjs` | part two of drive.mjs: suspensions somebody drew or said, tied corners, cutting brakes |
 | `dev/driver.mjs` | whoever's driving: do they fit in everything, with their hands on the wheel, their hat under the roof and nothing in the way of the view. |
+| `dev/edge.mjs` | where a big map's real land stops and the hills past it start: is there a crack anywhere you can see sky through? Ten places to stand on each map, eight ways to look from each. |
 | `dev/engine.mjs` | engines you build, with no picture and no simulator: do the choices always add up to something, do the real ones come out real, and do they drive right? node dev/engine.mjs |
 | `dev/fast.mjs` | What a frame asks for, in every kind of place, at every quality level, held against a budget so it stays fast. And the opening screen, opened the way a phone opens it. |
 | `dev/fell.mjs` | small trees: how fast each rig has to be going to knock one over, and what stays standing. node dev/fell.mjs |
@@ -180,6 +182,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/shop.mjs` | the benches as things you could build: is every piece touching something that's touching the floor, does anything go through the floor, and is it light enough for an old phone. No browser. |
 | `dev/shot.mjs` | node dev/shot.mjs OUT.png WxH "js step" "js step" ... |
 | `dev/slide.js` | for the tests: put a slider that clicks between sizes on the one with this name, and let go of it. False if none of them has it |
+| `dev/smoke.mjs` | engines that breathe, stall and get hurt, and what that looks like out the tailpipe. node dev/smoke.mjs [DIR]. ONLY=paper or game does one part. ONLY=cost prints what the smoke costs to draw |
 | `dev/start.mjs` | a brand new player: one stock Cherokee, everything else earned, and starting over. Then an old phone that already has versions of Corin's rigs on it. node dev/start.mjs [DIR] |
 | `dev/stays.mjs` | what's gone stays gone: gear you used up, a gearbox you broke, and the land from a job you finished. node dev/stays.mjs [DIR] |
 | `dev/steer.mjs` | the steering bench: do the numbers add up, does anything already saved change, does the sim turn the tires as fast and as hard as the bench says, and does the bench work when you press things. |
