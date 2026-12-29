@@ -210,6 +210,7 @@ About how many triangles: a load 700 to 3,500, a trailer's body 9 to 11,000 with
 | Bridges, gates, culverts, the lookout, the power line | `works.js` |
 | The test yard | `yard.js`. The ground under it is in `terrain.js` |
 | Cabs: the tools for making one, the furniture, and which truck gets what | `cabin.js`, `cabfit.js`, `cabs.js` |
+| The two on long tracks: belts, wheels and running gear, then the bodies and the cabs | `longview.js`, `longcats.js` |
 | Whoever's driving: what they're cut from, what they've got on, how they sit and steer | `driver.js` |
 | A trunk with cuts in it, stumps, logs, the chainsaw, gloves, the axe | `Bark` and `Kitbag` in `sawview.js` |
 | The mountain, water, signs, flags | `trail.js` |
