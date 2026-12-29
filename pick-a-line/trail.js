@@ -256,5 +256,5 @@ if(air[20].z>.01){vec2 rp=wq.xz*2.6,ri=floor(rp);float rr=0.;for(int b=0;b<2;b++
     if(view.hook){view.hook.visible=!w.on;if(!this.far){const h=this.far=new T.Group(),k=new Kit(-.2,.2);k.add(std(HUE.brick,.6),pipe([[0,.05,0],[.05,0,0],[.05,-.09,0],[0,-.13,0],[-.045,-.09,0],[-.04,-.05,0]],.016,6));k.into(h);this.scene.add(h)}this.far.visible=w.on;if(w.on)this.far.position.set(...w.at)}}
   /* the graphics menu */
   quality(q){const w=this.q;this.q={...q};this.light.sun.castShadow=q.shade>0;if(!w||w.grass!==q.grass){this.at=null;this.sowing=null}if(!w||w.wood!==q.wood)this.wood.at=null;SHADE.stale=2}
-  free(){this.fire?.free();for(const o of[...this.wood?.cast||[],...this.under||[]])SHADE.only.delete(o);this.tcol?.dispose();this.tnrm?.dispose();this.tsun.value?.dispose();this.scene.traverse(o=>{if(o.isMesh){o.geometry.dispose?.();if(o.isInstancedMesh)o.dispose()}})}
+  free(){this.fire?.free();for(const o of[...this.wood?.cast||[],...this.under||[]])SHADE.only.delete(o);SHADE.loose=[];SHADE.scene=SHADE.lamp=null;this.tcol?.dispose();this.tnrm?.dispose();this.tsun.value?.dispose();this.scene.traverse(o=>{if(o.isMesh){o.geometry.dispose?.();for(const m of[o.material].flat())m?.map?.dispose();if(o.isInstancedMesh)o.dispose()}})}
 }

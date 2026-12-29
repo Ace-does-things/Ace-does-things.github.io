@@ -45,6 +45,8 @@ class Paper{
       if(r.faint)continue;r.hits.forEach((h,i)=>{const k=h.fresh?h:r.id+'.'+i;if(!MARKS[h.t]||this.found.has(k)||Math.hypot(h.x-x,h.z-z)>16)return;this.found.add(k);news.push([MARKS[h.t],r]);ch=true;const u=this.X(h.x),v=this.X(h.z);x0=Math.min(x0,u-12);y0=Math.min(y0,v-12);x1=Math.max(x1,u+12);y1=Math.max(y1,v+12)})}
     if(ch){this.patch(x0,y0,x1,y1);this.dirty=true}return news}
   save(){if(!this.dirty)return;if(!this.w.sheet){const l=(Store.local('maps')||[]).filter(k=>k!==this.key);l.push(this.key);while(l.length>10)try{localStorage.removeItem('line-'+l.shift())}catch{break}Store.local('maps',l)}this.dirty=!Store.put(this.key,()=>({seen:pack(this.seen),ink:pack(this.inked),spy:pack(this.spied),found:[...this.found].filter(k=>typeof k==='string'),...(this.wax.length?{wax:this.wax.slice(-60)}:{})}),'This device is out of room, so the map isn’t saving.')}
+  // Safari only lets go of a drawing once it's got no size
+  free(){for(const k of['base','canvas','mask','blank','tmp','brown'])if(this[k])this[k].width=this[k].height=0}
   knows(x,z){return!!this.seen[clamp(Math.floor((x-LO)/PCELL),0,PN-1)+clamp(Math.floor((z-LO)/PCELL),0,PN-1)*PN]}
   get done(){return this.ink/this.total}
 }
