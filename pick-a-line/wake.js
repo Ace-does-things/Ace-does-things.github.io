@@ -27,6 +27,8 @@ class Wake{
   // the squares with water in them, or near enough
   lace(){const n=this.n,M=n+1,L=this.L,g=this.g,I=this.I,ok=k=>L[k]>-1e8&&L[k]-g[k]>-.25;let c=0;for(let j=0;j<n-1;j++)for(let i=0;i<n-1;i++){const s=i+j*M;if(!ok(s+M+1)&&!ok(s)&&!ok(s+2)&&!ok(s+2*M)&&!ok(s+2*M+2))continue;const a=i+j*n,b=a+1,d=a+n,e=d+1;if((i+j+this.par)&1){I[c++]=a;I[c++]=d;I[c++]=b;I[c++]=b;I[c++]=d;I[c++]=e}else{I[c++]=a;I[c++]=d;I[c++]=e;I[c++]=a;I[c++]=e;I[c++]=b}}
     this.geo.index.needsUpdate=true;this.geo.setDrawRange(0,c);this.tris=c/3;this.stale=false}
+  // draw one speck of everything there is to draw, so none of it gets put together the first time you hit a creek
+  ready(on){this.geo.setDrawRange(0,on?3:0);for(const o of[this.mesh,this.fan,this.pool]){o.visible=on;o.frustumCulled=!on&&o!==this.fan}}
   // is there any water around here?
   any(x,z){const w=this.w;for(const r of[0,3,6.5])for(let i=0;i<(r?8:1);i++){const a=i*.7854,X=x+Math.cos(a)*r,Z=z+Math.sin(a)*r;if(w.isWater(X,Z))return true}return false}
 
