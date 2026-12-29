@@ -17,7 +17,7 @@ const PLATES={none:{name:'Left alone',say:'Sheet metal, folded up like a cereal 
 const Frame={
   /* what each body sits on if nobody's changed it. Plenty of boxy little wagons had a frame under them, and those go by name */
   LADDER:/\b(samurai|jimny|cruiser|fj ?-?\d*|bronco|blazer|k5|scout|4runner|defender|g ?-?wagen|trooper|montero|patrol|excursion|tahoe|yukon|suburban)\b/i,
-  came(o){const s=o.body.style,q=(kind,deep,wall)=>({kind,deep,wall});if(s==='wagon'&&this.LADDER.test(o.name))return this.tidy(q('box',/samurai|jimny/i.test(o.name)?3:4,.125));return this.tidy({pickup:q('chan',6,.188),suv:q('chan',7.5,.188),wagon:{kind:'uni'},flatfender:q('chan',4.5,.188),kei:q('chan',4.5,.188),cabover:q('big',10,.31),buggy:q('tube',1.75,.12),cat:q('box',4,.25),tub:{kind:'uni'},bare:q('box',4,.188)}[s]||q('chan',6,.188))},
+  came(o){const s=o.body.style,q=(kind,deep,wall)=>({kind,deep,wall});if(s==='wagon'&&this.LADDER.test(o.name))return this.tidy(q('box',/samurai|jimny/i.test(o.name)?3:4,.125));return this.tidy({pickup:q('chan',6,.188),suv:q('chan',7.5,.188),runner:q('box',6,.125),wagon:{kind:'uni'},flatfender:q('chan',4.5,.188),kei:q('chan',4.5,.188),cabover:q('big',10,.31),buggy:q('tube',1.75,.12),cat:q('box',4,.25),tub:{kind:'uni'},bare:q('box',4,.188)}[s]||q('chan',6,.188))},
   of(o){return o.frame||this.came(o)},
   same(a,b){return JSON.stringify(this.tidy(a))===JSON.stringify(this.tidy(b))},
   // only choices that go together
@@ -32,7 +32,7 @@ const Frame={
   pounds(o,d=this.of(o)){d=this.tidy(d);if(d.kind==='uni')return 150+PLATES[d.plate].lb;const[A]=this.cut(d),L=this.long(o);if(d.kind==='tube')return Math.round(A*.2836*12*(4*L/12+115)+40);return Math.round(2*A*L*.2836+CROSS[d.cross].n*(d.kind==='big'?34:13)+(d.kind==='big'?120:45))},
   // foot-pounds to twist it one degree, axle to axle. A long steel body bolted down on top of a frame helps hold it straight
   twist(o,d=this.of(o)){d=this.tidy(d);const L=this.base(o),{deep:h,wall:t}=d;if(d.kind==='uni')return 4600*PLATES[d.plate].k*101/L;if(d.kind==='tube')return 9500*(h/1.75)**3*(t/.12)*105/L;
-    const x=(d.cross==='x'?d.kind==='box'?1.25:1.9:CROSS[d.cross].k)*({suv:1.7,wagon:1.5}[o.body.style]||1);if(d.kind==='box'){const J=(h,b,t)=>((h-t)*(b-t))**2*t/(h+b-2*t);return 3300*J(h,2.5,t)/J(4,2.5,.188)*117/L*x}return 1000*(h/6)**2*(t/.188)**1.3*117/L*x},
+    const x=(d.cross==='x'?d.kind==='box'?1.25:1.9:CROSS[d.cross].k)*({suv:1.7,wagon:1.5,runner:1.6}[o.body.style]||1);if(d.kind==='box'){const J=(h,b,t)=>((h-t)*(b-t))**2*t/(h+b-2*t);return 3300*J(h,2.5,t)/J(4,2.5,.188)*117/L*x}return 1000*(h/6)**2*(t/.188)**1.3*117/L*x},
   /* foot-pounds that bend the whole thing for good. A quick hit takes half again what a slow push does. If nobody's said what's under it, whoever built it is trusted to have made it
      strong enough for what it weighs */
   bend(o,d){const b=this.bends(o,d||this.of(o));return d||o.frame?b:Math.max(b,.086*o.weight*this.base(o))},

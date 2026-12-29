@@ -169,10 +169,61 @@ class Country{
         if(h.t==='bridge')this.decks.push({x:h.x,z:h.z,ux:h.ux,uz:h.uz,l:h.l+.9,w:K.w+.3,y:h.top??p.y,g:h.g??0});
         if(h.t==='log'){const c=Math.cos(h.k+1.57),s2=Math.sin(h.k+1.57),ax=h.ux*c-h.uz*s2,az=h.uz*c+h.ux*s2,n=3.4+3*R();this.logs.push(h.log={x:h.x-ax*(R()-.5)*2,z:h.z-az*(R()-.5)*2,ax,az,l:n,r:h.a,road:r.id})}}
       for(let i=1;i<P.length;i++)drop(B,(P[i].x+P[i-1].x)/2,(P[i].z+P[i-1].z)/2,K.w+13,r.id<<16|i);if(this.atlas)yield .53}
+    this.knit();
     this.dbin=new Map();for(const d of this.decks)for(let j=Math.floor((d.z-d.l-5)/16);j<=Math.floor((d.z+d.l+5)/16);j++)for(let i=Math.floor((d.x-d.l-5)/16);i<=Math.floor((d.x+d.l+5)/16);i++){const k=i*4096+j;this.dbin.has(k)||this.dbin.set(k,[]);this.dbin.get(k).push(d)}
     yield .52;
     for(const r of this.roads){const m=Math.ceil(r.len/8)+2;r.near=Array.from({length:m},()=>null);for(const h of r.hits){const g=(h.b||1)*2.4+3;for(let i=Math.max(0,Math.floor((h.s-g)/8));i<=Math.min(m-1,Math.floor((h.s+g)/8));i++)(r.near[i]??=[]).push(h)}}
     yield .54}
+
+  // the closest a creek comes to a spot: how far from the edge of the water (less than nothing is in it), how high the water is there, and where
+  runs(c,x,z){const P=c.pts;let o=null;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],ux=b.x-a.x,uz=b.z-a.z;let t=((x-a.x)*ux+(z-a.z)*uz)/(ux*ux+uz*uz||1);t=t<0?0:t>1?1:t;const X=a.x+ux*t,Z=a.z+uz*t,w=lerp(a.w,b.w,t),e=Math.hypot(x-X,z-Z)-w;if(!o||e<o.e)o={e,w,x:X,z:Z,y:lerp(a.y,b.y,t),i}}return o}
+  /* A side creek gets all the way to the one it runs into. They're traced on 8 m squares and then smoothed, so most of them used to quit a few metres short, and the rest came in higher or lower than the water they were joining.
+     The last stretch gets laid over again a metre at a time: on into the bigger creek, and down to its level by the edge of it. Every road's crossing keeps the water it was built for, which is why this waits for the roads.
+     Open country does its own (mouths, tract.js) */
+  knit(){if(this.atlas)return;const cross=[];for(const r of this.roads)for(const h of r.hits)if(h.c)cross.push([h.x,h.z,ROADS[r.kind].w+.7]);
+    this.creeks.forEach((c,q)=>{const P=c.pts,E=P[P.length-1];if(!q||Math.max(Math.abs(E.x),Math.abs(E.z))>1012)return;let m=null,big=null;for(let j=0;j<q;j++){const o=this.runs(this.creeks[j],E.x,E.z);if(!m||o.e<m.e){m=o;big=this.creeks[j]}}if(m.e>14)return;
+      // k: the last of it that's worth keeping. from: where it starts getting laid over
+      const e=P.map((p,i)=>i<P.length-16?99:this.runs(big,p.x,p.z).e);let k=P.length-3;while(k>1&&e[k]<1.5)k--;/* a road that crosses down here still crosses the creek and not the place it used to be */for(const[x,z]of cross)if(Math.hypot(x-E.x,z-E.z)<40){const o=this.runs(c,x,z);if(o.e<-.5*o.w&&o.i>k)k=Math.min(P.length-2,o.i)}let from=k;while(from>1&&e[from]<7&&k-from<4)from--;if(from<1)return;
+      // it goes in headed a little downstream
+      const B=big.pts;let g=Math.min(3.5,.5*Math.hypot(P[k].x-m.x,P[k].z-m.z)),i=m.i,T={x:m.x,z:m.z};while(g>0&&i<B.length){const b=B[i],l=Math.hypot(b.x-T.x,b.z-T.z);if(l>g){T={x:lerp(T.x,b.x,g/l),z:lerp(T.z,b.z,g/l)};g=0}else{T={x:b.x,z:b.z};g-=l;i++}}
+      const Q=[...P.slice(from-1,k+1),T],y1=P[k].y,out=[];let edge=null;for(let i=1;i<Q.length-1;i++){const a=Q[i-1],b=Q[i],c=Q[i+1],d=Q[Math.min(Q.length-1,i+2)],n=Math.max(1,Math.round(Math.hypot(c.x-b.x,c.z-b.z)));for(let t=i===1?1:0;t<n;t++){const u=t/n,/* only the new piece gets to curve */C=c===T?(p,q,r,s)=>cubic(p,q,r,s,u):(p,q,r)=>lerp(q,r,u);out.push({x:C(a.x,b.x,c.x,d.x),z:C(a.z,b.z,c.z,d.z),y:lerp(b.y,c.y??y1,u),w:lerp(b.w,c.w??b.w,u),a:b.a})}}out.push({x:T.x,z:T.z,y:y1,w:P[k].w,a:P[k].a});
+      for(const p of out){p.m=this.runs(big,p.x,p.z);if(!edge&&p.m.e<.3)edge=p}if(!edge)return;const gap=Math.abs(edge.y-edge.m.y);let room=clamp(4*gap+1.2,1.6,6);for(const[x,z,w]of cross)if(Math.hypot(x-edge.x,z-edge.z)<14&&this.runs(c,x,z).e<0){const o=this.runs(big,x,z).e-w;if(o>-w)room=Math.min(room,Math.max(.8,o))}
+      for(const p of out){const o=p.m;p.y=lerp(o.y,p.y,smooth(0,room,o.e));p.w*=1+.3*(1-smooth(0,3,o.e));delete p.m}c.pts=[...P.slice(0,from+1),...out];c.into=big});
+    // what's near what has to be worked out over again
+    const n=SPAN/16,W=this.wbin=Array.from({length:n*n},()=>null);this.creeks.forEach((c,q)=>{for(let k=1;k<c.pts.length;k++){const a=c.pts[k-1],b=c.pts[k],x=(a.x+b.x)/2,z=(a.z+b.z)/2,m=b.w*3+9;for(let j=Math.max(0,Math.floor((z-m-LO)/16));j<=Math.min(n-1,Math.floor((z+m-LO)/16));j++)for(let i=Math.max(0,Math.floor((x-m-LO)/16));i<=Math.min(n-1,Math.floor((x+m-LO)/16));i++)(W[i+j*n]??=[]).push(q<<16|k)}})}
+
+  // the lip of a side creek: the straight line across its mouth, from the corner of one bank to the corner of the other, at the bigger one's height. pts: its last stretch. n points back up it
+  lip_(c){const b=c.into,P=c.pts,n=P.length;let i=n-1;while(i>0&&this.runs(b,P[i].x,P[i].z).e<2+2*P[i].w)i--;const bank=s=>{let o=null;for(let k=i;k<n-1;k++){const a=P[k],d=P[k+1],l=Math.hypot(d.x-a.x,d.z-a.z)||1,m=Math.ceil(l/.4);for(let t=0;t<=m;t++){const f=t/m,w=lerp(a.w,d.w,f)*s,x=lerp(a.x,d.x,f)-(d.z-a.z)/l*w,z=lerp(a.z,d.z,f)+(d.x-a.x)/l*w,e=this.runs(b,x,z).e;if(e<=0){if(!o)return null;const u=o[2]/(o[2]-e),X=lerp(o[0],x,u),Z=lerp(o[1],z,u);return[X,Z,this.runs(b,X,Z)]}o=[x,z,e]}}return null},p=bank(1),q=bank(-1);if(!p||!q)return null;
+    const l=Math.hypot(q[0]-p[0],q[1]-p[1]);if(l<.2)return null;let nx=(q[1]-p[1])/l,nz=(p[0]-q[0])/l;const x=(p[0]+q[0])/2,z=(p[1]+q[1])/2;if((P[i].x-x)*nx+(P[i].z-z)*nz<0){nx=-nx;nz=-nz}return{x,z,nx,nz,r:l/2+2.5,pts:P.slice(Math.max(0,i-1)),y:(p[2].y+q[2].y)/2,/* how much it climbs from one end to the other */g:(q[2].y-p[2].y)/((q[1]-p[1])*nx-(q[0]-p[0])*nz),k:(swell(p[2].w)+swell(q[2].w))/2,/* and the same for how much of a rise it feels */h:(swell(q[2].w)-swell(p[2].w))/((q[1]-p[1])*nx-(q[0]-p[0])*nz)}}
+
+  /* How far a rise in the creeks lifts the water at a spot, once creekNear's been asked. Little creeks don't come up as far as big ones do. So one that's up backs into every little one that runs into it: a flat sheet of water, as high as
+     the bigger one is at the lip, and as far up as that's still the higher of the two */
+  brim(x,z){const r=this.rise;let u=r*swell(this.cw);for(let c=this.creeks[this.ce>>16],L;L=this.lipOf(c);c=c.into)u=Math.max(u,Math.min(0,this.sill(L,x,z)-this.cy)+r*this.lk);return u}
+  lipOf(c){return c.lip===undefined?c.lip=c.into?this.lip_(c):null:c.lip}
+  // how high the bigger one is, going by where you are along the lip. And how much of a rise it feels, in lk
+  sill(L,x,z){const a=clamp((z-L.z)*L.nx-(x-L.x)*L.nz,-L.r-6,L.r+6);this.lk=clamp(L.k+L.h*a,.05,1);return L.y+L.g*a}
+
+  /* The water, ready to draw. A strip down every creek, as wide as the water, with how deep it is written at every corner, and every corner's worked out the way the tires' water is. Out past the bank there's another strip on
+     each side for when the creeks come up. Where two of them meet they both stop at the same line, so there's never one lying on top of the other.
+     put gets three corners at a time, and whether they're one of those outside strips. A corner is where it is, how deep, how much of a rise it feels, whether it's this creek's, and then the bigger creek backing up into this one: how much of a rise that feels, and how far below this water it is.
+     here: leave out the stretches where this says no */
+  *films(put,here){const mouths=new Map();for(const c of this.creeks)if(c.into){const T=c.pts[c.pts.length-1];mouths.has(c.into)||mouths.set(c.into,[]);mouths.get(c.into).push(T)}
+    // in the water at a mouth, it goes by which side of the lip you're on. Everywhere else it's whoever's closest
+    const lips=new Map(),lip=(o,x,z)=>{const l=lips.get(o);if(l)for(const L of l)if(Math.hypot(x-L.x,z-L.z)<L.r&&this.runs(L,x,z).e<.02)return L;return null};this.creeks.forEach((c,q)=>{const L=this.lipOf(c);if(!L)return;L.q=q;L.b=this.creeks.indexOf(c.into);for(const k of[L.q,L.b]){lips.has(k)||lips.set(k,[]);lips.get(k).push(L)}});
+    const mine=(q,x,z)=>{if(!this.creekNear(x,z))return true;const o=this.ce>>16,L=lip(o,x,z);return(L?(x-L.x)*L.nx+(z-L.z)*L.nz>0?L.q:L.b:o)===q},
+      // the corner on the way from a to b where one creek's water turns into the other's. Along a lip both of them put it on the very same line, at the same height, so there's nothing to see between them
+      turn=(q,a,b)=>{let u=0,v=1;for(let h=0;h<9;h++){const m=(u+v)/2;if(mine(q,lerp(a[0],b[0],m),lerp(a[2],b[2],m))===a[5])u=m;else v=m}const L=lip(q,lerp(a[0],b[0],u),lerp(a[2],b[2],u)),i=L&&(a[0]-L.x)*L.nx+(a[2]-L.z)*L.nz,t=L&&i/(i-(b[0]-L.x)*L.nx-(b[2]-L.z)*L.nz),on=L&&Math.abs(t-u)<.02,o=a.map((v,h)=>lerp(v,b[h],on?t:u));o[5]=true;if(on){o[1]=this.sill(L,o[0],o[2]);o[4]=this.lk;[o[6],o[7]]=back(this.creeks[L.b],o[0],o[1],o[2])}return o},
+      // of all the bigger ones downstream, the one that backs up the most here. Two feet up is what it goes by
+      back=(c,x,y,z)=>{let k=0,d=0,m=-1e9;for(let L;L=this.lipOf(c);c=c.into){const e=Math.min(0,this.sill(L,x,z)-y),u=this.lk;if(e+.6*u>m){m=e+.6*u;k=u;d=e}}return[k,d]};let rows=0;
+    for(let q=0;q<this.creeks.length;q++){const c=this.creeks[q],P=c.pts,M=mouths.get(c)||[],E_=P[P.length-1],near=(x,z)=>M.some(m=>Math.hypot(m.x-x,m.z-z)<9)||c.into&&Math.hypot(E_.x-x,E_.z-z)<9;
+      // a corner: where, how deep, how much of a rise it feels, and whether this creek's the one that's there
+      // past the edge of the water the number drops off fast, so the white along the shore stays a line
+      const corner=(x,y,z,k,out)=>{const g=this.height(x,z,.25),v=out||this.wl<-3e3?-1e9:Math.min(y,this.wl),d=v-g;return[x,g<y&&v<y?Math.max(g,v):y,z,d>.004?d:Math.min(0,y-g)*3-.05,out>1?0:k,mine(q,x,z),...out>1||this.atlas?[0,0]:back(c,x,y,z)]},
+        row=(i,t)=>{const a=P[i],b=P[Math.min(P.length-1,i+1)],o=P[Math.max(0,i-1)],n=P[Math.min(P.length-1,i+2)],W=lerp(a.w,b.w,t),y=lerp(a.y,b.y,t),x=lerp(a.x,b.x,t),z=lerp(a.z,b.z,t);let ux=lerp(b.x-o.x,n.x-a.x,t),uz=lerp(b.z-o.z,n.z-a.z,t);const l=Math.hypot(ux,uz)||1;ux/=l;uz/=l;const k=swell(W),E=W+1+.77*W,at=d=>corner(x-uz*d,y,z+ux*d,k,Math.abs(d)<E-.01?0:Math.abs(d)<E+.1?1:2);return[-W-4.4,-E,-W,-W*.6,0,W*.6,W,E,W+4.4].map(at)};
+      let last=null,j=0;const lay=r=>{if(last)for(let k=0;k<8;k++){const A=last[k],B=last[k+1],C=r[k+1],D=r[k],out=!k||k===7;for(const t of(j+k)&1?[[A,B,C],[A,C,D]]:[[A,B,D],[B,C,D]]){const n=(t[1][2]-t[0][2])*(t[2][0]-t[0][0])-(t[1][0]-t[0][0])*(t[2][2]-t[0][2]);let f=n>0?t:[t[0],t[2],t[1]];if(!f.some(v=>v[5]))continue;
+          if(!f.every(v=>v[5])){/* some of it's the other creek's. Find the line between them along each side and keep what's ours */const o=[];for(let m=0;m<3;m++){const a=f[m],b=f[(m+1)%3];if(a[5])o.push(a);if(a[5]!==b[5])o.push(turn(q,a,b))}f=o}
+          for(let m=1;m<f.length-1;m++)put([f[0],f[m],f[m+1]],out)}}last=r;j++},skip=here?i=>!here(P[i].x,P[i].z)&&!(i&&here(P[i-1].x,P[i-1].z))&&!(i<P.length-1&&here(P[i+1].x,P[i+1].z)):()=>false;
+      for(let i=0;i<P.length;i++){if(skip(i)){last=null;continue}const n=i<P.length-1&&near(P[i].x,P[i].z)?Math.max(1,Math.round(Math.hypot(P[i+1].x-P[i].x,P[i+1].z-P[i].z))):1;for(let t=0;t<n;t++)lay(row(i,t/n));if(++rows%16===0)yield}yield}}
 
   /* ---------- what grows where ----------
      8 m sheets the fine work looks things up in: how steep, how flat the valley is, what's hollow, how thick the woods are and how tall they stand */
@@ -193,7 +244,10 @@ class Country{
     for(let a=0;a<c;a++)for(let b=a+1;b<c;b++){const q=Q[a],o=Q[b],r=o[4],e=q[4];if(better_(e,r)>0&&ends_(q,r)){const w=ROADS[r.kind].w;q[3]+=(o[3]-q[3])*(1-smooth(w+.3,w+8,o[0]))*(1-smooth(6,12,e.off===r.id&&q[1]<12?q[1]:e.len-q[1]))}}return c}
   // the road you're closest to being on
   roadHere(x,z){const n=this.roadsAt(x,z);let b=null,d=1e9;for(let i=0;i<n;i++){const q=this.rq[i],e=q[0]-ROADS[q[4].kind].w;if(e<d){d=e;b=q}}return b}
-  creekNear(x,z){const n=this.bn,i=(x-this.bx)/16|0,j=(z-this.bz)/16|0,l=i<0||j<0||i>=n||j>=n?null:this.wbin[i+j*n];if(!l)return false;let best=1e9;for(let v=0;v<l.length;v++){const e=l[v],P=this.creeks[e>>16].pts,b=P[e&65535],a=P[(e&65535)-1],ux=b.x-a.x,uz=b.z-a.z;let t=((x-a.x)*ux+(z-a.z)*uz)/(ux*ux+uz*uz||1);t=t<0?0:t>1?1:t;const dx=x-a.x-ux*t,dz=z-a.z-uz*t,d=Math.sqrt(dx*dx+dz*dz),w=a.w+(b.w-a.w)*t;if(d-w<best){best=d-w;this.cd=d;this.cw=w;this.cy=a.y+(b.y-a.y)*t}}return best<1e9}
+  creekNear(x,z){const n=this.bn,i=(x-this.bx)/16|0,j=(z-this.bz)/16|0,l=i<0||j<0||i>=n||j>=n?null:this.wbin[i+j*n];if(!l)return false;let best=1e9;for(let v=0;v<l.length;v++){const e=l[v],P=this.creeks[e>>16].pts,b=P[e&65535],a=P[(e&65535)-1],ux=b.x-a.x,uz=b.z-a.z;let t=((x-a.x)*ux+(z-a.z)*uz)/(ux*ux+uz*uz||1);t=t<0?0:t>1?1:t;const dx=x-a.x-ux*t,dz=z-a.z-uz*t,d=Math.sqrt(dx*dx+dz*dz),w=a.w+(b.w-a.w)*t;if(d-w<best){best=d-w;this.cd=d;this.cw=w;this.cy=a.y+(b.y-a.y)*t;this.ce=e;this.ct=t}}this.c2=0;if(l[0]>>16!==l[l.length-1]>>16&&best<0)this.meet(x,z,l);return best<1e9}
+  // in the water where two of them meet. It counts as the bigger one, and c2 is how deep the other one's bed goes there
+  meet(x,z,l){const at=v=>{const e=l[v],P=this.creeks[e>>16].pts,b=P[e&65535],a=P[(e&65535)-1],ux=b.x-a.x,uz=b.z-a.z;let t=((x-a.x)*ux+(z-a.z)*uz)/(ux*ux+uz*uz||1);t=t<0?0:t>1?1:t;const w=a.w+(b.w-a.w)*t;return[Math.hypot(x-a.x-ux*t,z-a.z-uz*t),w,a.y+(b.y-a.y)*t,e,t]};let big=null,side=null;for(let v=0;v<l.length;v++){const o=at(v);if(o[0]>=o[1])continue;if(!big||(o[3]>>16)===(big[3]>>16)){if(!big||o[0]-o[1]<big[0]-big[1])big=o}else if(!side||o[0]-o[1]<side[0]-side[1])side=o}
+    if(!side)return;[this.cd,this.cw,this.cy,this.ce,this.ct]=big;this.c2=side[2]-(.10+.13*side[1])*(1-(side[0]/side[1])**2*.85)}
 
   /* ---------- one spot of ground, exactly ----------
      b: the big shape there. q: metres between the samples being asked for, so nothing finer than that gets put in.
@@ -205,7 +259,7 @@ class Country{
     // big clean slabs, where a sheet says there are some (bore.js)
     if(this.slabs&&(y=this.slab_(x,z,y,b,q))!=null&&this.sk>.5)s=this.sS.ice?ICE:ROCK;
     // creek: a bed with stones in it, wet edges, banks that run up to the grass
-    let creek=false;if(this.creekNear(x,z)){const d=this.cd,w=this.cw,B=2.2+1.7*w;if(d<w+B){const dep=.10+.13*w+.05*this.n(x*.3,z*.3),bed=this.cy-dep*(1-Math.min(1,d/w)**2*.85);if(d<w){y=Math.min(y,bed+(q<.6?.05*this.n(x*1.7,z*1.7):0));creek=true;s=GRAVEL}else{const t=smooth(0,B,d-w),k=y+Math.max(0,this.cy+.10+.06*(d-w)-y)*(1-smooth(B*.45,B,d-w));y=bed+dep*.15+(k-bed-dep*.15)*t;if(d<w+.7)s=this.n(x*.2,z*.2)>0?MUD:DIRT}this.wl=d<w+1.2?this.cy:d<w+4.6?this.cy-4e3:this.wl}}
+    let creek=false,out=0;if(this.creekNear(x,z)){const d=this.cd,w=this.cw,B=2.2+1.7*w;if(d<w+B){const dep=.10+.13*w+.05*this.n(x*.3,z*.3),bed=this.cy-dep*(1-Math.min(1,d/w)**2*.85);if(d<w){y=Math.min(y,bed+(q<.6?.05*this.n(x*1.7,z*1.7):0));creek=true;s=GRAVEL}else{const t=smooth(0,B,d-w),k=y+Math.max(0,this.cy+.10+.06*(d-w)-y)*(1-smooth(B*.45,B,d-w));y=bed+dep*.15+(k-bed-dep*.15)*t;if(d<w+.7)s=this.n(x*.2,z*.2)>0?MUD:DIRT}if(this.c2&&y>this.c2)y=this.c2;out=d-w;this.wl=out<1+.77*w?this.cy:out<4.6?this.cy-4e3:this.wl}}
     if(this.pond){const v=this.pond.a[this.pond.id(x,z)];if(v>-1e8&&y<v+1.2){if(v>this.wl)this.wl=v;if(y<v+.3)s=y<v-1.2?MUD:GRAVEL}}
     // level spots: landings, the trailhead, the top
     const pl=this.pbin.get(Math.floor(x/32)*4096+Math.floor(z/32));if(pl)for(const p of pl){const d=Math.hypot(x-p.x,z-p.z)+1.2*this.n(x*.12+p.r,z*.12),e=d-p.r;if(e>13)continue;const v=p.y+.05*this.n(x*.5,z*.5);if(e<=0){y=v;s=g>(p.kind==='top'?-.1:.12)?GRAVEL:DIRT;this.on=2}else{const k=this.atlas&&e>6?.5*(e-6)*(e-6):0,a=v+e*.95+k,c=v-e*.7-k;if(y>a){y=a;if(e<5)s=DIRT}else if(y<c){y=c;if(e<5)s=DIRT}if(e>7.5&&k&&(y===a||y===c))s=ROCK}}
@@ -216,6 +270,8 @@ class Country{
       if(this.scars){const l=r.near[Q[1]/8|0];if(l)for(const h of l)if(h.t==='scar'){const g=Math.abs(Q[1]-h.s+1.5*this.n(x*.19,z*.19))/h.b;if(g>=1)continue;const G=(1-smooth(.60,1,g))*(1-smooth(w+6,w+11.5,d));y-=G*(h.a*(.86+.3*this.n(x*.16+9,z*.16))+.22*this.n(x*.9,z*.9));if(G>.12){s=this.n(x*.4,z*.4)>.12?GRAVEL:DIRT;this.on=0}}}}
     // the last few feet before a bridge come up, or down, to meet the boards
     const D=this.dbin?.get(Math.floor(x/16)*4096+Math.floor(z/16));if(D)for(const d of D){const X=x-d.x,Z=z-d.z,t=X*d.ux+Z*d.uz,e=Math.abs(t)-d.l,v=Math.abs(X*d.uz-Z*d.ux);if(e<-.3||e>3.6||v>d.w+.9)continue;const to=d.y+d.g*(t<0?-d.l:d.l)-.03;y=lerp(y,to,(1-smooth(0,3.6,e))*(1-smooth(d.w-.1,d.w+.9,v)))}
+    // a road cut lower than the creek beside it doesn't fill up. The water thins out over a step or two and stops
+    if(out>.3&&this.wl>y)this.wl=y+(this.wl-y)*(1-smooth(.3,1+.77*this.cw,out));
     this.sf=s;return y}
 
   /* a road's cross-section: the surface with whatever is wrong with it, a ditch if it's been looked after, then the cut above and the fill below until they meet the hill */
@@ -264,7 +320,9 @@ class Country{
   surface(x,z){if(this.planks)for(const d of this.planks){const a=x-d.x,b=z-d.z;if(Math.abs(a*d.ux+b*d.uz)<d.l&&Math.abs(a*d.uz-b*d.ux)<d.w)return WOODS}for(const d of this.decks){const a=x-d.x,b=z-d.z;if(a*a+b*b<400&&Math.abs(a*d.ux+b*d.uz)<d.l&&Math.abs(a*d.uz-b*d.ux)<d.w&&!(d.y+d.g*(a*d.ux+b*d.uz)>this.eye))return WOODS}const W=this.near.has(x,z)?this.near:this.mid.has(x,z)?this.mid:this.far;return W.s[W.id(x,z)]}
   // somebody's road or landing, where brush doesn't get a chance
   bare(x,z){const W=this.near;return W.has(x,z)&&W.on[W.id(x,z)]>0}
-  level(x,z){const W=this.near.has(x,z)?this.near:this.mid.has(x,z)?this.mid:this.far,v=W.w[W.id(x,z)];if(!(this.rise>.01))return v>-3e3?v:-1e9;if(v<-1e6)return-1e9;const up=this.rise*(this.creekNear(x,z)?swell(this.cw):1);return v>-3e3?v+up:up>.05?v+4e3+up:-1e9}
+  level(x,z){const W=this.near.has(x,z)?this.near:this.mid.has(x,z)?this.mid:this.far,v=W.w[W.id(x,z)];if(!(this.rise>.01))return v>-3e3?v:-1e9;if(v<-1e6)return-1e9;if(!this.creekNear(x,z))return v>-3e3?v+this.rise:-1e9;
+    // creeks that are up go out over their banks, and get shallow out at the end of it
+    const e=this.cd-this.cw,l=this.cy+this.brim(x,z);if(e>=4.6)return-1e9;if(e<1+.77*this.cw)return l;const g=W.h[W.id(x,z)];return g>l?l:g+(l-g)*(1-smooth(1+.77*this.cw,4.6,e))}
   isWater(x,z){return this.ground(x,z)<this.level(x,z)}
   // what's been done to the ground. Made the first time anything asks
   get ruts(){return this.ruts_??=new Ruts(this)}

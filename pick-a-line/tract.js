@@ -24,9 +24,22 @@ class Tract extends Country{
   burnt(x,z){if(!this.burn)return 0;const v=smooth(.25,.62,this.share(2,x,z)+.16*this.n(x*.011+7,z*.011)+.07*this.n(x*.047,z*.047+3));return v?v*(1-.94*smooth(.26,.4,this.n(x*.0052+31,z*.0052-8)+.12*this.n(x*.04,z*.04+60))):0}
 
   /* ---------- creeks ---------- */
-  *water_(){const L=this.land,{n,q}=L,C=this.creeks=yield*this.atlas.flow(this.lx,this.lz,this.lx+ASPAN,this.lz+ASPAN),stem=this.stem=new Uint8Array(n*n),d=this.reach=new Float32Array(n*n).fill(1e9),ar=this.cut.area;for(const c of C){c.main=c.river;c.len=0;for(let i=0;i<c.pts.length;i++){const p=c.pts[i],k=L.id(p.x,p.z);if(i)c.len+=Math.hypot(p.x-c.pts[i-1].x,p.z-c.pts[i-1].z);if(Math.abs(p.x-L.x(k))<8&&Math.abs(p.z-L.z(k))<8){stem[k]=1;d[k]=0;if(ar[k]<p.a)ar[k]=p.a}}}if(this.pond)for(let k=0;k<n*n;k++)if(this.pond.a[k]>-1e8)d[k]=0;yield .35;
+  *water_(){const L=this.land,{n,q}=L,C=this.creeks=this.mouths(yield*this.atlas.flow(this.lx,this.lz,this.lx+ASPAN,this.lz+ASPAN)),stem=this.stem=new Uint8Array(n*n),d=this.reach=new Float32Array(n*n).fill(1e9),ar=this.cut.area;for(const c of C){c.main=c.river;c.len=0;for(let i=0;i<c.pts.length;i++){const p=c.pts[i],k=L.id(p.x,p.z);if(i)c.len+=Math.hypot(p.x-c.pts[i-1].x,p.z-c.pts[i-1].z);if(Math.abs(p.x-L.x(k))<8&&Math.abs(p.z-L.z(k))<8){stem[k]=1;d[k]=0;if(ar[k]<p.a)ar[k]=p.a}}}if(this.pond)for(let k=0;k<n*n;k++)if(this.pond.a[k]>-1e8)d[k]=0;yield .35;
     // how far it is to water from everywhere
     const f=q*1.41421;for(let j=1;j<n;j++)for(let i=1;i<n-1;i++){const k=i+j*n;d[k]=Math.min(d[k],d[k-1]+q,d[k-n]+q,d[k-n-1]+f,d[k-n+1]+f)}for(let j=n-2;j>=0;j--)for(let i=n-2;i>0;i--){const k=i+j*n;d[k]=Math.min(d[k],d[k+1]+q,d[k+n]+q,d[k+n+1]+f,d[k+n-1]+f)}yield .36}
+
+  /* a side creek gets to the one it runs into a few inches high, or a few low. Its last few metres come down to that one's level, or back up from it.
+     It all goes by where the two creeks are, so the sheet next door gets the same answer */
+  mouths(C){for(const c of C){let P=c.pts,E=P[P.length-1],m=null,big=null;const near=(x,z,a=0)=>{m=big=null;for(const o of C){if(o===c||o.a<a)continue;const v=this.runs(o,x,z);if(!m||v.e<m.e){m=v;big=o}}return m&&m.e<=0};
+      // a few go straight across a bigger one and die out in the bank on the far side. That's as far as those go. One that stops a step short takes the step
+      if(!near(E.x,E.z)){if(m&&m.e<2.5&&Math.abs(m.y-E.y)<.6)P=c.pts=[...P,E={...E,x:m.x,z:m.z,y:Math.min(m.y,E.y-.002)}];else{let cut=null;for(let i=P.length-1,l=0;i>1&&l<60&&!cut;i--){const a=P[i-1],b=P[i],n=Math.max(1,Math.round(Math.hypot(b.x-a.x,b.z-a.z)));for(let t=n-1;t>=0&&!cut;t--){const x=lerp(a.x,b.x,t/n),z=lerp(a.z,b.z,t/n),y=lerp(a.y,b.y,t/n);if(near(x,z,c.a)&&Math.abs(m.y-y)<1.2)cut={i,p:{x,z,y,w:lerp(a.w,b.w,t/n),a:c.a}}}l+=n}if(cut)P=c.pts=[...P.slice(0,cut.i),E=cut.p]}near(E.x,E.z)}
+      if(!m||m.e>0||big.into===c)continue;
+      let k=P.length-2;while(k>0&&this.runs(big,P[k].x,P[k].z).e<0)k--;let s=0,f=k;while(f>0&&s<6){s+=Math.hypot(P[f].x-P[f-1].x,P[f].z-P[f-1].z);f--}
+      // a spot every metre from there down
+      const out=[];for(let i=f;i<P.length-1;i++){const a=P[i],b=P[i+1],n=Math.max(1,Math.round(Math.hypot(b.x-a.x,b.z-a.z)));for(let t=i===f?1:0;t<n;t++)out.push({x:lerp(a.x,b.x,t/n),z:lerp(a.z,b.z,t/n),y:lerp(a.y,b.y,t/n),w:lerp(a.w,b.w,t/n),a:lerp(a.a,b.a,t/n)})}out.push({...E});const by=out.map(p=>this.runs(big,p.x,p.z)),e=by.findIndex(o=>o.e<.3);if(e<0)continue;
+      const top=by[e].y,room=clamp(4*Math.abs(out[e].y-top)+1.2,1.6,6);out.forEach((p,i)=>{const o=by[i];p.y=lerp(o.y,Math.max(p.y,top),smooth(0,room,o.e));p.w*=1+.3*(1-smooth(0,3,o.e))});c.pts=[...P.slice(0,f+1),...out];c.into=big;
+      // and it only ever runs down
+      const Q=c.pts;let y=top;for(let i=f;i>=0&&Q[i].y<y+.002;i--)Q[i].y=y+=.002;for(let i=1;i<Q.length;i++)if(Q[i].y>Q[i-1].y-1e-4)Q[i].y=Q[i-1].y-1e-4}return C}
 
   /* ---------- roads ----------
      Whoever came in first came up the biggest valley. Everything else ties into that */
