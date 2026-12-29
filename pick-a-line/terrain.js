@@ -20,25 +20,29 @@ const WORDS=['Cedar','Tamarack','Granite','Lookout','Copper','Hemlock','Badger',
 /* ---------- what's been done to the ground ----------
    The land is how it was made. This is everything that's happened to it since: how far down each spot's been pushed, a spot every five inches, in squares of 8 metres, and only the squares somebody's been in.
    It's already taken off the ground everybody else asks about, so the tires, the frame, the camera and the picture agree. Nothing in here fills back in by itself.
+   A tire that's sliding takes the loose stuff off the top and shoves it whichever way it's going, and up into a ridge on each side. Deeper than that it's slower going.
+   Sand runs from about 1,100 to 5,400 kilopascals for every metre you go down in it. That's 16 to 81 on the Army's cone, and what they've poked on real beaches and dunes goes from 16 to 230. The soft end's the stuff they drove a K5 Blazer through
    by surface: how fast a spinning tire digs (metres down for every metre of tread that goes by), how far before it's too hard to, how deep the thaw goes in mud season, and how hard that pushes back */
 const DIGS=[0,.0015,.012,.004,.008,.010,0,.0018,0,0,.002],DOWN=[0,.14,.55,.28,.3,.3,0,.12,0,0,.18],THAW=[0,.34,0,.17,.46,0,0,.06,0,0,.25],BEARS=[0,26,0,34,19,0,0,46,0,0,32];
+// how much of it's just lying there loose on top, in metres. A tire that slides takes that off in one go, and then it's down to the hard part
+const LAYER=[0,.016,.05,.040,0,0,0,.032,0,0,.005];
 // how much of what gets squeezed out from under a tire comes up beside it, and how steep the sides of a rut will stand
 const BULGE=[0,.40,0,.14,.42],STAND=[2,2.2,1.6,3,.65];
 // ground that's been pushed down once already gives again, but not as much. Go over mud eight times and it's twice as deep. Snow packs, and then it mostly holds
-const MORE=[0,.26,0,.07,.12],again=(was,z,k)=>{if(was<=0)return Math.max(0,z+.35*was);const hi=was>z?was:z,lo=was>z?z:was;return hi?hi+MORE[k]*lo*lo*lo/(hi*hi):0};
+const MORE=[0,.26,0,.07,.40],again=(was,z,k)=>{if(was<=0)return Math.max(0,z+.35*was);const hi=was>z?was:z,lo=was>z?z:was;return hi?hi+MORE[k]*lo*lo*lo/(hi*hi):0};
 class Ruts{
   constructor(W){this.W=W;this.m=new Map();this.far=new Map();this.snowed=null;this.v=1;this.deep=this.mire=this.damp=0;this.a=this.b=1e9;this.q=null;this.hit=new Set();this.n=0;this.kept=null}
   bed(){return new Bed(this)}
   /* what's under a spot, the way it is before anybody's been there. k: what kind of soft it is, if it is. d: how deep that goes. p: how strong it is. t: 0 when it's only deep enough to leave a mark, 1 when it's deep enough to matter.
-     s: what a tire grips it like. g: what's under it. r and low: how it digs */
-  // somebody's plowed the spot you start from, and dumped gravel on it. 0 is all of the bad stuff gone
+     s: what a tire grips it like. g: what's under it. r and low: how it digs. l: how much is lying loose on top */
+  // somebody's plowed the spot you start from, and dumped gravel on it. 0 is all of the bad stuff gone. In sand it's been driven on enough to pack down
   packed(x,z){const S=this.W.start;return S?lerp(.12,1,smooth(8,20,Math.hypot(x-S.x,z-S.z))):1}
-  soil(x,z,o){const W=this.W,s=o.s=o.g=W.surface(x,z);o.k=FIRM;o.d=o.p=o.t=0;o.r=DIGS[s];o.low=DOWN[s];if(s===WOODS)return o;if(W.logged?.(x,z)){o.r=0;return o}
-    if(this.deep>.02){/* it slides off of anything much steeper than a staircase */const g=Math.hypot(W.ground(x+.5,z)-W.ground(x-.5,z),W.ground(x,z+.5)-W.ground(x,z-.5));o.d=this.deep*clamp(.72+.85*(W.n(x*.055+40,z*.055)+.4*W.n(x*.19,z*.19+9)),.12,1.45)*(1-smooth(1.1,2.2,g))*this.packed(x,z);if(o.d<.02){o.d=0;return o}o.k=DRIFT;o.p=26;o.t=1;o.r=.014;o.low=o.d;if(o.d>.2)o.s=SNOW;return o}
+  soil(x,z,o){const W=this.W,s=o.s=o.g=W.surface(x,z);o.k=FIRM;o.d=o.p=o.t=0;o.r=DIGS[s];o.low=DOWN[s];o.l=LAYER[s];if(s===WOODS)return o;if(W.logged?.(x,z)){o.r=o.l=0;return o}
+    if(this.deep>.02){/* it slides off of anything much steeper than a staircase */const g=Math.hypot(W.ground(x+.5,z)-W.ground(x-.5,z),W.ground(x,z+.5)-W.ground(x,z-.5));o.d=this.deep*clamp(.72+.85*(W.n(x*.055+40,z*.055)+.4*W.n(x*.19,z*.19+9)),.12,1.45)*(1-smooth(1.1,2.2,g))*this.packed(x,z);if(o.d<.02){o.d=0;return o}o.l=0;o.k=DRIFT;o.p=26;o.t=1;o.r=.014;o.low=o.d;if(o.d>.2)o.s=SNOW;return o}
     if(W.bog?.(x,z,o))return o;const wet=s===MUD,thaw=this.mire>.02&&THAW[s]>0,rain=s===DIRT&&this.damp>.25;if(wet||thaw||rain){const a=W.n(x*.07+17,z*.07+3),b=W.n(x*.31,z*.31+60),k=clamp(1+1.1*a+.4*b,.3,1.9);let d=wet?.15*Math.min(1.4,k)*(1+.3*this.damp):rain?.035*this.damp*Math.min(1.4,k):0,p=wet?14:30;
       if(thaw){const g=Math.hypot(W.ground(x+1,z)-W.ground(x-1,z),W.ground(x,z+1)-W.ground(x,z-1))/2,e=this.mire*THAW[s]*k*(1-.92*smooth(.08,.26,g))*this.packed(x,z);if(e>d){d=e;p=BEARS[s]*lerp(2,1,smooth(.55,1.25,k))}}
-      if(d>.012){o.k=MIRE;o.d=d;o.p=p;o.t=smooth(.06,.14,d);o.r=lerp(o.r,.009,o.t);o.low=Math.max(o.low,d+.1);/* a road in the rain has its own grip already */if(d>.07&&(wet||thaw))o.s=MUD}return o}
-    if(s===SAND){o.k=LOOSE;o.d=.10;o.p=60}else if(s===SNOW){o.k=DRIFT;o.d=o.low=.16;o.p=60}return o}
+      if(d>.012){o.l=0;o.k=MIRE;o.d=d;o.p=p;o.t=smooth(.06,.14,d);o.r=lerp(o.r,.009,o.t);o.low=Math.max(o.low,d+.1);/* a road in the rain has its own grip already */if(d>.07&&(wet||thaw))o.s=MUD}return o}
+    if(s===SAND){/* some of it's packed and some of it isn't, and rain sets it up */const a=W.n(x*.045+31,z*.045+7),b=W.n(x*.21+5,z*.21+80),p=2800*Math.exp(clamp(1.35*a+.4*b,-.95,.65));o.k=LOOSE;o.d=.55;o.t=1;o.p=(p+Math.max(0,4600-p)*(1-this.packed(x,z)))*(1+1.5*this.damp)}else if(s===SNOW){o.k=DRIFT;o.d=o.low=.16;o.p=60}return o}
 
   /* ---------- the squares ---------- */
   // which square, as one number. Good for 80 miles any way you go
@@ -95,18 +99,28 @@ class Ruts{
     if(i<p.length){q.t=new Float32Array(4096);let k=0,on=0;while(i<p.length&&k<4096){const n=num();if(on)q.t.fill(1,k,k+n);k+=n;on=1-on}}return q}
 
   /* ---------- digging ---------- */
-  /* a tire that's turning and not going anywhere. It takes a little off the ground under it with every lug and throws it out behind, and a pile starts there. whirl: how fast the tread's going by. q: the tire's own patch, if it has one */
-  dig(c,fx,fz,lx,lz,wid,L,whirl,rate,low,q){const amt=Math.min(.02,Math.abs(whirl)*rate),hw=wid/2,W=this.W,R=Math.hypot(L,hw+.08);let out=0;if(!(amt>0))return;
-    for(let j=Math.ceil((c[2]-R)*8);j<=(c[2]+R)*8;j++)for(let i=Math.ceil((c[0]-R)*8);i<=(c[0]+R)*8;i++){const x=i/8-c[0],z=j/8-c[2],s=(x*fx+z*fz)/L,t=Math.abs(x*lx+z*lz);if(s*s>=1||t>hw+.08||!DIGS[W.surface(i/8,j/8)])continue;const was=this.at(i,j),d=amt*(1-s*s)*(1-smooth(hw-.05,hw+.08,t))*(was>low?0:1);if(d<1e-6)continue;this.put(i,j,was+d);out+=d;q?.took(i,j,d)}
-    if(!out)return;const b=whirl>0?-1:1,X=c[0]+fx*b*(L+.30),Z=c[2]+fz*b*(L+.30),r=.36,l=[];let sum=0;for(let j=Math.ceil((Z-r)*8);j<=(Z+r)*8;j++)for(let i=Math.ceil((X-r)*8);i<=(X+r)*8;i++){const d=((i/8-X)**2+(j/8-Z)**2)/r/r,w=(1-d)*(.5+h_(i,j));if(d<1&&W.surface(i/8,j/8)!==WOODS){l.push(i,j,w);sum+=w}}
-    for(let k=0;k<l.length;k+=3){const was=this.at(l[k],l[k+1]);if(was>-.17)this.put(l[k],l[k+1],Math.max(-.17,was-.5*out*l[k+2]/sum))}}
+  /* a tire that's turning faster than it's going, or sliding along without turning, or both. It takes a little off the ground under it with every lug, and whatever comes off goes the way the tread's headed: out behind when you spin, out front when you lock
+     them up, off to the outside when you slide. A pile starts there. tx, tz: how fast the tread's going over the ground, and which way. rate: how far down that takes it, for every metre. loose: how much of it's lying loose on top, and comes off a lot
+     quicker than that, which is soft. q: the tire's own patch, if it has one. Says how much came out */
+  dig(c,fx,fz,lx,lz,wid,L,tx,tz,rate,low,loose,soft,q,mx=0,mz=0){const sp=Math.hypot(tx,tz),n=Math.min(4,Math.ceil(Math.hypot(mx,mz)/L)||1),amt=Math.min(.02,sp*rate/n),scrape=loose>0?Math.min(.02,sp*soft/n):0,hw=wid/2,W=this.W,R=Math.hypot(L,hw+.08);let out=0;if(!(amt>0))return 0;
+    for(let k=0;k<n;k++){const cx=c[0]-mx*k/n,cz=c[2]-mz*k/n;for(let j=Math.ceil((cz-R)*8);j<=(cz+R)*8;j++)for(let i=Math.ceil((cx-R)*8);i<=(cx+R)*8;i++){const x=i/8-cx,z=j/8-cz,s=(x*fx+z*fz)/L,t=Math.abs(x*lx+z*lz);if(s*s>=1||t>hw+.08||!DIGS[W.surface(i/8,j/8)])continue;
+      const was=this.at(i,j),d=(was<loose?Math.min(Math.max(scrape,amt),loose-was+amt):was>low?0:amt)*(1-s*s)*(1-smooth(hw-.05,hw+.08,t));if(d<1e-6)continue;this.put(i,j,was+d);out+=d;q?.took(i,j,d)}}
+    if(!out)return 0;
+    // standing still and spinning, half of it's in a pile right behind you and the rest is in somebody's lap. Once you're moving most of it gets plowed off to the sides, and that's the ridge down each side of a skid
+    const ux=tx/sp,uz=tz/sp,al=Math.abs(ux*fx+uz*fz),ac=Math.abs(ux*lx+uz*lz),roll=Math.min(1,Math.hypot(mx,mz)*30),got=out*(.5+.35*roll),side=got*.3*roll,e=ac*L+al*hw+.13,far=al*(L+.30)+ac*(hw+.24)-.12*roll;
+    this.heap(c[0]+ux*far,c[2]+uz*far,.36-.1*roll,got-2*side);if(side>0){this.heap(c[0]-uz*e,c[2]+ux*e,.2,side);this.heap(c[0]+uz*e,c[2]-ux*e,.2,side)}return out}
+  // some of it comes down here. v: how much
+  heap(X,Z,r,v){const l=HEAP_,W=this.W;let n=0,sum=0;for(let j=Math.ceil((Z-r)*8);j<=(Z+r)*8;j++)for(let i=Math.ceil((X-r)*8);i<=(X+r)*8;i++){const d=((i/8-X)**2+(j/8-Z)**2)/r/r,w=(1-d)*(.5+h_(i,j));if(d<1&&W.surface(i/8,j/8)!==WOODS){l[n++]=i;l[n++]=j;l[n++]=w;sum+=w}}
+    for(let k=0;k<n;k+=3){const was=this.at(l[k],l[k+1]);if(was>-.17)this.put(l[k],l[k+1],Math.max(-.17,was-v*l[k+2]/sum))}}
+  // a pile of loose dirt goes down flat when you drive on it. k: how much of the way, this time
+  tamp(c,fx,fz,lx,lz,wid,L,k){const hw=wid/2+.05,R=Math.hypot(L,hw);for(let j=Math.ceil((c[2]-R)*8);j<=(c[2]+R)*8;j++)for(let i=Math.ceil((c[0]-R)*8);i<=(c[0]+R)*8;i++){const x=i/8-c[0],z=j/8-c[2],v=this.at(i,j);if(v>-.006||Math.abs(x*lx+z*lz)>hw||Math.abs(x*fx+z*fz)>L)continue;this.put(i,j,v*(1-k))}}
   // the track you'd have left getting here: back from (x, z) the way (dx, dz) says, d deep where the soil's like s
   came(x,z,dx,dz,far,wid,d,s){const o=SOIL_,n=wid/2+.16,x1=x+dx*far,z1=z+dz*far,k=s.k;for(let j=Math.ceil((Math.min(z,z1)-n)*8);j<=(Math.max(z,z1)+n)*8;j++)for(let i=Math.ceil((Math.min(x,x1)-n)*8);i<=(Math.max(x,x1)+n)*8;i++){const a=i/8-x,b=j/8-z,u=a*dx+b*dz,m=Math.abs(a*dz-b*dx);if(u<0||u>far||m>=n||this.at(i,j)>0)continue;this.soil(i/8,j/8,o);if(o.k===k&&o.t){const v=d*Math.min(1,o.d/s.d)*(1-smooth(wid/2-.05,n,m))*(1-smooth(far*.6,far,u));if(v>.004)this.put(i,j,v)}}}
   // something hard dragged through it. down: how far it was in
   scoop(x,z,r,down){const e=r+.09;for(let j=Math.ceil((z-e)*8);j<=(z+e)*8;j++)for(let i=Math.ceil((x-e)*8);i<=(x+e)*8;i++){const d=Math.hypot(i/8-x,j/8-z);if(d<e){const was=this.at(i,j),v=down*.9*(1-smooth(r-.04,e,d));if(v>.004&&this.W.surface(i/8,j/8)!==WOODS)this.put(i,j,Math.max(was,Math.max(0,was)+v))}}}
 }
 /* which spot it is that's in one of a tire's 32 by 32 slots, as a whole number that's never 0 and never too big for the list it goes in. Good for forty miles any way you go, for open country */
-const spot_=(i,j)=>((i>>5&32767)<<16|j>>5&65535)+1|0,h_=(i,j)=>{let h=Math.imul(i,374761393)+Math.imul(j,668265263)|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296},SOIL_={};
+const spot_=(i,j)=>((i>>5&32767)<<16|j>>5&65535)+1|0,h_=(i,j)=>{let h=Math.imul(i,374761393)+Math.imul(j,668265263)|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296},SOIL_={},HEAP_=[];
 /* the patch of ground right around one tire, 32 spots each way, that rolls along with it. y: how high it was made. was: how far down it had been pushed before this tire got here. e: where it stops giving, which is what the tire feels */
 class Bed{
   constructor(G){const F=()=>new Float32Array(1024),U=()=>new Uint8Array(1024);this.G=G;this.y=F();this.e=F();this.was=F();this.dug=F();this.seen=F();this.d=F();this.k=U();this.s=U();this.tag=new Int32Array(1024);this.i0=this.i1=this.j0=this.j1=0;this.gx=this.gz=this.lag=0;this.eye=1e9;this.v=0;this.own=false}
@@ -129,7 +143,7 @@ class Bed{
     for(let j=Math.ceil((c[2]-q)*8);j<=(c[2]+q)*8;j++)for(let i=Math.ceil((c[0]-q)*8);i<=(c[0]+q)*8;i++){const K=i&31|(j&31)<<5;if(tag[K]!==spot_(i,j)||!k[K])continue;const x=i/8-c[0],z=j/8-c[2],t=x*lx+z*lz,m=Math.abs(t);if(m>ext)continue;let s=x*fx+z*fz;s=s>0?s:s<-go?s+go:0;if(Math.abs(s)>(flat||reach))continue;
       const have=G.at(i,j),n=hw-.05+lean;if(m<n){let g=y[K]-e[K];if(!flat)g=Math.min(g,y[K]-(c[1]+t*tilt-Math.sqrt(R*R-s*s)));if(k[K]===MAT&&G.worn(i,j)<1){const w=Math.max(0,was[K]);g=w+(g-w)*.2}g*=1-smooth(hw-.05,n,m);if(g>have+5e-4){G.put(i,j,g);seen[K]=G.at(i,j)}}
       else if(up&&Math.abs(s)<reach*.6){const h=Math.min(.09,up*Math.sin(Math.PI*clamp((m-n+.05)/.31,0,1))*(.55+.9*h_(i,j)));if(have<=0&&-h<have-5e-4){G.put(i,j,-h);seen[K]=G.at(i,j)}}}}
-  dig(c,fx,fz,lx,lz,wid,L,whirl,rate,low){this.G.dig(c,fx,fz,lx,lz,wid,L,whirl,rate,low,this)}
+  dig(c,fx,fz,lx,lz,wid,L,tx,tz,rate,low,loose,soft,mx,mz){return this.G.dig(c,fx,fz,lx,lz,wid,L,tx,tz,rate,low,loose,soft,this,mx,mz)}
   // each spot of the mat under the tire
   under(c,fx,fz,lx,lz,wid,L,fn){const hw=wid/2+.04,q=Math.hypot(hw,L);for(let j=Math.ceil((c[2]-q)*8);j<=(c[2]+q)*8;j++)for(let i=Math.ceil((c[0]-q)*8);i<=(c[0]+q)*8;i++){const x=i/8-c[0],z=j/8-c[2];if(Math.abs(x*lx+z*lz)<hw&&Math.abs(x*fx+z*fz)<L&&this.k[i&31|(j&31)<<5]===MAT)fn(i,j)}}
   wear(c,fx,fz,lx,lz,wid,L,d){this.under(c,fx,fz,lx,lz,wid,L,(i,j)=>this.G.tear(i,j,d))}

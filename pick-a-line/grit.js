@@ -54,7 +54,7 @@ const Grit={node:null,plain:false,desk:{},turn:Promise.resolve(),files:new Map()
     let run=0,wet=0,clack=0,belts=0;for(const c of C){c.g=c.s=c.v=c.n=c.top=0;c.was=c.K;c.K=null}
     for(let j=0;j<2;j++){const S=j?T:sim;if(S)for(const w of S.wheels){if(w.air>.05)continue;const o=w.ax.a.wheel,v=Math.abs(w.om)*(o.belt?.drive||o.R),x=w.c[0],z=w.c[2],p=Math.min(1.8,w.N/mean),f=p*clamp(o.wid/.32,.7,1.6)/N*4,c=C[j*4+(!j&&w.ax.a.z<=0?2:0)+(w.side>0?1:0)];
       const under=world.water!=null&&w.c[1]-o.R<world.level(x,z)-.02&&world.isWater(x,z);run+=v/N;if(o.belt){clack+=v;belts++}if(under)wet+=f*Math.min(1,.12+v*.35);
-      c.n+=p;c.v=Math.max(c.v,v);c.s=Math.max(c.s,w.slip);if(f>c.top){c.top=f;c.x=x;c.z=z;c.K=under?K.water:sim.white>.6&&w.surf!==WOODS?K[SNOW]:K[w.surf]||K[DIRT];c.size=clamp(Math.pow(.32/o.wid,.12)*Math.pow(.42/o.R,.25),.84,1.14)}c.g+=f;const cx=E[12]-x,cy=E[13]-w.c[1],cz=E[14]-z;c.d=Math.sqrt(cx*cx+cy*cy+cz*cz)}}
+      c.n+=p;c.v=Math.max(c.v,v);c.s=Math.max(c.s,w.slip-loosely(w,.10));if(f>c.top){c.top=f;c.x=x;c.z=z;c.K=under?K.water:sim.white>.6&&w.surf!==WOODS?K[SNOW]:K[w.surf]||K[DIRT];c.size=clamp(Math.pow(.32/o.wid,.12)*Math.pow(.42/o.R,.25),.84,1.14)}c.g+=f;const cx=E[12]-x,cy=E[13]-w.c[1],cz=E[14]-z;c.d=Math.sqrt(cx*cx+cy*cy+cz*cz)}}
     out.run=run;out.wet=wet;out.clack=clack;out.belts=belts;if(!this.node&&!this.plain)return out;if((this.look=(this.look||0)-dt)<0){this.look=.4;this.ahead(sim,world,t);this.tidy(t)}
     let d0=99;for(const c of C)if(c.K)d0=Math.min(d0,c.d);const M=this.M;if(M)M.fill(0,0,85);
     for(let i=0;i<6;i++){const c=C[i],k=c.K;c.pan=(i&1?1:-1)*side;if(!k){c.up+=dt;c.mean+=(0-c.mean)*.1;if(M)M[1+i*12]=M[2+i*12]=M[3+i*12]=-1;continue}
