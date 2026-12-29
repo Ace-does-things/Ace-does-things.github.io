@@ -213,10 +213,18 @@ Object.assign(RigView.prototype,{
   under_(){const all=this.hind?.sim?[this.sim,this.sim.cart]:[this.sim];let i=0;for(const s of all)for(const l of s.lanes){const K=s.P.lanes,R=l.b.R,X=l.b.x,row=this.trk.row,m=all.length>1?3:4;for(let q=0;q<m;q++,i++){const j=row[Math.round(q/(m-1)*(row.length-1))],w=l.Q[j],k=(8+i)*4;if(l.ws[j<l.Q.length/2?0:1].air||l.F[j]<40){AIR[k+3]=0;continue}const y=w.y+l.s[j]-w.r-K.t,x=l.x;for(let c=0;c<3;c++)AIR[k+c]=X[c]+R[c*3]*x+R[c*3+1]*y+R[c*3+2]*w.z;AIR[k+3]=.46}}for(;i<12;i++)AIR[(8+i)*4+3]=0}
 });
 
+Object.assign(RigView.prototype,{
+  // the name on the doors. These cabs are narrower than the belts, so it goes by where the door is and not by how wide the rig is
+  named_(x,y,z,w){const o=this.o,n=o.body.door;if(n)for(const s of[1,-1])this.sign(n,s*x,y,z,s*PI/2,Math.min(.17,w*.9/(n.length*.52)),{color:lum(o.body.color)>.42?'#2a2c2d':'#ece4d4',font:'750 condensed 74px Saira, Overpass, sans-serif'})},
+  // a whip stands on the deck here, or on the roof. If there's an outfit() it's already found something to clamp it to
+  flag_(...p){if(this.whip&&!this.outfit)this.whip.position.set(...p)}
+});
 /* ---------- where it hooks in ----------
    Anything that would've drawn axles and tires draws tracks instead, if that's what's under there */
 for(const[k,mine]of Object.entries({rails:'beams_',frame:'chassis_',string:'springs_',bolt:'bolts_',gear:'tracks'})){const f=RigView.prototype[k];RigView.prototype[k]=function(...a){return this.P.lanes?this[mine](...a):f.apply(this,a)}}
 {const f=RigView.prototype.runBelt;RigView.prototype.runBelt=function(v,w){if(v.lane==null)return f.call(this,v,w);if(!v.lane&&!v.end)this.roll_()}}
+// the back half's shade is measured from the ball, the way its floor and walls are
+{const f=RigView.prototype.shade;RigView.prototype.shade=function(s){const P=this.P,x=P.xs;if(!P.lanes||!P.coupler)return f.call(this,s);P.xs=P.coupler[2];f.call(this,s);P.xs=x}}
 // whatever happens to the front half happens to the back half too
 for(const[k,mine]of Object.entries({bind(sim){const h=this.hind;if(!h)return;if(!h.named){h.named=true;const had=new Set(this.lamps.map(l=>l.id));for(const l of h.lamps){for(let n=2;had.has(l.id);n++)l.id=l.name+' '+n;had.add(l.id)}}h.bind(sim.cart)},update(t){if(this.hind?.sim)this.hind.update(t);if(this.P.lanes&&!this.cart&&!this.guest)this.under_()},lights(on){this.hind?.lights(on)},ghost(...a){this.hind?.ghost(...a)},free(){this.hind?.free()}})){const f=RigView.prototype[k];RigView.prototype[k]=function(...a){f.apply(this,a);mine.apply(this,a)}}
 /* The little picture of what each tire's carrying, with belts instead. Each one's filled in from the middle out, as far as that end of it is loaded, and a rig that bends shows how far it's bent */

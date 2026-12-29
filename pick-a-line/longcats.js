@@ -94,7 +94,7 @@ Object.assign(RigView.prototype,{
     /* ---------- inside ---------- */
     this.sx=.50;this.floor(F-.13,B+.03,y0+.012,x0-.036,m.dark,0);this.wheelAndDash(F-.235,this.fy,yb+.030);this.toes(F-.150,x0-.045,null,x0-.045);this.seats(F-.985,this.fy+.27);this.doghouse(m.plate,B+.10);Object.assign(this.den,{doors:[[zd1-.01,zd0+.012]],back:B+.03,x1:x0-.045});
     this.mirror(x0-.030,yb+.22,F-.215);
-    this.fit({nose:[P.rock-.178,this.zN],grille:[g0-.05,g1+.04,F+.03],gw:.52,roof:[yt,F-.34,B+.10,x1],tail:[yd-.10,T_-.02],belt:yb,sill:y0,door:[yf+.195,(zd1+zd0)/2],doorW:.62,doorX:x0+.016,post:[-x0-.09,yd-.02,B-.085],whip:[-W+.10,yd,T_+.12]});this.radFront(F-.030,g1+.05,this.block&&this.block.top-.06);this.radBack(yd,zr+.62,1.10,.80);if(this.has('light bar'))this.bar50(0,yt+.085,F-.36,x1*1.5,yt-.014)},
+    this.fit({nose:[P.rock-.178,this.zN],grille:[g0-.05,g1+.04,F+.03],gw:.52,roof:[yt,F-.34,B+.10,x1],tail:[yd-.10,T_-.02],belt:yb,sill:y0,post:[-x0-.09,yd-.02,B-.085]});this.named_(x0+.016,yf+.195,(zd1+zd0)/2,.62);this.flag_(-W+.10,yd,T_+.12);this.radFront(F-.030,g1+.05,this.block&&this.block.top-.06);this.radBack(yd,zr+.62,1.10,.80);if(this.has('light bar'))this.bar50(0,yt+.085,F-.36,x1*1.5,yt-.014)},
   /* ---------- the carrier ----------
      Both halves are the same kind of box: fiberglass, laid up in one piece, so every edge is rolled over and there isn't a flat seam on it. A narrow tub hangs down between the tracks to carry the floor, and
      that's what floats it. This makes the skin. It's one sheet that goes up the front, over the top and down the back, then one for each side.
@@ -184,7 +184,7 @@ Object.assign(RigView.prototype,{
 
     /* ---------- inside ---------- */
     this.floor(.880,B+.03,y0+.020,.860,m.dark,0);this.cover_();this.wheelAndDash(.700,this.fy,.455);this.toes(.860,.80,.40,.80);this.seats(-.235,this.fy+.30);this.bench(B+.42,this.fy+.30,1.50,this.fy);Object.assign(this.den,{doors:[[.640,.100],[-.020,-.690]],back:B+.035,x1:X0_-.045});
-    this.fit({nose:[by,zn],grille:[-.12,.10,F+.02],gw:.60,roof:[1.296,.42,B+.16,.80],tail:[.05,B-.02],belt:ys,sill:y0,door:[.130,.400],doorW:.56,doorX:X0_+.010,post:[-.780,.44,B-.05],whip:[-.68,1.294,B+.10]});if(this.has('roof tent'))this.feet_(1.296,(.42+B+.16)/2,.70,.057);this.radFront(.672+(Cool.open(this.o)?Cool.thick(Cool.tidy(this.o.rad,this.o))*IN+.012:0),this.cover?Math.min(.300,this.cover.top-.012):.300);if(this.has('light bar'))this.bar50(0,1.375,.440,1.30,1.293)},
+    this.fit({nose:[by,zn],grille:[-.12,.10,F+.02],gw:.60,roof:[1.296,.42,B+.16,.80],tail:[.05,B-.02],belt:ys,sill:y0,post:[-.780,.44,B-.05]});this.named_(X0_+.010,.130,.400,.56);this.flag_(-.68,1.294,B+.10);if(this.has('roof tent'))this.feet_(1.296,(.42+B+.16)/2,.70,.057);this.radFront(.672+(Cool.open(this.o)?Cool.thick(Cool.tidy(this.o.rad,this.o))*IN+.012:0),this.cover?Math.min(.300,this.cover.top-.012):.300);if(this.has('light bar'))this.bar50(0,1.375,.440,1.30,1.293)},
   jointedRear(){const{K,m,P}=this;this.shoes();const S=[1,-1],F=this.zN-.020,B=this.zT+.040,Y=1.145,R=.14,y0=-.300,ys=.263,yw=[.323,.903],xd=.29,wf=[yw[0]+.04,yw[1]-.04],wb=[yw[0]+.10,yw[1]-.02];
     this.chassis_();
     this.skin_([[y0-.026,F-.030,0,1],[y0,F,0,1],[ys,F,0,1],[wf[0],F,0,1],[wf[1],F,0,1],[Y,F,0,1],[1.244,F-.041,.707,.707],[1.285,F-R,1,0],[1.285,B+R,1,0],[1.244,B+.041,.707,-.707],[Y,B,0,-1],[wb[1],B,0,-1],[wb[0],B,0,-1],[ys,B,0,-1],[y0,B,0,-1],[y0-.026,B+.030,0,-1]],ys,xd,{3:3,11:3});const X=this.lean_;this.hull_(F,B,P.belly+.173,y0-.010);
