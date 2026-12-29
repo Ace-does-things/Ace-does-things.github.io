@@ -30,11 +30,14 @@ class Tract extends Country{
 
   /* a side creek gets to the one it runs into a few inches high, or a few low. Its last few metres come down to that one's level, or back up from it.
      It all goes by where the two creeks are, so the sheet next door gets the same answer */
-  mouths(C){for(const c of C){const P=c.pts,E=P[P.length-1];let m=null,big=null;for(const o of C){if(o===c)continue;const v=this.runs(o,E.x,E.z);if(!m||v.e<m.e){m=v;big=o}}if(!m||m.e>0||big.into===c)continue;
+  mouths(C){for(const c of C){let P=c.pts,E=P[P.length-1],m=null,big=null;const near=(x,z,a=0)=>{m=big=null;for(const o of C){if(o===c||o.a<a)continue;const v=this.runs(o,x,z);if(!m||v.e<m.e){m=v;big=o}}return m&&m.e<=0};
+      // a few go straight across a bigger one and die out in the bank on the far side. That's as far as those go. One that stops a step short takes the step
+      if(!near(E.x,E.z)){if(m&&m.e<2.5&&Math.abs(m.y-E.y)<.6)P=c.pts=[...P,E={...E,x:m.x,z:m.z,y:Math.min(m.y,E.y-.002)}];else{let cut=null;for(let i=P.length-1,l=0;i>1&&l<60&&!cut;i--){const a=P[i-1],b=P[i],n=Math.max(1,Math.round(Math.hypot(b.x-a.x,b.z-a.z)));for(let t=n-1;t>=0&&!cut;t--){const x=lerp(a.x,b.x,t/n),z=lerp(a.z,b.z,t/n),y=lerp(a.y,b.y,t/n);if(near(x,z,c.a)&&Math.abs(m.y-y)<1.2)cut={i,p:{x,z,y,w:lerp(a.w,b.w,t/n),a:c.a}}}l+=n}if(cut)P=c.pts=[...P.slice(0,cut.i),E=cut.p]}near(E.x,E.z)}
+      if(!m||m.e>0||big.into===c)continue;
       let k=P.length-2;while(k>0&&this.runs(big,P[k].x,P[k].z).e<0)k--;let s=0,f=k;while(f>0&&s<6){s+=Math.hypot(P[f].x-P[f-1].x,P[f].z-P[f-1].z);f--}
       // a spot every metre from there down
-      const out=[];for(let i=f;i<P.length-1;i++){const a=P[i],b=P[i+1],n=Math.max(1,Math.round(Math.hypot(b.x-a.x,b.z-a.z)));for(let t=i===f?1:0;t<n;t++)out.push({x:lerp(a.x,b.x,t/n),z:lerp(a.z,b.z,t/n),y:lerp(a.y,b.y,t/n),w:lerp(a.w,b.w,t/n),a:lerp(a.a,b.a,t/n)})}out.push({...E});const near=out.map(p=>this.runs(big,p.x,p.z)),e=near.findIndex(o=>o.e<.3);if(e<0)continue;
-      const top=near[e].y,room=clamp(4*Math.abs(out[e].y-top)+1.2,1.6,6);out.forEach((p,i)=>{const o=near[i];p.y=lerp(o.y,Math.max(p.y,top),smooth(0,room,o.e));p.w*=1+.3*(1-smooth(0,3,o.e))});c.pts=[...P.slice(0,f+1),...out];c.into=big;
+      const out=[];for(let i=f;i<P.length-1;i++){const a=P[i],b=P[i+1],n=Math.max(1,Math.round(Math.hypot(b.x-a.x,b.z-a.z)));for(let t=i===f?1:0;t<n;t++)out.push({x:lerp(a.x,b.x,t/n),z:lerp(a.z,b.z,t/n),y:lerp(a.y,b.y,t/n),w:lerp(a.w,b.w,t/n),a:lerp(a.a,b.a,t/n)})}out.push({...E});const by=out.map(p=>this.runs(big,p.x,p.z)),e=by.findIndex(o=>o.e<.3);if(e<0)continue;
+      const top=by[e].y,room=clamp(4*Math.abs(out[e].y-top)+1.2,1.6,6);out.forEach((p,i)=>{const o=by[i];p.y=lerp(o.y,Math.max(p.y,top),smooth(0,room,o.e));p.w*=1+.3*(1-smooth(0,3,o.e))});c.pts=[...P.slice(0,f+1),...out];c.into=big;
       // and it only ever runs down
       const Q=c.pts;let y=top;for(let i=f;i>=0&&Q[i].y<y+.002;i--)Q[i].y=y+=.002;for(let i=1;i<Q.length;i++)if(Q[i].y>Q[i-1].y-1e-4)Q[i].y=Q[i-1].y-1e-4}return C}
 
