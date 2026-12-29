@@ -53,6 +53,7 @@ if(ios&&alone()){const draw=App.draw;App.draw=dt=>{draw(dt);if(performance.now()
 
 /* ---------- the screen stays on while you drive ---------- */
 let lock=null;const awake=async on=>{try{if(on&&!lock){lock=await navigator.wakeLock?.request('screen');lock?.addEventListener('release',()=>lock=null)}else if(!on&&lock){const l=lock;lock=null;await l.release()}}catch{lock=null}};
-App.onmode=m=>awake(m==='drive');document.addEventListener('visibilitychange',()=>{if(!document.hidden)awake(App.mode==='drive')});
+App.onmode=m=>awake(m==='drive'||Pad.on);App.awake=awake; // nobody's touching the glass with a controller, so it'd go dark in the garage
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)awake(App.mode==='drive')});
 show();
 }

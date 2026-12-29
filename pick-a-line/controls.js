@@ -1,4 +1,4 @@
-/* Hands and feet. Touch, keys and gamepad come in; steering, gas, brake and buttons go out.
+/* Hands and feet. Touch, keys and a controller (pad.js) come in; steering, gas, brake and buttons go out.
    Two rules shape it: a thumb never has to look for anything, and nothing needs a third hand. */
 "use strict";
 const ICON={
@@ -43,7 +43,7 @@ const ICON={
 
 const Hands={
   ctl:{throttle:0,brake:0,steer:0,park:true,reel:0,cut:0},cut:0,opt:{auto:true,steady:true,swap:false,size:1,steer:'slide',letgo:'truck',lock:200},rim:0,
-  touch:false,keys:new Set(),wheel:0,feet:{go:0,stop:0},latch:0,latched:false,drag:0,held:true,byHand:false,was:false,calm:0,fade:0,kgo:0,kstop:0,ask:0,brk:0,want:0,band:1,lim:1,push:0,flow:0,btns:[],pads:{},
+  touch:false,keys:new Set(),wheel:0,feet:{go:0,stop:0},latch:0,latched:false,drag:0,held:true,byHand:false,was:false,calm:0,fade:0,kgo:0,kstop:0,ask:0,brk:0,want:0,band:1,lim:1,push:0,flow:0,btns:[],
 
   /* ---------- pedals ---------- */
   // Left pedal (or S): brake. Once you've stopped it holds the rig there by itself, and the next press backs up.
@@ -56,7 +56,7 @@ const Hands={
     // a key is all or nothing, so holding it longer asks for more
     this.kgo=k('KeyW')||k('ArrowUp')?(k('ShiftLeft')||k('ShiftRight')?1:Math.min(Math.max(this.kgo,.3)+dt*.3,.7)):0;this.kstop=k('KeyS')||k('ArrowDown')?Math.min(Math.max(this.kstop,.45)+dt*1.4,1):0;
     if(this.touch&&this.opt.steer==='wheel')this.turnWheel(dt);let go=Math.max(this.kgo,this.feet.go),stop=Math.max(this.kstop,this.feet.stop),st=(k('KeyA')||k('ArrowLeft')?1:0)-(k('KeyD')||k('ArrowRight')?1:0)||this.wheel,hold=k('Space'),reel=this.latch;
-    const g=this.gamepad(dt);if(g===false)return false;if(g){go=Math.max(go,g.go);stop=Math.max(stop,g.stop);st=g.st||st;hold=hold||g.hold;reel=g.reel||reel}
+    const g=Pad.feet(dt);if(g){go=Math.max(go,g.go);stop=Math.max(stop,g.stop);st=g.st||st;hold=hold||g.hold}
     const near=this.held||Math.abs(v)<.16,fresh=stop>.02&&(!this.was||this.again),back=clamp(stop-.16,.06,.8);this.was=stop>.02;this.again=false;let gas=0,brk=0;
     if(this.byHand){gas=go;brk=stop}
     else if(u.reverse){if(go>.02){if(near||v>-.25){this.face(false);gas=go}else brk=.45+.55*go}else if(stop>.02)gas=back;else{brk=.75;if(Math.abs(v)<.16){this.face(false);this.held=true}}}
@@ -85,11 +85,7 @@ const Hands={
   foot(){const c=this.ctl,p=this.ask,U=this.sim.units;if(p<.02||!this.opt.steady||p>.97){c.per=null;return p<.02?0:!this.opt.steady?p:1}const per=c.per?.length===U.length?c.per:c.per=U.map(()=>0);let most=0;for(let i=0;i<U.length;i++)most=Math.max(most,per[i]=this.hold(U[i]));return most},
   hold(u){const e=this.want-this.turn(u),s=u.u.servo;if(s==='hydro')return clamp(this.flow*(1+1.3*clamp(e/this.want,0,.8)),0,1);const th=clamp(e/this.band,0,this.lim);return s&&e>-.3*this.want?Math.max(th,.025):th},
 
-  thepad(){try{return[...navigator.getGamepads()].find(q=>q&&q.connected)}catch{}},
-  padResume(){const d=(this.thepad()?.buttons[9]?.value||0)>.5,w=this.pads[9];this.pads[9]=d;if(d&&!w)this.resume()}, // Start closes the pause screen too
-  gamepad(dt){const p=this.thepad();if(!p)return null;const A=this.act,b=i=>p.buttons[i]?.value||0,a=i=>Math.abs(p.axes[i]||0)>.12?p.axes[i]:0,hit=i=>{const d=b(i)>.5,w=this.pads[i];this.pads[i]=d;return d&&!w};
-    if(hit(1))A.reverse();if(hit(2))A.rear();if(hit(3))A.front();if(hit(4))A.down();if(hit(5))A.up();if(hit(12))A.range();if(hit(13))A.hook();if(hit(8))A.view();if(hit(11))A.ahead();if(hit(9)){A.menu();return false}
-    if(a(2)||a(3))A.look(-a(2)*dt*2.4,a(3)*dt*1.6);return{go:b(7),stop:b(6),st:-a(0)*Math.abs(a(0)),hold:b(0)>.5,reel:b(15)>.5?1:b(14)>.5?-1:0}},
+  thepad(){return Pad.on?Pad.find():null},
 
   /* ---------- winch: a tap keeps it reeling so your thumbs stay on the pedals, a long press only while you hold it ---------- */
   reelDown(d){this.off=this.latched&&this.latch===d;this.latched=false;this.latch=this.off?0:d;this.reelT=performance.now();this.sync()},
@@ -142,8 +138,8 @@ const Hands={
       multi&&seg('Steering',[[0,'All'],[1,'Crab'],[2,'Front']],()=>s.mode,v=>s.mode=v),bar&&seg(...(s.P.ties?.some(t=>t.valve)?['Corner valves',[[true,'Closed'],[false,'Open']]]:['Sway bars',[[true,'Hooked'],[false,'Loose']]]),()=>s.sway,v=>s.sway=v),
       s.units[0].u.gears.length>1&&seg('Gears',[[true,'Shifts itself'],[false,'You shift']],()=>o.auto,v=>{o.auto=v;s.units.forEach(u=>u.auto=v)}),null].filter(Boolean));box.hidden=false;this.sync()},
   /* how you drive, wherever you are: these used to be mixed in with the truck */
-  prefs(again){const o=this.opt,seg=(name,list,k,then)=>el('div',{class:'ln'},el('span',{textContent:name}),el('div',{class:'seg',role:'group','aria-label':name},list.map(([v,t])=>el('button',{type:'button',textContent:t,'aria-pressed':o[k]===v,on:{click:()=>{o[k]=v;then?.(v);this.save();again()}}}))));
-    return[this.touch&&seg('Steer with',[['slide','Slider'],['wheel','Wheel']],'steer',()=>this.wheel=this.rim=0),this.touch&&o.steer==='wheel'&&seg('Let go',[['truck','Like a truck'],['back','Springs back'],['stay','Stays']],'letgo'),this.touch&&o.steer==='wheel'&&seg('Wheel turns',[[120,'Quick'],[200,'Normal'],[330,'Fine']],'lock',()=>this.rim=0),this.touch&&seg('Steering hand',[[false,'Left'],[true,'Right']],'swap'),this.touch&&seg('Buttons',[[.86,'Small'],[1,'Medium'],[1.16,'Large']],'size'),seg('Gas',[[true,'Holds a speed'],[false,'Raw throttle']],'steady'),seg('Gears',[[true,'Shift themselves'],[false,'You shift']],'auto',v=>this.sim?.units.forEach(u=>u.auto=v)),el('div',{class:'ln'},el('span',{textContent:'Goal tag'}),el('div',{class:'seg'},[[true,'Show'],[false,'Hide']].map(([v,t])=>el('button',{type:'button',textContent:t,'aria-pressed':Way.on===v,on:{click:()=>{Way.turn(v);again()}}}))))]},
+  prefs(again){const o=this.opt,pad=Pad.prefs(again),seg=(name,list,k,then)=>el('div',{class:'ln'},el('span',{textContent:name}),el('div',{class:'seg',role:'group','aria-label':name},list.map(([v,t])=>el('button',{type:'button',textContent:t,'aria-pressed':o[k]===v,on:{click:()=>{o[k]=v;then?.(v);this.save();again()}}}))));
+    return[this.touch&&seg('Steer with',[['slide','Slider'],['wheel','Wheel']],'steer',()=>this.wheel=this.rim=0),this.touch&&o.steer==='wheel'&&seg('Let go',[['truck','Like a truck'],['back','Springs back'],['stay','Stays']],'letgo'),this.touch&&o.steer==='wheel'&&seg('Wheel turns',[[120,'Quick'],[200,'Normal'],[330,'Fine']],'lock',()=>this.rim=0),this.touch&&seg('Steering hand',[[false,'Left'],[true,'Right']],'swap'),this.touch&&seg('Buttons',[[.86,'Small'],[1,'Medium'],[1.16,'Large']],'size'),seg('Gas',[[true,'Holds a speed'],[false,'Raw throttle']],'steady'),seg('Gears',[[true,'Shift themselves'],[false,'You shift']],'auto',v=>this.sim?.units.forEach(u=>u.auto=v)),el('div',{class:'ln'},el('span',{textContent:'Goal tag'}),el('div',{class:'seg'},[[true,'Show'],[false,'Hide']].map(([v,t])=>el('button',{type:'button',textContent:t,'aria-pressed':Way.on===v,on:{click:()=>{Way.turn(v);again()}}})))),...pad]},
   save(){this.pref('hands',this.opt);this.layout()},
 
   /* ---------- thumbs ---------- */
