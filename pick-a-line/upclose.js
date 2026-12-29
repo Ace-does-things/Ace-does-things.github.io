@@ -9,7 +9,7 @@
 const Upclose=(()=>{
 /* By the Trees setting: how many metres off a bough turns into its first step, the same for the closest one, and the most boughs each will draw.
    Any more than that around you and the line gets pulled in closer until they fit */
-const WOOD=[{far:2.8,top:0,most:70,best:0},{far:3.8,top:1.5,most:110,best:14},{far:4.8,top:2.1,most:170,best:26},{far:5.6,top:2.5,most:260,best:44}],SOFT=.3;
+const WOOD=[{far:2.8,top:0,most:70,best:0},{far:3.8,top:1.5,most:110,best:14},{far:4.8,top:2.1,most:170,best:32},{far:5.6,top:2.5,most:260,best:52}],SOFT=.3;
 // the same for plants and stones, by the Grass setting: how far off grass turns, and the closest, and how many of each kind. Brush, ferns and stones are bigger, so theirs are WIDE times as far
 const LOW=[{far:2,top:0,most:[0,10,8],best:[0,0,0]},{far:2.5,top:.95,most:[36,16,12],best:[5,3,2]},{far:3.4,top:1.45,most:[80,36,24],best:[14,6,5]}],WIDE=[1,1.35,1.35];
 const HOLES='float holes(){vec2 q=mod(floor(gl_FragCoord.xy),4.);return fract((q.x*5.+q.y*3.+floor(q.x*.5)*2.+floor(q.y*.5)*7.)/16.)+.03;}\n';
@@ -41,9 +41,9 @@ const feathers=(C,l,teeth=3,wide=.074)=>{C.o={step:1};{const B=lay([.07,-.012,0]
   for(let k=0;k<teeth;k++){const a=rib(t,k/teeth),b=rib(t,(k+1)/teeth),q=(k+.75)/teeth;for(const m of[1,-1]){const w=H*(.60+.60*Math.sin(Math.min(1,q)*2.4))*(.8+.4*h2(t.id,k,m+3)),tip=rib(t,(k+1.0+.4*h2(t.id,k,m+5))/teeth);C.tri(lay(a),lay(b),lay(aside(tip,t,0,m*w,-w*(.22+.3*h2(t.id,k,m+7)))),[.20+.16*q,.76*k0],[.34+.2*q,.88*k0],[.62+.42*q,1.03*k0])}}
   const e=rib(t,1-.62/teeth),f=rib(t,1.2);C.tri(lay(aside(e,t,0,H*.36,-H*.1)),lay(f),lay(aside(e,t,0,-H*.36,-H*.1)),[.45,.93*k0],[1.15,1.06*k0],[.45,.93*k0])}};
 // step two. The same twigs with needles on them, standing off all around the top and sides like a bottle brush, and a ragged dark leaf down the middle of each one to hold them together
-const needles=(C,l,each=13,long=.041)=>{for(const t of l){C.o={x0:t.x0,id:t.id,step:2};const n=Math.max(4,Math.round(each*t.L/.33)),k0=.84+.32*h2(t.id,1),G=t.L>.2?3:2;
+const needles=(C,l,each=11,long=.041)=>{for(const t of l){C.o={x0:t.x0,id:t.id,step:2};const n=Math.max(4,Math.round(each*t.L/.33)),k0=.84+.32*h2(t.id,1),G=t.L>.2?3:2;
   for(let k=0;k<G;k++){const a=rib(t,k/G),b=rib(t,(k+1)/G),q=(k+.7)/G;for(const m of[1,-1]){const w=.023*(.6+.6*Math.sin(Math.min(1,q)*2.4))*(.75+.5*h2(t.id,k,m+3)),tip=rib(t,(k+1.05+.3*h2(t.id,k,m+5))/G);C.tri(lay(a),lay(b),lay(aside(tip,t,0,m*w,-.008)),[.02,.62],[.10,.70],[.34+.2*q,.84*k0])}}
-  for(let j=0;j<n*3;j++){const q=(j+.2+.6*h2(t.id,j,2))/(n*3),p=rib(t,q),g=long*(1.08-.42*q*q)*(.72+.5*h2(t.id,j,1)),v=((j*.382+h2(t.id,j,3)*.25)%1-.5)*3.9,f=.42+.5*h2(t.id,j,5),w=.0050,z=k0*(.88+.24*h2(t.id,j,4)),r=Math.sqrt(1-f*f),up=Math.cos(v);C.tri(lay(aside(p,t,-w,0)),lay(aside(p,t,w,0)),lay(aside(p,t,g*f,g*r*Math.sin(v),g*r*up)),[.2,(.66+.08*up)*z],[.25,(.70+.08*up)*z],[.70+.34*q+.12*up,(.98+.10*up)*z])}
+  for(let j=0;j<n*3;j++){const q=(j+.2+.6*h2(t.id,j,2))/(n*3),p=rib(t,q),g=long*(1.08-.42*q*q)*(.72+.5*h2(t.id,j,1)),v=((j*.382+h2(t.id,j,3)*.25)%1-.5)*3.9,f=.42+.5*h2(t.id,j,5),w=.0056,z=k0*(.88+.24*h2(t.id,j,4)),r=Math.sqrt(1-f*f),up=Math.cos(v);C.tri(lay(aside(p,t,-w,0)),lay(aside(p,t,w,0)),lay(aside(p,t,g*f,g*r*Math.sin(v),g*r*up)),[.2,(.66+.08*up)*z],[.25,(.70+.08*up)*z],[.70+.34*q+.12*up,(.98+.10*up)*z])}
   const f=rib(t,1);for(let j=0;j<3;j++){const v=j/3*TAU+.4;C.tri(lay(aside(f,t,0,.005)),lay(aside(f,t,0,-.005)),lay(aside(f,t,long*.95,Math.cos(v)*long*.36,Math.sin(v)*long*.36)),[.5,.9*k0],[.5,.9*k0],[1.25,1.1*k0])}}};
 // snow lying on it: a pad on every twig and a line of them down the middle
 const pads=(C,l)=>{const pad=(a,b,w,h)=>{const m=[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],dx=b[0]-a[0],dz=b[2]-a[2],q=Math.hypot(dx,dz)||1,L=[m[0]-dz/q*w,m[1]+.002,m[2]+dx/q*w],R=[m[0]+dz/q*w,m[1]+.002,m[2]-dx/q*w],t=lay([m[0],m[1]+h,m[2]]),A=lay(a),B=lay(b),l_=lay(L),r=lay(R);C.tri(A,l_,t,[.35,1],[.5,1],[1,1]);C.tri(l_,B,t,[.5,1],[.7,1],[1,1]);C.tri(B,r,t,[.7,1],[.5,1],[1,1]);C.tri(r,A,t,[.5,1],[.35,1],[1,1])};
@@ -210,8 +210,8 @@ const standAside=(m,nigh,big)=>{const own=m.onBeforeCompile,key=m.customProgramC
 
 /* ---------- boulders, ledges and bare ground ----------
    These are all the ground itself, so there's nothing to swap and nothing more to draw. What changes is how finely it's cut: every face breaks up into smaller ones, each tipped a little by how high its corners stand, the way a chisel leaves it.
-   Each little face goes by how far off it is, and each dot of it picks the plain ground or the fine by the same holes as everything else. SHARDS and land() go in the ground's own paint (groundCloth, trail.js).
-   crag: how close rock has to be, and dirt and grass. Rock has a second, smaller cut for when you're right up on it, and the ground's own big facets each lean their own way (t1), so what you saw from farther off is still there.
+   Each little face goes by how far off it is, and each dot of it picks the plain ground or the fine by the same holes as everything else. SHARDS and land() go in the ground's own paint (groundCloth, trail.js), and count from the same place its facets do (flatly), so if the land's ever slid along under the camera these go with it.
+   crag: how close rock has to be, and dirt and grass. Rock has a second, smaller cut for when you're right up on it, and the ground's own big facets each lean their own way (t1), so what you saw from farther off is still there. Snow lying on any of it softens it.
    shard: which triangle a spot's in, out of a net of uneven ones. Gives which way it's tipped, how high it stands, and mid, where its middle is. A corner can wander outside its own patch of the net, so if the spot turns out to be over an edge it steps across to the next one. px: how wide a dot is there. Edges blend over one dot, so nothing crawls */
 const CRAG={value:{x:0,y:0}},SHARDS=`uniform vec2 crag;
 vec3 peg(vec2 i){vec3 q=fract(i.xyx*vec3(.1031,.1137,.0973)+.37);q+=dot(q,q.yzx+33.33);q=fract((q.xxy+q.yzz)*q.zyx);return vec3(i-dot(i,vec2(.2113249))+(q.xy-.5)*.62,q.z);}
@@ -226,13 +226,13 @@ const land=(s,red)=>{s.uniforms.crag=CRAG;const c=h=>`vec3(${lin(h).map(v=>v.toF
 vec3 G=normalize(cross(ex,ey)),an=abs(G);if(G.y<0.)G=-G;float pm=max(length(ex),length(ey)),S=rk?6.:4.6;int A=wall?(abs(sn.x)>abs(sn.z)?1:2):an.y>.62?0:an.x>an.z?1:2;
 #define FLAT(v) (A==0?vec3((v).x,0.,(v).y):A==1?vec3(0.,(v).y,(v).x):vec3((v).xy,0.))
 #define NEARBY(R,S) (1.-smoothstep(0.,.3,length(vRay+FLAT(o-p*S)/S)-(R)*(.74+.26*r)+.3)>holes())
-vec2 p=A==0?wq.xz:A==1?wq.zy:wq.xy,o;vec3 f=shard(p*S,pm*S,o);float r=hq(floor(o*9.));
+vec3 at=vec3((flatly-500.)/1.42,wq.y);vec2 p=A==0?at.xy:A==1?at.yz:at.xz,o;vec3 f=shard(p*S,pm*S,o);float r=hq(floor(o*9.));
 if(NEARBY(rk?crag.x:crag.y,S)){
 if(rk){vec2 tip=f.xy*${red?'.13':'.26'}+vec2(t1-.5,.5-abs(2.*t1-1.))*${red?'.32':'.85'};float tone=${red?'.87+.26':'.85+.30'}*f.z;
 ${red?`if(an.y<.75){float y=wq.y*15.+1.6*nq(p*1.3);tone*=.95+.10*hq(vec2(floor(y),7.));}`:`float l=nq(o/S*2.3+40.);if(l+.16*r>.74)gc=mix(gc,${c(X(HUE.sage,_s,.45))}*(.8+.4*f.z),.5);`}
 if(n<crag.x*.45){f=shard(p*15.,pm*15.,o);r=hq(floor(o*9.));if(NEARBY(crag.x*.45,15.)){tip+=f.xy*${red?'.09':'.22'};tone*=${red?'.93+.14':'.90+.20'}*f.z;}}
-fn=cn=normalize((wall?fn:normalize(mix(fn,G,.6)))-FLAT(tip));gc*=tone;
-}else{float w=1.-smoothstep(.36,.62,max(gc.r,gc.b));vec3 q=FLAT(f.xy)*.14*w;fn=normalize(fn-q);cn=normalize(cn-q);gc*=1.+(.26*f.z-.13)*w;}}}}`};
+tip*=1.-.7*air[20].y*smoothstep(.2,.6,G.y);fn=cn=normalize((wall?fn:normalize(mix(fn,G,.6)))-FLAT(tip));gc*=tone;
+}else{float w=(1.-smoothstep(.36,.62,max(gc.r,gc.b)))*(1.-.6*air[20].y);vec3 q=FLAT(f.xy)*.14*w;fn=normalize(fn-q);cn=normalize(cn-q);gc*=1.+(.26*f.z-.13)*w;}}}}`};
 
 /* ---------- one land's worth of it ---------- */
 class Upclose{
@@ -285,5 +285,5 @@ Object.assign(Upclose,{Cut,Sod,WOOD,LOW,CRAG,SHARDS,land});
 Upclose.hook=()=>{const near=t=>t.nigh_??=new Upclose(t),A=Trail.prototype,B=Backcountry.prototype,forest=A.forest,wild=B.forest,sort=A.sortTrees,far=B.sortTrees;
   A.forest=function(){forest.call(this);near(this).trees()};B.forest=function*(){yield*wild.call(this);near(this).trees()};
   A.sortTrees=function(p,cam){sort.call(this,p,cam);this.nigh_?.update(p,cam)};B.sortTrees=function(p,cam){far.call(this,p,cam);this.nigh_?.update(p,cam)};
-  const lay=A.scatterKit,flat=A.flatten;A.scatterKit=function(){lay.call(this);near(this).beds()};/* a tire's been over one, so it isn't how it was */A.flatten=function(i,j){flat.call(this,i,j);if(this.nigh_)this.nigh_.plan=null}};
+  const lay=A.scatterKit,flat=A.flatten;A.scatterKit=function(){lay.call(this);near(this).beds()};/* a tire's been over one, so it isn't how it was */A.flatten=function(...a){flat.apply(this,a);if(this.nigh_)this.nigh_.plan=null}};
 return Upclose})();
