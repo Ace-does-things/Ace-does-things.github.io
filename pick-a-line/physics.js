@@ -512,7 +512,7 @@ class Sim{
   /* the wave you push. At a walk it runs along ahead of the bumper and leaves a low spot behind it, right where the motor is. Stop, and it all comes back. Go too fast and it comes over the hood */
   bowwave(dt){const S=this.sea,P=this.P,c=this.ch,r=this.hull.rows,q=r[0].L>r[1].L?r[0]:r[1];let want=0;S.crest=S.over=0;if(q.L>-1e8){c.at([0,P.belly+.12,P.nose],A);const y=A[1],R=c.R;c.vel(A,C);const v=(C[0]-q.u)*R[2]+C[1]*R[5]+(C[2]-q.w)*R[8],k=clamp((q.L-y)/.25,0,1);
       if(v>0&&k){S.crest=Math.min(1.2,v*v/19.62)*k;c.at([0,P.hood,P.nose-.1],A);S.over=clamp(q.L+S.crest-A[1],0,.5);want=S.over>.02?S.over:-Math.min(.2,.85*S.crest)}}
-    S.go+=((want-S.bay)*9-1.5*S.go)*dt;S.bay+=S.go*dt}
+    S.go+=((want-S.bay)*9-1.5*S.go)*dt;/* coming over the top it only gets in as fast as the grille lets it, about a foot a second */if(S.bay>0&&S.go>.3)S.go=.3;S.bay+=S.go*dt}
   /* what it takes to stop a motor. Water to the spark and a gas motor misses, then quits, and it'll start again once it's dry. Diesels haven't got one. Water down the intake is worse, because it doesn't squash,
      and the harder it's breathing the sooner it gets a drink */
   choke(dt){const P=this.P,c=this.ch,y=this.under(),pipe=P.intake[1]>P.hood;let rev=0,on=false;for(const u of this.units)if(!u.off&&!this.dead){on=true;rev=Math.max(rev,u.we/u.u.wR)}else if(u.crank>0)rev=Math.max(rev,.12);
