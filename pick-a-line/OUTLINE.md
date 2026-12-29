@@ -310,6 +310,7 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - `node dev/lab.mjs` the dev screen, the repair button and every page of the manual. `node dev/roads.mjs` every bridge and fallen tree on every sheet. `node dev/under.mjs` over, off and under the bridges. `node dev/keep.mjs` closing the game partway through a job
 - `node dev/start.mjs` somebody new: one rig, what's locked, what opens it, the reset button, and a phone that already had his rigs on it. The other tests load `dev/mine.js`, which puts the dev password in
 - `node dev/garage.mjs` somebody who's just started, pressing everything in the garage: nothing they can press leaves them with a rig they can't keep, and every page can be put back
+- `node dev/fingers.mjs` fingers on the garage, Where to, driving and the map when the phone never says one of them lifted: one still looks around, two still zoom
 - `node dev/revs.mjs` over-revving: what's safe, what isn't, and what it costs you
 - `node dev/axle.mjs` axles you build: the numbers, every button on the bench, and buying one in the campaign. `ONLY=paper` for just the numbers, which is quick
 - `node dev/box.mjs` the same for gearboxes, transfer cases and driveshafts
