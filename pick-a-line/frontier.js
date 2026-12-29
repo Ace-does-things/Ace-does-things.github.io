@@ -158,10 +158,10 @@ class Frontier extends Backcountry{
 
   update(dt,sim,view,cam){const w=this.w,p=App.roam||sim.ch.x,O=this.org,c=cam.position,t0=performance.now();if(cam.far<2e4){cam.far=26e3;cam.updateProjectionMatrix()}if(Math.max(Math.abs(c.x-O.x),Math.abs(c.z-O.z))>ASPAN*.8)this.slideTo(c.x,c.z);
     const W=w.follow(p[0],p[2],2);this.slid(W);if(w.job)this.box();this.tend(dt);
-    // whatever's left of a couple of milliseconds goes to putting up scenery, far hills, and trees across the valley
-    while(performance.now()-t0<3.4){const g=this.todo[0];if(g){if(g.next().done)this.todo.shift();continue}const V=this.vistas.find(V=>!V.busy&&V.slips&&V.slips.every(s=>s.ready));if(V){this.todo.push(this.arrive(V));continue}if(w.vast.better?.ready&&!w.vast.busy){this.better(w.vast);continue}if(this.shading){if(this.shading.next().done)this.shading=null;continue}if(this.paper.work())continue;if((this.tick_=(this.tick_||0)+1)%3||!this.acrossFrom(p[0],p[2]))break}
+    // whatever's left of a couple of milliseconds goes to putting up scenery, far hills, and trees across the valley. One step of it happens no matter what, or a slow phone would get to a bridge before the bridge did
+    for(let n=0;!n||performance.now()-t0<3.4;n++){const g=this.todo[0];if(g){if(g.next().done)this.todo.shift();continue}const V=this.vistas.find(V=>!V.busy&&V.slips&&V.slips.every(s=>s.ready));if(V){this.todo.push(this.arrive(V));continue}if(w.vast.better?.ready&&!w.vast.busy){this.better(w.vast);continue}if(this.shading){if(this.shading.next().done)this.shading=null;continue}if(this.paper.work())continue;if((this.tick_=(this.tick_||0)+1)%3||!this.acrossFrom(p[0],p[2]))break}
     // haze lies in the valleys. Where the bottom of it is depends on which valley, and it thins out as you climb
-    const t=w.tract(c.x,c.z),low=t?t.lie.at(c.x,c.z)-165:AIR[11],to=Math.max(low,c.y-235)+(this.L.sits||0);this.low_=this.low_==null?to:this.low_+(to-this.low_)*Math.min(1,dt*.5);AIR[11]=this.low_;Trail.prototype.update.call(this,dt,sim,view,cam);this.sky.position.y=c.y-40;this.drift_(dt)}
+    const t=w.tract(c.x,c.z),low=t?t.lie.at(c.x,c.z)-165:AIR[11],to=Math.max(low,c.y-235)+(this.L.sits||0);if(Number.isFinite(to))this.low_=this.low_==null?to:this.low_+(to-this.low_)*Math.min(1,dt*.5);AIR[11]=this.low_;Trail.prototype.update.call(this,dt,sim,view,cam);this.sky.position.y=c.y-40;this.drift_(dt)}
   breathe(){super.breathe();if(this.low_!=null)AIR[11]=this.low_}
   // how high the low ground is around here, which is where mist lies. It follows you from one valley to the next
   dew(on){if(this.floor_==null)this.floor_=this.valley(this.org.x,this.org.z);super.dew(on)}
