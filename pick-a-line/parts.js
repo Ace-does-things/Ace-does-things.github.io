@@ -65,6 +65,7 @@ const EXTRAS=[
   {id:'flares',name:'Fender flares',part:'flares',lb:16,front:50,up:40,cost:120,tier:0,say:'Keeps mud off the windows.',re:/\b(fender )?flares\b/},
   {id:'mirrors',name:'Mirrors',part:'mirrors',lb:8,front:75,up:50,cost:40,tier:0,say:'See what’s behind you.',re:/(?<!tow )\bmirrors\b/},
   {id:'steps',name:'Side steps',part:'steps',lb:40,front:50,up:20,cost:80,tier:0,say:'Easier to climb in. They catch on rocks.',re:/\bside steps\b/},
+  {id:'tc',name:'Traction control',part:'traction control',lb:14,front:60,up:26,cost:650,tier:2,say:'A box of old ABS parts, talked into it. Drags the brake on whichever tire’s spinning, so the other one gets to work. Wants open diffs.',re:/\btraction control\b/},
   {id:'skid',name:'Skid plate',part:'skid plate',lb:78,front:52,up:17,cost:220,tier:0,say:'Slides over what would have hung you up, and keeps rocks out of the lines.',re:/\b(skid ?plates?|belly pan|full skid)\b/},
   {id:'guards',name:'Diff guards',part:'diff guard',lb:26,front:50,up:14,cost:90,tier:0,say:'The pumpkins slide instead of catch.',re:/\bdiff (guards?|armor)\b/},
   {id:'grille',name:'Grille guard',part:'grille guard',lb:72,front:122,up:36,cost:180,tier:0,say:'Takes the hit so the radiator doesn’t.',re:/\b(grille? guard|brush guard|bull ?bar|push ?bar)\b/},
@@ -91,6 +92,8 @@ const KITS={kit:{name:'Track kit',track:'all',belt:15,reach:1.22,cost:4800,tier:
 function putWeight(d,lb,front,up){const W=d.weight,n=Math.max(900,W+lb),k=lb/n;d.frontWeight=+clamp(d.frontWeight+(front-d.frontWeight)*k,25,75).toFixed(1);d.cgHeight=+clamp(d.cgHeight+(up-d.cgHeight)*k,14,150).toFixed(1);d.weight=Math.round(n)}
 const roofOf=d=>d.belly+3.5+d.body.tall,midway=d=>d.belly+10;
 /* ---------- the ways to change a rig. Each takes a build and changes it in place ---------- */
+// what to call each shape, and which truck has to be opened up before you can have it
+const SHAPES={cherokee:['Cherokee','cherokee'],samurai:['Samurai','samurai'],toyota:['Toyota','toyota'],ford:['F-150','f150'],square:['Square Suburban','suburban'],suburban:['Rounded Suburban','suburban']};
 const SWAP={
   // the frame. fn gets what's there and gives back what you want
   frame(d,fn){const was=Frame.pounds(d),q=Frame.tidy(fn({...Frame.of(d)}));if(Frame.same(q,Frame.came(d)))delete d.frame;else d.frame=q;putWeight(d,Frame.pounds(d)-was,50,d.belly+3)},
@@ -114,6 +117,8 @@ const SWAP={
   motor(d){const E=d.engine;return E.design?Forge.pounds(E.design):ENGINES.find(e=>e[1].name===E.name)?.[0]??(E.kind==='diesel'?700:520)},
   // one you built yourself, dyno run and all
   made(d,E){const was=fuelKind(normalize(d).engine);putWeight(d,Forge.pounds(E.design)-this.motor(d),d.body.parts.includes('bed engine')?18:92,midway(d)+8);d.engine={...E,motors:'one'};if(fuelKind(normalize(d).engine)!==was&&d.tank>60)delete d.tank;if(d.transmission.kind==='none')d.transmission=structuredClone(BOXES[0]);if(!d.transferCases.length)d.transferCases=[{name:'Transfer case',low:2.72}]},
+  // another shape of the same kind of body, at the size the real one is
+  shape(d,k){const p=PLATFORMS.find(p=>p.id===SHAPES[k][1]),b=normalize(buildOf(p)).body,was=Bare.skin(normalize(d));d.body.cut=k;for(const q of['width','nose','tail','tall'])d.body[q]=b[q];const lb=Bare.skin(normalize(d))-was;if(Math.abs(lb)>=5)putWeight(d,Math.round(lb),55,midway(d)+18)},
   engine(d,name){const b=ENGINES.find(e=>e[1].name===name);if(!b)return;const was=fuelKind(normalize(d).engine),bed=d.body.parts.includes('bed engine');putWeight(d,b[0]-this.motor(d),bed?18:92,midway(d)+8);d.engine={...b[1],motors:'one'};if(fuelKind(normalize(d).engine)!==was)delete d.tank;
     // a motor on its own needs no gearbox. Anything with pistons does
     if(b[1].kind==='electric'){d.transmission={name:'Direct drive',kind:'none',gears:[1],reverse:1}}else if(d.transmission.kind==='none')d.transmission=structuredClone(BOXES[0]);if(!d.transferCases.length&&b[1].kind!=='electric')d.transferCases=[{name:'Transfer case',low:2.72}]},

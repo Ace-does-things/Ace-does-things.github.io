@@ -62,6 +62,7 @@ Reusable components for: navigation buttons, information panels, instrument gaug
 
 - **Main menu:** large environmental vehicle scene, understated game title, vertically arranged navigation, restrained selection highlighting.
 - **Driving HUD:** speedometer, tachometer, fuel, coolant temperature, drivetrain status, compass, and navigation indicators.
+- **On foot:** nothing but one big button for whatever’s in front of you, one line over it, and a small way back in. With the saw: two sliders at most, a few small buttons, and everything else drawn in the world (a plumb string on the trunk, a line on the ground).
 - **Map:** topographic map styling, simplified roads, contour lines, waypoint markers, elevation, distance, and coordinates.
 - **Garage:** large vehicle preview, vehicle specifications, component categories, upgrade selection, and modification controls.
 - **Missions:** mission illustration, description, location, distance, elevation, and objectives.

@@ -5,6 +5,7 @@ const MAP=256,CELL=.25,GN=MAP/CELL,GW=GN+1,FN=GN*2,FW=FN+1,FC=CELL/2,HALF=MAP/2;
 const ROCK=0,DIRT=1,SAND=2,DUFF=3,MUD=4,SNOW=5,WOODS=6,GRAVEL=7,CONCRETE=8,ICE=9,GRASS=10; // GRASS drives like dirt with a little less bite
 SURF[GRASS]={name:'grass',mu:.64,rr:.045};for(const k in TREAD)TREAD[k][GRASS]=TREAD[k][DUFF];BELT.mu[GRASS]=1.2;BELT.rr[GRASS]=.047; // and the same for a track, or it locks up solid on the first green spot
 const MAPS={
+  open:{name:'Open country',tag:'It never runs out. Pick a direction',peak:0,big:true,open:true},
   forest:{name:'Forest roads',tag:'Two kilometers of logging country, and a blank map',peak:0,big:true},
   burn:{name:'Burned hills',tag:'Two kilometers of last summer’s fire, and the green it missed',peak:0,big:true},
   granite:{name:'High granite',tag:'Slabs, ledges and gold larches. Hardly a road in it',peak:0,big:true},
@@ -24,6 +25,8 @@ class World{
     const p=new Uint8Array(512),a=[...Array(256).keys()];for(let i=255;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}for(let i=0;i<512;i++)p[i]=a[i&255];this.p=p;
     this.h=new Float32Array(GW*GW);this.surf=new Uint8Array(GW*GW);this.shade=new Uint8Array(GW*GW).fill(128);this.jx=new Float32Array(GW*GW);this.jz=new Float32Array(GW*GW);this.f=new Float32Array(FW*FW);
     this.gx=0;this.gz=0;this.top=1e6;this.water=null;this.half=HALF;this.size=MAP;this.trees=[];this.plants=[];this.spots=[];this.route=[];this.grid=new Map();this.builds=[]}
+  // some places only want the noise it rolls, and not 30 MB of empty land to go with it
+  noiseOnly(){for(const k of['h','surf','shade','jx','jz','f'])this[k]=null;return this}
   n(x,y){const p=this.p,X=Math.floor(x),Y=Math.floor(y),u=x-X,v=y-Y,a=X&255,b=Y&255,U=u*u*u*(u*(u*6-15)+10),V=v*v*v*(v*(v*6-15)+10),A=p[a]+b,B=p[a+1&255]+b,h0=p[A&511]&7,h1=p[B&511]&7,h2=p[A+1&511]&7,h3=p[B+1&511]&7,u1=u-1,v1=v-1,l0=NX[h0]*u+NY[h0]*v,l2=NX[h2]*u+NY[h2]*v1,m=l0+U*(NX[h1]*u1+NY[h1]*v-l0);return m+V*(l2+U*(NX[h3]*u1+NY[h3]*v1-l2)-m)}
   fbm(x,y,o){let s=0,a=1,t=0;for(let i=0;i<o;i++){s+=a*this.n(x+i*17.3,y-i*9.1);t+=a;a*=.5;x*=2.03;y*=2.03}return s/t}
   ridge(x,y,o){let s=0,a=1,t=0;for(let i=0;i<o;i++){const q=1-Math.abs(this.n(x+i*31.7,y+i*11.9))*1.75;s+=a*q*q;t+=a;a*=.5;x*=2.1;y*=2.1}return s/t}
@@ -33,7 +36,7 @@ class World{
   surface(x,z){const i=clamp(Math.round((x+HALF)/CELL),0,GN),j=clamp(Math.round((z+HALF)/CELL),0,GN);return this.surf[i+j*GW]}
   level(){return this.water??-1e9} // how high the water stands at a spot
   isWater(x,z){return this.water!=null&&this.ground(x,z)<this.water}
-  treesNear(x,z,r){const o=[];for(let i=Math.floor((x-r)/8);i<=Math.floor((x+r)/8);i++)for(let j=Math.floor((z-r)/8);j<=Math.floor((z+r)/8);j++){const c=this.grid.get(i+','+j);if(c)for(const t of c)if(!t.down&&Math.hypot(t.x-x,t.z-z)<r)o.push(t)}return o}
+  treesNear(x,z,r){const o=[];for(let i=Math.floor((x-r)/8);i<=Math.floor((x+r)/8);i++)for(let j=Math.floor((z-r)/8);j<=Math.floor((z+r)/8);j++){const c=this.grid.get(i+','+j);if(c)for(const t of c)if(!t.down&&Math.hypot(t.x-x,t.z-z)<r)o.push(t)}if(this.posts)for(const t of this.posts)if(Math.hypot(t.x-x,t.z-z)<r)o.push(t);return o}
 
   /* ---------- the long shape of the land, usable past the edge of the map for scenery ---------- */
   macro(x,z){const m=this.map,s=this.sum,wx=x+24*this.n(x*.0115,z*.0115+5)+6*this.n(x*.03,z*.03+5),wz=z+22*this.n(x*.0115+40,z*.0115)+6*this.n(x*.03+40,z*.03),d=Math.hypot((wx-s.x)*this.sx,wz-s.z),P=MAPS[m].peak,u=clamp(1-d/168,0,1),up=smooth(-92,-46,z+7*this.n(x*.03,3.3));
@@ -142,6 +145,6 @@ class World{
     box('Stairs',26,30.5,-24,-12,(x,z)=>clamp(Math.floor((z+24)/.29)+1,0,10)*.178);
     box('Water pit, 34 inches',-20,-9,-52,-38,(x,z)=>-1.14*smooth(0,3.2,Math.min(z+52,-38-z))*smooth(0,1.2,Math.min(x+20,-9-x)),MUD);
     for(let j=0;j<GW;j++){for(let i=0;i<GW;i++){const x=i*CELL-HALF,z=j*CELL-HALF,k=i+j*GW,lot=Math.max(Math.abs(x)-56,Math.abs(z)-70),g=smooth(0,10,lot);let y=g*(1.1*this.fbm(x*.03,z*.03,3)+.5),s=lot>1.5+2*this.n(x*.1,z*.1)?(this.n(x*.08,z*.08)>.1?DIRT:GRASS):GRAVEL;if(lot<0)y+=.012*this.n(x*.9,z*.9);for(const b of B)if(x>=b.x0-1e-6&&x<=b.x1+1e-6&&z>=b.z0-1e-6&&z<=b.z1+1e-6){const v=b.f(x,z);if(v>.004||v<-.01){y=v;s=b.s}}h[k]=y;S[k]=s}if(j%128===0)yield .1+.3*j/GW}
-    this.water=-.28;for(let i=0;i<70;i++){const x=12+this.R()*15,z=-46+this.R()*14,r=.25+this.R()*.42;this.stamp(x,z,r,r*(.65+this.R()*.4))}}
+    this.water=-.28;this.stones=[];for(let i=0;i<70;i++){const x=12+this.R()*15,z=-46+this.R()*14,r=.25+this.R()*.42,t=r*(.65+this.R()*.4);this.stones.push([x,z,r,t]);this.stamp(x,z,r,t)}}
 }
 if(typeof module!=='undefined')module.exports={World,MAPS};

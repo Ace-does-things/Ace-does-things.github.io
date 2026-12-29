@@ -40,7 +40,7 @@ class Free extends Win{
 class Wilds extends Country{
   constructor(word,was){super('open',word);const A=this.atlas=new Atlas(word);this.open_=true;this.p=A.p;this.seedN=hash(A.word+'|open|stones');this.half=Infinity;this.size=ASPAN;this.name=nameOf('open',rng(hash(this.seed+'|open')));this.sheets=new Map();this.waiting=new Map();this.burn=true;this.max=1e5;this.was=was||null;
     this.crew=new Crew(A.word,A);this.wide=new Vista(16,9,3);this.vast=new Vista(128,8,1);
-    const via=(k,none)=>({at:(x,z)=>{const t=this.tract(x,z);return t?t[k].at(x,z):none}});for(const[k,v]of[['steep',.4],['flat',0],['hollow',0],['woods',.5],['stand',1],['slabs',0]])this[k]=via(k,v);
+    const via=(k,none)=>({at:(x,z)=>{const t=this.tract(x,z);return t?t[k].at(x,z):none}});for(const[k,v]of[['steep',.4],['flat',0],['hollow',0],['woods',.5],['stand',1],['stony',0]])this[k]=via(k,v);
     // blocks of trees are kept on the sheet they stand on. A block's number says which
     const of=K=>{for(const t of this.sheets.values()){const j0=t.lz/32,i0=t.lx/32,i=Math.floor((K-j0)/4096);if(K-i*4096<j0+64&&i>=i0&&i<i0+64)return t.blocks}};this.blocks={get:K=>of(K)?.get(K),has:K=>!!of(K)?.has(K),set:(K,v)=>of(K)?.set(K,v),delete:K=>of(K)?.delete(K)};
     this.land={at:(x,z)=>{const t=this.tract(x,z);return t?t.land.at(x,z):this.wide.has(x,z)?this.wide.at(x,z):this.vast.at(x,z)},soft:(x,z)=>{const t=this.tract(x,z);return t?t.land.soft(x,z):this.wide.at(x,z)},slope:(x,z,d=8)=>{const L=this.land;return Math.hypot(L.at(x+d,z)-L.at(x-d,z),L.at(x,z+d)-L.at(x,z-d))/(2*d)}}}
@@ -73,7 +73,9 @@ class Wilds extends Country{
   // one that's back from the crew gets put together over a few frames
   settle(ms){const t0=performance.now();for(const[K,w]of this.waiting){if(!w.slip.ready)continue;if(w.slip.err){this.waiting.delete(K);continue}w.wake??=Tract.wake(w.slip.o,this.atlas);for(;;){const r=w.wake.next();if(r.done){this.waiting.delete(K);this.sheets.set(K,r.value);this.gather();this.onarrive?.(r.value);return true}if(performance.now()-t0>ms)return true}}return false}
   // the lists other code goes through. Whatever somebody else put in one stays in it
-  gather(){this._web=null;const S=[...this.sheets.values()];for(const k of['roads','creeks','pads','decks','logs','spots','posts','units']){const mine=(this[k]||[]).filter(q=>!q.tract&&!q.sheet_);this[k]=mine;for(const t of S)for(const q of t[k]||[]){if(k==='posts'||k==='spots')q.sheet_=1;else q.tract=t;this[k].push(q)}}}
+  gather(){this._web=null;const S=[...this.sheets.values()];for(const k of['roads','creeks','pads','decks','logs','spots','posts','units']){const mine=(this[k]||[]).filter(q=>!q.tract&&!q.sheet_);this[k]=mine;for(const t of S)for(const q of t[k]||[]){if(k==='logs'&&q.hit&&q.hit.log!==q)continue;/* somebody cut that one up */if(k==='posts'||k==='spots')q.sheet_=1;else q.tract=t;this[k].push(q)}}
+    // whoever goes from a log or a washout to its road does it by number, and that's its place in this list
+    let n=0;for(const t of S){t.roads.forEach((r,i)=>{for(const h of r.hits)h.r=n+i});for(const l of t.logs)l.road=n+(l.rd??=l.road);n+=t.roads.length}}
 
   /* ---------- getting going ---------- */
   // a good place to start: on the mainline in the woods, as close to the middle of the world as there is one

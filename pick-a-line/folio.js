@@ -82,6 +82,8 @@ class Folio{
   // the nearest road you know about: {d, name, kind}. Built land knows their names. Anywhere else it's only a line on the map
   road(x,z,most=400){let b=null,d=most;const I0=Math.round((x-most)/ASPAN),I1=Math.round((x+most)/ASPAN),J0=Math.round((z-most)/ASPAN),J1=Math.round((z+most)/ASPAN);for(let J=J0;J<=J1;J++)for(let I=I0;I<=I1;I++){if(!this.pages.has(I+','+J)&&!this.have.has(I+','+J))continue;const p=this.page(I,J);if(p.t)for(const r of p.t.roads)r.pts.forEach((q,i)=>{if(!p.ink[r.k0+i]&&!p.spy[r.k0+i])return;const e=Math.hypot(q.x-x,q.z-z);if(e<d){d=e;b=r.name||r.no}});else for(const r of p.lines)for(let i=2;i<r.l.length;i+=2){const ax=I*ASPAN+r.l[i-2],az=J*ASPAN+r.l[i-1],dx=I*ASPAN+r.l[i]-ax,dz=J*ASPAN+r.l[i+1]-az,u=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1),e=Math.hypot(ax+dx*u-x,az+dz*u-z);if(e<d){d=e;b={main:'the main road',good:'a good road',rough:'a rough road',old:'an old road',jeep:'a jeep trail'}[r.kind]}}}return b?{d,name:b}:null}
   roads(){}all(){}
+  // its pictures are small ones. Shrink them to nothing and the phone has that back right away
+  free(){for(const c of[...[...this.prints.values()].map(p=>p.c),...Object.values(this.layers).map(l=>l.c),this.mist])if(c)c.width=c.height=0;this.prints.clear();this.layers={};this.mist=null}
 }
 // which sides of a square a contour goes in and out of, by which corners are above it. Sides are 0 top, 1 far, 2 bottom, 3 near, the way ground() counts them
 const SIDES=[[],[3,0],[0,1],[3,1],[1,2],[3,2,0,1],[0,2],[3,2],[2,3],[0,2],[0,3,1,2],[1,2],[1,3],[0,1],[0,3],[]].map(l=>Uint8Array.from(l));

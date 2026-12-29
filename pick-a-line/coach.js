@@ -19,4 +19,6 @@ const Coach={known:null,up:new Map(),time:{},clock:0,
   place(o,c){const e=this.find(c.at),h=$('hud').getBoundingClientRect();if(!c.at)return;if(!e||e.hidden){o.b.style.display='none';return}o.b.style.display='';const r=e.getBoundingClientRect(),w=o.b.offsetWidth||150,x=r.left+r.width/2-h.left,m=clamp(x,w/2+8,h.width-w/2-8);o.b.style.left=m+'px';o.b.style.setProperty('--tip',(x-m).toFixed(0)+'px');o.b.style.top=(c.under?r.bottom+10:r.top-11)-h.top+'px';if(o.t){o.t.style.left=x+'px';o.t.style.top=r.top+r.height*(c.move==='y'?.6:.5)-h.top+'px'}},
   drop(id){const o=this.up.get(id);if(!o)return;o.b.remove();o.t?.remove();this.up.delete(id)},
   learn(id){this.drop(id);if(this.known.has(id))return;this.known.add(id);this.pref('taught',[...this.known])},
-  clear(){for(const id of[...this.up.keys()])this.drop(id)}};
+  clear(){for(const id of[...this.up.keys()])this.drop(id)},
+  // one plain line the first time something comes up, anywhere. True if it got said
+  once(id,text,secs=8){if(!this.pref)return false;const l=this.told??=new Set(this.pref('told')||[]);if(l.has(id))return false;l.add(id);this.pref('told',[...l]);App.tip(text);return true}};

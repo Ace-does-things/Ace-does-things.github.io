@@ -19,7 +19,7 @@ const WAX='#c8452f',Chart={rim:22,open:false,pen:false,k:1,x:0,z:0,w:0,h:0,from:
   bed(g,d){if(App.world.open_)return;const w=this.w*d,h=this.h*d,m=App.world.half,s=App.world.size*this.k*d,x=this.X(m)*d,y=this.Y(m)*d,e=this.rim*d,t=g.createLinearGradient(0,0,0,h);t.addColorStop(0,'#333d41');t.addColorStop(1,'#1d2426');g.fillStyle=t;g.fillRect(0,0,w,h);if(x<-e&&y<-e&&x+s>w+e&&y+s>h+e)return;
     g.fillStyle='#0a0d0e0d';for(let i=1;i<14;i++){const o=e+i*2.2*d;g.fillRect(x-o,y-o+8*d,s+2*o,s+2*o)}g.fillStyle='#e6dac2';g.fillRect(x-e,y-e,s+2*e,s+2*e);g.fillStyle='#fff6';g.fillRect(x-e,y-e,s+2*e,d)},
   // open country has no edge to print on, so it goes in the corner
-  edges(g,d){if(App.world.open_){Roam.key(g,(this.w-34)*d,(this.h-(this.beside?14:this.bar+12))*d,this.k*d,d,Math.min(210,this.w*.36)*d);return}const n=8,W=App.world,q=W.size/n,sz=22*d,m=W.half,s=W.size*this.k*d,X0=this.X(m)*d,Y0=this.Y(m)*d,e=this.rim*d;
+  edges(g,d){if(App.world.open_){Roam.key(g,(this.w-Math.max(40,this.sl+28))*d,(Math.max(12,this.st)+34)*d,this.k*d,d,Math.min(190,this.w*.34)*d);return}const n=8,W=App.world,q=W.size/n,sz=22*d,m=W.half,s=W.size*this.k*d,X0=this.X(m)*d,Y0=this.Y(m)*d,e=this.rim*d;
     for(let i=1;i<4;i++){const a=X0-e+(s+2*e)*i/4;g.fillStyle='#0000001c';g.fillRect(a,Y0-e,1.5*d,s+2*e);g.fillStyle='#ffffff1f';g.fillRect(a+1.5*d,Y0-e,1.5*d,s+2*e)}{const b=Y0-e+(s+2*e)/2;g.fillStyle='#0000001c';g.fillRect(X0-e,b,s+2*e,1.5*d);g.fillStyle='#ffffff1f';g.fillRect(X0-e,b+1.5*d,s+2*e,1.5*d)}
     g.strokeStyle='#4a4339';g.lineWidth=1.4*d;g.strokeRect(X0,Y0,s,s);
     // what it's called, and how long that is on the ground, along the bottom edge

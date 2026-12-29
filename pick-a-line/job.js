@@ -6,12 +6,14 @@ const pick1=l=>l[Math.floor(Math.random()*l.length)],hm=t=>{t=((t%1440)+1440)%14
 const dice=a=>{const f=()=>{const a=f.s=f.s+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};f.s=a;return f};
 // something about the job just changed. keep.js wants to know, because that's a moment to write down
 const stir=()=>{const J=App.job;if(J)J.fx++};
+// the same for free roam, going by the sky, the hour and the place. The desert runs hot, and up in the snow it never gets over freezing
+const mercury=(L,map)=>{const t=Job.prototype.warmth.call({T:{L},def:{dry:map==='red'}});return map==='snow'?Math.min(t,L.hour==='night'?-14:-3):t};
 class Job{
-  constructor(def,o){Object.assign(this,{def,place:`Sheet ${def.sheet}, ${SHEETS[def.sheet].name}`,from:def.from,truck:def.truck,id:def.id,title:def.title,sheet:def.sheet,hour:def.hour||'morning.clear',pack:[...(o.pack||[])],cargo:structuredClone(def.cargo||[]),pack0:[...(o.pack||[])],rng:dice(hash(def.id+(o.n||0))),log:[],ids:0,fx:0,said:[],lines:[],also:[],goals:[],tasks:[],watch:[],bad:[],bill:[],
-    clock:def.at??8*60,spent:0,jolt:0,jolts:0,leaks:0,drips:0,charge:1,flat:false,torch:0,each:[],marks:[],over:null,mapped0:0,n:o.n||0})}
+  constructor(def,o){Object.assign(this,{def,place:`Sheet ${sheetTag(def.sheet)}, ${SHEETS[def.sheet].name}`,from:def.from,truck:def.truck,id:def.id,title:def.title,sheet:def.sheet,hour:def.hour||'morning.clear',pack:[...(o.pack||[])],cargo:structuredClone(def.cargo||[]),pack0:[...(o.pack||[])],rng:dice(hash(def.id+(o.n||0))),log:[],ids:0,fx:0,said:[],lines:[],also:[],goals:[],tasks:[],watch:[],bad:[],bill:[],
+    clock:def.at??8*60,spent:0,jolt:0,jolts:0,leaks:0,drips:0,charge:1,flat:false,torch:0,each:[],marks:[],over:null,mapped0:0,n:o.n||0,dt:1/60})}
   /* ---------- the rig, with everything on it ---------- */
   load(o){const stuff=[],d=structuredClone(o),[,y,z]=Hold.bed(o),rack=o.body.parts.some(p=>p.includes('roof rack')),T=o.tires;for(const k of this.pack){const up=['boards','fuel','water','jack'].includes(k)&&rack?o.belly+3.5+o.body.tall+8:y+9;stuff.push({lb:Hold.weigh([k],T),up,back:up>y+9?undefined:z})}for(const c of this.cargo)stuff.push({lb:c.lb*(c.n||1),up:y+(c.high||16),back:z});
-    d.extras=[...(d.extras||[]),...Hold.show(o,this.pack,this.cargo)].slice(0,60);this.lb=stuff.reduce((s,x)=>s+x.lb,0);return Hold.load(d,stuff)}
+    d.extras=[...(d.extras||[]),...Hold.show(o,this.pack,this.cargo)].slice(0,60);this.lb=stuff.reduce((s,x)=>s+x.lb,0);const k=Hold.load(d,stuff);this.o_=k.o;return k}
   get weight(){return Math.round(this.sim.P.total/LB)}
   // what you packed, plus what's bolted to the rig and does the same thing
   has(k){return this.pack.includes(k)||{air:'onboard air',bedroll:'roof tent'}[k]&&Shop.o.body.parts.includes({air:'onboard air',bedroll:'roof tent'}[k])}
@@ -28,7 +30,7 @@ class Job{
   keep(k,id,s=this.rng.s,x){if(id<0||this.re)return;const c=this.sim.ch,q=v=>Math.round(v*100)/100;this.log.push([k,id,q(this.run.time),q(c.x[0]),q(c.x[2]),q(Math.atan2(c.R[2],c.R[8])*10)/10,q(c.v[0]),q(c.v[2]),this.still?1:0,s,q(this.T.fire?.t||0),this.bad.map(b=>b.k).join(),...(x?[x]:[])])}
   get x(){return this.sim.ch.x}far(p){return Math.hypot(p.x-this.x[0],p.z-this.x[2])}get still(){return this.re?!!this.still_:Hands.held||Math.hypot(this.sim.ch.v[0],this.sim.ch.v[2])<.12}
   get now(){return this.clock+(this.run?(this.run.time-this.t0)/60:0)}
-  tick(dt){if(!this.on||this.over)return;const S=this.sim;App.thicken(dt);this.radio(dt);
+  tick(dt){if(!this.on||this.over)return;const S=this.sim;this.dt=dt;App.thicken(dt);this.radio(dt);
     if(this.poll('!','?',0,this.main.wait))this.go_(this.main);for(const q of this.side)if(!q.wait){this.keep('!',q.id);this.go_(q)}else if(this.poll('!','?',q.id,q.wait))this.go_(q);this.side=this.side.filter(q=>!q.over);for(let i=this.watch.length-1;i>=0;i--){const w=this.watch[i];if(this.poll('w','u',w.id,w.when)){this.watch.splice(i,1);w.go()}}
     // slow things: a leak, a battery going flat, the ride
     if(this.look_){const g=this.look_,C=App.C;g.t-=dt;if(g.t<=0||!this.still||C.touched){this.look_=null}else{const R=S.ch.R,a=Math.atan2(g.x-this.x[0],g.z-this.x[2])-Math.atan2(R[2],R[8])-C.yaw;C.yaw+=Math.atan2(Math.sin(a),Math.cos(a))*(1-Math.exp(-dt*1.6));C.idle=0;C.pitch+=((C.mode===1?0:.12)-C.pitch)*(1-Math.exp(-dt*1.6))}}
@@ -113,7 +115,7 @@ class Job{
     if(W.big&&this.has('drone')&&(this.flown||0)<2)o.push({name:'Send up the drone',sub:this.flown?'Last battery':'Two batteries',icon:'drone',mins:3,go:()=>{this.flown=(this.flown||0)+1;App.fly()}});
     if(W.big)o.push({name:'Walk ahead',sub:'See it before you drive it',icon:'boot',go:()=>App.walk(true),now:1});
     if(W.big&&App.goal&&!this.noradio)o.push({name:'Ask June for another way',icon:'radio',mins:2,key:['ask'],go:()=>this.ask()});
-    if(this.has('bedroll')&&this.sleep)o.push({name:this.sleep.name,icon:'moon',need:['bedroll'],mins:this.sleep.mins,key:['sleep'],go:()=>this.sleep.go()});
+    if((this.has('bedroll')||Camp.warm(this))&&this.sleep)o.push({name:this.sleep.name,icon:'moon',need:Camp.warm(this)?[]:['bedroll'],mins:this.sleep.mins,key:['sleep'],go:()=>this.sleep.go()});
     if(W.big&&(App.D.rolled>1.5||this.offRoad>3))o.push(S.P.winch>0?{name:'Winch it back up to the road',icon:'hook',mins:20,last:.5,sound:'winch',go:()=>App.act.recover(true)}:{name:'Get pulled back up to the road',sub:'June finds somebody with a winch',icon:'hook',mins:40,last:.5,sound:'winch',go:()=>App.act.recover(true)});
     if(this.bad.length||S.dead||S.wheels.some(w=>w.broke||w.flat)||S.axles.some(a=>a.strip||a.cut)||S.units.some(u=>u.lost)||App.D.rolled>1.5||this.run.rescue>1)o.push({name:'Call Dell for a tow',sub:'He’ll come get you, and that’s the job over',icon:'radio',mins:90,last:1,go:()=>{this.towed=1;this.fail('He brought the wrecker and didn’t say much.')}});
     for(const q of o){q.lack=lack(q.need);if(q.lack.length)q.off=1}return o.sort((a,b)=>(a.last||0)-(b.last||0)||(b.main||0)-(a.main||0)||(a.off||0)-(b.off||0))}
@@ -137,11 +139,12 @@ class Job{
 
   /* ---------- how it ends ---------- */
   pay(name,usd){this.fx++;this.bill.push([name,Math.round(usd)])}
-  done(){if(this.over)return;this.goal('');const paper=this.T.paper,map=paper?Math.max(0,paper.ink-this.mapped0):0;this.over={ok:true,time:Math.round((this.run.time-this.t0)/60),mapped:map,broke:[...new Set(this.run.broke)],dents:this.run.dents||0};Career.finish(this)}
+  // done with somebody still in the back, or a calf: how was the ride?
+  done(){if(this.over)return;if(this.soft?.fine)this.settle('Rough ride down','Easy ride down');this.goal('');const paper=this.T.paper,map=paper?Math.max(0,paper.ink-this.mapped0):0;this.over={ok:true,time:Math.round((this.run.time-this.t0)/60),mapped:map,broke:[...new Set(this.run.broke)],dents:this.run.dents||0};Career.finish(this)}
   fail(why){if(this.over)return;this.lines.length=0;Voice.stop();if(this.line)this.hush();this.over={ok:false,why,time:Math.round((this.run.time-this.t0)/60),mapped:0,broke:[...new Set(this.run.broke)]};Career.finish(this)}
   // how far off the edge of the closest road you are
   get offRoad(){const q=this.W.roadHere(this.x[0],this.x[2]);if(q)return this.W.decks.some(d=>{const a=this.x[0]-d.x,b=this.x[2]-d.z,t=a*d.ux+b*d.uz;return Math.abs(t)<d.l&&this.x[1]<d.y+d.g*t-.4&&Math.abs(a*d.uz-b*d.ux)<d.w+8})?9:q[0]-ROADS[q[4].kind].w;return 9}
   // is there something here worth getting out for?
-  get handy(){const S=this.sim;if(!S)return false;return this.tasks.some(t=>t.near())||this.bad.length>0||!!S.dead||S.units.some(u=>u.bent&&!u.trued)||S.temp>108||S.wheels.some(w=>w.broke||w.flat)||S.axles.some(a=>a.strip&&!a.free||a.cut==='shaft'||a.sag&&this.has('welder'))||S.units.some(u=>u.warm>1||u.lost?.c&&!u.taken)||S.bow>.12&&(S.P.winch>0||this.has('welder'))||App.light?.()===0&&!this.torch&&this.has('lamp')||!!this.W.big&&this.W.roads.some(r=>r.hits.some(h=>(h.t==='log'||(h.t==='gully'||h.t==='berm')&&!(h.dug>0)&&h.a>.3)&&Math.hypot(h.x-this.x[0],h.z-this.x[2])<11))}
+  get handy(){const S=this.sim;if(!S)return false;return this.tasks.some(t=>t.near())||this.bad.length>0||!!S.dead||S.units.some(u=>u.bent&&!u.trued||u.blown>.5)||S.temp>108||S.wheels.some(w=>w.broke||w.flat)||S.axles.some(a=>a.strip&&!a.free||a.cut==='shaft'||a.sag&&this.has('welder'))||S.units.some(u=>u.warm>1||u.lost?.c&&!u.taken)||S.bow>.12&&(S.P.winch>0||this.has('welder'))||App.light?.()===0&&!this.torch&&this.has('lamp')||!!this.W.big&&this.W.roads.some(r=>r.hits.some(h=>(h.t==='log'||(h.t==='gully'||h.t==='berm')&&!(h.dug>0)&&h.a>.3)&&Math.hypot(h.x-this.x[0],h.z-this.x[2])<11))}
   stop(){this.on=false;Voice.stop();this.meter=null;App.gauge?.();this.lines.length=0;this.line=null;document.documentElement.style.setProperty('--rh','0px');App.goal=null;for(const k of['radio','out','work'])$(k).hidden=true;App.lamps?.(1,0)}
 }

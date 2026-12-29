@@ -24,7 +24,7 @@ const Sound={ac:null,lib:null,bufs:new Map(),loops:new Map(),vol:{music:.7,sound
   /* ---------- files ---------- */
   library(){return this.wait??=fetch('sound/library.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(l=>{const w=this.where={};for(const[f,o]of Object.entries(l))if(o.at)for(const[k,v]of Object.entries(o.at))if(!f.startsWith('eng-'))w[k]={f,at:v[0],len:v[1]};this.lib=l;return l}).catch(e=>{console.warn('sound library',e);this.wait=null;return null})},
   // one file, opened once however many things ask for it. Library files start with a tick at .03 s, which shows where this phone's decoder put zero
-  open(n){let p=this.bufs.get(n);if(p)return p;const job={b:null,zero:0};p=(async()=>{const r=await fetch('sound/'+n+'.mp4');if(!r.ok)throw Error(n+' '+r.status);const raw=await r.arrayBuffer(),b=await new Promise((ok,no)=>{const q=this.ac.decodeAudioData(raw,ok,no);q?.then?.(ok,no)});
+  open(n){let p=this.bufs.get(n);if(p)return p;const job={b:null,zero:0};p=(async()=>{const r=await fetch('sound/'+n+'.mp4');if(!r.ok)throw Error(n+' '+r.status);const raw=await r.arrayBuffer(),b=await(raw.byteLength>1e6&&!this.lib?.[n]?Tape.open(this.ac,raw):Tape.unpack(this.ac,raw));if(b instanceof Tape){job.tape=b;return job}
       if(this.lib?.[n]){const d=b.getChannelData(0),sr=b.sampleRate;let m=0,k=0;for(let i=0;i<.15*sr;i++){const a=Math.abs(d[i]);if(a>m){m=a;k=i}}if(m>.3)job.zero=k/sr-.03}job.b=b;return job})();p.job=job;this.bufs.set(n,p);p.catch(e=>{console.warn('sound',n,e?.message||e);setTimeout(()=>this.bufs.delete(n),2e4)});return p},
   shut(n){this.bufs.delete(n)},ready(n){const j=this.bufs.get(n)?.job;return j?.b?j:null},
   // have these on hand before they're wanted
@@ -45,7 +45,7 @@ const Sound={ac:null,lib:null,bufs:new Map(),loops:new Map(),vol:{music:.7,sound
 
   /* ---------- music ---------- */
   async music(n,{fade=1.8,rise=.02,vol=1}={}){if(!this.ac||this.tune?.n===n)return;const old=this.tune,me=this.tune=n?{n}:null;if(old)this.hush(old,fade);if(!n)return;await this.library();const f=await this.open(n).catch(()=>null);if(this.tune!==me)return;if(!f){this.tune=null;return}
-    const ac=this.ac,t=ac.currentTime,s=ac.createBufferSource(),g=ac.createGain(),L=this.lib?.music?.[n];s.buffer=f.b;if(L){s.loop=true;s.loopStart=L[0];s.loopEnd=L[0]+L[1]}g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+Math.max(.02,rise));s.connect(g).connect(this.mus);s.start(t);Object.assign(me,{s,g,vol});s.onended=()=>{g.disconnect();if(this.tune===me){this.tune=null;this.shut(n);this.over?.(n)}}},
+    const ac=this.ac,t=ac.currentTime,s=f.tape?.reel()||ac.createBufferSource(),g=ac.createGain(),L=this.lib?.music?.[n];if(f.tape){if(L)s.loop(...L)}else{s.buffer=f.b;if(L){s.loop=true;s.loopStart=L[0];s.loopEnd=L[0]+L[1]}}g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+Math.max(.02,rise));s.connect(g).connect(this.mus);s.start(t);Object.assign(me,{s,g,vol});s.onended=()=>{g.disconnect();if(this.tune===me){this.tune=null;this.shut(n);this.over?.(n)}}},
   hush(o,fade){if(!o.s)return;const t=this.ac.currentTime,p=o.g.gain;p.cancelScheduledValues(t);p.setValueAtTime(p.value,t);p.linearRampToValueAtTime(0,t+fade);o.s.onended=()=>o.g.disconnect();try{o.s.stop(t+fade+.05)}catch{}setTimeout(()=>{if(this.tune?.n!==o.n)this.shut(o.n)},fade*1e3+400)},
   lean(v,k=.6){const o=this.tune;if(o?.g){o.g.gain.cancelScheduledValues(0);o.g.gain.setTargetAtTime(v,this.ac.currentTime,k)}},
   // the short pieces: a flag, the summit, something new. Everything else steps back for a moment
@@ -85,14 +85,16 @@ const Sound={ac:null,lib:null,bufs:new Map(),loops:new Map(),vol:{music:.7,sound
   stopEngine(){const e=this.eng;if(!e)return;this.eng=null;if(e.v)this.drop(e.v);e.wind?.stop();for(const k of['motor','pump','reactor','gears','belt'])if(this.loops.has(k))this.bed(k,0,1,.12)},
 
   /* ---------- the drive ---------- */
+  // it caught. It revs up a little when it does
+  fires(){const e=this.eng;if(e&&this.ac&&!e.servo){e.born=this.ac.currentTime;e.flare=Math.max(e.flare||0,.35)}},
   rest(on){Voice.hold(on);if(this.ac)this.world.gain.setTargetAtTime(on?0:1,this.ac.currentTime,.08)}, // pause: the rig goes quiet, the place doesn't
   update(sim,c,cab,dt,cam,world,L){const ac=this.ac;if(!ac||ac.state!=='running')return;this.tk=(this.tk||0)+dt;if(this.tk<.028)return;dt=this.tk;this.tk=0;const t=ac.currentTime,u=sim.units[0],e=this.eng,Z=this.last,set=(n,v,r,k,b)=>this.bed(n,v,r,k,b);
     if(Z.cab!==cab){Z.cab=cab;this.cab.frequency.setTargetAtTime(cab?2600:18000,t,.08)}
-    if(e){const v2=sim.dead?0:c.throttle||0;e.load+=(v2-e.load)*(1-Math.exp(-dt*9));const r=clamp(u.we/u.u.wR,0,1.1),out=Math.abs(u.out||0),low=u.u.cases?.[u.range]||1;
-      if(e.v&&!e.servo){const age=t-e.born,fl=age<0?0:e.flare*Math.exp(-age/.32)*1.1,rpm=Math.min(u.we,u.u.wR*1.55)*30/PI*(1+fl)*(1+.006*Math.sin(t*3.1)*Math.sin(t*1.3)),vol=age<0||sim.dead?0:cab?1.0:.92;this.run(e.v,rpm,e.load+fl*.4,vol,u.bent||0);
+    if(e){const dead=sim.dead||!!u.off,v2=dead?0:c.throttle||0;e.load+=(v2-e.load)*(1-Math.exp(-dt*9));const r=clamp(u.we/u.u.wR,0,1.1),out=Math.abs(u.out||0),low=u.u.cases?.[u.range]||1;
+      if(e.v&&!e.servo){const age=t-e.born,fl=age<0?0:e.flare*Math.exp(-age/.32)*1.1,rpm=Math.min(u.we,u.u.wR*1.55)*30/PI*(1+fl)*(1+.006*Math.sin(t*3.1)*Math.sin(t*1.3)),vol=age<0||dead?0:cab?1.0:.92;this.run(e.v,rpm,e.load+fl*.4,vol,Math.min(u.u.cyl||8,(u.bent||0)+(u.blown>.5?1:0)+(u.miss>.2?Math.ceil(u.miss*(u.u.cyl||8)*.6):0)));
         // valves that can't keep up clatter, and it's not a good sound
         if(u.u.valves&&u.we>u.u.valves*.985&&!sim.dead&&!(t<Z.clat)){Z.clat=t+.045+.02*Math.random();this.play('clunk1',{vol:.10+.08*Math.random(),rate:3+1.2*Math.random(),len:.08,bus:'world'})}
-        e.wind?.step(dt,{rpm,red:u.u.wR*30/PI,load:e.load,psi:u.u.lag?u.psi:u.u.curve?u.full*e.load:null,shut:u.shiftT>0&&!u.u.fluid,off:!!sim.dead||age<0})}
+        e.wind?.step(dt,{rpm,red:u.u.wR*30/PI,load:e.load,psi:u.u.lag?u.psi:u.u.curve?u.full*e.load:null,shut:u.shiftT>0&&!u.u.fluid,off:dead||age<0})}
       else if(e.servo){const w=clamp(u.we/u.u.wR,0,1),q=clamp(Math.abs(u.T)/u.u.Tmax,0,1);if(e.whine==='motor')set('motor',(.05+.30*q)*Math.min(1,w*16),.10+2.7*w);else set('pump',.10+.26*q,.82+.22*q+.12*w);if(e.hum)set('reactor',.30+.22*q,1+.05*q);if(e.v){e.rpm=(e.rpm||1100)+((1050+1500*Math.pow(clamp(Math.abs(u.T*u.we)*sim.units.length/(u.u.Pmax*sim.units.length+1),0,1),.6))-(e.rpm||1100))*(1-Math.exp(-dt*1.4));this.run(e.v,e.rpm,.12+.7*q,t<e.born?0:.55)}}
       // a steering pump up against its valve
       if(sim.hs&&sim.P.helm.pump&&e.whine!=='pump'){const q=sim.hs.psi;set('pump',q>.45?.20*Math.pow((q-.45)/.55,1.6):0,.84+.50*(sim.P.helm.volt?.4:clamp(u.we/u.u.wR,0,1))+(sim.hs.foam?.25:0))}
@@ -113,7 +115,7 @@ const Sound={ac:null,lib:null,bufs:new Map(),loops:new Map(),vol:{music:.7,sound
     let twist=0;sim.springs.forEach((s,i)=>{const d=(Z['s'+i]??s.s)-s.s;Z['s'+i]=s.s;twist+=Math.abs(d)/dt});if(twist>.35&&run<2.6&&!(t<Z.creak)&&Math.random()<dt*(1.1+twist)){const leaf=sim.P.axles.some(a=>a.susp.type.startsWith('leaf'));Z.creak=t+(leaf?1.5:3.5)+Math.random()*3;this.play('creak'+(1+Math.floor(Math.random()*3)),{vol:(leaf?.13:.06)*Math.min(1.6,twist),rate:.8+.4*Math.random(),pan:Math.random()*.8-.4,bus:'world'})}
     // the winch leans into its load
     const W=sim.winch,k=clamp(W.T/(sim.P.winch||1),0,1);set('winch',W.on&&c.reel?.30+.10*k:0,(c.reel<0?1.18:1.05)-.34*k,.05);if(W.on&&k>.35&&!(t<Z.rope)&&Math.random()<dt*.9*k){Z.rope=t+2.2;this.play('rope',{vol:.16*k,rate:.85+.3*Math.random(),bus:'world'})}
-    this.place(world,L,cab,dt,sim.ch.x,Math.hypot(...sim.ch.v))},
+    this.place(world,L,cab,dt,App.eyes||sim.ch.x,App.eyes?0:Math.hypot(...sim.ch.v))},
   knock(b,part){const soft=part==='tree',n=soft?'tree':b>.75?'crumple'+(1+Math.floor(Math.random()*2)):b>.3?'bang'+(1+Math.floor(Math.random()*3)):'thud'+(1+Math.floor(Math.random()*2));this.play(n,{vol:.22+.75*b,rate:.88+.24*Math.random(),pan:Math.random()*.5-.25,bus:'world'})},
 
   /* ---------- the place: birds and wind, rain on the leaves and on the roof, water you can walk toward ---------- */

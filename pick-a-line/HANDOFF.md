@@ -1,0 +1,80 @@
+# Starting here
+
+For whoever picks this up next. It says what the game is, where everything lives, how to change it without breaking it, what's been decided, and what's left. Everything else is one click further in.
+
+## What it is
+
+*Pick a line* is a wheeling game about designing vehicles. You get hired to map forest roads with a truck that can barely do it, and work up to machines nobody's built. It's a home screen web app: three.js, plain scripts, no build step beyond one Python file. It lives at https://ace-does-things.github.io/pick-a-line/ and goes live from `main` a minute or so after a push.
+
+Corin designs it, plays it on an iPhone 16 Pro held sideways, and passes on what his play tester finds. The play tester has an iPhone SE 2, so that's the slowest phone it has to run well on.
+
+## Read these, in this order
+
+1. `OUTLINE.md`. What's done, what isn't, and what he asked for in his own words. Tick things off there.
+2. `FILES.md`. Every script and every tool, one line each.
+3. Then whichever you need: `STORY.md` (the campaign, everybody in it, and how they talk), `CREATOR.md` (building a truck from parts), `ART.md` (how the world and the models look), `UI.md` (how every screen looks), `build-format.md` (what a saved truck is), `dev/sound/CAST.md` (voices), `CREDITS.md`.
+
+## Changing something
+
+1. Work on a branch. Several chats push to this, so `git fetch` and merge `main` before you start and again before you push. Never force push.
+2. Edit the scripts and `page.html`. Never edit `index.html` or `sw.js`: `python3 tools/ship.py` writes both. They conflict on every merge and it doesn't matter. Take either side and run it again.
+3. `node dev/clash.mjs`. Every script shares one set of names, and two of them wanting the same one breaks the page before it draws anything.
+4. Run what tests the piece you touched (below), then `node dev/start.mjs`, which is somebody opening it for the first time.
+5. Commit, push, and check the live page's `sw.js` has the version number `ship.py` printed. A phone that has it already swaps itself over the second time it's opened.
+
+A new script goes in `page.html`, on its own line so it doesn't fight with anybody else's, below whatever it uses while it's loading. Its first line says what it is, because `FILES.md` is made out of those.
+
+## Rules that cost a day when they get broken
+
+- **Nothing he's saved ever breaks.** Trucks, versions, drives and campaign saves from the first day still load. Anything new a truck can have is left off until somebody picks it, and a truck nobody touched has to drive exactly the way it did. The paper half of each bench's test proves that (`ONLY=paper`), and `dev/world.mjs` and `dev/country.mjs` prove the same about the land.
+- **Physics stays honest.** A part does what it would really do, with real numbers behind it, or it doesn't go in.
+- **The math files have no drawing in them.** Everything above `dash.js` in `FILES.md` runs in plain node. That's how they get tested, and it's the half that moves to a game engine someday.
+- **Quality settings only change when he changes them.** Nothing automatic.
+- **The repository is public.** No personal information in code, notes or commit messages. The dev screen's password isn't written down anywhere in here, only what it scrambles to (`lab.js`).
+- **No logos, no brand names on the models**, and nothing that looks like somebody else's game.
+
+## Testing on a small machine
+
+A test opens a real browser with no graphics chip, and that's slow. Three at once is about all two cores can stand. Past that they start timing out on each other, and it looks like the game broke.
+
+- `dev/turn.sh node dev/lab.mjs` waits its turn. Use it for everything.
+- `dev/check.sh NAME "start.mjs;career.mjs . posted;lab.mjs"` tests a commit on a copy of it in the background. Results in `/tmp/check-NAME.txt`.
+- `dev/quick.mjs` turns off painting, so a robot drives two or three times faster. `check.sh` uses it already.
+- If something fails with a timeout, run it again by itself before you go looking for a bug.
+
+| You changed | Run |
+|---|---|
+| Any screen, saving, the app itself | `app`, `start`, `garage`, `inclaude` |
+| Driving, tires, engines, anything in `physics.js` | `drive`, `drive2`, `engine`, `revs`, `fuzz`, `fell`, and the paper half of every bench |
+| A bench | its own test (`axle`, `frame`, `bare`, `box`, `tire`, `brake`, `cool`, `steer`, `room`), and `shop` for the models on it |
+| The land, roads, bridges | `world`, `country`, `roads`, `under` |
+| A truck's looks | `studio check`, `studio look`, `pipes check`, `cab` |
+| Trailers, loads, bolt-ons, tracks | `towed` |
+| A job, the radio, the campaign | `career` (plays every job by itself), `odd`, `keep` (closes the game halfway through each one), `which`, `voices`, `high` for chapter three |
+| Getting out, felling, campfires | `foot`, `tree`, `camp` |
+| Anything that draws | `fast`, which holds every quality level to a budget |
+
+Looking at things: `dev/shot.mjs` for any screen, `dev/studio.mjs` for a truck, `dev/prop.mjs` for one object by itself, `dev/land.mjs` for a camera anywhere out in the country.
+
+## What he's decided
+
+- It stays a web app until it's finished. Then it gets ported.
+- Free roam and the garage stay the way they are. The campaign's a separate save with its own trucks and money.
+- You start with one stock Cherokee and earn everything else. His own trucks only show up behind the dev password.
+- Courses have no marked path. In a job, the screen always says what to do, where, and how far.
+- Anything that's a number is a slider.
+- The world is a hand-built miniature of a real place: matte, earthy, low sun, bold skies (`ART.md`). The screens are 1986 instruments, not a costume (`UI.md`).
+- Trim around headlights and lights stays slim. Thick trim looks like a toy.
+- Engines come from a real engine simulator (`sim/`), never from a sound library. Everything else you hear that isn't music is ElevenLabs.
+- The loading picture (`reel.js`) and the opening film are finished. He loves them. Leave them alone.
+- Writing's plain and short. When it gets cute, he has it toned down.
+- The exhaust manifolds and the engine's own pipes were being redone somewhere else. Ask before touching `plumbing.js` or `boost.js`.
+
+## Sounds
+
+`sound/library.json` says which file each sound's in and where. `Sound.play('name')` and `Sound.loop('name', loudness, speed)` find it. Files hold what gets used together, so a phone never opens one it isn't going to play.
+
+To add one: put the take in `dev/sound/in/real/NAME.mp3` and what was asked for in `prompts.json`, give it a line in `dev/sound/real.py` (`loud` is how loud, next to everything else in the game), add the name to a file in `LIB` in `dev/sound/sounds.py`, then `python3 dev/sound/sounds.py THATFILE`. It says how loud everything came out and whether the loops meet. ElevenLabs settings that worked: `eleven_text_to_sound_v3`, prompt influence 0.5, asked for a bit longer than you need, "dry, close-mic, no echo" in the words.
+
+Voices are in `dev/sound/CAST.md`.
+

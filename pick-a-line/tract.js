@@ -3,7 +3,6 @@
    which are spots on the edge both sides agreed on ahead of time. For forty metres either side of the line a road is exactly what the gate says it is, so the two halves meet.
    Everything a sheet does to the ground stays far enough from its edge that nobody next door has to know about it. */
 "use strict";
-MAPS.open={name:'Open country',tag:'It never runs out. Pick a direction',peak:0,big:true,open:true};
 const RIM=6,GATE=56,OUT=36,MIXED=[4,1,0,2,3,5],RANKS=['main','good','rough','old','jeep'];
 class Tract extends Country{
   constructor(atlas,I,J){super('open',`${atlas.word}|${I},${J}`);this.atlas=atlas;this.I=I;this.J=J;this.key=aKey(I,J);this.cx=I*ASPAN;this.cz=J*ASPAN;this.lx=this.cx-AHALF;this.lz=this.cz-AHALF;this.bx=this.lx-48;this.bz=this.lz-48;this.bn+=6;/* what crosses the edge counts on both sides of it */this.p=atlas.p;this.seedN=hash(atlas.word+'|open|stones');this.logs=[];this.decks=[];this.units=[];this.posts=[]}
@@ -15,7 +14,7 @@ class Tract extends Country{
     // frost and rain take the edge off the ridges
     const t=mk();for(let p=0;p<2;p++){t.set(h);for(let j=1;j<n-1;j++)for(let i=1;i<n-1;i++){const k=i+j*n;h[k]+=.17*(t[k-1]+t[k+1]+t[k-n]+t[k+n]-4*t[k])}}yield .27;
     this.land=sheet(h);this.cut={n,q,h,area:ar};
-    const mix=this.mix=new Uint8Array(N*6),slab=mk(),lie=mk(),o=new Float32Array(6);this.burn=null;for(let j=0;j<n;j++){for(let i=0;i<n;i++){const k=i+j*n;A.kinds(x0+i*q,z0+j*q,h[k],o);lie[k]=A.cb;slab[k]=o[3]+.7*o[5]-.3*o[0];for(let m=0;m<6;m++)mix[k*6+m]=o[m]*255+.5;if(o[2]>.02)this.burn=true}if(j%4===3)yield .27+.05*j/n}this.slabs=sheet(slab);this.lie=sheet(lie);
+    const mix=this.mix=new Uint8Array(N*6),slab=mk(),lie=mk(),o=new Float32Array(6);this.burn=null;for(let j=0;j<n;j++){for(let i=0;i<n;i++){const k=i+j*n;A.kinds(x0+i*q,z0+j*q,h[k],o);lie[k]=A.cb;slab[k]=o[3]+.7*o[5]-.3*o[0];for(let m=0;m<6;m++)mix[k*6+m]=o[m]*255+.5;if(o[2]>.02)this.burn=true}if(j%4===3)yield .27+.05*j/n}this.stony=sheet(slab);this.lie=sheet(lie);
     // a lake's level gets written a little way up its banks too, so the edge of the water is wherever the ground says it is
     if(ponds){const p2=mk().fill(-1e9);for(let j=2;j<n-2;j++)for(let i=2;i<n-2;i++){const k=i+j*n;if(pd[k]<-1e8)continue;for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++)if(p2[k+a+b*n]<pd[k])p2[k+a+b*n]=pd[k]}this.pond=sheet(p2)}yield .33}
   // how much of one kind of country there is at a spot, 0 to 1

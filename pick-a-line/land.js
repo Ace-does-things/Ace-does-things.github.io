@@ -194,10 +194,12 @@ class Country{
   /* ---------- one spot of ground, exactly ----------
      b: the big shape there. q: metres between the samples being asked for, so nothing finer than that gets put in.
      Leaves the surface in this.sf and the height of any water in this.wl */
-  shape(x,z,b,q){const st=this.steep.at(x,z),fl=this.flat.at(x,z),am=1-.82*fl,slab=this.slabs?this.slabs.at(x,z):this.brief.slab||0;let y=b+am*(1.0*this.n(x*.041,z*.041)+.42*this.n(x*.103+9,z*.103)),s=GRASS;this.wl=-1e9;this.on=0;if(q<3)y+=(.4+.6*am)*.15*this.n(x*.33,z*.33+4);if(q<.6)y+=.045*this.n(x*1.05,z*1.05+2);
+  shape(x,z,b,q){const st=this.steep.at(x,z),fl=this.flat.at(x,z),am=1-.82*fl,slab=this.stony?this.stony.at(x,z):this.brief.slab||0;let y=b+am*(1.0*this.n(x*.041,z*.041)+.42*this.n(x*.103+9,z*.103)),s=GRASS;this.wl=-1e9;this.on=0;if(q<3)y+=(.4+.6*am)*.15*this.n(x*.33,z*.33+4);if(q<.6)y+=.045*this.n(x*1.05,z*1.05+2);
     const wood=this.woods.at(x,z),ro=smooth(.10,.40,this.n(x*.026+60,z*.026)+.95*(st-.44)+.12*this.n(x*.11,z*.11)+.36*slab)*(1-fl);
     if(ro>0&&q<3){const g=1.25+.5*this.n(x*.02,z*.02+30)+.45*slab,w=.6*this.n(x*.075,z*.075)+.35*this.n(x*.19,z*.19+8),f=y/g+w,B=Math.floor(f),u=f-B;y+=ro*(.25+.75*smooth(-.22,.2,this.n(x*.13+3,z*.13)))*((B+smooth(.5,.95,u)*.8+u*.2-w)*g-y)*.75}
     const g=this.n(x*.038,z*.038+20)+.35*this.n(x*.17,z*.17);s=ro>.62?ROCK:ro>.42?GRAVEL:wood>.42?(g>.33?DIRT:DUFF):fl>.5?(g>.42?DIRT:GRASS):g>.28?DIRT:GRASS;this.ro=ro;if(this.wild){y=this.wild(x,z,y,st,fl,wood,s,q);s=this.ws}
+    // big clean slabs, where a sheet says there are some (bore.js)
+    if(this.slabs&&(y=this.slab_(x,z,y,b,q))!=null&&this.sk>.5)s=this.sS.ice?ICE:ROCK;
     // creek: a bed with stones in it, wet edges, banks that run up to the grass
     let creek=false;if(this.creekNear(x,z)){const d=this.cd,w=this.cw,B=2.2+1.7*w;if(d<w+B){const dep=.10+.13*w+.05*this.n(x*.3,z*.3),bed=this.cy-dep*(1-Math.min(1,d/w)**2*.85);if(d<w){y=Math.min(y,bed+(q<.6?.05*this.n(x*1.7,z*1.7):0));creek=true;s=GRAVEL}else{const t=smooth(0,B,d-w),k=y+Math.max(0,this.cy+.10+.06*(d-w)-y)*(1-smooth(B*.45,B,d-w));y=bed+dep*.15+(k-bed-dep*.15)*t;if(d<w+.7)s=this.n(x*.2,z*.2)>0?MUD:DIRT}this.wl=d<w+1.2?this.cy:d<w+4.6?this.cy-4e3:this.wl}}
     if(this.pond){const v=this.pond.a[this.pond.id(x,z)];if(v>-1e8&&y<v+1.2){if(v>this.wl)this.wl=v;if(y<v+.3)s=y<v-1.2?MUD:GRAVEL}}
