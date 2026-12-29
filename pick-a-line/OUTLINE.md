@@ -196,6 +196,8 @@ Its own mode on the opening screen, with its own save. The whole plot and every 
 - [x] Odd jobs that never run out, from anybody you've worked for: haul it, open it, pull it out, find them, map it, mark it, get steel up to a tower. Each has one thing you know going in and one or two you don't
 - [x] Forty sheets on the wall, filled in as far as you've driven them. Go to any of them just to look
 - [x] Things that can happen to a road are a deck of cards. Before one gets played, it checks there's another way your rig could take, or that you brought something that'll open it
+- [x] A slide, a dead bridge or a blown culvert on an odd job only goes where there's another way around, both out and back. Dig out a washout and the rocks are out of it too (Dec 29, 2026)
+- [x] Close the game partway through the backburn and every fire is still lit when you come back, and so is the count of gaps you left (Dec 29, 2026)
 - [x] Doing right by a company gets you parts nobody else will sell you yet
 - [ ] At each unlock you design your own version, in plain words or drawn, inside a budget. It goes in your catalog under your name
 - [x] Chapter two, Dry: six jobs, a real fire, water that slops, a race, a choice, a backburn (Dec 25, 2026)
@@ -276,6 +278,7 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 - [x] Anything that's a number going up or down is a slider: tire size, air, transfer case and axle gears, shaft splines. A group of choices whose names are all numbers in order turns into one by itself (`Shop.rungs`), so new parts get it for free. Corin asked for this Dec 27
 - [x] Real interiors, a different one for every rig: its own dash with gauges that read what the truck's doing, a wheel, levers and pedals that move when you use them, seats, doors, a ceiling, and whatever people leave in a truck. The rules are in `ART.md` under Inside a cab. `node dev/cab.mjs`
 - [x] The land from far off and up close. Far creeks run in a steady line instead of broken dashes, ledges and boulders are solid rock instead of a row of teeth, patches on a hillside don't have outlines, and big maps carry on past their edge with no sky showing through the seam. The rules are in `ART.md` under Land, near and far. `node dev/edge.mjs`
+- [x] "I also want the trees to have another step up in detail, but only when you get close-ish to them." "Do the same thing with trees, rocks, shrubs, and grass on the ground." Boughs turn into sprays and then into needles as you come up to them, trunks grow bark, and grass, ferns, brush, sage, stones, boulders and ledges do the same, all by the fade the trees already had. It's only what's within a few steps of the camera, so a drive costs what it did. `upclose.js`, and the rules are in `ART.md` under Up close. `node dev/upclose.mjs`
 - [ ] Get out and fell a tree with your own cuts
 - [ ] Firewood, brush, rock fire rings, campfires
 - [ ] Land that keeps going, for free roam
@@ -311,7 +314,7 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - `node dev/fuzz.mjs 60 1` sixty random rigs from seed 1. Slow, so run it when the physics or the build files change
 - `node dev/app.mjs` the phone app start to finish. `node dev/inclaude.mjs` the copy inside Claude
 - `node dev/cost.mjs` what a frame costs, piece by piece. Compare before and after, never as real speed
-- `node dev/lab.mjs` the dev screen, the repair button and every page of the manual. `node dev/roads.mjs` every bridge and fallen tree on every sheet. `node dev/under.mjs` over, off and under the bridges. `node dev/keep.mjs` closing the game partway through a job
+- `node dev/lab.mjs` the dev screen, the repair button and every page of the manual. `node dev/roads.mjs` every bridge and fallen tree on every sheet. `node dev/under.mjs` over, off and under the bridges. `node dev/keep.mjs` closing the game partway through a job (`FROM=` an older copy of the game starts the jobs in that one and opens them in this one)
 - `node dev/start.mjs` somebody new: one rig, what's locked, what opens it, the reset button, and a phone that already had his rigs on it. The other tests load `dev/mine.js`, which puts the dev password in
 - `node dev/garage.mjs` somebody who's just started, pressing everything in the garage: nothing they can press leaves them with a rig they can't keep, and every page can be put back
 - `node dev/fingers.mjs` fingers on the garage, Where to, driving and the map when the phone never says one of them lifted: one still looks around, two still zoom
@@ -328,6 +331,7 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - `node dev/listen.mjs OUT.wav SECONDS "setup" "every frame"` records what the game plays and prints how loud each part is
 - `node dev/grit.mjs` tires on every kind of ground, and the truck: it's all there, it goes quiet when you stop, it never comes around in a loop, it lets go of memory, and an old phone still gets something. Run it after `python3 dev/sound/grit.py`, or when `grit.js` changes
 - `node dev/edge.mjs` the seam where a big map's real land stops: 480 views on six maps, and no sky through the land in any of them. Run it when `beyond()` or the ground tiles change
+- `node dev/upclose.mjs` what's right next to the camera, about four minutes: not one dot goes empty as a plain one turns into a fine one, nothing's missing in the thickest trees there are at any graphics setting, a drive costs next to nothing, and every paint is mixed before the loading screen lifts. Run it when the trees, the plants or the ground's paint change. `ONLY=wood` or `ONLY=limits` does a part
 - `node dev/shot.mjs OUT.png 874x402 "go('monster','idaho','cedar')"` pictures
 - `node dev/film/stills.mjs p-red,j-first` takes those two pictures again, after the land or the light changes. No names takes all of them, a few minutes. They go in `pics/`: `p-` is a world, `s-` is the same world for the short wide tiles a phone has room for, `j-` is a job, `g-` is any other day by its weather. `dev/film/stills.js` says where each one's taken from. `node dev/wall.mjs` draws June's forty sheets again
 - `python3 tools/dialfont.py` makes the digits the readouts use, `fonts/dial.woff2`. It needs `pip install fonttools brotli`
