@@ -3,7 +3,7 @@
    how fast it's rolling, how hard it's pressing and how much it's slipping. The other half is on the sound thread, at the bottom of mill.js, and does the playing.
    A kind of ground opens when a tire first touches it and closes a while after the last one's left. dev/sound/grit.py makes the files. */
 "use strict";
-const Grit={node:null,plain:false,files:new Map(),bags:{},q:[],c:Array.from({length:7},()=>({K:null,v:0,g:0,s:0,p:0,pan:0,mean:1,up:0,t:0,x:0,z:0,near:1,size:1})),sp:[],M:null,
+const Grit={node:null,plain:false,desk:{},files:new Map(),bags:{},q:[],c:Array.from({length:7},()=>({K:null,v:0,g:0,s:0,p:0,pan:0,mean:1,up:0,t:0,x:0,z:0,near:1,size:1})),sp:[],M:null,
   // each kind of ground. roll: what's rolling on it like, and how loud. bits: what breaks under a tire, how loud, and every how many meters (under zero: evenly, like boards).
   // spin: what a tire slipping on it does. fling: how much of it comes up and hits the truck
   kinds(){return this.K??={
@@ -25,8 +25,8 @@ const Grit={node:null,plain:false,files:new Map(),bags:{},q:[],c:Array.from({len
     return f.job=this.read(n,f,ac).catch(e=>{console.warn('ground sound',n,e?.message||e);setTimeout(()=>{if(this.files.get(n)===f)this.files.delete(n)},2e4)})},
   async read(n,f,ac){const I=(await this.list())[n];
     const r=await fetch('sound/grit-'+n+'.mp4');if(!r.ok)throw Error(r.status);const raw=await r.arrayBuffer();
-    // unpacked at the speed it was made at, that's a third less to hold on to than at the phone's own
-    let b;try{b=await Tape.unpack(this.desk??=new(window.OfflineAudioContext||webkitOfflineAudioContext)(1,1,32000),raw.slice(0))}catch{b=await Tape.unpack(ac,raw)}
+    // unpacked at the speed it was made at, that's a third to a half less to hold on to than at the phone's own
+    let b;try{b=await Tape.unpack(this.desk[I.hz||32000]??=new(window.OfflineAudioContext||webkitOfflineAudioContext)(1,1,I.hz||32000),raw.slice(0))}catch{b=await Tape.unpack(ac,raw)}
     // the same tick at .03 s that every library file starts with, to find where this phone's decoder put zero. Then short whole numbers, a few seconds' worth at a time, so it never holds up a frame
     const d=b.getChannelData(0),N=d.length,hz=b.sampleRate,pcm=new Int16Array(N);let m=0,k=0;for(let i=0;i<.15*hz;i++){const a=Math.abs(d[i]);if(a>m){m=a;k=i}}
     for(let i=0;i<N;){const e=Math.min(N,i+196608);for(;i<e;i++){const v=d[i]*32767;pcm[i]=v>32767?32767:v<-32767?-32767:v}await new Promise(r=>setTimeout(r))}
@@ -35,8 +35,8 @@ const Grit={node:null,plain:false,files:new Map(),bags:{},q:[],c:Array.from({len
   at(n,t){if(!this.node)return-1;const f=this.files.get(n);if(!f){this.open(n);return-1}f.t=t;return f.ok?f.i:-1},
   // open what's coming up before a tire gets there: a truck length ahead, and wherever it'll be in three seconds
   ahead(sim,world,t){const{x,v,R}=sim.ch,K=this.K,back=v[0]*R[2]+v[2]*R[8]<-.3?-1:1;for(const[a,b]of[[x[0]+R[2]*7*back,x[2]+R[8]*7*back],[x[0]+v[0]*3,x[2]+v[2]*3]]){if(world.water!=null&&world.isWater(a,b))this.at('water',t);const k=K[world.surface?.(a,b)];if(k){this.at(k.roll[0],t);if(k.bits)this.at(k.bits[0],t)}}},
-  // hold on to about 16 MB. Past that, whatever no tire's touched in a while goes
-  tidy(t){let mb=0,old=null;for(const f of this.files.values()){mb+=f.mb||0;if(f.ok&&f.n!=='truck'&&t-f.t>20&&(!old||f.t<old.t))old=f}if(old&&mb>16){this.files.delete(old.n);this.node?.port.postMessage({i:old.i,gone:true})}},
+  // hold on to about 15 MB. Past that, whatever no tire's touched for the longest goes
+  tidy(t){let mb=0,old=null;for(const f of this.files.values()){mb+=f.mb||0;if(f.ok&&f.n!=='truck'&&t-f.t>8&&(!old||f.t<old.t))old=f}if(old&&mb>15){this.files.delete(old.n);this.node?.port.postMessage({i:old.i,gone:true})}},
 
   /* ---------- one-offs ---------- */
   // one of these, never the same one twice in a row. False if it isn't open yet, so whoever asked can do something else
