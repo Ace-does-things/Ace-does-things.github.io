@@ -44,6 +44,8 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.70,.76,.82),gW);roughnessFactor=mix(
 #endif
 `;
   // haze: thick down low, thin up high, warmer toward the sun
+  // crowds of things go by way of where they really are. In open country the whole picture gets slid back toward zero before it's drawn, and this is what keeps that from shaking
+  swap('project_vertex','mvPosition = modelViewMatrix * mvPosition;','#ifdef USE_INSTANCING\nmvPosition=viewMatrix*(modelMatrix*mvPosition);\n#else\nmvPosition = modelViewMatrix * mvPosition;\n#endif');
   C.fog_pars_vertex='uniform vec4 air[31];\n#ifdef USE_FOG\nvarying vec3 vRay;\n#endif\n';C.fog_vertex='#ifdef USE_FOG\nvRay=mvPosition.xyz*mat3(viewMatrix);\n#endif\n';
   C.haze=`vec3 hazeTint(vec3 r){float s=max(dot(r,air[0].xyz),0.);s*=s;return mix(air[1].rgb,air[2].rgb,.2*s+.8*s*s*s);}
 float hazeAmount(vec3 v,float l){float k=air[1].w,q=k*v.y,e=abs(q)<.004?1.-.5*q:(1.-exp(-q))/q;return 1.-exp(-air[0].w*l*exp(-k*max(cameraPosition.y-air[2].w,-9.))*e);}
@@ -339,7 +341,7 @@ k=air_(k,r*(r.y>0.?1500.:1e5),r.y>0.?1500.:1e5);
 #else
 k=mix(k,hazeTint(r),hazeAmount(r*1e5,1e5));
 #endif
-k+=(h(gl_FragCoord.xy*.37)-.5)/255.;gl_FragColor=vec4(k,1.);}`}));dome.renderOrder=9;dome.frustumCulled=false;g.add(dome);
+k+=(h(gl_FragCoord.xy*.37)-.5)/255.;gl_FragColor=vec4(k,1.);}`}));dome.renderOrder=9;dome.frustumCulled=false;g.add(dome);if(L.hills.real){/* the mountains out there are real ones, so the sky goes behind them */dome.scale.setScalar(12);g.rings=[];return g}
   const M=L.hills.mesa,far=hills({L,dist:1500,depth:460,tall:M?215:400,seg:230,rows:10,freq:2.6,seed:2,low:.12,pow:1.35,bare:1,air:big?.05:0}),mid=hills({L,dist:1010,depth:300,tall:M?135:190,seg:big?300:190,rows:big?11:8,freq:3.1,seed:5,low:.2,pow:1.15,crest:M||L.disc||big?0:420,air:big?.13:0}),near=big?[[],[]]:hills({L,dist:700,depth:150,tall:M?62:82,seg:170,rows:6,freq:3.7,seed:8,low:.24,pow:1,crest:M?0:L.disc?1500:560,small:L.disc?.5:1});/* the opening camp turns each ridgeline on its own, to line them up behind the lake, so there they stay apart */if(L.map==='title'){const m=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});g.rings=[far,mid,near].map((q,i)=>slices(q[0],q[1],m).map(o=>{o.renderOrder=8-i;g.add(o);return o}));return g}/* all three ridgelines in one shape, nearest first, and cut like a pie */const p=[],c=[];for(const[a,b]of[near,mid,far]){for(const v of a)p.push(v);for(const v of b)c.push(v)}for(const m of slices(p,c,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}))){m.renderOrder=6;g.add(m)}if(big)g.scale.setScalar(10);return g}
 
 /* light rig that follows whatever you're looking at. It moves in whole shadow dots, so edges hold still while you drive */

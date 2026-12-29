@@ -4,7 +4,7 @@ For whoever picks this up next. It says what the game is, where everything lives
 
 ## What it is
 
-*Pick a line* is a wheeling game about designing vehicles. You get hired to map forest roads with a truck that can barely do it, and work up to machines nobody's built. It's a home screen web app: three.js, plain scripts, no build step beyond one Python file. It lives at https://ace-does-things.github.io/pick-a-line/ and goes live from `main` a minute or so after a push.
+*Pick a line* is a wheeling game about designing vehicles. You get hired to map forest roads with a truck that can barely do it, and work up to machines nobody's built. It's a home screen web app: three.js, plain scripts, no build step beyond one Python file. It lives at https://ace-does-things.github.io/pick-a-line/ and goes live from `main` a minute or so after a push. `page.html` can also run inside Claude as an artifact. The copy he has there is from Dec 26 and nobody's kept it up since the site took over.
 
 Corin designs it, plays it on an iPhone 16 Pro held sideways, and passes on what his play tester finds. The play tester has an iPhone SE 2, so that's the slowest phone it has to run well on.
 
@@ -71,7 +71,7 @@ Looking at things: `dev/shot.mjs` for any screen, `dev/studio.mjs` for a truck, 
 - Engines come from a real engine simulator (`sim/`), never from a sound library. Everything else you hear that isn't music is ElevenLabs.
 - The loading picture (`reel.js`) and the opening film are finished. He loves them. Leave them alone.
 - Writing's plain and short. When it gets cute, he has it toned down.
-- The exhaust manifolds and the engine's own pipes were being redone somewhere else. Ask before touching `plumbing.js` or `boost.js`.
+- On Dec 27 he said the exhaust manifolds and the engine's own pipes were being redone in another chat. That work's in the game now, but ask before touching `plumbing.js` or `boost.js`.
 
 ## Sounds
 
@@ -85,35 +85,30 @@ Voices are in `dev/sound/CAST.md`.
 
 `OUTLINE.md` has every open box. These are the ones worth starting on, roughly in order.
 
-1. **His five asks from Dec 28**, at the top of the outline: a reason in the campaign for every technology, deep snow that behaves like snow, water, clouds, and tires that bulge and wrinkle when they're low. Look at the branches first. Some of it's already being built (the table below).
-2. **Chapters four through eight.** `STORY.md` has the plot. Chapter three is the pattern to copy: `high.js` for the jobs, `crags.js` for ground nobody else has, `dev/high.mjs` to play them, and how it's put together is at the end of `STORY.md`.
+1. **What's left of his asks from Dec 28**, at the top of the outline: a reason in the campaign for every technology, better water, better clouds, and tires that bulge and wrinkle when they're low. Mud, snow and ruts are done.
+2. **Chapters four through eight.** `STORY.md` has the plot. Chapter three is the pattern to copy: `high.js` for the jobs, `crags.js` for ground nobody else has, `dev/high.mjs` to play them. How it was put together is at the end of `STORY.md`.
 3. **Design your own version at each unlock**, inside a budget, and it goes on your shelf with your name on it. The benches are all there. What's missing is the campaign asking for it.
 4. **Land that fits the contract.** The generator already takes a brief (how tall, how steep, how wet) and the campaign already proves there's a way through. The two haven't met yet.
-5. **The strange machines** in step 5 of the outline.
+5. **The strange machines** in step 5 of the outline. Long tracks and a carrier in two pieces are in.
 6. **Models nobody's gone over**: the inside of the snowcat, and the flares, side steps, cages and toolbox.
-7. **Radio stations in the rigs.** Music's being done in a chat of its own.
-8. **A real app**, once he says it's finished. He wants that done from a different GitHub account.
+7. **Ten minutes on a real iPhone SE 2**, and open country on any phone. Every number about speed so far comes from a computer with no graphics chip.
+8. **Radio stations in the rigs.** Music's being done in a chat of its own.
+9. **A real app**, once he says it's finished. He wants that done from a different GitHub account.
 
-## What other chats have going
+## Branches
 
-Look at a branch's last commit before you touch anything in its column, and ask him if it's gone quiet.
+As of Dec 29, two have something the game doesn't:
 
-| Branch | What's on it | Files it changes most |
-|---|---|---|
-| `claude/project-thread-u2pt3m` | Mud, muskeg and deep snow: ruts that stay, rain softening the road | `physics.js`, `terrain.js`, `ruts.js`, `land.js` |
-| `claude/project-thread-w5ykkc` | Long tracks, and a carrier in two pieces with a powered joint | the snowcats, the garage |
-| `claude/project-thread-qqq0x5` | How hillsides, ledges and dirt banks are drawn, and new menu pictures | `country.js`, `trail.js`, `art.js` |
-| `claude/project-thread-uhj7ak` | A 4Runner | its own body and inside |
-| `claude/project-thread-12ge70` | The exhaust manifolds and the rest of the engine's pipes | `plumbing.js`, `boost.js` |
+- `claude/project-thread-uhj7ak` is a 4Runner, body and inside. Look at its last commit and ask him before touching it.
+- `claude/project-thread-5uaddv` is a second try at chapter three's ground. The one in the game is further along, but its mine and its slab are worth a look before it goes.
 
-These are all in the game already and can be deleted: `bare-frame-builder`, `bench-models`, `brake-bench`, `campfire`, `cooling-bench`, `felling`, `gearbox-bench`, `high-side`, `interiors`, `speed`, `steering-bench`, `tire-bench`, `tow-models`, `model-pass`, and `claude/project-thread-` `7ufzb1`, `mop5lm`, `torau0` and `x4hacu`. `ascent-v0.1` is a different game. Don't touch it.
-
-`claude/project-thread-5uaddv` is a second try at chapter three's ground. The one in the game is further along, but its mine is worth a look before it goes.
+Every line of the rest is on `main` already, so they can all be deleted, except `ascent-v0.1`, which is a different game. Don't touch that one.
 
 ## Known, and left alone
 
 - `node dev/under.mjs` can fail one of its bridges, and the robot can get stuck on the job `left`. A person doesn't.
-- `odd` and `app` time out on a busy machine. By themselves they pass.
+- `odd` and `app` time out on a busy machine.
+- In deep snow the robot needs seven or eight lifts to get through an odd job, so `odd` can say FAIL on a job it finished. Somebody should drive one by hand and decide if deep snow's too much.
 - The front differential's on the passenger side on trucks with two axles, whatever they really had.
 - About ten engine and turbo combinations have a pipe through another by a few millimeters. `dev/pipes.mjs check` lists them.
 - Radiators stand 7 to 14 mm off whatever's in front of them.
