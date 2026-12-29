@@ -246,7 +246,7 @@ Granite. No roads to speak of, so nobody's ever needed a map of it until now. Ju
 Before each one you pick the truck, and the briefing says what the ground's going to ask of it, in degrees, inches and pounds.
 
 **1. Repeater** ✓ · Inland Electric · *Juniper Basin, sheet H1* · clear, then a thunderstorm
-A steel hut, a generator and a mast, 960 pounds, up onto a knob with no road to it. One slab goes straight up the nose: 26 degrees, with edges on it where the rock's peeled. Another goes around the right side, not as steep, and leans you 28 degrees. There's a number on the screen for how far over you are and how far this truck can go with this load. Take it all at once, make trips, or spend twenty minutes packing it low.
+A steel hut, a generator and a mast, 960 pounds, up onto a knob with no road to it. One slab goes straight up the nose: 26 degrees, with edges on it where the rock's peeled. Another goes around the left side, not as steep, and leans you 28 degrees. There's a number on the screen for how far over you are and how far this truck can go with this load. Take it all at once, make trips, or spend twenty minutes packing it low.
 Halfway up it rains, and wet lichen is soap. On top, there's lightning six miles off and a ground wire that takes fourteen minutes. The lightning hits either way. If you skipped the wire, you go back up.
 The first voice that comes through is Cole's, two ridges north of anywhere, and he can't say who's paying him.
 

@@ -97,7 +97,7 @@ class Herd{
   get here(){return this.all.filter(e=>!e.out)}
   // how loud: what each of them hears, given where it is
   step(dt,hear,eye){let most=0;const w=this.w,M=this.M??=new T.Matrix4(),N=this.N??=new T.Matrix4(),R=this.R??=new T.Matrix4();for(const e of this.all){if(e.out)continue;e.t-=dt;const h=e.still?0:hear(e);e.ears=lerp(e.ears||0,h,1-Math.exp(-dt*2.2));if(e.ears>50&&!e.go&&!e.stay){e.go=1;for(const o of this.all)if(!o.stay&&Math.hypot(o.x-e.x,o.z-e.z)<55&&!o.go){o.go=1;o.wait=.2+1.3*h2(o.i,8)}}
-      if(e.go){if((e.wait=(e.wait||0)-dt)<0){const a=Math.atan2(this.exit[0]-e.x+18*(h2(e.i,1)-.5),this.exit[1]-e.z+18*(h2(e.i,2)-.5));e.yaw+=clamp(Math.atan2(Math.sin(a-e.yaw),Math.cos(a-e.yaw)),-dt*2.6,dt*2.6);e.v+=(7.2-e.v)*Math.min(1,dt*1.3);if(Math.hypot(this.exit[0]-e.x,this.exit[1]-e.z)<14)e.out=1}e.want=.04;most=Math.max(most,2)}
+      if(e.go){if((e.wait=(e.wait||0)-dt)<0){const a=Math.atan2(this.exit[0]-e.x+18*(h2(e.i,1)-.5),this.exit[1]-e.z+18*(h2(e.i,2)-.5));e.yaw+=clamp(Math.atan2(Math.sin(a-e.yaw),Math.cos(a-e.yaw)),-dt*2.6,dt*2.6);e.v+=((e.easy?.95:7.2)-e.v)*Math.min(1,dt*1.3);if(Math.hypot(this.exit[0]-e.x,this.exit[1]-e.z)<14)e.out=1}e.want=.04;most=Math.max(most,2)}
       else if(e.ears>41){e.want=0;e.v=0;if(eye){const a=Math.atan2(eye[0]-e.x,eye[2]-e.z),d=Math.atan2(Math.sin(a-e.yaw),Math.cos(a-e.yaw));if(Math.abs(d)>.9)e.yaw+=Math.sign(d)*dt*.7}most=Math.max(most,1)}
       else if(e.t<0){e.t=3+8*h2(e.i,Math.floor(e.gait*7)%97);const r=h2(e.i,Math.floor(e.t*31));e.want=r<.62?1:r<.8?.1:.75;e.v=r>.72&&!e.stay?.45:0;if(e.v)e.yaw+=(r-.86)*4}
       e.neck+=(e.want-e.neck)*(1-Math.exp(-dt*2.4));e.x+=Math.sin(e.yaw)*e.v*dt;e.z+=Math.cos(e.yaw)*e.v*dt;e.gait+=dt*(e.v<1?e.v*4.2:e.v*1.55);e.y=w.ground(e.x,e.z)}
