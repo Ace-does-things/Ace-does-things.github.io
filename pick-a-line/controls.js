@@ -43,13 +43,18 @@ const ICON={
 
 const Hands={
   ctl:{throttle:0,brake:0,steer:0,park:true,reel:0,cut:0},cut:0,opt:{auto:true,steady:true,swap:false,size:1,steer:'slide',letgo:'truck',lock:200},rim:0,
-  touch:false,keys:new Set(),wheel:0,feet:{go:0,stop:0},latch:0,latched:false,drag:0,held:true,byHand:false,was:false,calm:0,glide:0,still:0,tried:false,due:false,ready:true,fade:0,kgo:0,kstop:0,ask:0,brk:0,want:0,band:1,lim:1,push:0,flow:0,btns:[],pads:{},
+  touch:false,keys:new Set(),wheel:0,feet:{go:0,stop:0},latch:0,latched:false,drag:0,held:true,byHand:false,was:false,calm:0,glide:0,still:1,sat:1,rest:0,pin:0,spot:null,tried:false,due:false,ready:true,fade:0,kgo:0,kstop:0,ask:0,brk:0,want:0,band:1,lim:1,push:0,flow:0,btns:[],pads:{},learned:0,noted:0,
 
   /* ---------- pedals ---------- */
   // Left pedal (or S): brake. Once you've stopped it holds the rig there by itself, and the next press backs up.
   // Right pedal (or W): forward, whatever you were doing.
-  // Stopped means the truck, not its tires. High-centered or flexed out in a rut, a tire that was spinning takes most of a second to quit, and a quick tap of the brake is over by then.
-  // So one press on a truck that isn't going anywhere counts: it finishes stopping the tires by itself, and the next press backs up, even if you beat it to it.
+  // When does the brake mean back up? When you press it and the truck wasn't going anywhere, because braking a truck that's already stopped does nothing. It's the truck that counts, not its tires.
+  //   Coming to a stop: it brakes, and it stays stopped however long you hold it. Let go and press again.
+  //   Sitting still, for any reason: the first press backs up. Let off and stop for a moment and it holds itself, so HOLD on the dash and "Back up" on the pedal say the same thing.
+  //   Hung up with the tires spinning: the first press stops the tires and then backs up, in one go. Rocking in a hole without getting out of it is hung up too.
+  //   Stalled out climbing: the first press only holds it there. You're about to roll back, and what you want is a brake.
+  //   Easing down something steep: a quick second dab right after you stop is still the brake.
+  //   Winching: it's only ever a brake.
   /* the steering wheel. It turns by however far your thumb goes around it, so you set an exact angle and can let go and grab again.
      Let go and it does what a real one does: at a crawl it stays where you left it, and the faster you roll the harder it wants to come back */
   turnWheel(dt){const m=this.opt.lock*DEG,v=Math.abs(this.D.v||0);if(!this.gripped&&this.rim){const k=this.opt.letgo==='stay'?0:this.opt.letgo==='back'?9:clamp((v-1.1)/5,0,1)*4.5;this.rim*=Math.exp(-k*dt);if(Math.abs(this.rim)<.004)this.rim=0}this.wheel=-this.rim/m;
@@ -59,21 +64,31 @@ const Hands={
     this.kgo=k('KeyW')||k('ArrowUp')?(k('ShiftLeft')||k('ShiftRight')?1:Math.min(Math.max(this.kgo,.3)+dt*.3,.7)):0;this.kstop=k('KeyS')||k('ArrowDown')?Math.min(Math.max(this.kstop,.45)+dt*1.4,1):0;
     if(this.touch&&this.opt.steer==='wheel')this.turnWheel(dt);let go=Math.max(this.kgo,this.feet.go),stop=Math.max(this.kstop,this.feet.stop),st=(k('KeyA')||k('ArrowLeft')?1:0)-(k('KeyD')||k('ArrowRight')?1:0)||this.wheel,hold=k('Space'),reel=this.latch;
     const g=this.gamepad(dt);if(g===false)return false;if(g){go=Math.max(go,g.go);stop=Math.max(stop,g.stop);st=g.st||st;hold=hold||g.hold;reel=g.reel||reel}
-    const near=this.held||Math.abs(v)<.16,fresh=stop>.02&&(!this.was||this.again),back=clamp(stop-.16,.06,.8);this.glide+=(v-this.glide)*(1-Math.exp(-dt*6));this.still=Math.abs(this.glide)<.16&&speed<.7?this.still+dt:0;
-    if(go>.02||hold||u.reverse||this.byHand)this.tried=this.due=false;else{if(this.was&&stop<=.02)this.tried=true;if(stop<=.02||!this.still)this.due=false;else if(fresh&&this.tried&&!this.held&&this.still>.12)this.due=true}
+    const near=this.held||Math.abs(v)<.16,fresh=stop>.02&&(!this.was||this.again),back=clamp(stop-.16,.06,.8);const busy=sim.winch.on&&reel>0,said=this.ready;this.stand(dt,v,speed,go,stop,busy);
+    if(go>.02||hold||u.reverse||this.byHand||busy)this.tried=this.due=false;else{if(this.was&&stop<=.02)this.tried=true;if(stop<=.02||speed>1.2)this.due=false;else if(fresh&&said)this.due=true/* what the pedal said when you pressed it, not what it's about to say */}
     this.was=stop>.02;this.again=false;let gas=0,brk=0;
     if(this.byHand){gas=go;brk=stop}
     else if(u.reverse){if(go>.02){if(near||v>-.25){this.face(false);gas=go}else brk=.45+.55*go}else if(stop>.02)gas=back;else{brk=.75;if(Math.abs(v)<.16){this.face(false);this.held=true}}}
-    else if((fresh&&this.held||this.due&&(this.held||this.rolling()<.5))&&go<.02&&!hold){this.due=false;this.face(true);gas=back}
-    else{gas=go;brk=this.tried&&this.still>.12&&!(sim.winch.on&&reel>0)?Math.max(stop,.75):stop}
+    else if(this.due&&(this.held||Math.abs(v)<.35&&this.rolling()<.5)&&go<.02&&!hold){this.due=false;this.face(true);gas=back}
+    else{gas=go;brk=this.tried&&this.still>.12&&!busy?1:stop}
     if(hold)brk=1;
+    if(this.touch&&this.learned<this.LEARN&&(go>.02||stop>.02||speed>.3)&&!App.walking&&!App.flight){const n=this.learned+=dt;if(n-this.noted>5||n>=this.LEARN){this.noted=n;this.pref('pedals',Math.round(n))}}
     if(gas>.02&&!hold){if(this.held){this.held=false;this.fade=.3}this.calm=0}else if(brk>.25&&Math.abs(v)<.3&&this.rolling()<.07){this.calm+=dt;if(this.calm>.12)this.held=true}else{this.calm=0;if(!u.reverse&&stop<.02&&v<-.2)this.held=true}
     // reeling in with your feet off the pedals: out of gear and off the brake, so the winch does the work
     const W=sim.winch,pull=W.on&&reel>0;if(!W.on)this.latch=reel=0;else if(pull&&W.L<1.1){this.latch=reel=0;this.latched=false;this.say('That’s all the rope.');this.held=true;this.sync()}const roll=pull&&reel>0&&gas<.02&&brk<.02;for(const q of sim.units)q.neutral=roll;
-    // heading down, the same pedal still means the same speed: the brakes drag if the engine can't hold it back
-    const down=clamp((-sim.ch.R[5]-.07)*9,0,1)*(u.reverse?0:1),over=this.want&&this.opt.steady&&this.ask<.9?Math.abs(v)-this.want*1.12-.1:0;this.drag+=clamp(clamp(over*.8,0,.6)*down-this.drag,-3*dt,1.4*dt);
+    // heading down, the same pedal still means the same speed, frontward or backing down off a climb you didn't make: the brakes drag if the engine can't hold it back
+    const down=clamp(((u.reverse?1:-1)*sim.ch.R[5]-.07)*9,0,1),over=this.want&&this.opt.steady&&this.ask<.9?Math.abs(v)-this.want*1.12-.1:0;this.drag+=clamp(clamp(over*.8,0,.6)*down-this.drag,-3*dt,1.4*dt);
     this.ask+=clamp(gas-this.ask,-9*dt,3.6*dt);this.brk+=clamp(brk-this.brk,-9*dt,6*dt);this.fade=Math.max(0,this.fade-dt);
-    c.park=(hold||this.held)&&!roll;c.brake=roll?0:Math.max(this.brk,c.park?1:0,this.fade/.3,this.drag);c.steer=st*(this.touch&&this.opt.steer==='wheel'?clamp(1.24-speed*.03,.5,1):clamp(1.12-speed*.05,.24,1));c.reel=reel;c.cut=sim.P.cutting&&(this.cut||k('KeyL')||(this.thepad()?.buttons[10]?.value||0)>.5)?1:0;this.aim(dt);c.want=this.opt.steady?this.want:null;c.throttle=this.foot();/* getting out and the drone are only there while you're stopped, so the buttons need to hear about it when that changes */if(this.held!==this.drawn)this.sync();this.ready=this.held||this.tried&&this.still>.12;return true},
+    c.park=(hold||this.held)&&!roll;c.brake=roll?0:Math.max(this.brk,c.park?1:0,this.fade/.3,this.drag);c.steer=st*(this.touch&&this.opt.steer==='wheel'?clamp(1.24-speed*.03,.5,1):clamp(1.12-speed*.05,.24,1));c.reel=reel;c.cut=sim.P.cutting&&(this.cut||k('KeyL')||(this.thepad()?.buttons[10]?.value||0)>.5)?1:0;this.aim(dt);c.want=this.opt.steady?this.want:null;c.throttle=this.foot();/* getting out and the drone are only there while you're stopped, so the buttons need to hear about it when that changes */if(this.held!==this.drawn)this.sync();return true},
+  // how long the truck's been going nowhere, and what that makes the brake mean if you press it now
+  stand(dt,v,speed,go,stop,busy){const x=this.sim.ch.x,up=this.sim.ch.R[5],p=this.spot;this.glide+=(v-this.glide)*(1-Math.exp(-dt*6));this.still=Math.abs(this.glide)<.16&&speed<.7?this.still+dt:0;
+    if(go>.02&&!this.gassed)this.still=Math.min(this.still,-.3);this.gassed=go>.02;
+    if(!p||Math.hypot(x[0]-p[0],x[2]-p[1])>.6){this.spot=[x[0],x[2]];this.pin=0}else this.pin+=dt;if(this.held)this.pin=0;
+    // feet off and stopped is stopped. Creeping along at idle in low range isn't
+    this.rest=go<.02&&stop<.02&&Math.abs(this.glide)<.05&&speed<.12?this.rest+dt:0;if(this.rest>.35&&!busy&&!this.held&&!this.byHand&&!this.sim.units[0].reverse)this.held=true;
+    // parked, but a creek or a slick hill is still moving it: that's parked too
+    this.sat=this.held&&(this.still||speed<1&&this.rolling()<.1)?this.sat+dt:0;
+    this.ready=!busy&&!this.byHand&&(this.held?Math.max(this.still,this.sat)>(up>-.2?.12:.6):this.tried&&this.still>.12||up<.2&&(this.still>.3||this.pin>3&&speed<.7))},
   face(back){for(const u of this.sim.units){u.reverse=back;u.gear=back?1:u.fit()||u.u.gears.length}this.sync()},
 
   // The gas asks for a speed and the foot finds the throttle that holds it. Less pumping on the rocks, and a spinning tire doesn't run away.
@@ -135,7 +150,10 @@ const Hands={
     for(const o of this.items()){add(box.t,o,o.cta&&typeof o.cta!=='function'?'cta':'',el('span'),el('kbd',{textContent:o.key}));add(box[o.side],o,o.side==='q'?'qb':'act'+(o.cta&&typeof o.cta!=='function'?' cta':'')+(o.wide?' do':''),this.svg(typeof o.icon==='function'?o.icon():o.icon),o.side==='q'?null:el('span',{class:'s'}),o.more?el('i',{class:'num'}):null)}this.sync()},
   sync(){if(!this.sim)return;this.drawn=this.held;const afoot=!!App.walking;for(const{b,o,t}of this.btns){const show=(!o.show||!!o.show())&&!((afoot||App.flight)&&o.side!=='q'&&o.icon!=='cab');if(b.hidden===show)b.hidden=!show;if(!show)continue;const n=o.name(),s=t?.className==='s'&&o.short||n;if(t&&t.textContent!==s)t.textContent=s;if(b.getAttribute('aria-label')!==n)b.setAttribute('aria-label',n);if(typeof o.icon==='function'){const k=o.icon(),g=b.querySelector('svg');if(g&&b.dataset.icon!==k){b.dataset.icon=k;g.replaceWith(this.svg(k))}}if(o.more){const m=b.querySelector('i'),q=o.more();if(m&&m.textContent!==q)m.textContent=q}if(o.on)b.setAttribute('aria-pressed',!!o.on());if(typeof o.cta==='function')b.classList.toggle('cta',!!o.cta())}},
   // the little things that move while you drive
-  feel(){if(!this.touch)return;const s=this.sim,u=s.units[0],t=App.walking?'Back':u.reverse?'Backing up':this.ready&&!this.feet.stop?'Back up':'Brake';if($('brkt').textContent!==t){$('brkt').textContent=t;$('gast').textContent=App.walking?'Walk':'Gas'}$('aim').style.transform=`translateX(${(-s.steer/s.P.steerMax*(this.R||62)).toFixed(1)}px)`},
+  LEARN:180, // seconds of driving with the pedals labeled
+  feel(){if(!this.touch)return;const s=this.sim,u=s.units[0],on=this.learned<this.LEARN&&!App.walking&&!App.flight,up=this.ready&&!this.feet.stop&&!u.reverse,t=App.walking?'Back':u.reverse?'Backing up':up&&!on?'Back up':'Brake';if($('brkt').textContent!==t){$('brkt').textContent=t;$('gast').textContent=App.walking?'Walk':'Gas'}
+    const l=!on?'':u.reverse?'Let go to stop':this.held&&this.feet.stop?'Let go, then press to back up':'Slows and stops',k=`${on}${up}${l}`;if(this.lab!==k){this.lab=k;const f=$('feet').classList;f.toggle('labeled',on);f.toggle('back',up);if(l)$('brks').textContent=l}
+    $('aim').style.transform=`translateX(${(-s.steer/s.P.steerMax*(this.R||62)).toFixed(1)}px)`},
 
   /* ---------- setup tray: things you set and forget ---------- */
   tray(on=$('tray').hidden){const box=$('tray');if(!on){box.hidden=true;this.sync();return}if(box.hidden)$('toast').replaceChildren();const o=this.opt,s=this.sim,seg=(name,list,get,set)=>el('div',{class:'ln'},el('span',{textContent:name}),el('div',{class:'seg',role:'group','aria-label':name},list.map(([v,t,i])=>el('button',{type:'button',...(i?{'aria-label':t,title:t}:{}),'aria-pressed':get()===v,on:{click:()=>{set(v);this.save();this.tray(true)}}},i?this.svg(i):t)))),psi=()=>Math.round(s.psi),
@@ -161,8 +179,8 @@ const Hands={
     this.k=k;this.R=(wide?62:50)*k;this.edge=l;this.edgeR=r;S.setProperty('--sl',l+'px');S.setProperty('--sr',r+'px');S.setProperty('--k',k.toFixed(3));S.setProperty('--m',m.toFixed(3));S.setProperty('--lift',Math.round(lift)+'px');B.toggle('touch',this.touch);B.toggle('keysin',!this.touch);B.toggle('swap',this.opt.swap);B.toggle('rimmed',this.opt.steer==='wheel');if(typeof Way!=='undefined')Way.box=null},
   use(t){if(this.touch===t)return;this.touch=t;this.release();this.layout();if(!$('tray').hidden)this.tray(false);this.sync()},
   release(){this.keys.clear();this.wheel=0;this.feet.go=this.feet.stop=0;this.latch=0;this.cut=0;this.latched=false;this.reelT=null;this.off=false;this.drop?.()},
-  fresh(sim){Object.assign(this,{sim,held:true,byHand:false,was:false,calm:0,glide:0,still:0,tried:false,due:false,ready:true,fade:0,kgo:0,kstop:0,ask:0,brk:0,drag:0,push:0});this.release();sim.units.forEach(u=>u.auto=this.opt.auto);$('tray').hidden=true;this.build();this.layout()},
-  wire(h){Object.assign(this,h);const saved=this.pref('hands');Object.assign(this.opt,{auto:this.pref('auto')!==false},saved&&typeof saved==='object'?saved:{});this.touch=matchMedia('(pointer:coarse)').matches;const fit=()=>{this.layout();setTimeout(()=>this.layout(),350)};addEventListener('resize',fit);addEventListener('orientationchange',fit); // phones report the new size late when you turn them
+  fresh(sim){Object.assign(this,{sim,held:true,byHand:false,was:false,calm:0,glide:0,still:1,sat:1,rest:0,pin:0,spot:null,tried:false,due:false,ready:true,fade:0,kgo:0,kstop:0,ask:0,brk:0,drag:0,push:0});this.release();sim.units.forEach(u=>u.auto=this.opt.auto);$('tray').hidden=true;this.build();this.layout()},
+  wire(h){Object.assign(this,h);const saved=this.pref('hands');this.learned=this.noted=+this.pref('pedals')||0;Object.assign(this.opt,{auto:this.pref('auto')!==false},saved&&typeof saved==='object'?saved:{});this.touch=matchMedia('(pointer:coarse)').matches;const fit=()=>{this.layout();setTimeout(()=>this.layout(),350)};addEventListener('resize',fit);addEventListener('orientationchange',fit); // phones report the new size late when you turn them
    
     addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.pointerType==='pen')this.use(true);else if(this.driving())this.use(false)},true);for(const n of['gesturestart','gesturechange'])document.addEventListener(n,e=>e.preventDefault());
     const grab=(q,e)=>{e.preventDefault();try{q.setPointerCapture(e.pointerId)}catch{}if(!$('tray').hidden)this.tray(false)},ends=(q,f)=>{for(const n of['pointerup','pointercancel','lostpointercapture'])q.addEventListener(n,f);q.addEventListener('touchstart',e=>e.preventDefault(),{passive:false})};
