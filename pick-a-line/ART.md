@@ -99,6 +99,7 @@ How it's put together: a rough one with the big pieces is what you see from outs
 | Trees, brush, grass, rocks, logs | the `...Geo` functions in `art.js` |
 | Rigs, paint, dirt | `rigview.js` |
 | Cabs: the tools for making one, the furniture, and which truck gets what | `cabin.js`, `cabfit.js`, `cabs.js` |
+| The two on long tracks: belts, wheels and running gear, then the bodies and the cabs | `longview.js`, `longcats.js` |
 | Whoever's driving: what they're cut from, what they've got on, how they sit and steer | `driver.js` |
 | The mountain, water, signs, flags | `trail.js` |
 | The ground up close and far off, its walls and its marks | `groundCloth` in `trail.js` |

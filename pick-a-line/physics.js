@@ -400,7 +400,7 @@ class Sim{
   water(){const W=this.world;this.wet=0;if(W.water==null)return;const c=this.ch,P=this.P;let deep=0;
     for(const p of P.float){c.at(p,A);const d=(W.level?W.level(A[0],A[2]):W.water)-A[1]+(P.boat?.16:0);if(d>0&&this.world.isWater(A[0],A[2])){const k=Math.min(1,d/(P.boat?.42:.6));deep+=k;c.vel(A,C);const n=P.float.length,D=P.boat?.34:1;c.push(-C[0]*k*P.drag*D/n,(P.total*GRAV*(P.boat?1.75:.34*P.mass/P.total)*k-C[1]*k*P.drag*(P.boat?1.6:1))/n,-C[2]*k*P.drag*D/n,A)}}
     // afloat, the tires are paddles, and not good ones
-    if(P.boat&&deep>1)for(const w of this.wheels){const l=W.level?W.level(w.c[0],w.c[2]):W.water,o=w.ax.a.wheel;if(w.c[1]-o.R>l||!W.isWater(w.c[0],w.c[2]))continue;const R=c.R,v=w.b.v[0]*R[2]+w.b.v[1]*R[5]+w.b.v[2]*R[8],s=(w.om*(o.belt?.drive||o.R)-v),F=clamp(s*Math.abs(s)*95*o.wid*o.R,-420,420)*(w.lane?.55:1);w.b.push(R[2]*F,R[5]*F,R[8]*F,w.c)}
+    if(P.boat&&deep>1)for(const w of this.wheels){const l=W.level?W.level(w.c[0],w.c[2]):W.water,o=w.ax.a.wheel;if(w.c[1]-o.R>l||!W.isWater(w.c[0],w.c[2]))continue;const R=c.R,v=w.b.v[0]*R[2]+w.b.v[1]*R[5]+w.b.v[2]*R[8],s=(w.om*(o.belt?.drive||o.R)-v),F=clamp(s*Math.abs(s)*95*o.wid*o.R,-420,420)*(w.lane?.55:1);w.b.push(R[2]*F,R[5]*F,R[8]*F,w.c);if(w.lane)w.om-=clamp(this.churn(w)*Math.sign(w.om)*H/o.I,-Math.abs(w.om),Math.abs(w.om))}
     this.wet=deep/P.float.length;c.at(P.intake,A);if(!P.sealed&&!P.boat&&A[1]<(W.level?W.level(A[0],A[2]):W.water)&&W.isWater(A[0],A[2])){this.drown+=H;if(this.drown>.7&&!this.dead){this.dead=true;this.events.push(['drown'])}}else this.drown=0}
 
   /* ---------- winch ---------- */
@@ -563,6 +563,8 @@ class Drive{
     else if(g<u.gears.length&&r>(c.throttle>.7?.86:.62)&&(u.fluid||!this.slipping)&&this.ready(c)){this.shift(1);this.wait=.9}else if(g>1&&(this.we<Math.max(u.idle*1.35,u.wR*(c.throttle>.6?.42:.26))||u.eased&&Math.abs(this.out*this.G)<u.idle)){this.shift(-1);this.wait=.5}}
   // is the next gear up a good idea? Judged by ground speed, so wheelspin doesn't fool it
   ready(c){const u=this.u,s=this.sim,g=this.gear,ch=s.ch,A=this.ax[0].a,v=Math.abs(ch.v[0]*ch.R[2]+ch.v[1]*ch.R[5]+ch.v[2]*ch.R[8]),G=u.gears[g]*u.cases[this.range]*A.gear,nose=ch.R[5];
+    // nothing under the belts but water: they go by how hard the belts are to pull through it
+    if(s.P.boat&&A.wheel.belt?.long&&s.all.wheels.every(w=>w.N<1)){let n=0;for(const a of this.ax)for(const w of a.w)n+=s.churn(w);return n/(G*.85)<this.torqueAt(this.we*u.gears[g]/u.gears[g-1])*.85}
     if(v/(A.wheel.belt?.drive||A.wheel.R)*G<Math.max(u.idle*1.5,u.wR*.3))return false;
     if(nose<-.09&&(c.want!=null?c.want<v*1.05:c.throttle<.35))return false; // heading down with a light foot: stay low and let the engine hold it back
     let rr=0,n=0;for(const a of this.ax)for(const w of a.w){rr+=s.drag[w.surf];n++}
@@ -646,6 +648,8 @@ Object.assign(Sim.prototype,{
      split: how much slower, and how much faster. With neither one pulled it's an open diff */
   levers(){const a=this.cog,[l,r]=a.w,P=this.P,K=P.lanes,st=this.steer/P.steerMax,e=this.lv;a.pull=0;if(Math.abs(st)<.02||l.broke||r.broke){e.u=0;return}
     const I=l.ax.a.wheel.I,W=(l.om+r.om)/2,T=slip(e,l.om-r.om+2*P.levers*st*W,6400*I,.25*I/H,P.total*GRAV*.62*K.drive*Math.min(1,.25+Math.abs(st))),q=2*P.levers*Math.abs(T);l.om-=T*H/I;r.om+=T*H/I;a.pull=q*Math.tanh(W*2);e.J+=q*Math.abs(W)*(1-Math.sign(T*st*W)*Math.abs(st))*H},
+  // what it takes to turn one end of a belt in the water. It's going both ways at once in there, and most of what the motor puts in only stirs
+  churn(w){const o=w.ax.a.wheel,v=w.om*o.belt.drive;return 35*o.wid*v*v*o.belt.drive},
   /* how hot that oil is, in celsius. The bands are what stop it too, so the brakes go in there as well, and so does what the gears waste. It's about 80 kilos of iron and oil's worth of heat to warm up, and only the wind cools it.
      Sixty five or so is about right. Past eighty you ought to let it rest */
   stew(dt){const e=this.lv,u=this.units[0],v=this.ch.v;let J=e.J;e.J=0;for(const w of this.cog.w)J+=Math.abs(this.kBrake*w.brake.u*this.relSpin(w))*dt;if(u&&!this.dead)J+=.035*Math.abs((u.T||0)*u.we)*dt;e.t+=(J-(14+2*Math.hypot(v[0],v[2]))*(e.t-this.amb)*dt)/82000},

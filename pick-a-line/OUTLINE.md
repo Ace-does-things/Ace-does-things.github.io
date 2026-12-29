@@ -138,11 +138,11 @@ How it works: `suspend.js` is the parts language, how each part turns into physi
 - [x] Deep snow. How far you sink depends on how much weight sits on how much rubber, spinning digs you deeper, and it all has to be pushed out of the way. Any map, from the weather button
 - [ ] The same for deep mud and muskeg
 - [x] Steering by slowing one side: skid steer, for anything
-- [ ] Steering by bending in the middle
+- [x] Steering by bending in the middle, with two rams at the joint. Nothing gets held back to turn, so all four tracks keep pulling the whole way around
 - [x] Track kits in place of tires on any rig: all four corners, extra wide, or a half-track. Each one rocks by itself to lie flat on whatever's under it
 - [x] A snowcat on four tracks, with both ends steering
-- [ ] Two long tracks
-- [ ] Rigs in more than one piece, joined by a powered hitch
+- [x] Two long tracks. A snowcat with one belt down each side and two levers where the wheel should be, or a pump for each track so it turns in place. Every road wheel has its own spring and finds the ground by itself
+- [x] Rigs in more than one piece, joined by a powered hitch. The Army carrier is two bodies on four belts, and it floats
 - [x] Floating. An eight-wheel puddle jumper that paddles with its tires, and foam and seals for anything else
 - [ ] The strange ones, below
 
@@ -304,6 +304,7 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 
 - `node dev/world.mjs` the old mountains must come out exactly the same
 - `node dev/drive.mjs` physics: sits still, climbs, turns, tows, bends, burns. Then drawn suspensions, tied corners, cutting brakes, and the plain-words reader (`dev/drive2.mjs`)
+- `node dev/cats.mjs` the two snowcats: how they climb, turn, stop, float and sink next to the real ones, then every page of the garage for them, both cabs, and a drive
 - `node dev/fuzz.mjs 60 1` sixty random rigs from seed 1. Slow, so run it when the physics or the build files change
 - `node dev/app.mjs` the phone app start to finish. `node dev/inclaude.mjs` the copy inside Claude
 - `node dev/cost.mjs` what a frame costs, piece by piece. Compare before and after, never as real speed
