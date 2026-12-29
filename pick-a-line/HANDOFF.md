@@ -98,7 +98,7 @@ Voices are in `dev/sound/CAST.md`.
 
 ## Branches
 
-As of Dec 29, 10:30 in the morning, four pull requests from other chats are open. They're on top of an older version, so all four clash on `index.html` and `sw.js` and on nothing else. Bring one in, run `ship.py`, run its tests, push, then do the next.
+As of Dec 29, 10:30 in the morning, four pull requests from other chats are open. They're on top of an older version, so all four clash on `index.html` and `sw.js`, and #22 clashes on this page too. Nothing else does. Bring one in, run `ship.py`, run its tests, push, then do the next.
 
 - **#22** JT's 4Runner, body and inside
 - **#29** Get out shows up every time you stop, and a repair's button goes away once it's done
