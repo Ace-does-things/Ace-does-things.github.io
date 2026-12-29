@@ -8,14 +8,14 @@
 "use strict";
 // Low, Medium, High and Max: looks for every dot, the most steps through one puff, and the most puffs
 const REACH=[[1.4,2.3,30],[2.2,3.1,40],[3.2,4.2,54],[3.2,4.2,54]];
-/* a block of fluff that repeats in every direction: big round lumps with little ones on them. Every spot holds two numbers, how much smoke is there and how much the sun came through to get to it (sunny) */
-const FLUFF=48,fluff=()=>{const n=FLUFF,sum=new Float32Array(n*n*n),out=new Uint8Array(n*n*n*2);let seed=7,last;const R=()=>(seed=seed*16807%2147483647)/2147483647;
-  for(const[c,k]of[[4,.54],[8,.31]]){const s=n/c,m=s*1.05,near=last=new Float32Array(n*n*n);for(let i=0;i<c*c*c;i++){const x=(i%c+R())*s,y=((i/c|0)%c+R())*s,z=((i/c/c|0)+R())*s;
-      for(let a=Math.ceil(z-m);a<=z+m;a++)for(let b=Math.ceil(y-m);b<=y+m;b++){const w=m*m-(a-z)*(a-z)-(b-y)*(b-y);if(w<=0)continue;const h=Math.sqrt(w),row=((b+n)%n+(a+n)%n*n)*n;for(let d=Math.ceil(x-h);d<=x+h;d++){const q=1-Math.sqrt((d-x)*(d-x)+m*m-w)/m,o=row+(d+n)%n;if(q>near[o])near[o]=q}}}
-    for(let o=0;o<sum.length;o++)sum[o]+=k*near[o]}
-  // the smallest lumps are the last ones again at half the size
-  for(let z=0,o=0;z<n;z++)for(let y=0;y<n;y++)for(let x=0;x<n;x++,o++)sum[o]+=.15*last[2*x%n+(2*y%n+2*z%n*n)*n];
-  let lo=9,hi=0;for(const v of sum){if(v<lo)lo=v;if(v>hi)hi=v}for(let o=0;o<sum.length;o++)out[o*2]=255*(sum[o]-lo)/(hi-lo);
+/* a block of fluff that repeats in every direction: big soft swells with smaller ones on them, and nothing in it you could pick out and call a dot.
+   Every spot holds two numbers, how much smoke is there and how much the sun came through to get to it (sunny) */
+const FLUFF=48,fluff=()=>{const n=FLUFF,sum=new Float32Array(n*n*n),out=new Uint8Array(n*n*n*2);let seed=7,all=0;const R=()=>(seed=seed*16807%2147483647)/1073741823.5-1;
+  // four grids, each half the size of the last, and the biggest is what keeps a puff from looking like a ball. Every corner leans off in some direction, thick on one side and thin on the other, and that's faded out by the time it gets to the corners next door
+  for(const[c,k]of[[2,.7],[4,1],[8,.5],[16,.25]]){const s=n/c,w=Float32Array.from({length:2*s},(_,i)=>{const t=1-Math.abs(i/s-1);return t*t*t*(t*(t*6-15)+10)});
+    for(let i=0;i<c*c*c;i++){const X=i%c*s,Y=(i/c|0)%c*s,Z=(i/c/c|0)*s,gx=R()*k/s,gy=R()*k/s,gz=R()*k/s;
+      for(let a=1;a<2*s;a++)for(let b=1;b<2*s;b++){const h=w[a]*w[b],lean=gz*(a-s)+gy*(b-s),row=((Y+b)%n+(Z+a)%n*n)*n;for(let d=1;d<2*s;d++)sum[row+(X+d)%n]+=h*w[d]*(lean+gx*(d-s))}}}
+  for(const v of sum)all+=v*v;all=33/Math.sqrt(all/sum.length);for(let o=0;o<sum.length;o++)out[o*2]=clamp(127.5+all*sum[o],0,255);
   const t=new T.Data3DTexture(out,n,n,n);t.format=T.RGFormat;t.type=T.UnsignedByteType;t.wrapS=t.wrapT=t.wrapR=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.unpackAlignment=1;return t};
 // the second number. Three looks toward the sun, done once here instead of at every step of every dot
 const sunny=(t,S)=>{const n=FLUFF,d=t.image.data,at=k=>{const f=v=>((Math.round(v*n)%n)+n)%n,x=f(S.x*k),y=f(S.y*k),z=f(S.z*k);return[x,y,z]},[a,b,c]=[.10,.21,.36].map(at);
@@ -30,9 +30,9 @@ void main(){vec3 o=cameraPosition-a.xyz;float far=length(o),L=length(b.xyz),kr=1
   float ne=dot(n,u),h=sqrt(a.w*a.w+(L*L-a.w*a.w)*ne*ne),near=min(a.w*.6,far*.4),big=(1.-near/far)/sqrt(max(.06,1.-h*h/(far*far)));
   vec3 P=a.xyz+V*near+(u*position.x*h+g*position.y*a.w)*big,r=P-cameraPosition;gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
   // squash the long way down until it's a ball again, one across. p is your eye from in there and v is where you're looking
-  float on=dot(o,n),rn=dot(r,n);p=(o-n*on)*kr+n*on*kl;v=(r-n*rn)*kr+n*rn*kl;go=r*kr*.5;at=vec4(o*kr*.5+e.xyz-vec3(0.,air[7].x*.03,0.),max(0.,log2(far*dot1*kr*${(FLUFF/2).toFixed(1)}))+e.w*1.3);
+  float on=dot(o,n),rn=dot(r,n);p=(o-n*on)*kr+n*on*kl;v=(r-n*rn)*kr+n*rn*kl;go=r*kr*.5;at=vec4(o*kr*.5+e.xyz-vec3(0.,air[7].x*.03,0.),max(0.,log2(far*dot1*kr*${(FLUFF/2).toFixed(1)}))+e.w*.4);
   vec3 S=air[0].xyz;float sn=dot(S,n);s=normalize((S-n*sn)*kr+n*sn*kl);
-  float white=dot(c.rgb,vec3(.33)),fw=.5-.5*dot(V,S);k1=vec4(d.w,b.w/(1.+.5/(d.w*d.w)),min(b.w,3.4),white);k2=vec4(mix(2.4,1.5,e.w),d.y*mix(2.3,1.4,e.w),(d.z-cameraPosition.y)*kr*.5,1.-exp(-max(0.,far-near)*air[0].w*1.2));
+  float white=dot(c.rgb,vec3(.33)),fw=.5-.5*dot(V,S);k1=vec4(d.w,b.w/(1.+.5/(d.w*d.w)),min(b.w,3.4),white);k2=vec4(mix(2.4,1.5,e.w),d.y*2.25,(d.z-cameraPosition.y)*kr*.5,1.-exp(-max(0.,far-near)*air[0].w*1.2));
   hot=c.rgb*sun*d.x*(.72+.75*fw*fw*fw*(1.-.6*white*(1.-exp(-b.w))));top=c.rgb*sky;low=c.rgb*dirt;red=c.rgb*lamp*c.w;}`;
 const SMOKE_F=`precision highp sampler3D;varying vec3 v,go;flat varying vec4 at,k1,k2;flat varying vec3 p,s,hot,top,low,red;uniform sampler3D fluff;uniform vec3 haze;
 void main(){float a=dot(v,v),b=dot(p,v),h=b*b-a*(dot(p,p)-1.);if(h<=0.)discard;h=sqrt(h);float t0=max((-b-h)/a,0.),t1=(-b+h)/a;if(go.y<0.)t1=min(t1,k2.z/go.y);if(t1<=t0)discard;
@@ -42,7 +42,7 @@ void main(){float a=dot(v,v),b=dot(p,v),h=b*b-a*(dot(p,p)-1.);if(h<=0.)discard;h
   for(int i=0;i<6;i++){float part=min(1.,k1.x-float(i));if(part<.02)break;float t=t0+dt*(float(i)+.5*part);vec3 q=p+v*t;float e=1.-dot(q,q);vec2 f=textureLod(fluff,at.xyz+go*t,mip).rg;
     float m=clamp((e-.5)*k2.x+.5+(f.r-.5)*k2.y*min(e*5.,1.),0.,1.);if(m<.004)continue;
     // how much smoke the sun came through to get here. White smoke passes a lot of it along, black keeps it
-    float u=dot(q,s),m2=clamp((e-.84*u-.676)*k2.x+.5+(f.g-.5)*k2.y,0.,1.),w=k1.z*((sqrt(u*u+e)-u)*.24+m2*.62),x=1.-exp(-m*k*part);
+    float u=dot(q,s),m2=clamp((e-.84*u-.676)*k2.x*.45+.5+(f.g-.5)*k2.y*.7,0.,1.),w=k1.z*((sqrt(u*u+e)-u)*.24+m2*.62),x=1.-exp(-m*k*part);
     vec3 lit=hot*mix(exp(-w),1./(1.+w*(.62+.05*w)),k1.w)+mix(low,top,.5+.5*clamp(q.y+.25,-1.,1.))*(.35+.65/(1.+k1.z*(.16+.62*m2)))+red;sum+=see*x*lit;see*=1.-x;if(see<.03)break;}
   float o=1.-see;if(o<.004)discard;gl_FragColor=vec4(mix(sum/o,haze,k2.w),1.);
 #include <tonemapping_fragment>
@@ -56,7 +56,7 @@ const tips=v=>v.tips??=(()=>{const o=v.o,e=o.engine,P=v.P,q=v.hung,up=q&&o.body.
 const floorAt=(w,x,z)=>w.height?w.height(x,z):w.ground(x,z);
 const /* what color a thick cloud of each is. They mix the way paint does, not the way light does: a little black in the white and it's gray. So what gets added up is how much each one soaks up for what it bounces */
   soaks=c=>c.map(v=>(1-v)*(1-v)/(2*v)),SOOT=soaks([.062,.054,.046]),OILY=soaks([.36,.46,.62]),MILK=soaks([.86,.87,.88]),BREATH=soaks([.93,.94,.95]);
-// how fast it spreads out, for every meter it goes
+// how fast it spreads out, for every meter it goes. How much of the first stretch shows, from the pipe on out, since the puffs come in along the far end of it. And the faintest one worth drawing
 const WIDEN=.25,STREAM=[1,1,.85,.7],FAINT=.022;
 class Smoke{
   constructor(tr){this.tr=tr;this.wx=this.wz=0;this.live=[];this.spare=[];this.pipes=[];this.shown=[];this.cards=null;this.thin=FAINT;this.beat=0;this.v=[0,0,0];this.lamps=[[0,0,0],[0,0,0]];this.quality(tr.q||{})}
@@ -82,7 +82,7 @@ class Smoke{
   blow(dt,sim,view){const c=sim.ch,F=c.R,T0=tips(view),w=this.tr.w,ease=1-Math.exp(-dt*22);let n=0;for(const e of sim.units){if(!e.u.lungs)continue;const i=n++,tip=T0[Math.min(i,T0.length-1)],q=e.puff,d=tip.d,k=this.pipes[i]??={x:[0,0,0],v:[0,0,0],d:[0,0,0],f:0,id:0,r:0,K:.05,rate:9,on:false,last:null,soot:0,oil:0,milk:0,fog:0,gust:[0,0,0,0,0],parts:STREAM.map(()=>this.make())};
       k.soot+=(q.soot-k.soot)*ease;k.oil+=(q.oil-k.oil)*ease;k.milk+=(q.raw+q.steam-k.milk)*ease;k.fog+=(q.fog-k.fog)*ease;const all=k.soot+k.oil+k.milk+k.fog,X=k.x[0],Z=k.x[2],x=c.at(tip.p,k.x),v=c.vel(x,k.v),D=k.d;D[0]=F[0]*d[0]+F[1]*d[1]+F[2]*d[2];D[1]=F[3]*d[0]+F[4]*d[1]+F[5]*d[2];D[2]=F[6]*d[0]+F[7]*d[1]+F[8]*d[2];k.r=tip.r;k.K+=(clamp(q.flow/(Math.PI*tip.r)*.42,.05,2)-k.K)*ease;
       // under water it only bubbles. And a truck that's fallen out of the world hasn't got a pipe to blow it out of
-      if(!(all>=.006)||x[0]!==x[0]||w.water!=null&&w.isWater(x[0],x[2])&&x[1]<(w.level?w.level(x[0],x[2]):w.water)){k.on=false;k.last=null;if(all!==all)k.soot=k.oil=k.milk=k.fog=0;continue}
+      if(!(all>=.006)||k.K!==k.K||x[0]!==x[0]||w.water!=null&&w.isWater(x[0],x[2])&&x[1]<(w.level?w.level(x[0],x[2]):w.water)){k.on=false;k.last=null;if(all!==all||k.K!==k.K){k.soot=k.oil=k.milk=k.fog=0;k.K=.05}continue}
       if(!k.on||Math.abs(x[0]-X)+Math.abs(x[2]-Z)>4){k.on=true;k.f=1;k.last=null}const rate=k.rate=clamp(7+6*k.K,8,15);k.f+=dt*rate;
       // about how wide it'll be when you can see it best, and how far apart they'll be by then, so the lumps in one line up with the lumps in the next
       const wide=Math.sqrt(tip.r*tip.r+1.2*WIDEN*k.K)+.12,h=.5/(wide*rate);
@@ -92,7 +92,8 @@ class Smoke{
         p.x=x[0]+D[0]*go;p.y=x[1]+D[1]*go;p.z=x[2]+D[2]*go;p.dx=D[0]+.24*g[2];p.dy=D[1]+.24*g[3];p.dz=D[2]+.24*g[4];p.K=k.K*(1+.35*g[1]);p.r=r;p.r0=tip.r;p.ax=v[0];p.ay=v[1];p.az=v[2];p.up=0;p.hot=q.hot;
         p.soot=k.soot*u;p.oil=k.oil*u;p.milk=k.milk*u;p.fog=k.fog*u;p.t=t;p.quick=rate;p.all=all*u;p.s=Math.random()*9;p.g=floorAt(w,p.x,p.z);p.n=k.id;p.sun=p.sun1=l?l.sun:AIR[30]*.4;p.dim=p.dim1=l?l.dim:1;p.going=false;p.pipe=k;p.rank=31-Math.clz32(++k.id&-k.id);p.Lx=D[0]*r;p.Ly=D[1]*r;p.Lz=D[2]*r;p.L=r;
         if(l){p.ox=l.ox-(D[0]*k.K/wide-v[0]*.55)*h;p.oy=l.oy-(D[1]*k.K/wide-v[1]*.55)*h;p.oz=l.oz-(D[2]*k.K/wide-v[2]*.55)*h;l.to=p;p.from=l}else{p.ox=Math.random()*9;p.oy=Math.random()*9;p.oz=Math.random()*9;p.from=null}p.to=null;k.last=p;this.live.push(p)}}}
-  drift(dt,sim){const c=sim.ch,F=c.R,V=c.v,P=sim.P,w=this.tr.w,l=this.live,b=w.burn?.at(-1),G=AIR[29]*.75,wx=this.wx=(b?.x??.8)*G,wz=this.wz=(b?.z??.6)*G,breeze=.05*Math.hypot(wx,wz),time=AIR[28],cold=clamp((12-sim.amb)/24,0,1),gone=Math.exp(-dt/lerp(.40,2.6,cold)),old=Math.exp(-dt/4),milk=Math.exp(-dt/lerp(2.2,6,cold)),last=Math.exp(-dt*1.5),ease=1-Math.exp(-dt*3.2),
+  // the wind it blows around in comes off the last fire, if anything's burning. burn is a list of fires, or just true where the land's burnt and nothing's lit
+  drift(dt,sim){const c=sim.ch,F=c.R,V=c.v,P=sim.P,w=this.tr.w,l=this.live,b=w.burn?.at?.(-1),G=AIR[29]*.75,wx=this.wx=(b?.x??.8)*G,wz=this.wz=(b?.z??.6)*G,breeze=.05*Math.hypot(wx,wz),time=AIR[28],cold=clamp((12-sim.amb)/24,0,1),gone=Math.exp(-dt/lerp(.40,2.6,cold)),old=Math.exp(-dt/4),milk=Math.exp(-dt/lerp(2.2,6,cold)),last=Math.exp(-dt*1.5),ease=1-Math.exp(-dt*3.2),
       half=P.half*1.25,roof=(P.roof||1)+.1,tall=roof-(P.belly||0),fast=Math.hypot(V[0],V[2]);
     for(let i=l.length-1;i>=0;i--){const p=l[i],s=p.K/p.r,dx=p.x-c.x[0],dy=p.y-c.x[1],dz=p.z-c.x[2],X=Math.abs(F[0]*dx+F[3]*dy+F[6]*dz),Y=F[1]*dx+F[4]*dy+F[7]*dz,back=-P.tail-F[2]*dx-F[5]*dy-F[8]*dz;p.t+=dt;
       /* the air right behind a truck gets dragged along with it and rolls up the back of it, which is why the tailgate's always filthy. How much of that this one's in */
@@ -122,7 +123,7 @@ class Smoke{
       // and the rest of the smoke
       let w=0;for(let j=0;j<l.length;j++){const q=l[j];if(q===p)continue;const X=q.x-p.x,Y=q.y-p.y,Z=q.z-p.z,s=X*S.x+Y*S.y+Z*S.z;if(s<=q.r*.2)continue;const e=X*X+Y*Y+Z*Z-s*s,R=q.r*q.r;if(e<R)w+=.8*q.all/R*(1-e/R)*Math.min(1,s/(q.r+p.r*.5))}p.dim1=.12*Math.exp(-w*.25)+.88*Math.exp(-w*.8)}
     // the first stretch, before it breaks up into puffs. It stays put on the end of the pipe, bends with the wind, and thins out where the puffs come in
-    for(const k of this.pipes){const q=k.last;if(!k.on||!q)continue;const n=STREAM.length,len=(Math.sqrt(k.r*k.r+3.6*WIDEN*k.K/k.rate)-k.r)/WIDEN,D=k.d,v=k.v,all=k.soot+k.oil+k.milk+k.fog,lift=q.hot*k.r/(k.r+WIDEN*len*.5);for(let i=0;i<n;i++){const p=k.parts[i],s=len*(i+.5)/n,r=p.r=k.r+WIDEN*s,L=p.L=Math.max(r,len*1.25/n),m=len/n*r/k.K*STREAM[i],u=(r*r-k.r*k.r)/(2*WIDEN*k.K),uu=u*u;
+    for(const k of this.pipes){const q=k.last;if(!k.on||!q)continue;const n=STREAM.length,len=(Math.sqrt(k.r*k.r+3.6*WIDEN*k.K/k.rate)-k.r)/WIDEN,D=k.d,v=k.v,all=k.soot+k.oil+k.milk+k.fog,lift=q.hot*k.r/(k.r+WIDEN*len*.5);for(let i=0;i<n;i++){const p=k.parts[i],s=len*(i+.5)/n,r=p.r=k.r+WIDEN*s,L=p.L=Math.max(r,len*1.7/n),m=len/n*r/k.K*STREAM[i],u=(r*r-k.r*k.r)/(2*WIDEN*k.K),uu=u*u;
         p.x=k.x[0]+D[0]*s+.8*uu*(this.wx-v[0]);p.y=k.x[1]+D[1]*s+uu*(9.5*lift/(1+lift)-.8*v[1]);p.z=k.x[2]+D[2]*s+.8*uu*(this.wz-v[2]);p.Lx=D[0]*L;p.Ly=D[1]*L;p.Lz=D[2]*L;p.soot=k.soot*m;p.oil=k.oil*m;p.milk=k.milk*m;p.fog=k.fog*m;p.all=all*m;p.ox=q.ox;p.oy=q.oy;p.oz=q.oz;p.sun=q.sun;p.dim=q.dim;p.g=q.g;p.t=0;p.quick=0}}}
   // how much each one stops, with the faint ones let go, and what the whole lot costs: looks for every dot on the screen. most: the most steps any of them gets
   tally(l,n,most){const lo=this.thin;let sum=0;for(let i=0;i<n;i++){const p=l[i];if(p.k<=lo*1.4){p.steps=0;continue}const o=1-Math.exp(-1.2*p.k*smooth(lo,lo*3,p.k));p.steps=1+(most-1)*smooth(.12,.8,o);sum+=p.wide*p.steps}return sum}
