@@ -193,7 +193,7 @@ Its own mode on the opening screen, with its own save. The whole plot and every 
 - [ ] Repeater: with all 960 lb in one trip, a truck on 35s with lockers gets up the nose at 7 mph, wet or dry, and got stuck partway at 5 in the dry. The hint says to carry some speed. The left side has only been driven with 180 lb, where it leaned 31 degrees, so nobody knows yet what it's like with all of it
 - [ ] The robot can't drive Repeater's nose or Cole's gap from start to finish yet. It crawls slower than the nose takes, parks 5 m short of Cole, and counts waiting for somebody to stop talking as being stuck. `dev/high.mjs drive` says FAIL for both. The same ground passes in plain physics at the right speed
 - [ ] First snow has never been closed partway through and opened again in a test. The other five have. The robot has driven it start to finish in the real snow, with one lift on the way down
-- [ ] The robot parks at the edge of the elk meadow and won't go in. A person drives right across. The meadow's frozen hard till nine, and after that it holds what the sheet says it holds (`W.bog` in the job)
+- [x] The elk meadow is frozen hard till nine, and after that it holds what the sheet says it holds (`W.bog` in the job). The robot's driven it start to finish
 - [x] Traction control, homemade: drags the brake on whichever tire's spinning. A part like any other
 - [ ] Chapters four through eight
 
@@ -308,6 +308,7 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - [x] Cooling: the radiator, fans, pump, thermostat, cap and what's in it, sawn in half so you can follow the water. See how hot it runs doing six things on any kind of day, or run it and watch
 - [x] Steering: the box, the rods, the pump, a ram, the wheel and how the front end's lined up, cut open on a stand with the tires on it. See what it can turn sitting on what, how fast, and how much road it takes
 - [x] Every model, side by side. Gone over: every truck's body, face, wheels and hubs, the people, the road grader, the cabins, buses, mines and tanks at the end of old roads, bridges, gates, culverts, the lookout, the power line, signs, flags, the test yard, the three trailers and how they hook up, everything they and the trucks haul, tracks, what you bolt on (winch, bumpers, sliders, racks, lights, snorkel, tent, cans, basket), every bench in the vehicle creator, and the camp on the opening screen. What they have to live up to is in `ART.md`
+- [ ] On the long snowcats: a rock light on the carrier hangs in the air, and the hut panels and the mast have no straps in a short bed. `node dev/towed.mjs` lists them
 - [ ] The models nobody's gone over yet: the inside of the snowcat, and flares, side steps, cages and the toolbox, which are still drawn by each body
 - [ ] Sound
 
