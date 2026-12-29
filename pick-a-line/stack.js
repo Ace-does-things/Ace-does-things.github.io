@@ -54,15 +54,20 @@ const flange=(V,x,y,z,r)=>{const{K,m}=V,w=r*2+.085;K.add(m.trim,chunk(w,.010,w,.
 // how fat the pipe under the truck was to start with
 const THIN=.026;
 /* Where the exhaust comes off the motor, going by how motor() draws one. A V has headers on both sides, so a pipe goes under the back of the block and joins them up. A straight one has its manifold on the right, or a turbo sitting on it, so the pipe comes down behind that and goes under the block to get to the left. There's just enough room for it behind the oil pan and ahead of the bellhousing, and if a driveshaft's in the way it goes lower. A motor in the bed is turned around, and there it's on the left already.
-   p: the pipe as far as it's worked out here. over: the one that joins two sides. ends: where the headers come together */
+   p: the pipe as far as it's worked out here. over: the one that joins two sides. ends: where the headers come together. aft: out the other end of the manifold instead, for a pipe that's headed out the back */
 const tap=(V,F)=>{const{o,block:B,cast_:c,no}=V,E=o.engine,n=E.cylinders||0;if(!c||!B||no.has('engine')||!/^(gas|diesel)$/.test(E.kind))return null;
   const big=clamp(Math.sqrt(E.torque/(n||8)/36),.82,1.22),vee=n>=8||n===6&&E.kind!=='diesel'&&!/jeep|4\.0|ford 300|straight|inline|stroker/i.test(E.name),L=(vee?n/2*.125:n*.112)*big+.09,f=(B.top-c.y)/(c.top-c.y),d=V.has('bed engine')||o.body.style==='kei'?-1:1,
     // over from the middle, up from the bottom, back from the middle, before it got squeezed to fit under the hood
     at=(x,y,z)=>[x*d,c.y+y*f,c.z+z*d],under=c.y+.02*f-THIN-.004,ys=[under,Math.min(under-.05,V.rb-.005),Math.min(under-.10,V.rb-.05)],X=V.rx-.125;
-  if(vee){const zc=-.45*L,e=s=>at(s*.27*big,.056,zc),over=y=>[[.19*d,y,c.z+zc*d],[-.19*d,y,c.z+zc*d]];return{p:[at(d*.27*big,.060,-.41*L),at(d*.27*big,.050,zc),d>0?[X,under,c.z-.5*L-.05]:at(d*.27*big,.050,-.5*L-.05)],ends:[e(1),e(-1)].map(p=>[p,d]),over:[e(1),...over(ys.find(y=>room(F,over(y),.022))??under),e(-1)]}}
-  const x=-.2*big-(E.turbo?.064:0),y=.02+(E.turbo?.47:.34)*big,p=E.turbo?[at(-.25*big,y,-.05),at(-.25*big,y,-.11)]:[at(x,y,-.30*L)];if(d<0)return{p:[...p,at(E.turbo?-.25*big:x,y,E.turbo?-.17:-.5*L-.05)]};
+  if(vee){const zc=-.45*L,e=s=>at(s*.27*big,.056,zc),over=y=>[[.19*d,y,c.z+zc*d],[-.19*d,y,c.z+zc*d]];return{p:[at(d*.27*big,.060,-.41*L),at(d*.27*big,.050,zc),d>0?[X,under,c.z-.5*L-.05]:at(d*.27*big,.050,-.5*L-.05)],ends:[e(1),e(-1)].map(p=>[p,d]),over:[e(1),...over(F&&ys.find(y=>room(F,over(y),.022))||under),e(-1)]}}
+  const x=-.2*big-(E.turbo?.064:0),y=.02+(E.turbo?.47:.34)*big,p=E.turbo?[at(-.25*big,y,-.05),at(-.25*big,y,-.11)]:[at(x,y,-.30*L)];if(d<0)return{p:[...p,at(E.turbo?-.25*big:x,y,E.turbo?-.17:-.5*L-.05)],aft:!E.turbo&&[at(x,y,.30*L),at(x,y,.5*L+.05)]};
   // and if that won't go either, straight out the side of it and down past the driveshaft, further up
   const ways=[-.4*L-THIN-.008,...E.turbo?[-.2]:[-.4*L-.012,-.36*L,-.30*L,-.22*L,-.12*L]].flatMap((q,i)=>ys.flatMap(l=>(i?[.10,.12,.15]:[0,.05,.10]).map(k=>{const h=at(x-k,y,q);return[...i&&!E.turbo?[at(x,y,q)]:p,h,[h[0],l,h[2]],[X,l,h[2]]]})));const fits=r=>ways.find(w=>{const[a,b,c]=w.slice(-3);return room(F,[[a[0],a[1]-.06,a[2]],b,c],r)});return{p:fits(THIN)||fits(THIN*.6)||ways[0]}};
+
+// where the headers come together on each side, and the pipe that joins the two sides
+const join=(V,t)=>{if(!t?.over)return;const{K,m}=V;for(const[p,d]of t.ends)K.add(m.exh,put(cyl(.027,.09,9,.042),0,0,0,d*PI/2),p[0],p[1],p[2]+d*.005);K.add(m.exh,pipe(bent(t.over,.05),.022,8))};
+/* The same start for a plain pipe on a motor in the back, with no stack: off the motor and out behind it. A turbo and a set of headers point at the cab back there, so from those it has to come around. c: where it's headed */
+Stack.back=(V,c)=>{const t=tap(V);if(!t)return c;join(V,t);const[x,y,z]=t.p.at(-1);return bent([...t.aft||[...t.p,[x+.075,y,z],[x+.075,y-.01,z-.09]],...c],.05)};
 
 /* ---------- where it goes ---------- */
 // is there room for a pipe r thick along these corners?
@@ -117,7 +122,7 @@ Stack.hook=()=>{const R=RigView.prototype,{bolt,deck,motor}=R;
   // a flatbed's deck sits higher than the bed it took the place of, and this is the only one who says how high
   R.deck=function(...a){return this.deck_=deck.apply(this,a)};
   // where the motor stood, and how tall it was before it got squeezed to fit under the hood
-  R.motor=function(y,z){const b=motor.call(this,y,z);if(this.has('stack')){let top=-9;for(const[,l]of this.K.b)for(const g of l){g.computeBoundingBox();top=Math.max(top,g.boundingBox.max.y)}this.cast_={y,z,top}}return b};
+  R.motor=function(y,z){const b=motor.call(this,y,z);if(this.has('stack')||/^(kei|buggy)$/.test(this.o.body.style)){let top=-9;for(const[,l]of this.K.b)for(const g of l){g.computeBoundingBox();top=Math.max(top,g.boundingBox.max.y)}this.cast_={y,z,top}}return b};
   R.stack=stack};
 // q: what the body told fit. sim: see Feel
 function stack(q,sim){const{K,m,W,P,rx,rb}=this,E=this.o.engine,F=new Feel(this,sim),dirt={low:P.rock-.12,high:P.rock+Math.min(.72,this.tall*.42)},[roof,,back]=q.roof,M=m.exh,st=this.o.body.style,tub=st==='tub';
@@ -130,8 +135,7 @@ function stack(q,sim){const{K,m,W,P,rx,rb}=this,E=this.o.engine,F=new Feel(this,
     // where. A big truck gets a muffler as fat as your leg, if there's room for one
     const L=lanes(this,F,rf);let can=st==='cabover'&&deck?.112:0,s,at=null,by=null,up=null;for(;;){s=(can||r)+.013;const S={r,rf,s,L,tap:t};if(aft&&this.has('bed engine'))by=beside(this,F,q,S);if(deck&&!by){at=through(this,F,q,S);const g=at?.c<=.35?null:gap(this,F,q,S);if(g&&!(at?.c<=g.c))at=g}if(at||!can)break;can=0}
     const X=at?.X??rx-.125;if(!at&&!by&&!tub)up=corner(this,F,q,{s});K.deep=true;
-    // where the headers come together on each side, and the pipe that joins the two sides
-    if(t?.over){for(const[p,d]of t.ends)K.add(M,put(cyl(.027,.09,9,.042),0,0,0,d*PI/2),p[0],p[1],p[2]+d*.005);K.add(M,pipe(bent(t.over,.05),.022,8))}
+    join(this,t);
     /* fat: which way it's going when it gets fatter (0 across, 2 along), where that starts and where it's done */const run=(c,fat=t&&this.pipe_&&[2,this.pipe_[2]+.05,this.pipe_[2]-.12])=>{const p=bent(c,.085);K.add(M,pipe(p,fat?p.map(v=>{const[k,a,b]=fat;return lerp(THIN,rf,a<b?smooth(a,b,v[k]):1-smooth(b,a,v[k]))}):rf,8))},cone=(x,y,z)=>K.add(M,cyl(rf,.06,12,r),x,y,z),
       // from the motor to z, along the inside of the frame. From a motor in the bed it might have to double back. With nothing to hook it up to it's only there for looks, so it stops right there with a plug in it
       feed=(z,y=lo)=>{if(this.pipe_)return[...t.p,[X,lo,this.pipe_[2]],[X,lo,z]];if(aft){const p=t.p.at(-1);return z>p[2]+.1?[...t.p,[X,y,Math.min(p[2]+.24,z-.01)],[X,y,z]]:[...t.p,[lerp(p[0],X,.5),lerp(p[1],y,.55),p[2]+.11],[X,y,p[2]-.06],[X,y,z]]}K.add(m.iron,put(cyl(rf+.005,.016,8),0,0,0,PI/2),X,y,z);return[[X,y,z]]},
