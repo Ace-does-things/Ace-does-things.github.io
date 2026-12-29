@@ -370,6 +370,7 @@ App.env=env;Object.defineProperties(App,{sim:{get:()=>sim},world:{get:()=>world}
 
 Smoke.hook();Stack.hook();
 
+Upclose.hook();
 /* ---------- open the doors ---------- */
 (async()=>{const t0=performance.now(),step=k=>[...$('boot').querySelectorAll('i')].forEach((e,i)=>e.classList.toggle('on',i<k*10));if(still)document.body.classList.add('still');screen('load');step(.15);await nap(60);Reel.init();await Promise.race([Promise.all([document.fonts.load('40px "Permanent Marker"'),document.fonts.load('700 20px Overpass'),document.fonts.load('650 condensed 20px Saira'),document.fonts.load('650 20px Saira')]),nap(2500)]).catch(()=>{});step(.35);await frame();
   Store.init();App.stage=new Stage();{const w=pref('where')||[],m=MAPS[w[0]]?w[0]:'idaho';App.setMap(m,w[1]||'cedar')}Shop.wire();Bench.wire();$('tobuild').onclick=()=>Bench.open();let back=null;try{back=JSON.parse(sessionStorage.getItem('line-head'))}catch{}
