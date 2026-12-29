@@ -18,6 +18,8 @@
    false lets go of you. Foot.look(id,f) gets called with the camera every picture that's drawn while you're out. That's the place to put things in your hands.
    yaw 0 looks down +z and grows to the left. pitch is up. p is where your eyes are. */
 "use strict";
+// what a boot sounds like on each kind of ground: which recording and how loud
+const UNDER={[ROCK]:['rock',.85],[DIRT]:['dirt',.8],[SAND]:['sand',1],[DUFF]:['dirt',.62],[MUD]:['mud',1.1],[SNOW]:['snow',1],[WOODS]:['dirt',.7],[GRAVEL]:['gravel',1],[CONCRETE]:['rock',.35],[ICE]:['snow',.5],[GRASS]:['grass',1]};
 const Foot={on:false,p:[0,0,0],yaw:0,pitch:0,hands:null,why:'',tall:1.66,r:.26,v:[0,0],far:0,by:false,duck:0,reel:0,rig:null,
   keys:new Set(),stick:[0,0],lead:null,looks:new Map(),offers:new Map(),solids:new Map(),floors:new Map(),list:[],o:null,held:0,down:false,
 
