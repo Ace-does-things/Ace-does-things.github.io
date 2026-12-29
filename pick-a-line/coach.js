@@ -7,7 +7,7 @@ const Coach={known:null,up:new Map(),time:{},clock:0,
   list(){const H=Hands,D=App.D,S=App.sim,v=Math.abs(D.v||0),wheel=H.opt.steer==='wheel',go=D.dist||0;return[
     {id:'steer',at:wheel?'rim':'pad',move:wheel?'':'x',text:wheel?'Turn it with your thumb':'Slide to steer',want:1,doing:Math.abs(H.ctl.steer)>.2,secs:1.1},
     {id:'gas',at:'gas',move:'y',text:'Push up for more gas',want:1,doing:H.feet.go>.08,secs:1.6},
-    {id:'back',at:'brk',slim:1,text:'Press again to back up',want:H.held&&go>30&&!S.units[0].reverse&&!App.walking,doing:S.units[0].reverse&&v>.3,secs:.4,show:7},
+    {id:'back',at:'brk',slim:1,text:'Press again to back up',want:H.ready&&go>30&&!S.units[0].reverse&&!App.walking,doing:S.units[0].reverse&&v>.3,secs:.4,show:7},
     {id:'map',at:'mini',under:1,text:'Tap it to spread it out',want:S.world.big&&go>140&&v>1,doing:Chart.open,secs:0,show:8},
     {id:'look',at:'',text:'Drag the view to look around. Double-tap to face ahead.',want:go>70&&v>.6&&!(go>140&&!this.known.has('map')&&S.world.big),doing:App.C.idle<.3,secs:.5,show:7},
     {id:'winch',at:'lacts .act[aria-label="Winch"]',text:'Hooks the nearest tree',want:S.P.winch>0&&!S.winch.on&&!H.held&&H.feet.go>.3&&v<.25&&(this.stuck=(this.stuck||0)+.1)>3,doing:S.winch.on,secs:0,show:9}]},
