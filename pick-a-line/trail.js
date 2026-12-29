@@ -53,6 +53,7 @@ const groundCloth=(U,red,big='')=>{
     const band=h=>`vec3(${lin(h).map(v=>v.toFixed(3))})`,mat=matte('#ffffff',{vertexColors:true,roughness:.97});mat.defines={...mat.defines,SUNLIT:'gSun',DRY:''};mat.customProgramCacheKey=()=>'ground'+red+big;mat.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
       s.vertexShader=s.vertexShader.replace('#include <color_pars_vertex>','attribute float rock;flat varying vec3 vColor;flat varying float vRock;varying float vEven;').replace('#include <color_vertex>','vColor=pow(color,vec3(2.2));vRock=rock;vEven=rock;');
       s.fragmentShader=s.fragmentShader.replace('#include <color_pars_fragment>',`flat varying vec3 vColor;flat varying float vRock;varying float vEven;${big?BIGMAP:ONEMAP}
+#define LIN(c) ((c)*(c)*(.607+(c)*(.6535-.2662*(c)))) // a color to the power 2.2, near enough that nobody's screen could tell, for a third of the work
 float hq(vec2 p){p=fract(p*vec2(.1031,.1137));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 vec2 hh(vec2 p){vec3 q=fract(p.xyx*vec3(.1031,.1137,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
 float nq(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hq(i),hq(i+vec2(1,0)),f.x),mix(hq(i+vec2(0,1)),hq(i+vec2(1,1)),f.x),f.y);}${big?BIGPICK:''}`).replace('#include <fog_pars_fragment>','#include <fog_pars_fragment>\n'+T.ShaderChunk.rigshade).replace('#include <color_fragment>',`
@@ -67,12 +68,12 @@ SPOT(0.,0.)SPOT(sd.x,0.)SPOT(0.,sd.y)SPOT(sd.x,sd.y)
 if(ot.x<d2){SPOT(-sd.x,0.)SPOT(-sd.x,sd.y)}if(ot.y<d2){SPOT(0.,-sd.y)SPOT(sd.x,-sd.y)}if(ot.x+ot.y<d2)SPOT(-sd.x,-sd.y)
 two=.5-.5*smoothstep(0.,max(px,.015),dot(.5*(c1+c2)-gp,normalize(c2-c1+1e-5)));t1=hq(floor(c1*7.));
 if(wall){vec2 f=flatly+along*(c1.x-gp.x);vec3 o=NRMC(f).xyz*2.-1.+.7*sn;float u=hq(floor(c1*5.)+9.);if(two>.004){t1=mix(t1,hq(floor(c2*7.)),two);u=mix(u,hq(floor(c2*5.)+9.),two);}
-a1=COLC(f+lip);if(abs(step(.75,a1.a)-hard)>.5)a1=COLC(flatly+lip);wet=WET(a1.a);if(vEven>.99)a1.rgb=mix(a1.rgb,ft.rgb,.35);vc=pow(a1.rgb,vec3(2.2));
+a1=COLC(f+lip);if(abs(step(.75,a1.a)-hard)>.5)a1=COLC(flatly+lip);wet=WET(a1.a);if(vEven>.99)a1.rgb=mix(a1.rgb,ft.rgb,.35);vc=LIN(a1.rgb);
 if(hard>.5){float a=(t1-.5)*.44;vec2 q=o.xz/max(length(o.xz),.01);o=vec3(q.x-a*q.y,.06+.36*u,q.y+a*q.x);vc*=mix(.72,1.,smoothstep(.13,.73,vEven));}fn=cn=normalize(o);}
 else{a1=COLC(c1);${big?'if(lv>0)hard=step(.75,a1.a);':''}wet=WET(a1.a);cn=NRMC(c1).xyz*2.-1.;if(two>.004){vec4 a2=COLC(c2);if(${big?'lv>0||':''}a2.a<.4)a1.rgb=mix(a1.rgb,a2.rgb,two);wet=mix(wet,WET(a2.a),two);cn=mix(cn,NRMC(c2).xyz*2.-1.,two);t1=mix(t1,hq(floor(c2*7.)),two);}cn=normalize(cn);}spot=mix(.95+.10*t1+.05*nq(wq.xz*2.3+wq.y*1.7),1.,far);}
 if(hem)fn=cn;float same=(hard>.5?.8*smoothstep(.55,.88,dot(fn,cn)):smoothstep(.45,.80,dot(fn,cn)));
 if(far>0.)wet=mix(wet,WET(ft.a)*soft,far);wet*=1.-hard;
-vec3 gc=!wall&&(${big?'lv>0||':''}vRock<.4&&a1.a<.4)?pow(a1.rgb,vec3(2.2)):vc;gc=mix(gc,pow(ft.rgb,vec3(2.2)),far);
+vec3 gc=!wall&&(${big?'lv>0||':''}vRock<.4&&a1.a<.4)?LIN(a1.rgb):vc;if(far>0.)gc=mix(gc,LIN(ft.rgb),far);
 ${red?`if(hard>.5){float b=wq.y*1.02+2.6*nq(wq.xz*.045)+.5*nq(wq.xz*.21),k=floor(b),q=hq(vec2(k,3.)),e=fract(b),w=clamp(fwidth(b)*1.5,.02,1.),up=mix(fn.y,cn.y,same);vec3 c=q<.3?${band(X(X(HUE.rust,HUE.umber,.36),HUE.taupe,.22))}:q<.56?${band(X(X(HUE.rust,HUE.earth,.22),HUE.taupe,.30))}:q<.8?${band(X(X(HUE.brick,HUE.umber,.50),HUE.taupe,.10))}:${band(X(X(HUE.khaki,HUE.rust,.36),HUE.stone,.34))};c*=1.-.24*(1.-smoothstep(0.,.09+w,e))*(1.-.7*w);gc=mix(c,${band(X(X(HUE.khaki,HUE.rust,.46),HUE.stone,.36))}*(.9+.2*q),.6*smoothstep(.80,.97,up))*(.66+.34*vc.r/.36);}`:''}
 gc*=spot;
 vec4 sh=SUNS(wq.xz);float gSun=sh.r,brook=0.;
