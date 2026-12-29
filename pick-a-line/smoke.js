@@ -77,8 +77,8 @@ class Smoke{
   /* everything coming out of every pipe on this rig. A jet slows down as fast as it spreads out: how fast it's going times how wide it is stays the same the whole way */
   blow(dt,sim,view){const c=sim.ch,F=c.R,T0=tips(view),w=this.tr.w;let n=0;for(const e of sim.units){if(!e.u.lungs)continue;const i=n++,tip=T0[Math.min(i,T0.length-1)],q=e.puff,d=tip.d,k=this.pipes[i]??={x:[0,0,0],v:[0,0,0],d:[0,0,0],f:0,id:0,r:0,K:0,rate:9,on:false,last:null,soot:0,oil:0,milk:0,fog:0,parts:[this.make(),this.make(),this.make()]};
       k.soot=q.soot;k.oil=q.oil;k.milk=q.raw+q.steam;k.fog=q.fog;const all=k.soot+k.oil+k.milk+k.fog,X=k.x[0],Z=k.x[2],x=c.at(tip.p,k.x),v=c.vel(x,k.v),D=k.d;D[0]=F[0]*d[0]+F[1]*d[1]+F[2]*d[2];D[1]=F[3]*d[0]+F[4]*d[1]+F[5]*d[2];D[2]=F[6]*d[0]+F[7]*d[1]+F[8]*d[2];k.r=tip.r;
-      // under water it only bubbles
-      if(all<.006||w.water!=null&&w.isWater(x[0],x[2])&&x[1]<(w.level?w.level(x[0],x[2]):w.water)){k.on=false;k.last=null;continue}
+      // under water it only bubbles. And a truck that's fallen out of the world hasn't got a pipe to blow it out of
+      if(!(all>=.006)||x[0]!==x[0]||w.water!=null&&w.isWater(x[0],x[2])&&x[1]<(w.level?w.level(x[0],x[2]):w.water)){k.on=false;k.last=null;continue}
       if(!k.on||Math.abs(x[0]-X)+Math.abs(x[2]-Z)>4){k.on=true;k.f=.4;k.last=null}k.K=clamp(q.flow/(Math.PI*tip.r)*.42,.05,2);const rate=k.rate=clamp(6+7*k.K,7,15);k.f+=dt*rate;
       while(k.f>=1){k.f-=1;const p=this.puff(),t=(k.f+.5)/rate,r=Math.sqrt(tip.r*tip.r+2*WIDEN*k.K*t),go=(r-tip.r)/WIDEN,l=k.last,u=.78+.44*Math.random();
         p.x=x[0]+D[0]*go-v[0]*k.f/rate;p.y=x[1]+D[1]*go-v[1]*k.f/rate;p.z=x[2]+D[2]*go-v[2]*k.f/rate;p.dx=D[0]+(Math.random()-.5)*.14;p.dy=D[1]+(Math.random()-.5)*.14;p.dz=D[2]+(Math.random()-.5)*.14;p.K=k.K*(.9+.2*Math.random());p.r=r;p.r0=tip.r;p.ax=v[0];p.ay=v[1];p.az=v[2];p.up=0;p.hot=q.hot;
@@ -97,7 +97,7 @@ class Smoke{
       // two that have drifted into each other don't need to be two. The junior one gives its smoke to its neighbors a bit at a time, and then it's gone
       const A=p.to,B=p.from;p.all=p.soot+p.oil+p.milk+p.fog;if(p.t>.3&&(A||B&&!(p.pipe.on&&p.pipe.last===p))&&(!A||A.rank>p.rank)&&(!B||B.rank>p.rank)){const a=A?Math.hypot(A.x-p.x,A.y-p.y,A.z-p.z):1e9,e=B?Math.hypot(B.x-p.x,B.y-p.y,B.z-p.z):1e9;if(!p.going&&Math.min(a,e)<p.r*.62){p.going=true;p.had=p.all}
         if(p.going){const g=p.all<p.had*.08?1:1-Math.exp(-dt*5),h=e/(a+e);if(A)this.give(p,A,g*(B?h:1));if(B)this.give(p,B,g*(A?1-h:1));if(g===1){this.drop(p,i);continue}const o=1-g;p.soot*=o;p.oil*=o;p.milk*=o;p.fog*=o;p.all*=o}}
-      if(p.t>12||p.t>.4&&p.all*1.7<.02*p.r*p.r)this.drop(p,i)}}
+      if(p.t>12||p.x!==p.x||p.t>.4&&p.all*1.7<.02*p.r*p.r)this.drop(p,i)}}
   give(p,q,k){q.soot+=p.soot*k;q.oil+=p.oil*k;q.milk+=p.milk*k;q.fog+=p.fog*k;q.all+=p.all*k}
   // how each one lies next to the one ahead of it, and what's between it and the sun
   link(dt,sim){const l=this.live,c=sim.ch,F=c.R,P=sim.P,S=SUN,sx=F[0]*S.x+F[3]*S.y+F[6]*S.z,sy=F[1]*S.x+F[4]*S.y+F[7]*S.z,sz=F[2]*S.x+F[5]*S.y+F[8]*S.z,soft=1-Math.exp(-dt*9);this.beat^=1;

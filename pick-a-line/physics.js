@@ -135,8 +135,16 @@ class Sim{
   // ease the coupler onto the ball from wherever it is, so nothing gets yanked
   latch(){this.rest=0;this.cart.skid=this.cart.skid.filter(p=>!p.jack);const b=this.ball;this.ch.at(this.P.hitch,A);this.cart.ch.at(this.cart.P.coupler,B);const x=B[0]-A[0],y=B[1]-A[1],z=B[2]-A[2],R=this.ch.R;b.off=[R[0]*x+R[3]*y+R[6]*z,R[1]*x+R[4]*y+R[7]*z,R[2]*x+R[5]*y+R[8]*z];b.ease=1;b.on=true}
 
+  /* If the math ever blows up, one number that isn't a number gets into everything it touches. Putting the truck back on the road has to clear all of them out, or it blows up again
+     a moment later. Anything that's gone bad goes back to what it is on a truck with nothing wrong. The real numbers stay, so whatever was broken still is */
+  sane(){const lost=[this.ch,...this.cars].filter(b=>!Number.isFinite(b.x[0]+b.x[1]+b.x[2]+b.v[0]+b.v[1]+b.v[2]+b.w[0]+b.w[1]+b.w[2]+b.q[0])),fresh={temp:88,hot:1,cool:1,brk:1,stop:1,thin:1,had:this.P.fuel?.joules||Infinity},not=new Set(['P','world','near','cart','sim']),seen=new Set(),
+      // only what the truck's made of. A button or a person tied to it isn't ours to clean
+      ours=v=>{const q=Object.getPrototypeOf(v);return q===Object.prototype||Array.isArray(v)||ArrayBuffer.isView(v)||v instanceof Body||v instanceof Drive},
+      look=(o,d)=>{seen.add(o);for(const k in o){const v=o[k];if(typeof v==='number'){if(v!==v)o[k]=d?.[k]??0}else if(v&&typeof v==='object'&&!seen.has(v)&&!not.has(k)&&ours(v))look(v)}};look(this,fresh);
+    for(const b of lost){b.q=[0,0,0,1];b.v=[0,0,0];b.w=[0,0,0];b.frame()}}
+
   /* put the rig down at x,z facing `yaw` and let it settle on its springs. A trailer goes straight out behind */
-  place(x,z,yaw,settle=1.6,eye=1e9){const P=this.P,s=Math.sin(yaw),c=Math.cos(yaw),g=this.world;let top=-1e9;g.eye=eye;
+  place(x,z,yaw,settle=1.6,eye=1e9){this.sane();const P=this.P,s=Math.sin(yaw),c=Math.cos(yaw),g=this.world;let top=-1e9;g.eye=eye;
     const hs=P.axles.map(a=>[1,-1].map(q=>{const wx=q*a.track/2,h=g.ground(x+wx*c+a.z*s,z-wx*s+a.z*c);return h}));
     const n=P.axles.length,f=hs[0],r=hs[n-1],pitch=n>1?Math.atan2((f[0]+f[1]-r[0]-r[1])/2,P.axles[0].z-P.axles[n-1].z):0,roll=Math.atan2((f[0]+r[0]-f[1]-r[1])/2,P.axles[0].track);
     const Q=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];
@@ -144,8 +152,8 @@ class Sim{
     const b=this.ch;b.q=q;b.frame();b.x=[x,0,z];b.v=[0,0,0];b.w=[0,0,0];this.tw=0;
     P.axles.forEach(a=>{for(const w of[1,-1]){b.at([w*a.track/2,a.y,a.z],A);for(const[dx,dz]of[[0,0],[a.wheel.R*.6*s,a.wheel.R*.6*c],[-a.wheel.R*.6*s,-a.wheel.R*.6*c]])top=Math.max(top,g.ground(A[0]+dx,A[2]+dz)+a.wheel.R*(dx||dz?.8:1)-A[1])}});b.x[1]=top+.01;g.eye=1e9;
     for(const c2 of this.cars){c2.q=[...q];c2.frame();c2.v=[0,0,0];c2.w=[0,0,0];b.at(c2.home,c2.x)}
-    for(const w of this.wheels){w.om=0;w.uL=w.uB=0;w.brake.u=0;if(w.tip!=null){w.tip=undefined;w.tv=0}}for(const a of this.axles){a.twist=0;a.cu.u=0}for(const u of this.units)u.reset();this.winch.on=false;this.winch.T=0;this.steer=0;if(this.hs)Object.assign(this.hs,{want:0,shove:0,off:0,amp:0,stuck:0});this.dead=false;this.drown=0;this.level.fill(0);
-    this.scrape=0;if(this.cart&&this.ball.on&&settle){const t=this.cart,h=this.P.hitch,l=h[2]-t.P.coupler[2];t.place(x+s*l,z+c*l,yaw,0);this.latch()}
+    for(const w of this.wheels){w.om=0;w.uL=w.uB=0;w.brake.u=0;if(w.tip!=null){w.tip=undefined;w.tv=0}}for(const a of this.axles){a.twist=0;a.cu.u=0}for(const u of this.units)u.reset();this.winch.on=false;this.winch.T=0;this.steer=0;if(this.hs)Object.assign(this.hs,{want:0,shove:0,off:0,amp:0,stuck:0});this.drown=0;this.level.fill(0);/* right side up again, but a motor that quit is still one that quit */if(this.dead)for(const u of this.units)u.we=0;
+    this.scrape=0;if(this.cart&&(this.ball.on||!Number.isFinite(this.cart.ch.x[1]))&&settle){const t=this.cart,h=this.P.hitch,l=h[2]-t.P.coupler[2];t.place(x+s*l,z+c*l,yaw,0);this.latch()}
     const hold={throttle:0,brake:1,steer:0,park:true};for(let i=0;i<settle*HZ;i++)this.step(hold);this.events.length=0;this.bang=0;if(this.cart)this.cart.events.length=0;return this}
 
   /* ---------- one step ---------- */
