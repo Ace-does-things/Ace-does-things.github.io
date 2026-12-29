@@ -3,13 +3,13 @@
    how fast it's rolling, how hard it's pressing and how much it's slipping. The other half is on the sound thread, at the bottom of mill.js, and does the playing.
    A kind of ground opens when a tire first touches it and closes a while after the last one's left. dev/sound/grit.py makes the files. */
 "use strict";
-const Grit={node:null,plain:false,desk:{},files:new Map(),bags:{},q:[],c:Array.from({length:7},()=>({K:null,v:0,g:0,s:0,p:0,pan:0,mean:1,up:0,t:0,x:0,z:0,near:1,size:1})),sp:[],M:null,
+const Grit={node:null,plain:false,desk:{},turn:Promise.resolve(),files:new Map(),bags:{},q:[],c:Array.from({length:7},()=>({K:null,v:0,g:0,s:0,p:0,pan:0,mean:1,up:0,t:0,x:0,z:0,near:1,size:1})),sp:[],M:null,
   // each kind of ground. roll: what's rolling on it like, and how loud. bits: what breaks under a tire, how loud, and every how many meters (under zero: evenly, like boards).
   // spin: what a tire slipping on it does. fling: how much of it comes up and hits the truck
   kinds(){return this.K??={
     [GRAVEL]:{roll:['gravel',1.15],bits:['gravel',.5,.055],spin:['gravel',1.1],fling:1},[DIRT]:{roll:['dirt',.85],bits:['dirt',.42,.09],spin:['dirt',1.05],fling:.35},[ROCK]:{roll:['rock',.85],bits:['rock',.48,.09],spin:['rock',.8],stone:1},
     [SAND]:{roll:['sand',.95],spin:['sand',1.1]},[DUFF]:{roll:['duff',.75],bits:['duff',.36,.09],spin:['dirt',.85],fling:.12,sticks:1},[MUD]:{roll:['mud',.95],bits:['mud',.5,.10],spin:['mud',1.3],mud:1},
-    [SNOW]:{roll:['snow',1.1],bits:['snow',.48,.10],spin:['snow',1]},[ICE]:{roll:['snow',.5],bits:['ice',.4,.10],spin:['ice',.9]},[WOODS]:{roll:['wood',1],bits:['wood',.75,-.27],spin:['rock',.65],boards:1},
+    [SNOW]:{roll:['snow',1.1],bits:['snow',.48,.10],spin:['snow',1]},[ICE]:{roll:['snow',.5],bits:['ice',.4,.10],spin:['ice',.9]},[WOODS]:{roll:['wood',.85],bits:['wood',.5,-.27],spin:['rock',.65],boards:1},
     [CONCRETE]:{roll:['concrete',.6],bits:['rock',.14,.3],spin:['rock',.7]},[GRASS]:{roll:['grass',.8],bits:['grass',.34,.10],spin:['dirt',.85],fling:.05,sticks:.25},water:{roll:['water',1.05]}}},
   // what a drive starts out needing, map by map, so the first few feet aren't quiet
   FIRST:{burn:['gravel','dirt'],granite:['gravel','rock'],idaho:['gravel','duff'],forest:['gravel','duff'],yard:['dirt','gravel'],red:['rock','sand'],snow:['snow','gravel']},
@@ -18,23 +18,26 @@ const Grit={node:null,plain:false,desk:{},files:new Map(),bags:{},q:[],c:Array.f
   /* ---------- opening and closing ---------- */
   async start(){const S=Sound,ac=S.ac;if(!ac||this.ac===ac)return;this.ac=ac;this.files.clear();this.last=-9;for(const c of this.c){c.g=c.s=c.v=0;c.rb=c.sb=-1}
     const got=await S.mill;if(this.ac!==ac)return;if(this.plain=!got)return S.stock('ground');const n=this.node=new AudioWorkletNode(ac,'grit',{numberOfInputs:0,numberOfOutputs:2,outputChannelCount:[2,2]});n.connect(S.world,0);n.connect(S.low,1);this.M=new Float32Array(141);
-    return Promise.all(['truck',...this.FIRST[App.map]||[]].map(n=>this.open(n)))},
+    const[a='gravel',...l]=this.FIRST[App.map]||[];return Promise.all([a,'truck',...l].map(n=>this.open(n)))},
   leave(){this.ac=null;this.files.clear();this.sp.length=this.q.length=0;if(this.plain)Sound.shut('ground');const n=this.node;this.node=null;if(n){n.port.postMessage('off');n.disconnect()}},
   list(){return this.index??=fetch('sound/grit.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(I=>this.I=I).catch(e=>{this.index=null;throw e})},
   open(n){const ac=this.ac;let f=this.files.get(n);if(f||!this.node)return f?.job;let i=0;for(const o of this.files.values())i=Math.max(i,o.i+1);f={i,n,ok:false,t:ac.currentTime};this.files.set(n,f);
-    return f.job=this.read(n,f,ac).catch(e=>{console.warn('ground sound',n,e?.message||e);setTimeout(()=>{if(this.files.get(n)===f)this.files.delete(n)},2e4)})},
-  async read(n,f,ac){const I=(await this.list())[n];
-    const r=await fetch('sound/grit-'+n+'.mp4');if(!r.ok)throw Error(r.status);const raw=await r.arrayBuffer();
-    // unpacked at the speed it was made at, that's a third to a half less to hold on to than at the phone's own
-    let b;try{b=await Tape.unpack(this.desk[I.hz||32000]??=new(window.OfflineAudioContext||webkitOfflineAudioContext)(1,1,I.hz||32000),raw.slice(0))}catch{b=await Tape.unpack(ac,raw)}
-    // the same tick at .03 s that every library file starts with, to find where this phone's decoder put zero. Then short whole numbers, a few seconds' worth at a time, so it never holds up a frame
-    const d=b.getChannelData(0),N=d.length,hz=b.sampleRate,pcm=new Int16Array(N);let m=0,k=0;for(let i=0;i<.15*hz;i++){const a=Math.abs(d[i]);if(a>m){m=a;k=i}}
-    for(let i=0;i<N;){const e=Math.min(N,i+196608);for(;i<e;i++){const v=d[i]*32767;pcm[i]=v>32767?32767:v<-32767?-32767:v}await new Promise(r=>setTimeout(r))}
-    if(this.ac!==ac||this.files.get(n)!==f)return;this.node.port.postMessage({i:f.i,pcm,hz,zero:m>.3?k-.03*hz:0,roll:I.roll,spin:I.spin,bits:I.bits},[pcm.buffer]);f.mb=N*2e-6;f.ok=true},
+    return f.job=this.turn=this.turn.then(()=>this.read(n,f,ac)).catch(e=>{console.warn('ground sound',n,e?.message||e);setTimeout(()=>{if(this.files.get(n)===f)this.files.delete(n)},2e4)})},
+  // Unpacked it's twice as big as what's kept, so it comes off the tape eight seconds at a time (tape.js), one file after another, and never holds up a frame.
+  // It's unpacked at the speed it was made at, a third to a half less to hold on to than at the phone's own, and kept as short whole numbers
+  async read(n,f,ac){if(this.files.get(n)!==f)return;const I=(await this.list())[n],r=await fetch('sound/grit-'+n+'.mp4');if(!r.ok)throw Error(r.status);const raw=await r.arrayBuffer(),want=I.hz||32000,S=8;let pcm,hz;
+    const put=(d,from,at,k)=>{for(let i=0;i<k;i++){const v=d[from+i]*32767;pcm[at+i]=v>32767?32767:v<-32767?-32767:v}};
+    try{const T=new Tape(this.desk[want]??=new(window.OfflineAudioContext||webkitOfflineAudioContext)(1,1,want),raw);hz=T.rate;pcm=new Int16Array(T.n*1024);
+      for(let p=0;p<T.end;p+=S){const q=Math.min(p+S,T.end),c=await T.piece(p,q),d=c.b.getChannelData(0),from=Math.round((p-c.at)*hz),at=Math.round(p*hz);if(this.files.get(n)!==f)return;if(c.b.sampleRate!==hz||Math.abs(c.b.duration-c.long)>.25)throw Error('odd piece');put(d,from,at,Math.min(d.length-from,pcm.length-at,Math.round((q-p)*hz)))}}
+    catch{const b=await Tape.unpack(ac,raw),d=b.getChannelData(0);hz=b.sampleRate;pcm=new Int16Array(d.length);for(let i=0;i<d.length;i+=196608){put(d,i,i,Math.min(196608,d.length-i));await new Promise(r=>setTimeout(r))}}
+    if(this.ac!==ac||this.files.get(n)!==f)return;
+    // the same tick at .03 s that every library file starts with, to find where this phone's decoder put zero
+    const N=pcm.length;let m=0,k=0;for(let i=0;i<.15*hz;i++){const a=Math.abs(pcm[i]);if(a>m){m=a;k=i}}
+    this.node.port.postMessage({i:f.i,pcm,hz,zero:m>9800?k-.03*hz:0,roll:I.roll,spin:I.spin,bits:I.bits},[pcm.buffer]);f.mb=N*2e-6;f.ok=true},
   // which number a kind of ground goes by, or -1 while it's still opening. Asking for it is what opens it
   at(n,t){if(!this.node)return-1;const f=this.files.get(n);if(!f){this.open(n);return-1}f.t=t;return f.ok?f.i:-1},
   // open what's coming up before a tire gets there: a truck length ahead, and wherever it'll be in three seconds
-  ahead(sim,world,t){const{x,v,R}=sim.ch,K=this.K,back=v[0]*R[2]+v[2]*R[8]<-.3?-1:1;for(const[a,b]of[[x[0]+R[2]*7*back,x[2]+R[8]*7*back],[x[0]+v[0]*3,x[2]+v[2]*3]]){if(world.water!=null&&world.isWater(a,b))this.at('water',t);const k=K[world.surface?.(a,b)];if(k){this.at(k.roll[0],t);if(k.bits)this.at(k.bits[0],t)}}},
+  ahead(sim,world,t){const{x,v,R}=sim.ch,K=this.K,back=v[0]*R[2]+v[2]*R[8]<-.3?-1:1;for(const[a,b]of[[x[0]+R[2]*7*back,x[2]+R[8]*7*back],[x[0]+v[0]*3,x[2]+v[2]*3]]){if(world.water!=null&&world.isWater(a,b))this.at('water',t);const u=world.surface?.(a,b),k=sim.white>.6&&u!==WOODS?K[SNOW]:K[u];if(k){this.at(k.roll[0],t);if(k.bits)this.at(k.bits[0],t)}}},
   // hold on to about 15 MB. Past that, whatever no tire's touched for the longest goes
   tidy(t){let mb=0,old=null;for(const f of this.files.values()){mb+=f.mb||0;if(f.ok&&f.n!=='truck'&&t-f.t>8&&(!old||f.t<old.t))old=f}if(old&&mb>15){this.files.delete(old.n);this.node?.port.postMessage({i:old.i,gone:true})}},
 
