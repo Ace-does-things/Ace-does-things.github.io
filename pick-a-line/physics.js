@@ -537,9 +537,9 @@ class Drive{
     // fuel, in grams a second, and how much of the motor's working
     const g=this.gas,x=w=>clamp(w,0,1),load=x(g*4.3e4*u.gain/u.Pmax),oil=Math.min(1.5,s.oily/5);s.oily=Math.max(0,s.oily-oil*dt);const dead=this.bent/n,wake=Math.exp(-this.born/.45);
     // soot: nothing to speak of until the fuel's using most of the air, and then a lot. One gram blocks nearly nine square meters. An old truck from the lot throws a gray puff when you stomp it. One with the pump turned up blacks out the sun
-    const z=k.D?x((this.rich-.42)/1.1):0;p.soot=g*(k.D?.18*z*z*z*(this.fed>.04?1:.3)+.05*wake:.03*f*(s.ch.R[5]<-.2?.2:1))*8.7;
-    p.oil=(oil+(this.bent?.05+.05*this.bent:0)*(.4+w_(this.we,u))+.10*x((s.temp-top+3)/8))*1.7;p.raw=(k.D?g*(dead*.45+.05*wake)+.10*wake:g*dead*.10)*3;
-    p.steam=this.blown*(.6+(1.8+5.5*load)*w_(this.we,u))+(s.soaked>.5?.08:0);const c=x((12-s.amb)/20);p.fog=g*1.35*c*c*(3-2*c)*1.1;
+    const z=k.D?x((this.rich-.42)/1.1):0;p.soot=g*(k.D?.13*Math.pow(z,2.8)*(this.fed>.04?1:.3)+.035*wake:.02*f*(s.ch.R[5]<-.2?.2:1))*8.7;
+    p.oil=(oil+(this.bent?.05+.05*this.bent:0)*(.4+w_(this.we,u))+.10*x((s.temp-top+3)/8))*1.2;p.raw=(k.D?g*(dead*.45+.05*wake)+.10*wake:g*dead*.10)*2.1;
+    p.steam=this.blown*(.42+(1.25+3.8*load)*w_(this.we,u))+(s.soaked>.5?.06:0);const c=x((12-s.amb)/20);p.fog=g*1.25*c*c*(3-2*c);
     p.flow=k.L*5e-4*(this.we/6.2832)*.88*(k.D?s.thin+.95*this.psi/14.7:Math.max(.28,this.air)*(s.thin+.95*(u.lag?this.psi:0)/14.7))*(1.35+1.15*load);p.hot=.35+1.15*load}
   guard(){if(this.we<0)this.we=0;if(!Number.isFinite(this.out))this.out=0;if(!Number.isFinite(this.we))this.we=this.u.idle}
   // electric and hydraulic drive: full torque from a stop, and letting off holds the rig still

@@ -7,7 +7,7 @@
    become one puff, thin ones get fewer steps, and REACH is the most it's ever allowed: how many looks into the fluff there can be for every dot on the screen, however much smoke there is or where you're standing in it. */
 "use strict";
 // Low, Medium, High and Max: looks for every dot, the most steps through one puff, and the most puffs
-const REACH=[[1.6,2.5,30],[2.6,3.5,40],[4,5,54],[4,5,54]];
+const REACH=[[1.4,2.3,30],[2.2,3.1,40],[3.2,4.2,54],[3.2,4.2,54]];
 /* a block of fluff that repeats in every direction: big round lumps with little ones on them. Every spot holds two numbers, how much smoke is there and how much the sun came through to get to it (sunny) */
 const FLUFF=48,fluff=()=>{const n=FLUFF,sum=new Float32Array(n*n*n),out=new Uint8Array(n*n*n*2);let seed=7,last;const R=()=>(seed=seed*16807%2147483647)/2147483647;
   for(const[c,k]of[[4,.54],[8,.31]]){const s=n/c,m=s*1.05,near=last=new Float32Array(n*n*n);for(let i=0;i<c*c*c;i++){const x=(i%c+R())*s,y=((i/c|0)%c+R())*s,z=((i/c/c|0)+R())*s;
@@ -32,7 +32,7 @@ void main(){vec3 o=cameraPosition-a.xyz;float far=length(o),L=length(b.xyz),kr=1
   // squash the long way down until it's a ball again, one across. p is your eye from in there and v is where you're looking
   float on=dot(o,n),rn=dot(r,n);p=(o-n*on)*kr+n*on*kl;v=(r-n*rn)*kr+n*rn*kl;go=r*kr*.5;at=vec4(o*kr*.5+e.xyz-vec3(0.,air[7].x*.03,0.),max(0.,log2(far*dot1*kr*${(FLUFF/2).toFixed(1)}))+e.w*1.3);
   vec3 S=air[0].xyz;float sn=dot(S,n);s=normalize((S-n*sn)*kr+n*sn*kl);
-  float white=dot(c.rgb,vec3(.33)),fw=.5-.5*dot(V,S);k1=vec4(d.w,b.w/(1.+.5/(d.w*d.w)),min(b.w,3.4),white);k2=vec4(mix(2.4,1.5,e.w),d.y*mix(1.8,1.3,e.w),(d.z-cameraPosition.y)*kr*.5,1.-exp(-max(0.,far-near)*air[0].w*1.2));
+  float white=dot(c.rgb,vec3(.33)),fw=.5-.5*dot(V,S);k1=vec4(d.w,b.w/(1.+.5/(d.w*d.w)),min(b.w,3.4),white);k2=vec4(mix(2.4,1.5,e.w),d.y*mix(2.3,1.4,e.w),(d.z-cameraPosition.y)*kr*.5,1.-exp(-max(0.,far-near)*air[0].w*1.2));
   hot=c.rgb*sun*d.x*(.72+.75*fw*fw*fw*(1.-.6*white*(1.-exp(-b.w))));top=c.rgb*sky;low=c.rgb*dirt;red=c.rgb*lamp*c.w;}`;
 const SMOKE_F=`precision highp sampler3D;varying vec3 v,go;flat varying vec4 at,k1,k2;flat varying vec3 p,s,hot,top,low,red;uniform sampler3D fluff;uniform vec3 haze;
 void main(){float a=dot(v,v),b=dot(p,v),h=b*b-a*(dot(p,p)-1.);if(h<=0.)discard;h=sqrt(h);float t0=max((-b-h)/a,0.),t1=(-b+h)/a;if(go.y<0.)t1=min(t1,k2.z/go.y);if(t1<=t0)discard;
@@ -40,9 +40,9 @@ void main(){float a=dot(v,v),b=dot(p,v),h=b*b-a*(dot(p,p)-1.);if(h<=0.)discard;h
   // look at the fluff no closer than the steps are apart. Anything smaller falls between two of them, comes out different every frame, and twinkles
   float mip=max(at.w,log2(st*8.+.001));
   for(int i=0;i<6;i++){float part=min(1.,k1.x-float(i));if(part<.02)break;float t=t0+dt*(float(i)+.5*part);vec3 q=p+v*t;float e=1.-dot(q,q);vec2 f=textureLod(fluff,at.xyz+go*t,mip).rg;
-    float m=clamp(e*k2.x-(1.-f.r)*k2.y,0.,1.);if(m<.004)continue;
+    float m=clamp((e-.5)*k2.x+.5+(f.r-.5)*k2.y*min(e*5.,1.),0.,1.);if(m<.004)continue;
     // how much smoke the sun came through to get here. White smoke passes a lot of it along, black keeps it
-    float u=dot(q,s),m2=clamp(max(e-.84*u-.176,0.)*k2.x-(1.-f.g)*k2.y,0.,1.),w=k1.z*((sqrt(u*u+e)-u)*.24+m2*.62),x=1.-exp(-m*k*part);
+    float u=dot(q,s),m2=clamp((e-.84*u-.676)*k2.x+.5+(f.g-.5)*k2.y,0.,1.),w=k1.z*((sqrt(u*u+e)-u)*.24+m2*.62),x=1.-exp(-m*k*part);
     vec3 lit=hot*mix(exp(-w),1./(1.+w*(.62+.05*w)),k1.w)+mix(low,top,.5+.5*clamp(q.y+.25,-1.,1.))*(.35+.65/(1.+k1.z*(.16+.62*m2)))+red;sum+=see*x*lit;see*=1.-x;if(see<.03)break;}
   float o=1.-see;if(o<.004)discard;gl_FragColor=vec4(mix(sum/o,haze,k2.w),1.);
 #include <tonemapping_fragment>
@@ -57,9 +57,9 @@ const floorAt=(w,x,z)=>w.height?w.height(x,z):w.ground(x,z);
 const /* what color a thick cloud of each is. They mix the way paint does, not the way light does: a little black in the white and it's gray. So what gets added up is how much each one soaks up for what it bounces */
   soaks=c=>c.map(v=>(1-v)*(1-v)/(2*v)),SOOT=soaks([.062,.054,.046]),OILY=soaks([.36,.46,.62]),MILK=soaks([.86,.87,.88]),BREATH=soaks([.93,.94,.95]);
 // how fast it spreads out, for every meter it goes
-const WIDEN=.25,STREAM=[1,1,.85,.7];
+const WIDEN=.25,STREAM=[1,1,.85,.7],FAINT=.022;
 class Smoke{
-  constructor(tr){this.tr=tr;this.wx=this.wz=0;this.live=[];this.spare=[];this.pipes=[];this.shown=[];this.cards=null;this.thin=.03;this.beat=0;this.v=[0,0,0];this.lamps=[[0,0,0],[0,0,0]];this.quality(tr.q||{})}
+  constructor(tr){this.tr=tr;this.wx=this.wz=0;this.live=[];this.spare=[];this.pipes=[];this.shown=[];this.cards=null;this.thin=FAINT;this.beat=0;this.v=[0,0,0];this.lamps=[[0,0,0],[0,0,0]];this.quality(tr.q||{})}
   quality(q){[this.reach,this.steps,this.most]=REACH[clamp(q.shade??2,0,3)]}
   // what goes on the graphics chip. None of it's there until there's something to draw, or a truck that's likely to need it
   ready(){if(this.cards)return this.cards;const N=this.N=64,g=this.g=new T.InstancedBufferGeometry(),b=this.b=new T.InstancedInterleavedBuffer(new Float32Array(N*20),20);b.setUsage(T.DynamicDrawUsage);this.sent={start:0,count:0};
@@ -79,18 +79,20 @@ class Smoke{
   drop(p,i=this.live.indexOf(p)){const l=this.live;if(p.to)p.to.from=p.from;if(p.from)p.from.to=p.to;if(p.pipe?.last===p)p.pipe.last=null;p.to=p.from=p.pipe=null;for(let j=i+1;j<l.length;j++)l[j-1]=l[j];l.length--;this.spare.push(p)}
   /* everything coming out of every pipe on this rig. A jet slows down as fast as it spreads out: how fast it's going times how wide it is stays the same the whole way.
      It comes out in one stream, so the first stretch gets drawn as one (link) and the puffs fade in as they come out the far end of it. Have them pop out of the pipe whole, ten times a second, and it looks like a strobe */
-  blow(dt,sim,view){const c=sim.ch,F=c.R,T0=tips(view),w=this.tr.w,ease=1-Math.exp(-dt*22);let n=0;for(const e of sim.units){if(!e.u.lungs)continue;const i=n++,tip=T0[Math.min(i,T0.length-1)],q=e.puff,d=tip.d,k=this.pipes[i]??={x:[0,0,0],v:[0,0,0],d:[0,0,0],f:0,id:0,r:0,K:.05,rate:9,on:false,last:null,soot:0,oil:0,milk:0,fog:0,gust:1,parts:STREAM.map(()=>this.make())};
+  blow(dt,sim,view){const c=sim.ch,F=c.R,T0=tips(view),w=this.tr.w,ease=1-Math.exp(-dt*22);let n=0;for(const e of sim.units){if(!e.u.lungs)continue;const i=n++,tip=T0[Math.min(i,T0.length-1)],q=e.puff,d=tip.d,k=this.pipes[i]??={x:[0,0,0],v:[0,0,0],d:[0,0,0],f:0,id:0,r:0,K:.05,rate:9,on:false,last:null,soot:0,oil:0,milk:0,fog:0,gust:[0,0,0,0,0],parts:STREAM.map(()=>this.make())};
       k.soot+=(q.soot-k.soot)*ease;k.oil+=(q.oil-k.oil)*ease;k.milk+=(q.raw+q.steam-k.milk)*ease;k.fog+=(q.fog-k.fog)*ease;const all=k.soot+k.oil+k.milk+k.fog,X=k.x[0],Z=k.x[2],x=c.at(tip.p,k.x),v=c.vel(x,k.v),D=k.d;D[0]=F[0]*d[0]+F[1]*d[1]+F[2]*d[2];D[1]=F[3]*d[0]+F[4]*d[1]+F[5]*d[2];D[2]=F[6]*d[0]+F[7]*d[1]+F[8]*d[2];k.r=tip.r;k.K+=(clamp(q.flow/(Math.PI*tip.r)*.42,.05,2)-k.K)*ease;
       // under water it only bubbles. And a truck that's fallen out of the world hasn't got a pipe to blow it out of
       if(!(all>=.006)||x[0]!==x[0]||w.water!=null&&w.isWater(x[0],x[2])&&x[1]<(w.level?w.level(x[0],x[2]):w.water)){k.on=false;k.last=null;if(all!==all)k.soot=k.oil=k.milk=k.fog=0;continue}
       if(!k.on||Math.abs(x[0]-X)+Math.abs(x[2]-Z)>4){k.on=true;k.f=1;k.last=null}const rate=k.rate=clamp(7+6*k.K,8,15);k.f+=dt*rate;
       // about how wide it'll be when you can see it best, and how far apart they'll be by then, so the lumps in one line up with the lumps in the next
       const wide=Math.sqrt(tip.r*tip.r+1.2*WIDEN*k.K)+.12,h=.5/(wide*rate);
-      while(k.f>=1){k.f-=1;const p=this.puff(),t=k.f/rate,r=Math.sqrt(tip.r*tip.r+2*WIDEN*k.K*t),go=(r-tip.r)/WIDEN,l=k.last,u=(k.gust+=(.75+.5*Math.random()-k.gust)*.5)/rate;
-        p.x=x[0]+D[0]*go;p.y=x[1]+D[1]*go;p.z=x[2]+D[2]*go;p.dx=D[0]+(Math.random()-.5)*.14;p.dy=D[1]+(Math.random()-.5)*.14;p.dz=D[2]+(Math.random()-.5)*.14;p.K=k.K*(.9+.2*Math.random());p.r=r;p.r0=tip.r;p.ax=v[0];p.ay=v[1];p.az=v[2];p.up=0;p.hot=q.hot;
+      while(k.f>=1){k.f-=1;const p=this.puff(),t=k.f/rate,r=Math.sqrt(tip.r*tip.r+2*WIDEN*k.K*t),go=(r-tip.r)/WIDEN,l=k.last,g=k.gust;
+        // no two are the same, but each one takes after the one before it. Otherwise they bunch up and leave holes
+        for(let j=0;j<5;j++)g[j]+=(Math.random()-.5-g[j])*.4;const u=(1+.9*g[0])/rate;
+        p.x=x[0]+D[0]*go;p.y=x[1]+D[1]*go;p.z=x[2]+D[2]*go;p.dx=D[0]+.24*g[2];p.dy=D[1]+.24*g[3];p.dz=D[2]+.24*g[4];p.K=k.K*(1+.35*g[1]);p.r=r;p.r0=tip.r;p.ax=v[0];p.ay=v[1];p.az=v[2];p.up=0;p.hot=q.hot;
         p.soot=k.soot*u;p.oil=k.oil*u;p.milk=k.milk*u;p.fog=k.fog*u;p.t=t;p.quick=rate;p.all=all*u;p.s=Math.random()*9;p.g=floorAt(w,p.x,p.z);p.n=k.id;p.sun=p.sun1=l?l.sun:AIR[30]*.4;p.dim=p.dim1=l?l.dim:1;p.going=false;p.pipe=k;p.rank=31-Math.clz32(++k.id&-k.id);p.Lx=D[0]*r;p.Ly=D[1]*r;p.Lz=D[2]*r;p.L=r;
         if(l){p.ox=l.ox-(D[0]*k.K/wide-v[0]*.55)*h;p.oy=l.oy-(D[1]*k.K/wide-v[1]*.55)*h;p.oz=l.oz-(D[2]*k.K/wide-v[2]*.55)*h;l.to=p;p.from=l}else{p.ox=Math.random()*9;p.oy=Math.random()*9;p.oz=Math.random()*9;p.from=null}p.to=null;k.last=p;this.live.push(p)}}}
-  drift(dt,sim){const c=sim.ch,F=c.R,V=c.v,P=sim.P,w=this.tr.w,l=this.live,b=w.burn?.at(-1),G=AIR[29]*.75,wx=this.wx=(b?.x??.8)*G,wz=this.wz=(b?.z??.6)*G,breeze=.05*Math.hypot(wx,wz),time=AIR[28],cold=clamp((12-sim.amb)/24,0,1),gone=Math.exp(-dt/lerp(.40,2.6,cold)),old=Math.exp(-dt/5),milk=Math.exp(-dt/lerp(2.2,6,cold)),last=Math.exp(-dt*1.5),ease=1-Math.exp(-dt*3.2),
+  drift(dt,sim){const c=sim.ch,F=c.R,V=c.v,P=sim.P,w=this.tr.w,l=this.live,b=w.burn?.at(-1),G=AIR[29]*.75,wx=this.wx=(b?.x??.8)*G,wz=this.wz=(b?.z??.6)*G,breeze=.05*Math.hypot(wx,wz),time=AIR[28],cold=clamp((12-sim.amb)/24,0,1),gone=Math.exp(-dt/lerp(.40,2.6,cold)),old=Math.exp(-dt/4),milk=Math.exp(-dt/lerp(2.2,6,cold)),last=Math.exp(-dt*1.5),ease=1-Math.exp(-dt*3.2),
       half=P.half*1.25,roof=(P.roof||1)+.1,tall=roof-(P.belly||0),fast=Math.hypot(V[0],V[2]);
     for(let i=l.length-1;i>=0;i--){const p=l[i],s=p.K/p.r,dx=p.x-c.x[0],dy=p.y-c.x[1],dz=p.z-c.x[2],X=Math.abs(F[0]*dx+F[3]*dy+F[6]*dz),Y=F[1]*dx+F[4]*dy+F[7]*dz,back=-P.tail-F[2]*dx-F[5]*dy-F[8]*dz;p.t+=dt;
       /* the air right behind a truck gets dragged along with it and rolls up the back of it, which is why the tailgate's always filthy. How much of that this one's in */
@@ -99,13 +101,13 @@ class Smoke{
       // hot goes up, until it's mixed with so much cold air that it isn't
       const warm=p.hot*p.r0/p.r;p.up+=dt*(19*warm/(1+warm)-p.up*(.7+.25*s/p.r));p.x+=dt*(p.dx*s+p.ax);p.y+=dt*(p.dy*s+p.ay+p.up);p.z+=dt*(p.dz*s+p.az);
       // it pulls in the air around it. The bigger it gets, the bigger the swirls that can get hold of it, so it comes apart faster and faster
-      p.r+=dt*(WIDEN*s+(.30+breeze)*Math.sqrt(p.r)+.17*tow*fast);
+      p.r+=dt*(WIDEN*s+(.22+.75*breeze)*Math.sqrt(p.r)+.17*tow*fast);
       if(p.n++%6===0)p.g=floorAt(w,p.x,p.z);const f=p.g+p.r*.55;if(p.y<f)p.y+=(f-p.y)*Math.min(1,dt*9);
       p.soot*=old;p.oil*=old;p.milk*=milk;p.fog*=gone;if(p.t>8){p.soot*=last;p.oil*=last;p.milk*=last;p.fog*=last}
       // two that have drifted into each other don't need to be two. The junior one gives its smoke to its neighbors a bit at a time, and then it's gone
-      const A=p.to,B=p.from;p.all=p.soot+p.oil+p.milk+p.fog;if(p.t>.3&&(A||B&&!(p.pipe.on&&p.pipe.last===p))&&(!A||A.rank>p.rank)&&(!B||B.rank>p.rank)){const a=A?Math.hypot(A.x-p.x,A.y-p.y,A.z-p.z):1e9,e=B?Math.hypot(B.x-p.x,B.y-p.y,B.z-p.z):1e9;if(!p.going&&Math.min(a,e)<p.r*(.62+.3*smooth(1,3.5,p.t))){p.going=true;p.had=p.all}
-        if(p.going){const g=p.all<p.had*.03?1:1-Math.exp(-dt*5),h=e/(a+e);if(A)this.give(p,A,g*(B?h:1));if(B)this.give(p,B,g*(A?1-h:1));if(g===1){this.drop(p,i);continue}const o=1-g;p.soot*=o;p.oil*=o;p.milk*=o;p.fog*=o;p.all*=o}}
-      if(p.t>13||p.x!==p.x||p.t>.4&&p.all*1.7<.02*p.r*p.r)this.drop(p,i)}}
+      const A=p.to,B=p.from;p.all=p.soot+p.oil+p.milk+p.fog;if(p.t>.3&&(A||B&&!(p.pipe.on&&p.pipe.last===p))&&(!A||A.rank>p.rank)&&(!B||B.rank>p.rank)){const a=A?Math.hypot(A.x-p.x,A.y-p.y,A.z-p.z):1e9,e=B?Math.hypot(B.x-p.x,B.y-p.y,B.z-p.z):1e9;if(!p.going&&Math.min(a,e)<p.r*(.62+.9*smooth(.5,2,p.t))){p.going=true;p.had=p.all}
+        if(p.going){const g=p.all<p.had*.04?1:1-Math.exp(-dt*(5+6*smooth(.5,1.5,p.t))),h=e/(a+e);if(A)this.give(p,A,g*(B?h:1));if(B)this.give(p,B,g*(A?1-h:1));if(g===1){this.drop(p,i);continue}const o=1-g;p.soot*=o;p.oil*=o;p.milk*=o;p.fog*=o;p.all*=o}}
+      if(p.t>13||p.x!==p.x||p.t>.4&&p.all*1.25<FAINT*.7*p.r*p.r)this.drop(p,i)}}
   give(p,q,k){q.soot+=p.soot*k;q.oil+=p.oil*k;q.milk+=p.milk*k;q.fog+=p.fog*k;q.all+=p.all*k}
   // how each one lies next to the one ahead of it, and what's between it and the sun
   link(dt,sim){const l=this.live,c=sim.ch,F=c.R,P=sim.P,S=SUN,sx=F[0]*S.x+F[3]*S.y+F[6]*S.z,sy=F[1]*S.x+F[4]*S.y+F[7]*S.z,sz=F[2]*S.x+F[5]*S.y+F[8]*S.z,soft=1-Math.exp(-dt*7),glow=1-Math.exp(-dt*8);this.beat^=1;
@@ -123,27 +125,27 @@ class Smoke{
     for(const k of this.pipes){const q=k.last;if(!k.on||!q)continue;const n=STREAM.length,len=(Math.sqrt(k.r*k.r+3.6*WIDEN*k.K/k.rate)-k.r)/WIDEN,D=k.d,v=k.v,all=k.soot+k.oil+k.milk+k.fog,lift=q.hot*k.r/(k.r+WIDEN*len*.5);for(let i=0;i<n;i++){const p=k.parts[i],s=len*(i+.5)/n,r=p.r=k.r+WIDEN*s,L=p.L=Math.max(r,len*1.25/n),m=len/n*r/k.K*STREAM[i],u=(r*r-k.r*k.r)/(2*WIDEN*k.K),uu=u*u;
         p.x=k.x[0]+D[0]*s+.8*uu*(this.wx-v[0]);p.y=k.x[1]+D[1]*s+uu*(9.5*lift/(1+lift)-.8*v[1]);p.z=k.x[2]+D[2]*s+.8*uu*(this.wz-v[2]);p.Lx=D[0]*L;p.Ly=D[1]*L;p.Lz=D[2]*L;p.soot=k.soot*m;p.oil=k.oil*m;p.milk=k.milk*m;p.fog=k.fog*m;p.all=all*m;p.ox=q.ox;p.oy=q.oy;p.oz=q.oz;p.sun=q.sun;p.dim=q.dim;p.g=q.g;p.t=0;p.quick=0}}}
   // how much each one stops, with the faint ones let go, and what the whole lot costs: looks for every dot on the screen. most: the most steps any of them gets
-  tally(l,n,most){const lo=this.thin;let sum=0;for(let i=0;i<n;i++){const p=l[i];if(p.k<=lo){p.steps=0;continue}const o=1-Math.exp(-1.2*p.k*smooth(lo,lo*3,p.k));p.steps=1+(most-1)*smooth(0,.7,o);sum+=p.wide*p.steps}return sum}
+  tally(l,n,most){const lo=this.thin;let sum=0;for(let i=0;i<n;i++){const p=l[i];if(p.k<=lo*1.4){p.steps=0;continue}const o=1-Math.exp(-1.2*p.k*smooth(lo,lo*3,p.k));p.steps=1+(most-1)*smooth(.12,.8,o);sum+=p.wide*p.steps}return sum}
   draw(sim,view,cam){const c=sim.ch,F=c.R,P=sim.P,l=this.shown,ce=cam.position,W=cam.matrixWorldInverse.elements,M=cam.projectionMatrix.elements,e0=M[0],e5=M[5],kx=1/Math.hypot(e0,1),ky=1/Math.hypot(e5,1),lit=view.U?.lit.value>.5,tint=(App.ctl?.brake||0)>.1?.13:.035;let n=0;
     if(lit){const y=lerp(P.belly||0,P.roof||1,.34),v=this.v;v[1]=y;v[2]=.04-P.tail;v[0]=P.half*.72;c.at(v,this.lamps[0]);v[0]=-v[0];c.at(v,this.lamps[1])}
     for(const p of this.live)l[n++]=p;for(const k of this.pipes)if(k.on&&k.last)for(const p of k.parts)l[n++]=p;
     const all=n;n=0;for(let j=0;j<all;j++){const p=l[j],x=p.x-ce.x,y=p.y-ce.y,z=p.z-ce.z,D=x*x+y*y+z*z,far=p.far=Math.sqrt(D);
       // nobody wants to look at the inside of a cloud. It thins out in front of your face. And a new puff fades in while it's still in the stream
-      const k=p.k=1.7*p.all/(p.r*p.L)*smooth(p.r+.3,p.r*1.9+2.6,far)*(p.quick?smooth(.3,2.6,p.t*p.quick):1);if(k<.03)continue;
+      const k=p.k=1.25*p.all/(p.r*p.L)*smooth(p.r*1.3+.4,p.r*2.2+2.6,far)*(p.quick?smooth(.3,2.6,p.t*p.quick):1);if(k<FAINT)continue;
       // off the edge of the screen, or behind you
       const X=W[0]*x+W[4]*y+W[8]*z,Y=W[1]*x+W[5]*y+W[9]*z,Z=W[2]*x+W[6]*y+W[10]*z,R=p.L;if(Z>R||(Math.abs(X)*e0+Z)*kx>R||(Math.abs(Y)*e5+Z)*ky>R)continue;
       const a=(p.Lx*x+p.Ly*y+p.Lz*z)/far,near=Math.max(.06*D,D-p.r*p.r);p.wide=Math.min(1,.785*p.r*Math.sqrt(Math.max(p.r*p.r,R*R-a*a))*e0*e5/near);
       // farthest first. They hardly ever change places, so it's quicker to slide each one in than to sort
       let i=n++;while(i>0&&l[i-1].far<far){l[i]=l[i-1];i--}l[i]=p}
     // the limit. Over it, everything gets fewer steps, and past that the faintest ones go, a little more each frame until it fits
-    this.thin=Math.max(.03,this.thin*.97);let cost=this.tally(l,n,this.steps),less=1;for(let i=0;i<4&&cost>this.reach*2;i++){this.thin*=1.35;cost=this.tally(l,n,this.steps)}if(cost>this.reach){less=this.reach/cost;if(less<.6)this.thin=Math.min(.6,this.thin*1.06)}this.cost=cost*less;
+    this.thin=Math.max(FAINT,this.thin*.97);let cost=this.tally(l,n,this.steps),less=1;for(let i=0;i<4&&cost>this.reach*2;i++){this.thin*=1.35;cost=this.tally(l,n,this.steps)}if(cost>this.reach){less=this.reach/cost;if(less<.6)this.thin=Math.min(.6,this.thin*1.06)}this.cost=cost*less;
     const o=this.b.array;let m=0;for(let i=0;i<n&&m<this.N;i++){const p=l[i];if(!p.steps)continue;const s=1/p.all,q=p.soot*s,a=p.oil*s,w=p.milk*s,f=p.fog*s,j=m++*20;let glow=0;if(lit)for(const X of this.lamps){const x=p.x-X[0],y=p.y-X[1],z=p.z-X[2],d=x*x+y*y+z*z;glow+=clamp(.2-1.6*(x*F[2]+y*F[5]+z*F[8])/Math.sqrt(d+.01),0,1)*tint/(.10+d)}
       o[j]=p.x;o[j+1]=p.y;o[j+2]=p.z;o[j+3]=p.r;o[j+4]=p.Lx;o[j+5]=p.Ly;o[j+6]=p.Lz;o[j+7]=Math.min(14,p.k*smooth(this.thin,this.thin*3,p.k));
-      for(let e=0;e<3;e++){const x=SOOT[e]*q+OILY[e]*a+MILK[e]*w+BREATH[e]*f;o[j+8+e]=1+x-Math.sqrt(x*x+2*x)}o[j+11]=Math.min(glow,3);o[j+12]=p.sun*p.dim;o[j+13]=.35+.85*smooth(0,.4,p.t);o[j+14]=p.g;o[j+15]=Math.max(1,p.steps*less);o[j+16]=p.ox;o[j+17]=p.oy;o[j+18]=p.oz;o[j+19]=.6-.6*smooth(0,.35,p.t)+smooth(.8,4.5,p.t)}
+      for(let e=0;e<3;e++){const x=SOOT[e]*q+OILY[e]*a+MILK[e]*w+BREATH[e]*f;o[j+8+e]=1+x-Math.sqrt(x*x+2*x)}o[j+11]=Math.min(glow,3);o[j+12]=p.sun*p.dim;o[j+13]=.35+1.05*smooth(0,.25,p.t);o[j+14]=p.g;o[j+15]=Math.max(1,p.steps*less);o[j+16]=p.ox;o[j+17]=p.oy;o[j+18]=p.oz;o[j+19]=.6-.6*smooth(0,.2,p.t)+smooth(.8,4.5,p.t)}
     this.u.dot1.value=2/(e5*App.gl.domElement.height);this.g.instanceCount=m;this.cards.visible=m>0;if(m){const b=this.b;this.sent.count=m*20;b.updateRanges.length=0;b.updateRanges.push(this.sent);b.needsUpdate=true}}
   update(dt,sim,view,cam){const U=sim.units;let on=this.live.length>0;for(let i=0;!on&&i<U.length;i++){const q=U[i].puff;on=!!q&&q.soot+q.oil+q.raw+q.steam+q.fog>.006}if(!on){if(this.cards)this.cards.visible=false;return}
     this.ready();if(this.L!==this.tr.L)this.light();if(dt>0){dt=Math.min(dt,.1);this.drift(dt,sim);this.blow(dt,sim,view);this.link(dt,sim)}this.draw(sim,view,cam)}
-  clear(){while(this.live.length)this.drop(this.live.at(-1),this.live.length-1);this.pipes.length=0;this.thin=.03;if(this.cards)this.cards.visible=false}
+  clear(){while(this.live.length)this.drop(this.live.at(-1),this.live.length-1);this.pipes.length=0;this.thin=FAINT;if(this.cards)this.cards.visible=false}
   free(){if(!this.cards)return;this.tr.scene.remove(this.cards);this.cards.material.dispose();this.g.dispose();this.cards=null}
 }
 /* This file loads ahead of nearly everything, which keeps it off the lines everybody else is changing. So the parts that hang on something wait until it's here, and game.js says when */
