@@ -319,10 +319,10 @@ function make(v){const{K,m,W,yr,zf,zl,tall,o,P}=v,TX=W/37.9,TY=tall/50.7,kN=(v.z
       // factory rails, gray, with a foot at each end
       K.add(m.steel,panel(R.slice(2,6).map(([z,y])=>[Z(z),Y(y)+.012]).concat([[Z(-106),Y(69.85)],[Z(-49),Y(69.75)]]),.038,.008),s*x,0,0);for(const e of[[[-44.4,67.9],[-46.6,69.7],[-49.4,70.6],[-54.4,70.8],[-55.4,69.6],[-55.6,67.95]],[[-101.6,67.95],[-101.8,69.7],[-102.8,70.8],[-107,70.7],[-110.6,69.8],[-112.8,67.9]]])K.add(m.iron,panel(e.map(([z,y])=>[Z(z),Y(y)]),.046,.010),s*x,0,0);K.add(m.iron,panel([[-76.5,67.95],[-76.9,69.9],[-80.1,69.9],[-80.5,67.95]].map(([z,y])=>[Z(z),Y(y)]),.036,.008),s*x,0,0)}}}
   /* ---- what's under it. Liners in the wheel openings, a floor, a firewall, and what hangs down where you can see it ---- */
-  const A=P.axles,a0=A[0],a1=A.at(-1),pz=l=>l.map(([z,y])=>[Z(z),Y(y)]),fo=pz(hole('front','frontLow').reverse()),ro=pz(hole('door','rear','rearLow')),wf=v.wall(a0),wr=v.wall(a1);
-  // the liner starts a hair farther from the wheel than the flare's inside edge does, so it's always behind it and never pokes through
+  const A=P.axles,a0=A[0],a1=A.at(-1),pz=l=>l.map(([z,y])=>[Z(z),Y(y)]),fo=pz(hole('front','frontLow').reverse()),ro=pz(hole('door','rear','rearLow')),wf=clamp(v.rx-.035,.34,v.wall(a0)),wr=v.wall(a1);
+  // the front wall stands behind the frame, so the shocks and springs are out in the open. The liner starts a hair farther from the wheel than the flare's inside edge does, so it's always behind it and never pokes through
   const out=(l,c)=>l.map(([z,y])=>{const a=z-c,b=y-v.yA,r=Math.hypot(a,b);return[z+a/r*.0075,y+b/r*.0075]});
-  v.liner(out(fo,zf),X(34.6),wf,z=>z>zf-.28?Y(21.6):v.yr+.02,m.black);v.liner(out(ro,zl),X(34.6),wr,z=>v.yr+.02,m.black);
+  {const r=railOf(v);v.liner(out(fo,zf),X(34.6),wf,z=>Math.min(v.ry(z)+r.up+r.h/2-.03,z>zf-.28?9:v.yr+.02),m.black)}v.liner(out(ro,zl),X(34.6),wr,z=>v.yr+.02,m.black);
   {const cf=Math.max(Y(28.5),v.yr+.055+v.kick.at(-1)+.035),step=Math.min(zl+.34,ro[0][0]-.02),w=X(34.2),fw=zf-.64;v.lid=q=>q.z<(zf+zl)/2?cf-.055:9;v.hole=[ro,wr+.005];v.W=X(34.6);
     v.floor(step+.02,Z(-133),cf,X(33.5),m.frame,0);add(m.frame,skin([[-132.9,33.5],[-137.5,32.6],[-141,30.2],[-144.4,26]].map(([z,x])=>[-x,0,x].map(q=>[q,up(cf+.02),z]))),1);v.floor(fw+.03,step,v.yr+.05,w,m.frame,0);v.cargo=cf+.02;K.add(m.frame,chunk(wr*2,cf-v.yr-.03,.03,.006),0,(cf+v.yr)/2+.02,step);
     add(m.frame,skin([[17.6,34.2],[44,34.2],[47.7,33],[48.6,29]].map(([y,x])=>[-x,0,x].map(q=>[q,y,(fw-zf)/IN]))),1);v.toes(fw,X(33.6));
