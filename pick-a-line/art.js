@@ -17,8 +17,8 @@ const lin=h=>{const c=new T.Color(h);return[c.r,c.g,c.b]},hexy=h=>[1,3,5].map(i=
 const AIR=new Float32Array(124),air=(i,...v)=>AIR.set(v,i*4);air(0,0,1,0,.002);air(6,.2,.15,.1,.25);air(7,0,1,1,.5);
 /* Two shadow pictures. One is of the land and everything standing on it. It takes in more ground than shadows show on, so it's still good after you've driven
    a few metres, and it only gets drawn again when it isn't. The other's small and holds whatever moves, and it's the one that's drawn every frame.
-   show: dots across the part that shows. size: dots across all of it. only: shapes that exist just to throw a shadow. stale: 0 fine, 1 soon, 2 now */
-const SHADE={show:2048,size:2688,small:512,depth:null,map:null,rig:null,rigMap:null,only:new Set(),stale:2,at:0,loose:[],count:0,drawn:0,redrawn:0,tris:0,calls:0};
+   show: dots across the part that shows. size: dots across all of it. only: shapes that exist just to throw a shadow. whole: rigs that are all one shape, and only part of it throws one. stale: 0 fine, 1 soon, 2 now */
+const SHADE={show:2048,size:2688,small:512,depth:null,map:null,rig:null,rigMap:null,only:new Set(),whole:new Set(),stale:2,at:0,loose:[],count:0,drawn:0,redrawn:0,tris:0,calls:0};
 {
   const picture=n=>{const D=new T.DepthTexture(n,n,T.UnsignedShortType);D.compareFunction=T.LessEqualCompare;D.minFilter=D.magFilter=T.LinearFilter;return D},D=SHADE.depth=picture(SHADE.size),R=SHADE.rig=picture(SHADE.small);
   // materials copy their settings when they're made. These have to stay shared
@@ -273,7 +273,7 @@ const seeThrough=(m,hole)=>{m.userData.more=s=>{s.uniforms.hole=hole;s.vertexSha
 if(hole.z>0.){float r=.6+.2*length(instanceMatrix[0].xyz);vClear=smoothstep(r,r+.5,distance((modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xz,cameraPosition.xz));if(vClear<=0.)transformed*=0.;}
 #endif
 #include <project_vertex>`);s.fragmentShader=s.fragmentShader.replace('#include <clipping_planes_pars_fragment>','#include <clipping_planes_pars_fragment>\nuniform vec4 hole;varying float vClear;').replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-{float d=vViewPosition.z,k=1.;if(hole.z>0.&&d<hole.z)k=smoothstep(.55,1.25,length(-vViewPosition.xy/d-hole.xy)/hole.w);k=min(min(k,vClear),smoothstep(.7,2.4,d));if(k<1.){vec2 q=mod(floor(gl_FragCoord.xy),4.);float b=fract((q.x*5.+q.y*3.+floor(q.x*.5)*2.+floor(q.y*.5)*7.)/16.);if(k<b+.03)discard;}}`)};return m};
+{float d=vViewPosition.z,k=1.;if(hole.z>0.&&d<hole.z)k=smoothstep(.55,1.25,length(-vViewPosition.xy/d-hole.xy)/hole.w);k=min(min(k,vClear),hole.z<-1.5?1.:smoothstep(.7,2.4,d));/* on foot a tree in your face is a tree in your face */if(k<1.){vec2 q=mod(floor(gl_FragCoord.xy),4.);float b=fract((q.x*5.+q.y*3.+floor(q.x*.5)*2.+floor(q.y*.5)*7.)/16.);if(k<b+.03)discard;}}`)};return m};
 const nearMat=(m,reach)=>{const own=m.userData.more;m.userData.more=s=>{own?.(s);s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position;').replace('#include <project_vertex>',`#ifdef USE_INSTANCING
 transformed*=1.-smoothstep(${(reach*.66).toFixed(1)},${reach.toFixed(1)},distance((modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xz,air[3].xz));
 #endif
@@ -369,7 +369,7 @@ const sunPass=(gl,draw)=>{const sm=gl.shadowMap,rig=new T.DirectionalLight(),cam
     if(S.stale<2)for(const q of S.loose){const e=q.o.matrixWorld.elements,k=q.e;let d=0;for(let i=0;i<11;i++){const v=Math.abs(e[i]-k[i]);if(v>d)d=v}d=d*q.r+Math.abs(e[12]-k[12])+Math.abs(e[13]-k[13])+Math.abs(e[14]-k[14]);if(d<.004||Math.abs(dot(X,e[12],e[13],e[14])-O.a)>O.q+4||Math.abs(dot(Y,e[12],e[13],e[14])-O.b)>O.q+4)continue;S.stale=Math.max(S.stale,d>.12?2:1)}
     if(S.scene!==scene||S.lamp!==O||Math.abs(O.a-O.A)>slack||Math.abs(O.b-O.B)>slack||Math.abs(O.c-O.C)>9)S.stale=2;
     if(S.stale>1||S.stale&&now-S.at>120){S.scene=scene;S.lamp=O;S.stale=0;S.at=now;S.drawn++;O.A=O.a;O.B=O.b;O.C=O.c;O.X=O.px;O.Z=O.pz;O.put(O.sun,O.a,O.b,O.c);O.sun.shadow.map=S.map;for(const q of S.loose)q.e.set(q.o.matrixWorld.elements);
-      const back=O.cast?.(slack),hid=live.filter(o=>o.visible);for(const o of hid)o.visible=false;for(const o of S.only)o.visible=true;draw.call(sm,[O.sun],scene,cam);for(const o of S.only)o.visible=false;for(const o of hid)o.visible=true;back?.();}
+      const back=O.cast?.(slack),hid=live.filter(o=>o.visible);for(const o of hid)o.visible=false;for(const o of S.only)o.visible=true;for(const o of S.whole)o.geometry.setDrawRange(0,o.userData.rest.some(q=>q.castShadow)?Infinity:o.userData.throws);draw.call(sm,[O.sun],scene,cam);for(const o of S.whole)o.geometry.setDrawRange(0,Infinity);for(const o of S.only)o.visible=false;for(const o of hid)o.visible=true;back?.();}
     AIR[112]=.5+(O.a-O.A)/(2*O.q*K);AIR[113]=.5+(O.b-O.B)/(2*O.q*K);AIR[114]=K;
     // now the movers. How much room do they take up, seen from the sun?
     on.length=0;for(const o of live)casts(o,on);let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9,d0=1e9,d1=-1e9,m=0,far=S.moving!==on.length||S.owner!==O;S.moving=on.length;S.owner=O;if(last.length<on.length*18){last=new Float32Array(on.length*18);far=true}

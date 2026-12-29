@@ -24,7 +24,7 @@ const Sound={ac:null,lib:null,bufs:new Map(),loops:new Map(),vol:{music:.7,sound
   /* ---------- files ---------- */
   library(){return this.wait??=fetch('sound/library.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(l=>{const w=this.where={};for(const[f,o]of Object.entries(l))if(o.at)for(const[k,v]of Object.entries(o.at))if(!f.startsWith('eng-'))w[k]={f,at:v[0],len:v[1]};this.lib=l;return l}).catch(e=>{console.warn('sound library',e);this.wait=null;return null})},
   // one file, opened once however many things ask for it. Library files start with a tick at .03 s, which shows where this phone's decoder put zero
-  open(n){let p=this.bufs.get(n);if(p)return p;const job={b:null,zero:0};p=(async()=>{const r=await fetch('sound/'+n+'.mp4');if(!r.ok)throw Error(n+' '+r.status);const raw=await r.arrayBuffer(),b=await new Promise((ok,no)=>{const q=this.ac.decodeAudioData(raw,ok,no);q?.then?.(ok,no)});
+  open(n){let p=this.bufs.get(n);if(p)return p;const job={b:null,zero:0};p=(async()=>{const r=await fetch('sound/'+n+'.mp4');if(!r.ok)throw Error(n+' '+r.status);const raw=await r.arrayBuffer(),b=await(raw.byteLength>1e6&&!this.lib?.[n]?Tape.open(this.ac,raw):Tape.unpack(this.ac,raw));if(b instanceof Tape){job.tape=b;return job}
       if(this.lib?.[n]){const d=b.getChannelData(0),sr=b.sampleRate;let m=0,k=0;for(let i=0;i<.15*sr;i++){const a=Math.abs(d[i]);if(a>m){m=a;k=i}}if(m>.3)job.zero=k/sr-.03}job.b=b;return job})();p.job=job;this.bufs.set(n,p);p.catch(e=>{console.warn('sound',n,e?.message||e);setTimeout(()=>this.bufs.delete(n),2e4)});return p},
   shut(n){this.bufs.delete(n)},ready(n){const j=this.bufs.get(n)?.job;return j?.b?j:null},
   // have these on hand before they're wanted
@@ -45,7 +45,7 @@ const Sound={ac:null,lib:null,bufs:new Map(),loops:new Map(),vol:{music:.7,sound
 
   /* ---------- music ---------- */
   async music(n,{fade=1.8,rise=.02,vol=1}={}){if(!this.ac||this.tune?.n===n)return;const old=this.tune,me=this.tune=n?{n}:null;if(old)this.hush(old,fade);if(!n)return;await this.library();const f=await this.open(n).catch(()=>null);if(this.tune!==me)return;if(!f){this.tune=null;return}
-    const ac=this.ac,t=ac.currentTime,s=ac.createBufferSource(),g=ac.createGain(),L=this.lib?.music?.[n];s.buffer=f.b;if(L){s.loop=true;s.loopStart=L[0];s.loopEnd=L[0]+L[1]}g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+Math.max(.02,rise));s.connect(g).connect(this.mus);s.start(t);Object.assign(me,{s,g,vol});s.onended=()=>{g.disconnect();if(this.tune===me){this.tune=null;this.shut(n);this.over?.(n)}}},
+    const ac=this.ac,t=ac.currentTime,s=f.tape?.reel()||ac.createBufferSource(),g=ac.createGain(),L=this.lib?.music?.[n];if(f.tape){if(L)s.loop(...L)}else{s.buffer=f.b;if(L){s.loop=true;s.loopStart=L[0];s.loopEnd=L[0]+L[1]}}g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+Math.max(.02,rise));s.connect(g).connect(this.mus);s.start(t);Object.assign(me,{s,g,vol});s.onended=()=>{g.disconnect();if(this.tune===me){this.tune=null;this.shut(n);this.over?.(n)}}},
   hush(o,fade){if(!o.s)return;const t=this.ac.currentTime,p=o.g.gain;p.cancelScheduledValues(t);p.setValueAtTime(p.value,t);p.linearRampToValueAtTime(0,t+fade);o.s.onended=()=>o.g.disconnect();try{o.s.stop(t+fade+.05)}catch{}setTimeout(()=>{if(this.tune?.n!==o.n)this.shut(o.n)},fade*1e3+400)},
   lean(v,k=.6){const o=this.tune;if(o?.g){o.g.gain.cancelScheduledValues(0);o.g.gain.setTargetAtTime(v,this.ac.currentTime,k)}},
   // the short pieces: a flag, the summit, something new. Everything else steps back for a moment
@@ -113,7 +113,7 @@ const Sound={ac:null,lib:null,bufs:new Map(),loops:new Map(),vol:{music:.7,sound
     let twist=0;sim.springs.forEach((s,i)=>{const d=(Z['s'+i]??s.s)-s.s;Z['s'+i]=s.s;twist+=Math.abs(d)/dt});if(twist>.35&&run<2.6&&!(t<Z.creak)&&Math.random()<dt*(1.1+twist)){const leaf=sim.P.axles.some(a=>a.susp.type.startsWith('leaf'));Z.creak=t+(leaf?1.5:3.5)+Math.random()*3;this.play('creak'+(1+Math.floor(Math.random()*3)),{vol:(leaf?.13:.06)*Math.min(1.6,twist),rate:.8+.4*Math.random(),pan:Math.random()*.8-.4,bus:'world'})}
     // the winch leans into its load
     const W=sim.winch,k=clamp(W.T/(sim.P.winch||1),0,1);set('winch',W.on&&c.reel?.30+.10*k:0,(c.reel<0?1.18:1.05)-.34*k,.05);if(W.on&&k>.35&&!(t<Z.rope)&&Math.random()<dt*.9*k){Z.rope=t+2.2;this.play('rope',{vol:.16*k,rate:.85+.3*Math.random(),bus:'world'})}
-    this.place(world,L,cab,dt,sim.ch.x,Math.hypot(...sim.ch.v))},
+    this.place(world,L,cab,dt,App.eyes||sim.ch.x,App.eyes?0:Math.hypot(...sim.ch.v))},
   knock(b,part){const soft=part==='tree',n=soft?'tree':b>.75?'crumple'+(1+Math.floor(Math.random()*2)):b>.3?'bang'+(1+Math.floor(Math.random()*3)):'thud'+(1+Math.floor(Math.random()*2));this.play(n,{vol:.22+.75*b,rate:.88+.24*Math.random(),pan:Math.random()*.5-.25,bus:'world'})},
 
   /* ---------- the place: birds and wind, rain on the leaves and on the roof, water you can walk toward ---------- */
