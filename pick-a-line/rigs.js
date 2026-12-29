@@ -26,7 +26,8 @@ const STYLES={
   deckcat:   {width:100,nose:22,tail:18,tall:51.5,wb:114,hood:23,label:'Two-track snowcat',whole:true},
   jointed:   {width:73.6,nose:16.5,tail:16.1,tall:59.8,wb:82.7,hood:25,label:'Jointed carrier',whole:true},
   bare:      {width:60,nose:22,tail:24,tall:46,wb:104,hood:21,label:'No body'}};
-// the back half of a jointed one. It isn't a body you can pick, so it stays out of every list
+// the two on long tracks are whole machines, not bodies you could set on a frame, so they stay out of every list. So does the back half of the jointed one
+for(const k of['deckcat','jointed'])Object.defineProperty(STYLES,k,{enumerable:false});
 Object.defineProperty(STYLES,'jointedRear',{value:{width:73.6,nose:21.7,tail:24.4,tall:65.8,wb:82.7,hood:25,label:'Back half'}});
 const SUSP={ // default travel (in), ride frequency (Hz), damping, wind-up stiffness (N m/rad)
   leaf:{up:3.5,down:6.5,hz:1.45,cb:.26,cr:.5,perch:.32,wrap:24000,friction:330,label:'Leaf springs'},
@@ -60,7 +61,7 @@ function built(E){if(!E.mods?.length)return E;const e={...E,heat:1,low:1};for(co
 function normalize(src){
   const b=src&&typeof src==='object'?src:{},o={};
   o.name=str(b.name,'Unnamed rig',48);o.story=str(b.story,'',400);
-  const B=b.body||{},style=pick(B.style,Object.keys(STYLES),'pickup'),st=STYLES[style];
+  const B=b.body||{},style=pick(B.style,[...Object.keys(STYLES),...Object.keys(Long.LAY)],'pickup'),st=STYLES[style];
   o.body={style,color:color(B.color,'#5f737d'),trim:color(B.trim,'#24272a'),accent:color(B.accent,'#2f62b0'),stripe:color(B.stripe,null),width:num(B.width,st.width,40,120),nose:num(B.nose,st.nose,6,110),tail:num(B.tail,st.tail,6,140),tall:num(B.tall,st.tall,20,150),
     doors:pick(B.doors,['full','half','none'],style==='flatfender'||style==='buggy'||style==='tub'||style==='bare'?'none':'full'),parts:(Array.isArray(B.parts)?B.parts:[]).filter(x=>typeof x==='string').slice(0,20).map(x=>x.toLowerCase().slice(0,30)),banner:str(B.banner,'',18),badge:str(B.badge,'',8)};
   let ax=Array.isArray(b.axles)&&b.axles.length?b.axles.slice(0,6):[{},{}];const lay=Long.LAY[style];if(lay)ax=Long.ends(ax,lay);
@@ -210,11 +211,11 @@ const Long={
       beam:{lb:490,y:14.2,at:[21,62],rate:[285,285],up:4,down:4.5},rear:{weight:4400,nose:21.7,tail:24.4,tall:65.8,front:52,cg:33,rate:[340,340]},pin:[24.4,13.8],gap:27.6}},
   // a build comes in with however many axles. Only the two ends of the belt matter here
   ends(l,q){const a=l[0]||{},z=l.length>1?l[l.length-1]||{}:{};return[a,z].map((x,i)=>{const s=x.suspension||{};return{...x,name:x.name||(i===q.cog?'Sprocket end':'Idler end'),position:i?num(z.position,q.wb,q.wb*.9,q.wb*1.12):0,track:num(x.track,q.track,q.track-4,q.track+6),driven:i===q.cog,steer:0,portal:0,shaft:num(x.shaft,q.shaft,1500,90000),weight:num(x.weight,q.axle,60,900),diff:q.steer.includes('levers')?'open':x.diff,suspension:{type:'leaf',up:num(s.up,q.beam?.up??q.up,1.5,q.beam?6:4),down:num(s.down,q.beam?.down??q.down,1.5,q.beam?6:4),rate:num(s.rate,0,0,2000),damping:s.damping}}})},
-  shoe(o,T,q){o.tires.track='long';o.tires.size=q.size;o.tires.belt=num(T.belt,q.belt,...q.most);o.tires.reach=Math.round(this.flat(o,q)/IN);o.tires.psi=10;o.tires.beadlock=true},
+  shoe(o,T,q){o.tires.track='long';o.tires.size=q.size;o.tires.belt=num(T.belt,q.belt,...q.most);o.tires.reach=Math.round(this.flat(o,q)/IN);o.tires.psi=10;o.tires.beadlock=false;delete o.tires.design},
   // how much of the belt lies flat, in metres: the road wheels, and a little past the ones on the ends
   flat(o,q){const wb=o.axles[1].position;return(wb-q.row[2]-q.row[3]+(q.beam?22:6))*IN},
   settle(o,b,q){const w=num(b.cgHeight,q.cg,20,70);o.belly=num(b.belly,q.belly,8,24);o.cgHeight=w;o.frontWeight=num(b.frontWeight,q.front,40,62);o.active=o.linked=false;o.ties=[];delete o.cutting;o.body.doors=pick(b.body?.doors,['full','half','none'],'full');o.body.width=Math.max(o.body.width,o.axles[0].track+o.tires.belt);
-    if(q.rear){const r=b.rear&&typeof b.rear==='object'?b.rear:{},d=q.rear;o.rear={weight:num(r.weight,d.weight,2600,12000),nose:num(r.nose,d.nose,14,40),tail:num(r.tail,d.tail,14,60),tall:num(r.tall,d.tall,20,90),frontWeight:num(r.frontWeight,d.front,40,62),cgHeight:num(r.cgHeight,d.cg,24,80)};o.weight=Math.max(o.weight,o.rear.weight+3600);o.steerAngle=num(b.steerAngle,32,16,38)}},
+    if(q.rear){const r=b.rear&&typeof b.rear==='object'?b.rear:{},d=q.rear;o.rear={weight:num(r.weight,d.weight,2600,16000),nose:num(r.nose,d.nose,14,40),tail:num(r.tail,d.tail,14,60),tall:num(r.tall,d.tall,20,90),frontWeight:num(r.frontWeight,d.front,40,62),cgHeight:num(r.cgHeight,d.cg,24,80)};o.weight=Math.max(o.weight,o.rear.weight+3600);o.steerAngle=num(b.steerAngle,32,16,38)}},
   // laid out in metres, before anybody knows where the weight is. mu: what one end of both tracks weighs, when that isn't part of the body
   of(o){const q=this.LAY[o.body.style==='jointedRear'?'jointed':o.body.style],k=IN,t=q.thick*k,wid=o.tires.belt*k,wb=o.axles[1].position*k,x=o.axles[0].track*k/2,n=q.row[0],a=q.row[2]*k,z=wb-q.row[3]*k,back=o.body.style==='jointedRear',B=q.beam,r=q.row[1]*k,
       wheels=[{at:0,up:q.ends[0][0]*k,r:q.ends[0][1]*k},...Array.from({length:n},(_,i)=>({at:lerp(a,z,i/(n-1)),up:r+t-.012,r,road:true})),{at:wb,up:q.ends[1][0]*k,r:q.ends[1][1]*k}],round=2*(wb+.9*(q.ends[0][1]+q.ends[1][1])*k),beltKg=q.lb*o.tires.belt*round/k*LB,beamKg=B?B.lb*LB+beltKg:0;
@@ -250,6 +251,15 @@ const Long={
   // the pin: how high it is, and how far behind the front half's back wall
   pin(o){return this.LAY[o.body.style].pin.map(v=>v*IN)},
   joint(o){const m=o.steerAngle*DEG;return{yaw:m+.04,nod:.60,near:.38,less:.36,roll:.70,k:4e5,c:2.4e4,T:2.6e4,rate:.42,lag:.045,cr:900,cn:5200}},
+  /* ---------- cargo ----------
+     What the springs under it can take, in pounds: the same rule as anything else, down two thirds of the way to the stops. On a jointed one it goes in the middle of the back half, on four packs of leaves.
+     The two-track's goes on the deck, and that's behind the middle of the belts, so the last pair of road wheels gets there first */
+  carry(P){const lb=N=>Math.round(N/GRAV/LB/50)*50;if(P.rear)return lb(P.rear.axles.reduce((n,a)=>n+2*a.susp.k*a.susp.up*.66,0));const W=P.lanes.wheels.filter(w=>w.road),n=W.length,m=W.reduce((s,w)=>s+w.z,0)/n,I=W.reduce((s,w)=>s+(w.z-m)**2,0)/n,l=W[n-1],e=m-(P.nose-P.tail-65.4*IN)/2;return lb(2*l.k*l.up*.66*n/(1+e*(m-l.z)/I))},
+  // where the middle of it goes: [half width, how high the floor is, how far back], in inches
+  bed(o){const P=toPhysics(o),b=o.body,z=o.axles[1].position;if(!o.rear)return[b.width/2-10,(P.hs+P.rock)/IN+3.7,(z+b.tail+65.4-b.nose)/2];const B=P.rear;return[b.width/2-9,(B.hs+B.rock)/IN+3,(P.xs-P.hitch[2]+B.coupler[2])/IN]},
+  stow(d,lb){const r=d.rear,k=lb/(r.weight+lb);r.frontWeight=+(r.frontWeight+(50-r.frontWeight)*k).toFixed(1);r.cgHeight=+(r.cgHeight+(40-r.cgHeight)*k).toFixed(1);r.weight=Math.round(r.weight+lb);d.weight=Math.round(d.weight+lb)},
+  // the springs stay the ones it had with nothing in it, so it settles when it's loaded
+  keep(P,e){for(const[a,b]of[[P,e],[P.rear,e.rear]]){if(!a)continue;a.lanes.wheels.forEach((w,j)=>{const q=b.lanes.wheels[j];for(const k of['F0','k','cb','cr'])if(q[k]!==undefined)w[k]=q[k]});a.axles.forEach((x,i)=>{for(const k of['k','F0','cb','cr'])x.susp[k]=b.axles[i].susp[k]});a.brake=b.brake}},
   // what a good shop would tell you about one of these
   notes(o,P,S,n,add){const q=this.LAY[o.body.style],W=o.weight,b=o.tires.belt;
     if(S.tip<37)add(2,`Top heavy. It tips at about ${Math.round(S.tip)}° sideways before the springs even lean.`);else if(S.tip<41)add(1,`Tips at about ${Math.round(S.tip)}° on a side hill, so keep your lines straight up and down.`);
