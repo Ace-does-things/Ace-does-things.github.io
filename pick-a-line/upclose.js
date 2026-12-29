@@ -11,7 +11,7 @@ const Upclose=(()=>{
    Any more than that around you and the line gets pulled in closer until they fit */
 const WOOD=[{far:2.8,top:0,most:90,best:0},{far:3.8,top:1.5,most:150,best:20},{far:4.8,top:2.1,most:230,best:40},{far:5.6,top:2.5,most:300,best:56}],SOFT=.3;
 // the same for plants and stones, by the Grass setting: how far off grass turns, and the closest, and how many of each kind. Brush, ferns and stones are bigger, so theirs are WIDE times as far
-const LOW=[{far:2,top:0,most:[0,10,8],best:[0,0,0]},{far:2.5,top:.95,most:[36,16,12],best:[5,3,2]},{far:3.6,top:1.45,most:[80,36,24],best:[14,6,5]}],WIDE=[1,1.35,1.35];
+const LOW=[{far:2,top:0,most:[0,10,8],best:[0,0,0]},{far:2.5,top:.95,most:[36,16,12],best:[5,3,2]},{far:3.4,top:1.45,most:[80,36,24],best:[14,6,5]}],WIDE=[1,1.35,1.35];
 const HOLES='float holes(){vec2 q=mod(floor(gl_FragCoord.xy),4.);return fract((q.x*5.+q.y*3.+floor(q.x*.5)*2.+floor(q.y*.5)*7.)/16.)+.03;}\n';
 
 /* ---------- cutting shapes ----------
@@ -216,16 +216,16 @@ vec3 shard(vec2 p,float px,out vec2 mid){vec2 a=floor(p+dot(p,vec2(.3660254))),x
 for(int n=0;n<4;n++){float f=over(B-A,D-A)<0.?-1.:1.;e=f*vec3(over(B-A,p-A)/length(B-A),over(D-B,p-B)/length(D-B),over(A-D,p-D)/length(A-D));if(e.x<0.){d=a+b-d;D=peg(d);}else if(e.y<0.){a=b+d-a;A=peg(a);}else if(e.z<0.){b=a+d-b;B=peg(b);}else break;}
 mid=(A+B+D)/3.;vec3 f=face(a,b,d);float r=max(0.,min(e.x,min(e.y,e.z)));if(r<px){vec3 g=e.x<=r?face(a,b,a+b-d):e.y<=r?face(d,b,b+d-a):face(a,d,a+d-b);f=mix(g,f,.5+.5*r/px);}return f;}
 `;
-const land=(m,red)=>{const own=m.onBeforeCompile,key=m.customProgramCacheKey,c=h=>`vec3(${lin(h).map(v=>v.toFixed(3))})`;m.customProgramCacheKey=function(){return key.call(this)+'crag'};m.onBeforeCompile=s=>{own.call(m,s);s.uniforms.crag=CRAG;s.fragmentShader=s.fragmentShader.replace('void main() {',SHARDS+HOLES+'void main() {').replace('gc*=spot;',`gc*=spot;
+const land=(m,red)=>{const own=m.onBeforeCompile,key=m.customProgramCacheKey,c=h=>`vec3(${lin(h).map(v=>v.toFixed(3))})`;m.customProgramCacheKey=function(){return key.call(this)+'crag'};m.onBeforeCompile=s=>{own.call(m,s);if(!s.fragmentShader.includes('gc*=spot;'))return;s.uniforms.crag=CRAG;s.fragmentShader=s.fragmentShader.replace('void main() {',SHARDS+HOLES+'void main() {').replace('gc*=spot;',`gc*=spot;
 {vec3 ex=dFdx(vRay),ey=dFdy(vRay);float n=length(vRay);bool rk=hard>.5;if(n<(rk?crag.x:crag.y)&&(rk||a1.a<.15)){
 vec3 G=normalize(cross(ex,ey)),an=abs(G);if(G.y<0.)G=-G;float pm=max(length(ex),length(ey)),S=rk?6.:4.6;int A=wall?(abs(sn.x)>abs(sn.z)?1:2):an.y>.62?0:an.x>an.z?1:2;
 #define FLAT(v) (A==0?vec3((v).x,0.,(v).y):A==1?vec3(0.,(v).y,(v).x):vec3((v).xy,0.))
 #define NEARBY(R,S) (1.-smoothstep(0.,.3,length(vRay+FLAT(o-p*S)/S)-(R)*(.74+.26*r)+.3)>holes())
 vec2 p=A==0?wq.xz:A==1?wq.zy:wq.xy,o;vec3 f=shard(p*S,pm*S,o);float r=hq(floor(o*9.));
 if(NEARBY(rk?crag.x:crag.y,S)){
-if(rk){vec2 q;vec3 b=shard(p*1.9+3.,pm*1.9,q);vec2 tip=f.xy*${red?'.17':'.30'}+b.xy*${red?'.13':'.24'};float tone=${red?'.87+.26':'.83+.34'}*f.z;
+if(rk){vec2 q;vec3 b=shard(p*1.9+3.,pm*1.9,q);vec2 tip=f.xy*${red?'.13':'.30'}+b.xy*${red?'.12':'.24'};float tone=${red?'.87+.26':'.83+.34'}*f.z;
 ${red?`if(an.y<.75){float y=wq.y*15.+1.6*nq(p*1.3);tone*=.95+.10*hq(vec2(floor(y),7.));}`:`float l=nq(o/S*2.3+40.);if(l+.16*r>.74)gc=mix(gc,${c(X(HUE.sage,_s,.45))}*(.8+.4*f.z),.5);`}
-if(n<crag.x*.45){f=shard(p*15.,pm*15.,o);r=hq(floor(o*9.));if(NEARBY(crag.x*.45,15.)){tip+=f.xy*${red?'.12':'.22'};tone*=${red?'.93+.14':'.90+.20'}*f.z;}}
+if(n<crag.x*.45){f=shard(p*15.,pm*15.,o);r=hq(floor(o*9.));if(NEARBY(crag.x*.45,15.)){tip+=f.xy*${red?'.09':'.22'};tone*=${red?'.93+.14':'.90+.20'}*f.z;}}
 fn=cn=normalize((wall?fn:normalize(mix(fn,G,.6)))-FLAT(tip));gc*=tone;
 }else{float w=1.-smoothstep(.36,.62,max(gc.r,gc.b));vec3 q=FLAT(f.xy)*.14*w;fn=normalize(fn-q);cn=normalize(cn-q);gc*=1.+(.26*f.z-.13)*w;}}}}`)};return m};
 
@@ -260,7 +260,7 @@ class Upclose{
   // the colors of every kind of tree: dark leaf, light leaf, what's down in the cracks, bark, and what grows on it
   kit(snow){const l=[],add=(...h)=>l.push(...h.map(c=>new T.Vector3(...lin(c))));for(const[k,crack,lite,moss]of[[0,.34,1.28,1],[1,.42,1.2,1],[2,.22,0,0],[3,.30,.80,2]]){const K=FIRS[k],b=lin(k===3?X(K.bark,_g,.45):k===2?K.bark:X(K.bark,_p,.22));add(...K.leaf);if(k===2){l.push(new T.Vector3(b[0]*.24,b[1]*.20,b[2]*.19),new T.Vector3(b[0]*1.30,b[1]*1.16,b[2]*1.10))}else l.push(new T.Vector3(...scalec(b,crack)),new T.Vector3(...scalec(b,lite)));if(snow)add(X(HUE.sky,'#dfe6ea',.5),'#e3e5e4');else moss===2?add(X(_g,_m,.45),X(_s,_m,.25)):add(X(_f,_u,.35),X(_m,HUE.moss||_m,.3))}
     const dead=lin(X(_s,_g,.4));add(_f,_m);l.push(new T.Vector3(...scalec(dead,.30)),new T.Vector3(...scalec(dead,1.2)));add(_f,_m);const j=lin(X(_e,_p,.35));add(X(_f,'#26301f',.35),X(_m,HUE.sage,.35));l.push(new T.Vector3(...scalec(j,.34)),new T.Vector3(...scalec(j,1.25)));add(X(HUE.navy,HUE.dusk,.4),X(HUE.slate,HUE.sky,.45));return l}
-  update(p,cam){const tr=this.tr,W=tr.wood,Q=WOOD[tr.q.wood],c=cam.position,E=cam.matrixWorld.elements,s=this.seen,N=this.nigh.value;const lens=App.eyes?[.22,.75]:[.7,2.4];this.lens.value.set(...lens);{const q=tr.q.wood,V=CRAG.value;V.x=[2.6,3.6,4.8,5.6][q];V.y=[0,2.4,3.4,4][q]}
+  update(p,cam){const tr=this.tr,W=tr.wood,Q=WOOD[tr.q.wood],c=cam.position,E=cam.matrixWorld.elements,s=this.seen,N=this.nigh.value;const lens=App.eyes?[.22,.75]:[.7,2.4];this.lens.value.set(...lens);{const q=tr.q.wood,V=CRAG.value;V.x=[2.4,3.2,4,4.6][q];V.y=[0,2.2,3,3.4][q]}
     const same=s&&s.at===W.at&&s.q===Q&&Math.hypot(c.x-s.x,c.y-s.y,c.z-s.z)<.3&&E[8]*s.a+E[9]*s.b+E[10]*s.c>.9982;if(this.low?.length&&tr.plan&&(!same||this.plan!==tr.plan||this.i0!==tr.plan.i0||this.j0!==tr.plan.j0)){this.plan=tr.plan;this.i0=tr.plan.i0;this.j0=tr.plan.j0;this.plants(cam)}
     if(same&&!tr.felled?.some(f=>f.live))return;this.seen={at:W.at,q:Q,x:c.x,y:c.y,z:c.z,a:E[8],b:E[9],c:E[10]};
     for(const o of this.all)o.count=0;const F=tr.lens(cam,.12).planes,slack=.35,far=Q.far+slack,P=this.pick,D=this.near;let n=0;const from=this.from??=[];from.length=0;
