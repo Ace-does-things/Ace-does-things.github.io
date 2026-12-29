@@ -25,7 +25,7 @@ class Atlas{
   h(i,j,k){return aHash(i,j,this.s+k)}
   // everything worked out so far can be thrown away at any time between two questions. It comes out the same again
   forget(){this.N=[0,0,0,0].map(()=>new Map());this.cells=[0,0,0,0].map(()=>new Map());this.subs=[0,0,0,0].map(()=>new Map());this.gm=new Map();this.cm=new Map();this.cc=null}
-  tidy(most=30000){if(this.N[3].size>most||this.cells[3].size+this.cells[2].size+this.cells[1].size>most||this.subs[3].size>most*2)this.forget()}
+  tidy(most=10000){if(this.N[3].size>most||this.cells[3].size+this.cells[2].size+this.cells[1].size>most||this.subs[3].size>most*2)this.forget()}
 
   /* ---------- the lie of the land ----------
      How high the country stands before water gets to it. Ranges run north and south with gaps in them */
