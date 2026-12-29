@@ -345,7 +345,8 @@ cv.addEventListener('webglcontextlost',()=>App.pause(true));cv.addEventListener(
 /* ---------- the loop ---------- */
 let acc=0,nFrame=0;
 App.step=(dt,c)=>{ // physics for one frame. Tests can hand in their own controls
-  if(sim&&App.mode==='drive')Saw.tick(dt);
+  // on foot this runs twice, once for you and once for the truck you left (foot.js). A falling tree only gets the first
+  if(sim&&App.mode==='drive'&&!(App.walking&&c))Saw.tick(dt);
   if(App.walking&&!c){Foot.walk(dt);return}
   if(App.flight&&!c){if(App.flight.free)return;run.time+=dt;App.job?.tick(dt);return}
   if(!c&&Lab.warp!==1)dt*=Lab.warp;if(!c&&!Hands.read(dt)||App.mode!=='drive')return;if(D.rangeTo!=null&&takes(D.rangeTo))setRange(D.rangeTo);sim.near=Lab.ghost?[]:world.treesNear(sim.ch.x[0],sim.ch.x[2],7);if(sim.cart){const c=sim.cart.ch.x;sim.cart.near=world.treesNear(c[0],c[2],8);if(!sim.ball.on)sim.near=sim.near.concat(posts())}acc=Math.min(acc+dt*HZ,56*Math.max(1,Lab.warp));const n=Math.floor(acc);acc-=n;for(let i=0;i<n;i++){if(!c)ctl.throttle=Hands.foot();sim.step(c||ctl)}if(!Number.isFinite(sim.ch.x[0]+sim.ch.x[1]+(sim.cart?sim.cart.ch.x[1]:0))){act.recover();return}if(Lab.on)Lab.tick();measure(dt);App.job?.tick(dt)};

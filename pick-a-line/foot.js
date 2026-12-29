@@ -9,6 +9,7 @@
    gets the button. at: where it is. near: how close your feet have to be, in metres. hold: seconds to keep the button down, 0 for a tap.
    say: one line over the button. Leave go out and the button shows but won't press, and say is why not.
    For tools: during(dt) runs every frame the button's down, in place of hold and go, until it gives back false. up() runs when it's let go.
+   slow: how much of your walking speed is left while it's down, for something you do as you go along.
    Foot.hands is what you're carrying: {kind,n,kg}, and down(at) if it wants telling when it's been put down. Heavy things slow you down.
    Foot.rig is a group that rides with your eyes, x left, y up, z ahead, for whatever's in your hands.
    Foot.solid(id,f) and Foot.floor(id,f) add things to walk around and things to stand on. Foot.wake() if you're about to do something to the truck.
@@ -88,7 +89,7 @@ const Foot={on:false,p:[0,0,0],yaw:0,pitch:0,hands:null,why:'',tall:1.66,r:.26,v
     {const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}}
     if(this.lead){if(this.lead(dt,mz,mx)===false)this.lead=null;else{mx=mz=0;this.v[0]=this.v[1]=0}}
     // how fast: an easy jog flat out. Slower backing up, loaded, climbing, wading, or in snow
-    const sy=Math.sin(this.yaw),cy=Math.cos(this.yaw),gy=this.gy,deep=this.wet(p[0],p[2],gy),snow=(App.trail.L.deep||0)*AIR[81],load=1/(1+(this.hands?.kg||0)/38);
+    const sy=Math.sin(this.yaw),cy=Math.cos(this.yaw),gy=this.gy,deep=this.wet(p[0],p[2],gy),snow=(App.trail.L.deep||0)*AIR[81],load=(this.down&&this.o?.slow||1)/(1+(this.hands?.kg||0)/38);
     let tx=(sy*mz*(mz<0?.6:1)+cy*mx*.8)*2.9,tz=(cy*mz*(mz<0?.6:1)-sy*mx*.8)*2.9;{const l=Math.hypot(tx,tz);if(l>.01){const e=p[1]-.6,up=(this.under(p[0]+tx/l*.6,p[2]+tz/l*.6,e)-gy)/.6,q=load*(1-.62*smooth(.08,.75,deep))*(1-.6*smooth(0,.7,snow))/(1+2.6*Math.max(0,up)+1.2*Math.max(0,-up-.3))*(W.surface(p[0],p[2])===MUD?.8:1);tx*=q;tz*=q}}
     const e=1-Math.exp(-dt*9),v=this.v;v[0]+=(tx-v[0])*e;v[1]+=(tz-v[1])*e;if(Math.hypot(v[0],v[1])<.02&&!tx&&!tz)v[0]=v[1]=0;
     // go there, unless something's in the way. Then slide along it
