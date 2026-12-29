@@ -33,7 +33,7 @@ A new script goes in `page.html`, on its own line so it doesn't fight with anybo
 - **The repository is public.** No personal information in code, notes or commit messages. The dev screen's password isn't written down anywhere in here, only what it scrambles to (`lab.js`).
 - **When the land goes, everything lets go of it.** One forgotten list that still points at a truck keeps the truck, the land it was on, and 50 MB of a small phone. `letGo()` in `game.js` is where that happens, and `dev/stays.mjs` weighs it.
 - **A truck on screen (`RigView`) is one object that twenty scripts hang things on**, and so are `Foot`, `Career` and the land. `clash.mjs` can't see two of them picking the same name in there. The snowcat lost its tracks that way, to the brake pedal.
-- **No logos, no brand names on the models**, and nothing that looks like somebody else's game.
+- **No logos, no brand names on the models**, and nothing that looks like somebody else's game. JT's 4Runner is the one exception, because he asked for that exact truck. `ART.md` says how far that goes.
 
 ## Testing on a small machine
 
@@ -98,11 +98,10 @@ Voices are in `dev/sound/CAST.md`.
 
 ## Branches
 
-As of Dec 29, 10:30 in the morning, three pull requests from other chats are open. They're on top of an older version, so all three clash on `index.html` and `sw.js`, and #22 clashes on this page too. Nothing else does. Bring one in, run `ship.py`, run its tests, push, then do the next.
+As of Dec 29, 11 in the morning, two pull requests from other chats are open. Both clash on `index.html` and `sw.js` with whatever went in ahead of them. Bring one in, run `ship.py`, run its tests, push, then do the next.
 
-- **#22** JT's 4Runner, body and inside
 - **#30** Sand that swallows you if you spin, gravel you can slide on, furrows that stay. It's the dirt half of what he asked for, and the water half is coming in one of its own
-- **#31** Big bumps show up from behind the truck, and no more steps where roads meet
+- **#32** Rivers join up where they meet, and no more flat sheets of water on dry ground
 
 Check that the chat that made it is finished with it before you touch it.
 

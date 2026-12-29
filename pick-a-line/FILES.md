@@ -11,6 +11,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `upclose.js` | Up close. From the road, a tree made of folded leaves on a plain pole is all the tree you need. Fly the camera into it and it isn't. So whatever's within a few steps of the camera gets a finer cut of itself. |
 | `grit.js` | What's under the tires, and what the truck has to say about it. sound/grit-*.mp4 has minutes of tires on every kind of ground, and none of it's a loop. |
 | `tape.js` | Songs, a few seconds at a time. A phone unpacks a sound file before it plays it, and unpacked, the main theme is 72 MB. |
+| `runner.js` | JT's 4Runner. It's a silver 2018 SR5 that belongs to somebody, so this one's a real truck and not a kind of truck. Every other body is cut to fit from boxes and flat panels. |
 | `smoke.js` | What comes out of the tailpipe. The motor says how much of what (breathe, in physics.js). This blows it around and draws it. Every puff is a ball of real smoke, not a picture of one. |
 | `stack.js` | The stack: exhaust that goes up past the roof instead of out the back. It's one pipe, from the motor to the tip. Under the truck it's as fat as the truck's own. |
 | `driver.js` | Whoever's driving. Corin picked the look from a picture of a low poly figure: a person cut out of flat triangles, no face. Then asked for some down south cowboy clothes on them, so that's what they've got on. |

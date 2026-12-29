@@ -17,6 +17,17 @@ SIM=PATH/engine-sim-unity RAW=/tmp/raw python3 voice.py jeep40
 
 `Spec.cs` turns shop terms into the simulator's own numbers.
 
+### One more engine, without the big simulator
+
+The bench that comes with the game makes the same recording, so adding one only takes a browser. Write it up in `engines.json` and `voices.json`, then:
+
+```
+node dev/engines/take.mjs toy40 --tune     # until it makes what the real one makes
+node dev/engines/take.mjs toy40            # writes sound/eng-toy40.mp4, and prints its line for TAKEN in audio.js
+```
+
+The 4Runner's 4.0 was done this way. An engine also wants a line in `REALS` (`forge.js`), or the engine room opens it up as something else.
+
 ## Engines people make themselves
 
 The engine room (`../../room.js`) lets you build one from the block up, so the game needs the simulator with it.

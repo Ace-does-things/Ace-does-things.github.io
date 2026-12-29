@@ -45,7 +45,7 @@ In code this is `HUE` in `art.js`, with the same names in the comments. Ground, 
 ## Shape and surface rules
 
 - Medium-density polygons. Facets stay visible on tires, rocks, terrain, trees and curved bodywork. Body panels are smooth and clean.
-- Vehicles read as the real thing: accurate proportions, clear front ends, windows, doors, grilles, lights and bumpers. Axles, diffs, driveshafts and shocks are visible. No logos.
+- Vehicles read as the real thing: accurate proportions, clear front ends, windows, doors, grilles, lights and bumpers. Axles, diffs, driveshafts and shocks are visible. No logos. JT's 4Runner is the one exception, because Corin asked for that exact truck. It has its own badges, and its stickers are the names in plain cut out letters, never a copy of somebody's artwork. Its license plate is made up. The real one stays out of the game, and so do the photos it was measured from. Its body is one skin cut out of measured corners, not boxes and panels, and all of it is in `runner.js`.
 - Trim is slim. Bezels around the headlights, windshield frames, door posts and grille bars are thin, because thick ones look like a toy.
 - Matte painted metal, weathered paint, subtle glass, dirt and mud. No noisy textures, no glossy plastic.
 - Uneven ground, distinct rocks, simplified grass, tree clusters with mixed outlines, layered mountains. Nothing uniform or repeating.
