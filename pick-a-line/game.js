@@ -50,6 +50,9 @@ const garage=dt=>{const s=App.stage,A=App.aim;s.step(dt);Sound.camp(dt,s.L);G.id
 // a line from the eye through a spot on the glass, and where a spot on the rig shows up on it
 App.ray=(x,y)=>{const o=cam.position,n=new T.Vector3(x/W*2-1,1-y/H2*2,.5).unproject(cam).sub(o).normalize();return{o:[o.x,o.y,o.z],d:[n.x,n.y,n.z]}};App.spot=p=>{const v=new T.Vector3(...App.stage.sim.ch.at(p,[0,0,0])).project(cam);return[(v.x*.5+.5)*W,(.5-v.y*.5)*H2,v.z]};
 
+// the same for a spot in the garage that isn't on the rig
+App.glass=(()=>{let v;return(x,y,z)=>{(v??=new T.Vector3()).set(x,y,z).project(cam);return[(v.x*.5+.5)*W,(.5-v.y*.5)*H2]}})();
+
 /* ---------- the opening ----------
    Your last rig, parked at the lake. The camera breathes a little and that's all. Any touch starts the music, since phones won't let a page make a sound before one */
 const T0={look:0,aim:0,age:0,on:0,begun:false};
