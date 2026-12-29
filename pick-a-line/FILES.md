@@ -11,6 +11,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `upclose.js` | Up close. From the road, a tree made of folded leaves on a plain pole is all the tree you need. Fly the camera into it and it isn't. So whatever's within a few steps of the camera gets a finer cut of itself. |
 | `grit.js` | What's under the tires, and what the truck has to say about it. sound/grit-*.mp4 has minutes of tires on every kind of ground, and none of it's a loop. |
 | `tape.js` | Songs, a few seconds at a time. A phone unpacks a sound file before it plays it, and unpacked, the main theme is 72 MB. |
+| `runner.js` | JT's 4Runner. It's a silver 2018 SR5 that belongs to somebody, so this one's a real truck and not a kind of truck. Every other body is cut to fit from boxes and flat panels. |
 | `smoke.js` | What comes out of the tailpipe. The motor says how much of what (breathe, in physics.js). This blows it around and draws it. Every puff is a ball of real smoke, not a picture of one. |
 | `stack.js` | The stack: exhaust that goes up past the roof instead of out the back. It's one pipe, from the motor to the tip. Under the truck it's as fat as the truck's own. |
 | `driver.js` | Whoever's driving. Corin picked the look from a picture of a low poly figure: a person cut out of flat triangles, no face. Then asked for some down south cowboy clothes on them, so that's what they've got on. |
@@ -162,6 +163,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/cool.mjs` | the cooling bench: do the numbers add up, does anything already saved change, does the sim get as hot as the bench says, and does the bench work when you press things. node dev/cool.mjs [DIR]. |
 | `dev/cost.mjs` | What a frame costs, piece by piece. node dev/cost.mjs [rig map seed hour k] (env: WH=874x402 SCALE=2 SITE=dir N=6 PARTS=0) There's no graphics chip here, so the milliseconds are a stand-in: only compare them… |
 | `dev/country.mjs` | fingerprints the big country, so a change can prove it moved nothing: every campaign sheet, the free roam maps, burned and granite, a few jobs' own land. |
+| `dev/creeks.mjs` | creeks: every side creek gets all the way into the one it runs to, the roads still cross them where they were built to, and the water in the picture is the water the tires find. |
 | `dev/drive.mjs` | physics with no picture: does it sit still, move, tow, bend and burn the way it should? node dev/drive.mjs |
 | `dev/drive2.mjs` | part two of drive.mjs: suspensions somebody drew or said, tied corners, cutting brakes |
 | `dev/driver.mjs` | whoever's driving: do they fit in everything, with their hands on the wheel, their hat under the roof and nothing in the way of the view. |
