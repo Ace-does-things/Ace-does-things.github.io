@@ -27,8 +27,8 @@ Object.assign(Country.prototype,{
   hitsOf(t,f){const o=[];for(const r of this.roads)for(const h of r.hits)if(h.t===t&&(!f||f(h,r)))o.push(h);return o},
 
   /* ---------- new trouble ---------- */
-  harm(r,h){stir();if(typeof r==='number')r=this.roads[r];const p=this.on_(r,h.s);Object.assign(h,{x:h.x??p.x,z:h.z??p.z,ux:p.ux,uz:p.uz,h:p.y,r:r.id,fresh:1});r.hits.push(h);const g=(h.b||1)*2.4+3;for(let i=Math.max(0,Math.floor((h.s-g)/8));i<=Math.min(r.near.length-1,Math.floor((h.s+g)/8));i++)(r.near[i]??=[]).push(h);if(h.t==='scar')this.scars++;return h},
-  heal(h){const r=this.roads[h.r];r.hits=r.hits.filter(x=>x!==h);for(let i=0;i<r.near.length;i++)if(r.near[i]?.includes(h))r.near[i]=r.near[i].filter(x=>x!==h);if(h.t==='scar')this.scars--},
+  harm(r,h){stir();if(typeof r==='number')r=this.roads[r];const p=this.on_(r,h.s);Object.assign(h,{x:h.x??p.x,z:h.z??p.z,ux:p.ux,uz:p.uz,h:p.y,r:r.id,fresh:1});r.hits.push(h);const g=(h.b||1)*2.4+3;for(let i=Math.max(0,Math.floor((h.s-g)/8));i<=Math.min(r.near.length-1,Math.floor((h.s+g)/8));i++)(r.near[i]??=[]).push(h);if(h.t==='scar')this.scars++;if(h.t!=='log'&&h.t!=='bridge')this.ruts.wipe(h.x,h.z,(h.b||1)*1.6+3);return h},
+  heal(h){const r=this.roads[h.r];r.hits=r.hits.filter(x=>x!==h);for(let i=0;i<r.near.length;i++)if(r.near[i]?.includes(h))r.near[i]=r.near[i].filter(x=>x!==h);if(h.t==='scar')this.scars--;if(h.t!=='log'&&h.t!=='bridge'&&h.x!=null)this.ruts.wipe(h.x,h.z,(h.b||1)*1.6+3)},
   // a tree across a road. r is how fat it is, k how crooked it fell, off how far the middle of it lies to one side
   fell(r,s,{fat=.24,k=0,long=9,off=0}={}){if(typeof r==='number')r=this.roads[r];const p=this.on_(r,s),c=Math.cos(k+1.57),n=Math.sin(k+1.57),ax=p.ux*c-p.uz*n,az=p.uz*c+p.ux*n,l={x:p.x+ax*off,z:p.z+az*off,ax,az,l:long/2,r:fat,road:r.id,s,big:1};this.logs.push(l);const h=this.harm(r,{t:'log',s,a:fat,k,b:1.5});h.log=l;l.hit=h;return h},
   clearLog(h){this.heal(h);this.logs=this.logs.filter(l=>l!==h.log)},
@@ -38,7 +38,7 @@ Object.assign(Country.prototype,{
 /* the picture's side of it: work out one patch of ground again, a bit at a time so nobody feels it, then swap it in */
 Object.assign(Backcountry.prototype,{
   *mend_(x,z,r){const w=this.w;for(const W of[w.near,w.mid,w.far]){const q=W.q,a=Math.max(W.i0,Math.floor((x-r)/q)),b=Math.max(W.j0,Math.floor((z-r)/q)),c=Math.min(W.i1,Math.ceil((x+r)/q)+1),d=Math.min(W.j1,Math.ceil((z+r)/q)+1);if(c<=a||d<=b)continue;for(const _ of W.fill(a,b,c,d))yield;if(W!==w.far)this.slid(W)}
-    for(const[K,t]of[...this.tiles]){const c=t.ball.center,R=t.ball.radius;if(Math.abs(c.x-x)<r+R&&Math.abs(c.z-z)<r+R){this.tiles.delete(K);t.m.visible=false;this.spare.push(t)}}this.shown=[];this.owed=true;SHADE.stale=Math.max(SHADE.stale,1);w.fine.i0=w.fine.i1=w.fine.j0=w.fine.j1=0;const p=App.sim?.ch.x||[x,0,z];w.feel(p[0],p[2]);this.at=null;this.sowing=null},
+    for(const[K,t]of[...this.tiles]){const c=t.ball.center,R=t.ball.radius;if(Math.abs(c.x-x)<r+R&&Math.abs(c.z-z)<r+R){this.tiles.delete(K);t.m.visible=false;this.spare.push(t)}}this.shown=[];this.owed=true;SHADE.stale=Math.max(SHADE.stale,1);w.fine.i0=w.fine.i1=w.fine.j0=w.fine.j1=0;const p=App.sim?.ch.x||[x,0,z];w.feel(p[0],p[2]);this.cuts?.redo(x,z,r);this.at=null;this.sowing=null},
   // ask for a patch to be redone. now: all at once, for when nobody's looking
   redo(x,z,r,now){stir();const g=this.mend_(x,z,r);if(now||App.re){for(const _ of g){}return}(this.jobs??=[]).push(g)},
   // trees that aren't there any more
@@ -74,13 +74,15 @@ Object.assign(Backcountry.prototype,{
   // notches cut in trees forty years ago, and the brass cap they lead to
   blaze(p){const K=new Kit(0,2),m=std('#e4d3a8',.9);let n=0,last=-99;for(const q of p.pts){if(q.s-last<46)continue;const t=this.w.treesNear(q.x,q.z,7).sort((a,b)=>Math.hypot(a.x-q.x,a.z-q.z)-Math.hypot(b.x-q.x,b.z-q.z))[0];if(!t)continue;t.keep=true;last=q.s;const a=Math.atan2(q.x-t.x,q.z-t.z),r=t.r+.015;for(const h of[1.35,1.75])K.add(m,chunk(.13,.24,.03,.006),t.x+Math.sin(a)*r,t.y+h,t.z+Math.cos(a)*r,0,a);n++}if(n){const o=new T.Mesh(K.bake(new T.Matrix4()),this.propMat);this.scene.add(o)}},
   cap(x,z){const K=new Kit(-.2,.8),st=std(X(HUE.stone,HUE.grey,.4),.95),br=std('#c7963f',.35,{metalness:.5});K.add(st,put(stoneGeo(3),0,0,0,0,.4,0,1.5),0,.05,0);K.add(br,cyl(.09,.05,14),0,.62,0);K.add(br,chunk(.02,.02,.12,.004),0,.66,.02);for(let i=0;i<8;i++)K.add(st,put(stoneGeo(i+4),0,0,0,0,i,0,.24+.12*h2(i,1)),1.5+Math.cos(i)*.3*(i<5?1:.4),i<5?.08:.3,Math.sin(i)*.3*(i<5?1:.4));this.prop(K,x+1.6,z+1.2,0)},
-  layBoards(S,c='#c96e42'){const f=S.ch.R,l=Math.hypot(f[2],f[8])||1,ux=f[2]/l,uz=f[8]/l;this.boards(S.wheels.map(q=>[q.c[0]+ux*.85,q.c[2]+uz*.85]),ux,uz,c)},
+  layBoards(S,c='#c96e42',up){const f=S.ch.R,l=Math.hypot(f[2],f[8])||1,ux=f[2]/l,uz=f[8]/l,G=this.w.ruts;if(up)S.rise(()=>{for(const q of S.wheels)G.fill(q.c[0],q.c[2],q.ax.a.wheel.R+.15,.3)});
+    // the end of each one's right under the tire, and there's a ramp dug for the rest of it
+    for(const q of S.wheels)G.ramp(q.c[0],q.c[2],ux,uz,1.75,.24);this.boards(S.wheels.map(q=>[q.c[0]+ux*.62,q.c[2]+uz*.62]),ux,uz,c)},
   /* something under the tires: your boards, or rocks if that's what you've got. Each one lies along the ground it's on */
-  boards(at,ux,uz,c){const w=this.w,g=this.planks_=new T.Group(),m=Bit.stuff({}),yaw=Math.atan2(ux,uz),rock=c==='#8d8a80',st=rock&&[std(X(HUE.stone,HUE.grey,.4),.95),std(X(HUE.stone,HUE.umber,.25),.95)];w.planks=[];w.planks.c=c;at.forEach(([x,z],n)=>{w.planks.push({x,z,ux,uz,l:.72,w:.2});const y=w.height(x,z),H=(a,b)=>w.height(x+ux*b+uz*a,z+uz*b-ux*a)-y,K=new Kit(-.1,.3);
+  boards(at,ux,uz,c){const w=this.w,g=this.planks_=new T.Group(),m=Bit.stuff({}),yaw=Math.atan2(ux,uz),rock=c==='#8d8a80',st=rock&&[std(X(HUE.stone,HUE.grey,.4),.95),std(X(HUE.stone,HUE.umber,.25),.95)];w.planks=[];w.planks.c=c;at.forEach(([x,z],n)=>{w.planks.push({x,z,ux,uz,l:.72,w:.2});const y=w.ground(x,z),H=(a,b)=>w.ground(x+ux*b+uz*a,z+uz*b-ux*a)-y,K=new Kit(-.1,.3);
       if(rock)for(let i=0;i<13;i++){const k=.19+.09*h2(i,n,1),a=(h2(i,n,2)-.5)*.34,b=(i/12-.5)*1.24+(h2(i,n,3)-.5)*.07;K.add(st[i%2],put(stoneGeo(i+n*13,true),0,0,0,0,i*2.1,0,[k*1.25,k*.62,k*1.1]),a,H(a,b)+.030,b)}
       else{const tilt=Math.atan((H(.15,0)-H(-.15,0))/.30);Bit.board(Bit.in(K,Bit.mat(0,.026,0,0,0,tilt)),m,m.poly,{l:1.20,w:.34,bend:b=>H(0,b)})}
-      K.nooks(.05);const o=new T.Mesh(K.bake(new T.Matrix4()),this.propMat??=matte('#ffffff',{vertexColors:true,side:T.DoubleSide,envMapIntensity:.5}));o.position.set(x,y,z);o.rotation.y=yaw;o.castShadow=o.receiveShadow=true;g.add(o)});this.scene.add(g)},
-  liftBoards(){if(this.planks_)this.scene.remove(this.planks_);this.planks_=null;this.w.planks=null},
+      K.nooks(.05);const o=new T.Mesh(K.bake(new T.Matrix4()),this.propMat??=matte('#ffffff',{vertexColors:true,side:T.DoubleSide,envMapIntensity:.5}));o.position.set(x,y,z);o.rotation.y=yaw;o.castShadow=o.receiveShadow=true;g.add(o)});this.scene.add(g);w.ruts.v++},
+  liftBoards(){if(this.planks_)this.scene.remove(this.planks_);this.planks_=null;this.w.planks=null;this.w.ruts.v++},
   // called every frame: carry on with whatever ground is being redone, and anything that's falling
   tend(dt){if(this.jobs?.length&&!this.w.job){const t=performance.now();while(this.jobs.length&&performance.now()-t<3)if(this.jobs[0].next().done)this.jobs.shift()}
     for(const d of this.falls||[]){d.falling+=dt;const k=Math.min(1,d.falling/.9),e=k*k;d.mesh.position.y=d.y-e*d.drop;d.tip.rotation.x=e*.17;d.tip.rotation.z=e*.11}if(this.falls)this.falls=this.falls.filter(d=>d.falling<1);for(const g of this.going||[]){g.t+=dt;const k=Math.min(1,g.t/g.T);this.lean_(g.l,1.32*(1-Math.pow(k,3.1)));if(k>=1&&!g.done){g.done=1;g.then?.()}}if(this.going)this.going=this.going.filter(g=>!g.done);

@@ -22,7 +22,7 @@ Object.assign(RigView.prototype,{
   /* hang everything on. nose: [y,z] of the front bumper. grille: [low, high, z]. roof: [y, front z, back z, half width]. tail: [y,z]. door: [y,z]. post: [x,y,z] somewhere to clamp a pole. bed: floor of the bed if it has one */
   fit(q){const{K,m,W,P}=this,has=k=>this.has(k),[ny,nz]=q.nose,[ry,r0,r1,rx]=q.roof,[ty,tz]=q.tail,o=this.o,up=this.has('rack')?.13:.03;this.livery(q);
     this.outfit(q);
-    if(has('stack')){const[x,y,z]=q.post,h=ry+.42-y;K.add(m.steel,cyl(.052,h,10),x,y+h/2,z);K.add(m.steel,put(cyl(.052,.12,10),0,0,0,.6),x,ry+.46,z-.03);for(let i=0;i<7;i++)K.add(m.black,chunk(.08,.012,.09,.003),x,lerp(y+.25,ry-.02,i/6),z);K.add(m.trim,cyl(.066,h*.5,8,.066),x,(y+ry)/2+.1,z)}
+    if(has('stack'))this.flue_=q;// it goes on last. See stack.js
     if(o.body.door&&q.door)for(const s of[1,-1])this.sign(o.body.door,s*(W+.012),q.door[0],q.door[1],s*PI/2,Math.min(.17,(q.doorW||.9)*.9/(o.body.door.length*.52)),{color:q.ink||(lum(o.body.color)>.42?'#2a2c2d':'#ece4d4'),font:'750 condensed 74px Saira, Overpass, sans-serif'})},
 
   /* flat decks, and shells over a bed. zB: just behind the cab. zT: the back edge. yl: the stock floor. yb: the top of the sides */
