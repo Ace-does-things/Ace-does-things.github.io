@@ -33,7 +33,7 @@ A new script goes in `page.html`, on its own line so it doesn't fight with anybo
 - **The repository is public.** No personal information in code, notes or commit messages. The dev screen's password isn't written down anywhere in here, only what it scrambles to (`lab.js`).
 - **When the land goes, everything lets go of it.** One forgotten list that still points at a truck keeps the truck, the land it was on, and 50 MB of a small phone. `letGo()` in `game.js` is where that happens, and `dev/stays.mjs` weighs it.
 - **A truck on screen (`RigView`) is one object that twenty scripts hang things on**, and so are `Foot`, `Career` and the land. `clash.mjs` can't see two of them picking the same name in there. The snowcat lost its tracks that way, to the brake pedal.
-- **No logos, no brand names on the models**, and nothing that looks like somebody else's game.
+- **No logos, no brand names on the models**, and nothing that looks like somebody else's game. JT's 4Runner is the one exception, because he asked for that exact truck. `ART.md` says how far that goes.
 
 ## Testing on a small machine
 
@@ -97,9 +97,8 @@ Voices are in `dev/sound/CAST.md`.
 
 ## Branches
 
-As of Dec 29, two have something the game doesn't:
+As of Dec 29, one has something the game doesn't:
 
-- `claude/project-thread-uhj7ak` is a 4Runner, body and inside. Look at its last commit and ask him before touching it.
 - `claude/project-thread-5uaddv` is a second try at chapter three's ground. The one in the game is further along, but its mine and its slab are worth a look before it goes.
 
 Every line of the rest is on `main` already, so they can all be deleted, except `ascent-v0.1`, which is a different game. Don't touch that one.
