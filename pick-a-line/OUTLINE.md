@@ -43,7 +43,6 @@ Several chats work on this at once. Before starting something, look here and at 
 
 | What | Branch | Its own files |
 |---|---|---|
-| Chapter three, The high side: all six jobs, a mine, slabs, odd jobs in the fall | `high-side` | `high.js`, `bore.js`, `crags.js`, `dev/high.mjs` |
 | Getting out on foot, and felling a tree with your own cuts | `felling` | `foot.js`, `saw.js`, `sawview.js`, `timber.js`, `dev/foot.mjs`, `dev/tree.mjs` |
 | Firewood, brush, rock fire rings, campfires | `campfire` | `wood.js`, `ember.js`, `flame.js`, `camp.js`, `dev/camp.mjs` |
 | Free roam land that keeps going | `open-country` | `atlas.js`, `folio.js`, `frontier.js`, `tract.js`, `survey.js`, `wilds.js`, `places.js`, `dev/country.mjs` |
@@ -199,7 +198,9 @@ Its own mode on the opening screen, with its own save. The whole plot and every 
 - [ ] At each unlock you design your own version, in plain words or drawn, inside a budget. It goes in your catalog under your name
 - [x] Chapter two, Dry: six jobs, a real fire, water that slops, a race, a choice, a backburn (Dec 25, 2026)
 - [x] Went over chapters one and two: Second place no longer gets stuck on the W, bridges hold the same on any phone, every brief says how far and how high, and rough driving counts when you give somebody a ride (Dec 28, 2026)
-- [x] Chapter three, The high side: six jobs up in the granite, on six new sheets June numbers H1 to H6. A slope that leans you 28 degrees, a mine tunnel you have to fit in, a real truck to stand back up, a meadow that holds five pounds on a square inch with elk in it, ledges under the snow, and Walt's camp from 1986. The forty sheets are the same to the centimeter
+- [x] Chapter three, The high side: six jobs up in the granite, on six new sheets June numbers H1 to H6. A slope that leans you 28 degrees, a mine tunnel you have to fit in, a real truck to stand back up, a meadow that holds five pounds on a square inch with elk in it, ledges under the snow, and Walt's camp from 1986. The forty sheets are the same to the centimeter. How it's put together is at the end of `STORY.md` (Dec 28, 2026)
+- [ ] First snow: the ground goes white, your tires sink and slide, but the ledges keep their shape. Snow that fills them in and drifts goes with "deep realistic snow physics" above
+- [ ] Seventy-four inches: on foot you can walk around in the mine, but only while the truck's in it or parked at the mouth. Otherwise you walk up over the hill
 - [x] Traction control, homemade: drags the brake on whichever tire's spinning. A part like any other
 - [ ] Chapters four through eight
 
