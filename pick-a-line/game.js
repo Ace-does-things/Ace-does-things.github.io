@@ -9,7 +9,7 @@ if(gl){
 setupRenderer(gl);
 // nobody needs to know how deep a picture was once it's drawn. Saying so saves the chip copying all of that out to memory
 const spent=()=>{const g=gl.getContext();g.invalidateFramebuffer(g.FRAMEBUFFER,[g.DEPTH])};
-const cam=new T.PerspectiveCamera(48,1,.08,4000),envs=new Map(),env=(L,tag='garage')=>{const k=tag+L.map+L.mood;let r=envs.get(k);if(r)envs.delete(k);else{r=skyEnv(gl,L);if(envs.size>3){const o=envs.keys().next().value;envs.get(o).dispose();envs.delete(o)}}envs.set(k,r);return r.texture};
+const cam=new T.PerspectiveCamera(48,1,.08,3e4),envs=new Map(),env=(L,tag='garage')=>{const k=tag+L.map+L.mood;let r=envs.get(k);if(r)envs.delete(k);else{r=skyEnv(gl,L);if(envs.size>3){const o=envs.keys().next().value;envs.get(o).dispose();envs.delete(o)}}envs.set(k,r);return r.texture};
 const hours=pref('light')||{},soil=new Map(),hourOf=m=>App.job?App.job.hour:conds(hours[m]||PLACES[m].best).join('.');
 /* Quality only changes when you change it. sharp: most picture dots per screen point. shade, grass, wood, land: 0 least, 3 most. glow: the top level of light. A set that doesn't say anything about it means off, so everything saved before there was one still means what it did */
 const SETS={Low:{sharp:1,shade:0,grass:1,wood:0,land:0},Medium:{sharp:1.5,shade:1,grass:1,wood:1,land:1},High:{sharp:2,shade:2,grass:2,wood:2,land:2},Max:{sharp:3,shade:2,grass:2,wood:3,land:3},Ultra:{sharp:3,shade:3,grass:3,wood:3,land:3,glow:1}},gfx=App.gfx={...SETS.High,glow:0,fps:false,cap:60,edge:1,...(pref('gfx')||{})};
