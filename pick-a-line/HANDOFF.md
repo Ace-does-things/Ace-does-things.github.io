@@ -46,16 +46,16 @@ A test opens a real browser with no graphics chip, and that's slow. Three at onc
 
 | You changed | Run |
 |---|---|
-| Any screen, saving, the app itself | `app`, `start`, `garage`, `inclaude`, `stays` |
-| Driving, tires, engines, anything in `physics.js` | `drive`, `drive2`, `engine`, `revs`, `smoke`, `fuzz`, `fell`, and the paper half of every bench |
+| Any screen, saving, the app itself | `app`, `start`, `garage`, `inclaude`, `stays`, `fingers`, `steady` |
+| Driving, tires, engines, anything in `physics.js` | `drive`, `drive2`, `engine`, `revs`, `smoke`, `mud`, `cats`, `fuzz`, `fell`, and the paper half of every bench |
 | A bench | its own test (`axle`, `frame`, `bare`, `box`, `tire`, `brake`, `cool`, `steer`, `room`), and `shop` for the models on it |
-| The land, roads, bridges | `world`, `country`, `roads`, `under`, `edge` for how it's drawn past the map |
-| A truck's looks | `studio check`, `studio look`, `pipes check`, `cab`, `driver`, and `joined`, which is every truck drawn in one piece against the same truck in all its pieces |
+| The land, roads, bridges | `world`, `roads`, `under`, `edge` for how it's drawn past the map, `upclose` for the plants and rocks around you |
+| A truck's looks | `studio check`, `studio look`, `pipes check`, `stack`, `cab`, `driver`, and `joined`, which is every truck drawn in one piece against the same truck in all its pieces |
 | Trailers, loads, bolt-ons, tracks | `towed` |
 | A job, the radio, the campaign | `career` (plays every job by itself), `odd`, `keep` (closes the game halfway through each one), `which`, `voices`, `high` for chapter three |
 | Getting out, felling, campfires | `foot`, `tree`, `camp` |
 | Anything that draws | `fast`, which holds every quality level to a budget |
-| Music | `score`, `tape` |
+| Music and sounds | `score`, `tape`, `grit`, `voices` |
 
 Looking at things: `dev/shot.mjs` for any screen, `dev/studio.mjs` for a truck, `dev/prop.mjs` for one object by itself, `dev/land.mjs` for a camera anywhere out in the country.
 
