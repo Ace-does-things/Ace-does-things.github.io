@@ -45,7 +45,7 @@ Several chats work on this at once. Before starting something, look here and at 
 |---|---|---|
 | Getting out on foot, and felling a tree with your own cuts | `felling` | `foot.js`, `saw.js`, `sawview.js`, `timber.js`, `dev/foot.mjs`, `dev/tree.mjs` |
 | Firewood, brush, rock fire rings, campfires | `campfire` | `wood.js`, `ember.js`, `flame.js`, `camp.js`, `dev/camp.mjs` |
-| Free roam land that keeps going | `open-country` | `atlas.js`, `folio.js`, `frontier.js`, `tract.js`, `survey.js`, `wilds.js`, `places.js`, `dev/country.mjs` |
+| Free roam land that keeps going | `open-country` | `atlas.js`, `tract.js`, `survey.js`, `wilds.js`, `frontier.js`, `places.js`, `folio.js`, `roam.js`, `dev/open.mjs`, `dev/fake.mjs`, `dev/above.mjs`, `dev/country.mjs` |
 | Speed on every phone down to an iPhone SE 2, and a level above High | `speed` | `joined.js`, `dev/fast.mjs`, `dev/quick.mjs` |
 | Models of trailers, loads, bolt-ons and track kits | `tow-models` | `carts.js`, `freight.js`, `hardware.js`, `hitch.js`, `dev/towed.mjs` |
 | Models on the benches, and the opening camp | `bench-models` | `jig.js`, `outfit.js`, `dev/shop.mjs` |
@@ -287,7 +287,7 @@ How felling works, in three files:
 - `saw.js` is the part you play. `Saw.trees` is every tree you've put a saw to and `Saw.logs` is every length of trunk on the ground. `lay()` puts logs and stumps in the ground the tires feel. `write()` and `read()` are the save: by map and word in free roam (`line-cuts`, the last twelve places), and inside the job in the campaign (`keep.js`).
 - When a piece comes off short enough to carry, or a limb comes off, it goes to `Wood.drop(kind,n,kg,at)` if there is a `Wood`, which is where firewood takes over.
 - Trees really lean now, in the picture too (`leant` in `trail.js`). What you see is what you cut for.
-- [ ] Land that keeps going, for free roam
+- [x] Land that keeps going, for free roam. How it's put together: "Open country", further down
 - [ ] Faster at every quality level, down to an iPhone SE 2, and a level above High
 
 ## Step 9. The vehicle creator
@@ -334,6 +334,25 @@ A play tester asked to collect trees and brush as firewood, light fires and buil
 
 **Sounds** are in `sound/ring.mp4`. Four loops hand over to each other as a fire goes (`twigfire`, the old `fire`, `coals`, and `greenwood` under it) in `Camp.hear`, and the one-shots play through `Camp.snd`.
 
+## Open country: land that keeps going
+
+A play tester asked for large open world maps for free roam. Open country is the first tile on the free roam screen. A word makes a whole world. You start on a road in the woods, point the truck any way you like, and there's no edge, no loading screen and no seam. Which way you go decides what you get: wet woods, dry pine, burned hills, high granite, red rock, high snow.
+
+**The idea.** Nothing is stored. Ask how high the ground is at any spot, any distance out, and the answer gets worked out from the word and the numbers of that spot. Ask from two directions and it's the same answer, so country made an hour apart still fits. Water comes first: scattered points drain to their lowest neighbor and those are the rivers, closer points drain to the rivers and those are the creeks, and so on down to gullies. Hills are what's left between them.
+
+**The files, from the bottom up.** The first four have no drawing in them and run in plain node.
+- `atlas.js` (`Atlas`) is that whole world as one function. `at(x,z)` is the big shape of the ground, `kinds` is how much of each of the six kinds of country a spot is, `water` is the creeks through a box, `gates` is where roads cross from one sheet to the next, `places` is what's worth finding, `wires` is the power line.
+- `tract.js` (`Tract`) is one sheet, 2048 m on a side: an ordinary `Country` from `land.js` that can sit anywhere. Its hills and creeks come from the atlas. Its roads get built the way they always have, except that some come in through gates both sides agreed on, and for 36 m either side of the line a road is exactly what the gate says. Nothing else a sheet does to the ground reaches its edge. That's the whole reason there are no seams.
+- `survey.js` (`Crew`) builds sheets on a second thread, out of the same script files, and hands them back as flat lists of numbers. If there's no second thread, the same work gets done on the main one a few milliseconds at a time. `WORKS` is the three jobs it knows: a sheet, a strip of the far view, and a square of the map.
+- `wilds.js` (`Wilds`) is what the game sees: a `Country` with no edge. Every question goes to the sheet that spot is on. It asks for sheets 1500 m before you get to them and lets go of them past 2300, never more than nine. Around the truck are five windows of ground: the usual 25 cm, 1 m and 4 m ones, then 16 m out to four kilometres and 128 m out to sixteen, straight from the atlas. The mountain on the horizon is the one you'll get to.
+- `frontier.js` (`Frontier`) draws it. It's a `Backcountry` with two more windows. Bridges, signs, buildings and lookouts are made once (`blue`) and stamped down (`stamp`) as sheets arrive (`dress`). The light, the haze and the brush drift with the mix of country you're in (`season`, `drift_`). A graphics chip runs out of decimals far from zero, so the whole picture is slid back toward zero before it's drawn, 2048 m at a time (`slideTo`, `org`). The game never knows. `slidCloth` is the ground shader from `trail.js` with a few words swapped for that, and it says so in the console if it can't find one of them.
+- `places.js` is what there is to find, and `roam.js` is the odds and ends that tie it to the game: where you left off, filling the tank, what the map says about a spot.
+- `folio.js` (`Folio`) is the paper map. What you know is kept by the sheet. The ground under it is never saved, it comes back out of the word. Contours get drawn on the spot from heights, so they're sharp at any size.
+
+**What's kept.** `line-open/WORD` has where you were, your pin, your pencil marks and the places you've found. `line-page/I,J/WORD` has what you know about one sheet. Up to 160 sheets a world and five worlds, oldest out first. Go home and come back and you're where you left the truck, with a full tank. If the game got closed in the middle of a drive, the tank and the tires are how they were.
+
+**Adding to it.** A new kind of place: a name in `FOUND` and a spot in `places()` in `atlas.js`, a drawing and a line to say in `places.js`. A new kind of country: a name in `LAND_`, its share in `kinds`, its trees in `Tract.cover` and `block`, its colors in `WEAR` and `CROWN`. Anything that changes the shape of the ground has to stay 36 m away from the edge of a sheet, or be worked out from the atlas so both sides get it. `node dev/open.mjs` finds it if you slip.
+
 ## How to check a change
 
 - `node dev/world.mjs` the old mountains must come out exactly the same
@@ -361,6 +380,8 @@ A play tester asked to collect trees and brush as firewood, light fires and buil
 - `node dev/prop.mjs OUT.png ".6 .14 2.1 3 1.5|B.leftovers('cabin',0,0,0)"` one thing by itself in the garage's light, and how many triangles it is. `node dev/land.mjs` the same out in the real country, from a camera that goes anywhere
 - `node dev/high.mjs` chapter three: the story of all six jobs, both ways through each choice, with the truck put down where it's headed. `node dev/high.mjs drive repeater:nose,repeater:shoulder` drives them for real, and what comes after the colon is which way it goes. The lines the robot takes over open ground are in `dev/lines.js`
 - `node dev/sheets.mjs write` measures June's sheets along with the forty. Run it if a brief in `high.js` changes
+- `node dev/open.mjs` open country, with no browser: joins that match along their whole length, creeks that only go down, a robot that drives across a join with somebody watching for holes, a long haul to see if memory climbs, and closing it and coming back. `ONLY=land`, `drive` or `far` for one part, `MILES=4` for a longer drive. `node dev/above.mjs OUT.png cedar 0 0 32000` draws any stretch of it from above in plain node, and `LOOK=roads` or `LOOK=kinds` says what to draw
+- `node dev/country.mjs` every campaign sheet and old free roam map still comes out exactly the same. `ONLY=cedar,5` for two of them. Run it after touching `land.js`
 - `node dev/clash.mjs` whether two scripts want the same name. Run it whenever you add a file
 - `node dev/film/stills.mjs p-red,j-first` takes those two pictures again, after the land or the light changes. No names takes all of them, a few minutes. They go in `pics/`: `p-` is a world, `s-` is the same world for the short wide tiles a phone has room for, `j-` is a job, `g-` is any other day by its weather. `dev/film/stills.js` says where each one's taken from. `node dev/wall.mjs` draws June's forty sheets again
 - `python3 tools/dialfont.py` makes the digits the readouts use, `fonts/dial.woff2`. It needs `pip install fonttools brotli`
