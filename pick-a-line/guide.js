@@ -28,10 +28,9 @@ Object.assign(Job.prototype,{
 });
 
 /* things waiting to be picked up, standing on the ground where you can see them. set(n) leaves that many. Solid, so don't back over them */
-Backcountry.prototype.stack=function(look,n,x,z,yaw,{color='#4f6f58'}={}){const W=this.w,g=[],c=Math.cos(yaw),s=Math.sin(yaw);for(let i=0;i<n;i++){const u=(i-(n-1)/2)*(look==='drum'?.78:1.02),v=look==='drum'?(i%2?.16:-.08):.1*(h2(i,3)-.5),px=x+c*u+s*v,pz=z-s*u+c*v,K=new Kit(0,1.2),turn=h2(i,5)*TAU;
-    if(look==='drum'){const b=std(color,.62),r=std(shadeHex(color,.72),.6),d=std('#2b2f30',.7);K.add(b,cyl(.29,.86,16),0,.44,0);for(const y of[.02,.30,.58,.87])K.add(r,cyl(.302,.035,16),0,y,0);K.add(r,cyl(.255,.012,16),0,.865,0);K.add(d,cyl(.035,.03,7),.15,.885,.04);K.add(d,cyl(.022,.025,7),-.16,.885,-.06);K.add(std('#d8cbb0',.8),chunk(.26,.2,.012,.002),0,.45,.291)}
-    else{const w=std('#a98455',.92),k=std('#8a6740',.94);K.add(w,chunk(.66,.52,.86,.012),0,.27,0);for(const q of[-1,1]){for(const y of[.06,.48])K.add(k,chunk(.70,.07,.03,.004),0,y,q*.435),K.add(k,chunk(.03,.07,.88,.004),q*.335,y,0);K.add(k,chunk(.05,.52,.035,.004),-.30,.27,q*.437);K.add(k,chunk(.05,.52,.035,.004),.30,.27,q*.437)}K.add(k,chunk(.70,.035,.90,.006),0,.545,0)}
-    K.nooks(.2);const m=this.prop(K,px,pz,look==='drum'?turn:yaw+.14*(h2(i,7)-.5)),p={x:px,z:pz,r:look==='drum'?.3:.46,h:.9,y:W.height(px,pz)};g.push({m,p})}
+Backcountry.prototype.stack=function(look,n,x,z,yaw,{color='#4f6f58'}={}){const W=this.w,g=[],c=Math.cos(yaw),s=Math.sin(yaw),F=Bit.FREIGHT[look]||Bit.FREIGHT.crate,[w,h,d]=F.size,tub=look==='drum'||look==='barrel';for(let i=0;i<n;i++){const u=(i-(n-1)/2)*(tub?.78:w+.36),v=tub?(i%2?.16:-.08):.1*(h2(i,3)-.5),px=x+c*u+s*v,pz=z-s*u+c*v,K=new Kit(0,1.2),a=tub&&n>1?h2(i,5)*TAU:yaw+.14*(h2(i,7)-.5);
+    /* it leans the way the ground does, so no corner's in the air */const H=(p,q)=>W.height(px+Math.cos(a)*p+Math.sin(a)*q,pz-Math.sin(a)*p+Math.cos(a)*q)-W.height(px,pz),tx=(H(w/2,0)-H(-w/2,0))/w,tz=(H(0,d/2)-H(0,-d/2))/d,sink=Math.min(0,...[[1,1],[1,-1],[-1,1],[-1,-1]].map(([p,q])=>H(p*w/2,q*d/2)-tx*p*w/2-tz*q*d/2));
+    F.make(Bit.in(K,Bit.mat(0,sink-.006,0,-Math.atan(tz),0,Math.atan(tx))),Bit.stuff({}),{color});K.nooks(.06);const m=this.prop(K,px,pz,a),p={x:px,z:pz,r:Math.max(.3,(w+Math.min(d,w*1.7))/4+.04),h:h+.05,y:W.height(px,pz)};g.push({m,p})}
   const o={n:0,set(k){o.n=k=clamp(k,0,g.length);g.forEach(({m,p},i)=>{const on=i<k;m.visible=on;const at=W.posts.indexOf(p);if(on&&at<0)W.posts.push(p);else if(!on&&at>=0)W.posts.splice(at,1)});SHADE.stale=Math.max(SHADE.stale,1);return o}};return o.set(n)};
 
 /* the tag over wherever you're headed. If it's off the edge of the glass it slides along the edge and points */

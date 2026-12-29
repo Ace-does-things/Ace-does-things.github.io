@@ -22,7 +22,7 @@ const Overlook={
     const mesh=(n,q,cut,far)=>{const p=[],c=[],g=(i,j)=>{const x=(i-n/2+.5*(h2(i,j,1)-.5))*q,z=(j-n/2+.5*(h2(i,j,2)-.5))*q,d=Math.hypot(x,z);return[x,at(x,z)-(cut?.6*(1-smooth(cut-3,cut,d)):smooth(far-6,far,d)*(.1+.12*h2(i,j,5))),z]};for(let i=0;i<n;i++)for(let j=0;j<n;j++){const A=g(i,j),E=g(i,j+1),D=g(i+1,j+1),F=g(i+1,j);for(const t of(i+j)&1?[[A,E,D],[A,D,F]]:[[A,E,F],[E,D,F]]){if(t[0][1]<LAKE-3&&t[1][1]<LAKE-3)continue;const x=(t[0][0]+t[1][0]+t[2][0])/3,z=(t[0][2]+t[1][2]+t[2][2])/3,k=tone(x,z,h2(x*3,z*3));for(const v of t){p.push(...v);c.push(...k)}}}const G=tri3(p);G.setAttribute('color',new T.Float32BufferAttribute(c,3));const m=new T.Mesh(G,groundMat());m.receiveShadow=true;s.add(m)};
     mesh(150,.27,0,20);mesh(86,3.4,15.5);
     // the way it drove in
-    if(stage.P){const m=new T.Mesh(Outfit.tracks(stage.P,at,tone),groundMat());m.receiveShadow=true;s.add(m)}
+    if(stage.P){const m=new T.Mesh(Campsite.tracks(stage.P,at,tone),groundMat());m.receiveShadow=true;s.add(m)}
     const M=new T.Matrix4(),Q=new T.Quaternion(),Y=V3(0,1,0),crowd=(g,m,list,cast)=>{if(!list.length)return;const o=new T.InstancedMesh(g,m,list.length);list.forEach((t,i)=>{o.setMatrixAt(i,M.compose(V3(t[0],t[1],t[2]),Q.setFromAxisAngle(Y,t[3]),V3(t[4],t[4]*(t[6]||1),t[4])));if(t[5])o.setColorAt(i,new T.Color(t[5],t[5],t[5]*.98))});o.castShadow=!!cast;o.receiveShadow=true;o.frustumCulled=false;s.add(o)};
     // a broken rim of granite, and a few loose ones
     const rim=[[],[],[],[]];for(let i=0;i<30;i++){const v=-15+i*.98+.5*h2(i,1),u=O.edge(v)-.55+.8*h2(i,2),[x,z]=O.xz(u,v),k=.55+1.5*Math.pow(h2(i,3),2);if(Math.hypot(x,z)<3.6+k*.5)continue;rim[i%4].push([x,at(x,z)-.10*k,z,h2(i,4)*TAU,k,.9+.2*h2(i,5),.62])}
@@ -35,7 +35,7 @@ const Overlook={
     crowd(tuftGeo(15,1,B.tuft),grassMat(),tuft);crowd(tuftGeo(11,1.2,B.dry,1.3),grassMat(),dry);crowd(bushGeo(B.bush),leafMat({},.05),bush,1);
     // pines: a few big ones to frame it, then the woods falling away to the water
     const big=[[],[],[],[],[]],put_=(u,v,h,k)=>{const[x,z]=O.xz(u,v);big[k].push([x,at(x,z)-.12,z,h2(u,v)*TAU,h,.86+.3*h2(v,u)])};for(const[u,v,h,k]of[[2.4,-9.6,15.5,2],[4.9,-12.4,17,2],[-.6,-13.6,12,0],[6.8,10.4,13.5,0],[4.2,12.6,16,2],[9.4,13.4,14.5,0],[7.2,16.2,17,2],[12.5,12.2,12,1],[1.2,15.6,11,0],[-3.6,14.8,14,0],[13.6,17.4,15,1],[3.4,19.6,15,0],[9.2,20.6,16.5,1]])put_(u,v,h,k);
-    const lm=leafMat();[[],[]].forEach((_,k)=>crowd(Outfit.pine(k+1),lm,big.flat().filter((_,i)=>i%2===k),1));
+    const lm=leafMat();[[],[]].forEach((_,k)=>crowd(Campsite.pine(k+1),lm,big.flat().filter((_,i)=>i%2===k),1));
     // what falls off them: twigs, all over the place
     const twig=[];for(let i=0;i<150;i++){const a=h2(i,41)*TAU,r=2.6+11*h2(i,42),x=Math.cos(a)*r,z=Math.sin(a)*r,[u,v]=O.uv(x,z);if(u-O.edge(v)>-.4||Math.hypot(u-F0[0],v-F0[1])<.9)continue;twig.push([x,at(x,z)+.004,z,h2(i,43)*TAU,.6+.9*h2(i,44),.7+.5*h2(i,45)])}crowd(T.mergeGeometries([pipe([[-.16,.006,0],[-.04,.016,.02],[.15,.008,-.01]],[.010,.008,.004],5),pipe([[-.02,.014,.02],[.05,.022,.09]],[.005,.0025],4)]),matte(blend(HUE.umber,HUE.taupe,.35),{roughness:.97}),twig,1);
     const low=[[],[],[],[]];for(let i=0;i<620;i++){const v=(h2(i,1)-.5)*190,e=O.edge(clamp(v,-15,30)),u=Math.max(0,e)+5+110*Math.pow(h2(i,2),.8),[x,z]=O.xz(u,v),y=at(x,z);if(y<LAKE+1.5||Math.abs(v)<26&&u<e+16&&h2(i,3)<.8)continue;const h=8+9*h2(i,4)*h2(i,5);if(Math.abs(v+7)<22&&y+h>-1.2-(u*.045))continue;low[i%4===3?3:i%3].push([x,y-.2,z,h2(i,6)*TAU,h,.72+.4*h2(i,7)])}low.forEach((l,k)=>crowd(treeGeo(k,1),lm,l,0));
@@ -79,10 +79,10 @@ void main(){float t=air[7].x,a=n(vec2(q.x*9.+t*.03,q.y*1.6+w.x*.01))*.62+n(vec2(
     K.add(m.ash,cyl(.44,.05,11),0,.0,0);for(let i=0;i<5;i++){const a=i/5*TAU+.3,L=.62;const l=logGeo(L,.055);put(l,Math.cos(a)*.13,.17,Math.sin(a)*.13,0,-a+PI/2,0);l.rotateX(0);const k=new T.Mesh(l,m.wood);k.rotation.set(0,0,0);k.castShadow=true;g.add(k)}
     K.into(g);g.position.set(fx,fy,fz);s.add(g);
     // everything else that's sitting around. [how far toward the lake, how far to the right, which way it faces, what it is]
-    const o=Outfit.paints(),set=(u,v,ry,fn,sink=0)=>{const J=new Kit(-.05,.9),c=new T.Group(),[x,z]=O.xz(u+cu,v+cv);fn(J);J.nooks(.05);J.into(c);c.position.set(x,at(x,z)-sink,z);c.rotation.y=O.Y0+ry;s.add(c)};
-    set(-.85,-4.45,PI-.45,J=>{Outfit.chair(J,o);Outfit.mug(J,o,.304,.545,.180,.6)});set(-.30,-3.55,PI-.12,J=>Outfit.cooler(J,o),.01);set(-1.95,-5.35,.35,J=>Outfit.stack(J,o),.015);set(-3.05,-4.75,.9,J=>Outfit.block(J,o));
+    const o=Campsite.paints(),set=(u,v,ry,fn,sink=0)=>{const J=new Kit(-.05,.9),c=new T.Group(),[x,z]=O.xz(u+cu,v+cv);fn(J);J.nooks(.05);J.into(c);c.position.set(x,at(x,z)-sink,z);c.rotation.y=O.Y0+ry;s.add(c)};
+    set(-.85,-4.45,PI-.45,J=>{Campsite.chair(J,o);Campsite.mug(J,o,.304,.545,.180,.6)});set(-.30,-3.55,PI-.12,J=>Campsite.cooler(J,o),.01);set(-1.95,-5.35,.35,J=>Campsite.stack(J,o),.015);set(-3.05,-4.75,.9,J=>Campsite.block(J,o));
     // the pot's keeping warm on a flat rock at the edge of the ring
-    set(-2.92,-2.52,-.6,J=>{const Q=new Kit(-.05,.9);Outfit.pot(Q,o);J.add(o.stone,chunk(.30,.12,.24,.045),0,.050,0,.03,.4);for(const[mt,l]of Q.b)for(const q of l){q.deleteAttribute('color');J.add(mt,q,0,.110,0)}});
+    set(-2.92,-2.52,-.6,J=>{const Q=new Kit(-.05,.9);Campsite.pot(Q,o);J.add(o.stone,chunk(.30,.12,.24,.045),0,.050,0,.03,.4);for(const[mt,l]of Q.b)for(const q of l){q.deleteAttribute('color');J.add(mt,q,0,.110,0)}});
     const L=new T.Mesh(logGeo(1.9,.2),m.wood);{const[x,z]=O.xz(-1.30+cu,-3.02+cv);L.position.set(x,at(x,z)+.13,z);L.rotation.y=O.Y0+PI/2-.22;L.castShadow=L.receiveShadow=true;s.add(L)}
     // flames: a handful of folded tongues that never hold still, sparks, and the light they throw
     const fl=[];const F=raw(new T.LatheGeometry([[0,0],[.34,.10],[.46,.30],[.30,.62],[0,1]].map(q=>new T.Vector2(...q)),5));withColor(F,(x,y,z,i,yc)=>mixc(mixc(lin('#ffe9ae'),lin('#ffb347'),smooth(.02,.34,yc)),lin('#e2602a'),smooth(.30,.86,yc)));const fm=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false,fog:false}),fi=this.flames=new T.InstancedMesh(F,fm,9);fi.frustumCulled=false;fi.position.set(fx,fy+.10,fz);s.add(fi);

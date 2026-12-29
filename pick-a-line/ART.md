@@ -114,7 +114,7 @@ Every bench in the vehicle creator gets its parts from one file, `jig.js`, so an
 - The room calls `Jig.walkUp(this)` when it opens and `Jig.from(this, ...)` in `look()`. That starts every bench from the same spot with all of it in the picture, then walks you up to the first page. Chart words are 11.5 or 12.5.
 - Add it to `dev/shop.mjs`. That makes every bench with every kind of part on it and finds anything that floats, goes through the floor or weighs too much. `SAY=1` tells you the line that drew the loose piece.
 
-The camp on the opening screen is in `outfit.js`: the chair, the cooler, the pot, the wood, the tracks behind the truck and the big pines.
+The camp on the opening screen is in `campsite.js`: the chair, the cooler, the pot, the wood, the tracks behind the truck and the big pines.
 
 ## Inside a cab
 
@@ -144,6 +144,32 @@ How it's put together: a rough one with the big pieces is what you see from outs
 
 Look at a new one three ways before it goes in: by itself (`dev/prop.mjs`), where it'll really be (`dev/land.mjs`), and next to a truck.
 
+## Trailers, loads, tracks and what you bolt on
+
+Everything small that holds something else is drawn once, in `hardware.js`, and used everywhere. If you need a hook, a shackle, a strap or a can, take it from there and don't draw another one.
+
+| What | Where |
+|---|---|
+| Bolts, hooks, chain, webbing, ratchets, tie down rings, shackles, checker plate, lamps, steel by the foot. Cans, a jack, a shovel, an axe, traction boards, a cooler, a rolled bag, firewood, a propane bottle | `Bit` in `hardware.js` |
+| What people send you off with: drums, crates, chain, seedlings, groceries, a bearing, culvert, cold patch, hose, a pump, signs, insulators, steel, batteries, a water tank and more | `Bit.FREIGHT` in `freight.js` |
+| What you packed, and what holds it down | `Bit.PACKED` in `freight.js` |
+| Finding where a load sits in a truck, and strapping it | `stowed` and `lash` in `freight.js` |
+| Winch, bumpers, sliders, racks, light bars, snorkel, tent, cans, basket, spare carrier, whip | `outfit.js` |
+| Receiver, ball, coupler, chains, cord, jack, and what a trailer rides on | `hitch.js` |
+| The three trailers, and the straps on a rig that's on the hauler | `carts.js` |
+| Tracks, and the snowcat and amphibious bodies | `treads.js` |
+
+How it works:
+
+- `Bit.stuff(m)` fills in what everything's made of. Hand it a rig's own list and the pieces get muddy with the rig (`this.bits()` does that). Hand it `{}` for something standing on the ground.
+- `Bit.in(K, Bit.mat(x,y,z,rx,ry,rz))` gives back a kit that draws somewhere else, so a model made standing on zero can go anywhere, turned any way.
+- A strap is never drawn by eye. `Bit.over` works out where a tight one touches, `Bit.dring` puts a ring on a surface and says where its far side is, `Bit.finger` hooks on to that, and `Bit.band` is the webbing between.
+- The physics carries a load as a plain box. `Hold.show` in `gear.js` makes that box and puts a name on it (`look`). `freight.js` finds the nearest spot to it where the real thing sits flat, clear of the cage and the wheel wells, and draws it there. If there's no room it isn't drawn, because one that's floating is worse. So a model can change without changing how anything drives.
+- To add a load: put it in `Bit.FREIGHT` with its size (across, up, along) and a `make` that draws it standing on zero. Give it an `over` if a strap would lie on something other than the top of that box. Then say `as:'its name'` on the job. The same model stands on the ground at the landing (`stack` in `guide.js`).
+- A track's lugs and its sprocket's teeth are the same distance apart, so they mesh wherever the belt is. The sprocket turns with the belt, not with the axle, because the belt is what you can see slipping.
+
+About how many triangles: a load 700 to 3,500, a trailer's body 9 to 11,000 without its wheels, one track 5 to 8,000, a rig with every bolt-on there is adds about 15,000.
+
 ## Where it lives in the code
 
 | What | Where |
@@ -162,6 +188,6 @@ Look at a new one three ways before it goes in: by itself (`dev/prop.mjs`), wher
 | The mountain, water, signs, flags | `trail.js` |
 | The garage, which doubles as the test scene for the look | `stage.js` |
 | The benches: shared parts, bearings, bolts, stands | `jig.js`, and one `...view.js` for each bench |
-| The opening scene | `overlook.js`, and `MOODS.dusk` in it. What's sitting around camp is in `outfit.js` |
+| The opening scene | `overlook.js`, and `MOODS.dusk` in it. What’s sitting around camp is in `campsite.js` |
 | The loading film | `FILM` in `reel.js`, shown in `#loading` in `page.html` |
 | Interface colors | `:root` at the top of `page.html` |
