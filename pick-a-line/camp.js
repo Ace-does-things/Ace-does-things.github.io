@@ -194,7 +194,7 @@ const Camp={
   get rate(){return this.sit?Math.max(1,Math.round(Math.pow(10,this.sit.speed/100*3.08))):1},
   wait(){const J=App.job,s=J?.sleep;if(!s)return;this.up('By the fire, you hardly notice the wait.');J.do_({name:s.name,mins:s.mins,key:['sleep'],icon:'moon',go:()=>s.go()})},
   // the clock goes around, and the light goes with it
-  time(secs){const J=App.job,was=this.hourName(),h0=this.hours;this.hours=(h0+secs/3600)%24;if(J){if(J.run)J.run.time+=secs-secs/this.rate;return}
+  time(secs){const J=App.job,was=this.hourName(),h0=this.hours;this.hours=(h0+secs/3600)%24;if(J){/* a job that's still being set up has no clock yet */if(J.run)J.run.time+=secs-secs/this.rate;return}
     const now=this.hourName();if(now!==was&&this.sit){const sky=App.hour().split('.')[1]||'clear';App.relit(now+'.'+sky)}
     if(this.sit&&h0<6&&this.hours>=6&&this.sit.from!==h0)this.up('Morning.')},
   panel(on){const U=Foot.ui;if(!U)return;let P=this.ui;if(!P){const clock=el('b',{class:'num'}),rate=el('span',{class:'num'}),slide=el('input',{type:'range',min:0,max:100,step:1,'aria-label':'How fast time goes by',on:{input:e=>{if(this.sit)this.sit_speed=this.sit.speed=+e.target.value}}}),box=el('div',{id:'csit',hidden:true},clock,slide,rate);for(const n of['pointerdown','pointermove','pointerup','touchstart'])box.addEventListener(n,e=>e.stopPropagation(),{passive:true});$('hud').append(box);P=this.ui={box,clock,rate,slide}}

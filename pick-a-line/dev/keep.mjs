@@ -9,8 +9,8 @@ const b=await chromium.launch({channel:'chrome',args}).catch(()=>chromium.launch
 const errs=[];p.on('pageerror',e=>{errs.push(e.message+' '+(e.stack||'').split('\n').slice(1,3).join(' '))});p.on('console',m=>m.type()==='error'&&!/GL Driver|ERR_|Failed to load/.test(m.text())&&errs.push(m.text().slice(0,400)));
 await p.route(/googleapis|gstatic/,r=>r.abort());await p.addInitScript(fs.readFileSync(new URL('./mock.js',import.meta.url),'utf8'));
 const open=async()=>{await p.goto(`http://localhost:${port}/page.html?${Math.random()}#garage`);await p.waitForFunction('typeof App!=="undefined"&&App.ready',null,{timeout:240000});for(const f of['helpers.js','hand.js','lines.js'])await p.addScriptTag({content:fs.readFileSync(new URL('./'+f,import.meta.url),'utf8')});await p.evaluate('App.frozen=App.fast=true;1')};
-// numbers are allowed to be a little off where the truck settles on its springs, or by a fan belt that's been used. Everything else has to match
-const loose={x:.6,z:.6,y:.25,yaw:.16,lit:9,up:.1,temp:4,fuel:.3,time:.2,clock:.1,cool:.03,charge:.02,ink:9,lb:6},diff=(a,b)=>Object.keys(a).filter(k=>k in loose?Math.abs((a[k]??0)-(b[k]??0))>loose[k]:JSON.stringify(a[k])!==JSON.stringify(b[k]));
+// numbers are allowed to be a little off where the truck was still rolling, or by a fan belt that's been used. Everything else has to match
+const loose={x:.15,z:.15,y:.12,yaw:.03,lit:9,up:.03,temp:4,fuel:.3,time:.2,clock:.1,cool:.03,charge:.02,ink:9,lb:6},diff=(a,b)=>Object.keys(a).filter(k=>k in loose?Math.abs((a[k]??0)-(b[k]??0))>loose[k]:JSON.stringify(a[k])!==JSON.stringify(b[k]));
 await open();const all=await p.evaluate('JOBS.map(j=>j.id)'),list=only?.[0]==='odd'?Array.from({length:+process.env.N||6},(_,i)=>'odd'+((+process.env.START||0)+i)):only||all;
 for(const id of list){let t=Date.now();errs.length=0;await p.goto(`http://localhost:${port}/manifest.webmanifest`);await p.evaluate('localStorage.clear();1');await open();let r;
   try{r=await p.evaluate(async([id,limit,cuts,day,warp])=>{if(!/^odd\d/.test(id))return playJob(id,{limit,cuts,warp,line:Object.keys(LINES[id]||{})[0],built:JOBS.find(j=>j.id===id).ch>1});
