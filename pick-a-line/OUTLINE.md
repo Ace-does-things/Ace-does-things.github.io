@@ -37,19 +37,6 @@ After this list there's a studio pass, to make it feel like a well-designed phon
 - [ ] "Add better looking clouds"
 - [ ] "Also, add more realistic tire deformation at low pressures"
 
-## Being built right now, and where (Dec 28, 2026)
-
-Several chats work on this at once. Before starting something, look here and at the branches on GitHub. These are close to done in one chat, on their own branches, and go on main as each one passes its tests. Please don't start a second one of any of them.
-
-| What | Branch | Its own files |
-|---|---|---|
-| Getting out on foot, and felling a tree with your own cuts | `felling` | `foot.js`, `saw.js`, `sawview.js`, `timber.js`, `dev/foot.mjs`, `dev/tree.mjs` |
-| Firewood, brush, rock fire rings, campfires | `campfire` | `wood.js`, `ember.js`, `flame.js`, `camp.js`, `dev/camp.mjs` |
-| Free roam land that keeps going | `open-country` | `atlas.js`, `folio.js`, `frontier.js`, `tract.js`, `survey.js`, `wilds.js`, `places.js`, `dev/country.mjs` |
-| Models of trailers, loads, bolt-ons and track kits | `tow-models` | `carts.js`, `freight.js`, `hardware.js`, `hitch.js`, `dev/towed.mjs` |
-| Models on the benches, and the opening camp | `bench-models` | `jig.js`, `outfit.js`, `dev/shop.mjs` |
-| Every other model gone over, body shapes, the test yard, new sounds. Everything above lands here first | `model-pass` | `works.js`, `yard.js`, `things.js`, `shapes.js` |
-
 ## Rules for working on it
 
 1. One step at a time. Each one goes live when it works, then gets ticked off here.
@@ -407,7 +394,7 @@ Draws are what's on the screen plus the shadow of whatever moves, which is drawn
 
 - Ten minutes of driving on a real SE 2. Start at Low with the frame rate showing. If it slows down, Sharpness comes down first, then Shadows.
 - A simpler truck for far away. The ones that got counted are about 35 to 50 thousand triangles with their tires, at any distance. Leaving out what can't be seen from outside, or pieces too small to see, only saved about a tenth, so that isn't in.
-- The ground. In thick woods it's the biggest thing in the picture now: 29 draws and 106 thousand triangles at High, 218 thousand at Max, where the truck and its trailer together are 58 thousand. It's `pick` in `country.js`, and it's where to look next. Its shader covers most of the screen, and nothing in that got cheaper either.
+- The ground. In thick woods it's the biggest thing in the picture now: 29 draws and 106 thousand triangles at High, 218 thousand at Max, where the truck and its trailer together are 58 thousand. It's `pick` in `country.js`, and it's where to look next. Its shader covers most of the screen, and nothing in that got cheaper either. What to try first: let the squares past the first ring use half their points at High too, then put neighboring squares of the same size in one draw. `pick` and `follow` each stop when a clock runs out (2.5 and 2 milliseconds), so a slow phone pays a steady 4.5 milliseconds a frame whenever there's land to make. Trees at Max are 169 thousand triangles against 62 at High (`sortTrees`).
 - The garage works out the springs of a truck that's sitting still, 960 times a second, for as long as you look at it (`Stage.step`). It could stop once nothing's moving and start again when something changes.
 - `dev/fast.mjs` counts garbage too, but nearly all of it is Chrome boxing up the numbers in the physics and the land. Safari keeps numbers in place, so a phone shouldn't see it.
 
