@@ -6,7 +6,7 @@
 MAPS.open={name:'Open country',tag:'It never runs out. Pick a direction',peak:0,big:true,open:true};
 const RIM=6,GATE=56,OUT=36,MIXED=[4,1,0,2,3,5],RANKS=['main','good','rough','old','jeep'];
 class Tract extends Country{
-  constructor(atlas,I,J){super('open',`${atlas.word}|${I},${J}`);this.atlas=atlas;this.I=I;this.J=J;this.key=aKey(I,J);this.cx=I*ASPAN;this.cz=J*ASPAN;this.lx=this.cx-AHALF;this.lz=this.cz-AHALF;this.p=atlas.p;this.seedN=hash(atlas.word+'|open|stones');this.logs=[];this.decks=[];this.units=[];this.posts=[]}
+  constructor(atlas,I,J){super('open',`${atlas.word}|${I},${J}`);this.atlas=atlas;this.I=I;this.J=J;this.key=aKey(I,J);this.cx=I*ASPAN;this.cz=J*ASPAN;this.lx=this.cx-AHALF;this.lz=this.cz-AHALF;this.bx=this.lx-48;this.bz=this.lz-48;this.bn+=6;/* what crosses the edge counts on both sides of it */this.p=atlas.p;this.seedN=hash(atlas.word+'|open|stones');this.logs=[];this.decks=[];this.units=[];this.posts=[]}
   has(x,z){return x>=this.lx&&z>=this.lz&&x<this.lx+ASPAN&&z<this.lz+ASPAN}
 
   /* ---------- the hills, and what kind of country they're in ---------- */

@@ -123,7 +123,7 @@ class Atlas{
             if(y<s.lk-.05){done();continue}
             // or it's in somebody else's valley. If that's the one it was headed for, they're the same water from here. If not, it goes straight down the side into it
             const g=this.at(x,z);if(g<y-1.2&&this.si!==K&&this.si%1*4<=s.l){const kin=s.kin.includes(this.si);if(!(kin&&s.next)){if(run.length){const e=this.straight(this.s0+this.s3*this.st,this.s1+this.s4*this.st),y1=this.sy,q=run[run.length-1],k=Math.max(2,Math.round(Math.hypot(e[0]-q.x,e[1]-q.z)/6));for(let c=1;c<=k;c++){const X=lerp(q.x,e[0],c/k),Z=lerp(q.z,e[1],c/k);run.push({x:X,z:Z,y:Math.min(run[run.length-1].y-.02,Math.max(y1,this.at(X,Z)-.15)),w:q.w,a:q.a})}done()}if(kin)break stretch;continue}}if(g<y)y=g;
-            x+=m*this.n(x*.045,z*.045+3);z+=m*this.n(x*.045+30,z*.045);run.push({x,z,y,w:w*(1+.35*this.n(x*.03+5,z*.03)),a:ar});if(!on(x,z)&&!run.some(p=>on(p.x,p.z)))run.length>1&&run.shift();else if(!on(x,z)&&run.length>3&&!on(run[run.length-3].x,run[run.length-3].z)){done()}}}}
+            x+=m*this.n(x*.045,z*.045+3);z+=m*this.n(x*.045+30,z*.045);/* it fell into some draw that runs lower than it does. That's the end of this piece, and it starts over in its own bed on the other side */if(run.length&&y-run[run.length-1].y>1.2)done();run.push({x,z,y,w:w*(1+.35*this.n(x*.03+5,z*.03)),a:ar});if(!on(x,z)&&!run.some(p=>on(p.x,p.z)))run.length>1&&run.shift();else if(!on(x,z)&&run.length>3&&!on(run[run.length-3].x,run[run.length-3].z)){done()}}}}
       done()}
     for(const c of out)for(let i=1;i<c.pts.length;i++)c.pts[i].y=Math.min(c.pts[i].y,c.pts[i-1].y-.002);return out.sort((a,b)=>b.a-a.a)}
 
