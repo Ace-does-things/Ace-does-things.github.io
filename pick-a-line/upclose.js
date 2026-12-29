@@ -139,14 +139,16 @@ const ferns=(C,n)=>{const a0=lin(X(_f,'#1f2c1c',.25)),a1=lin(X(_m,HUE.sage,.15))
   for(let i=0;i<2;i++)frond(2.1+i*2.7,.32+.07*i,.055,.05+.02*i,.9,rust,tan,3,11);
   // new ones coming up in the middle, still curled
   C.step=2;for(let i=0;i<3;i++){const a=i*2.3+.7,ca=Math.cos(a),sa=Math.sin(a),h=.075+.03*i,g=scalec(mixc(a0,a1,.8),1.05);let p=null;for(let j=0;j<=11;j++){const u=Math.max(0,j-4)/7,v=u*7.2,r=.016*(1-.72*u),x=.018+.004*i+(j<4?.012*j/4:.012+r*Math.sin(v)-.0),y=j<4?h*j/4:h+.016-r*Math.cos(v),w=.0042*(1-.5*u),q=[[ca*x-sa*w,y,sa*x+ca*w],[ca*x+sa*w,y,sa*x-ca*w]];if(p){const k=scalec(g,.75+.5*j/11);C.tri(p[0],p[1],q[0],k,k,k);C.tri(p[1],q[1],q[0],k,k,k)}p=q}}};
-/* Brush. Every loose leaf on the plain one turns into a sprig of folded ones that lies against the outside of the bush, on stems you can see, around a smaller dark middle.
+/* Brush. Every loose leaf on the plain one turns into a sprig of folded ones that lies against the outside of the bush, on stems you can see, around a dark middle.
    thin: sage, whose leaves are narrow and stand up. cols, s and n are what its plain one was cut with (bushGeo) */
 const shrub=(C,cols,s,n,thin)=>{const a0=lin(cols[0]),a1=lin(cols[1]),wood=lin(thin?X(_u,_g,.45):X(_u,_e,.4)),mid=[0,.12,0];C.step=3;
-  {const g=blob(.17,1),P=g.attributes.position,at=[],R=thin?.62:.94;for(let k=0;k<P.count;k++){const w=R*(.82+.30*h2(Math.round(P.getX(k)*60),Math.round(P.getY(k)*60)+s,Math.round(P.getZ(k)*60)));at.push([P.getX(k)*w*1.15,P.getY(k)*w*.85+.14,P.getZ(k)*w*1.15])}for(let k=0;k<at.length;k+=3){const c=scalec(mixc(a0,thin?wood:a1,thin?.45:.12*smooth(.05,.28,at[k][1])),.42+.16*h2(k,s));C.tri(at[k],at[k+1],at[k+2],c,c,c,[0,.14,0])}}
+  if(!thin){const g=blob(.17,1),P=g.attributes.position,at=[],R=.94;for(let k=0;k<P.count;k++){const w=R*(.82+.30*h2(Math.round(P.getX(k)*60),Math.round(P.getY(k)*60)+s,Math.round(P.getZ(k)*60)));at.push([P.getX(k)*w*1.15,P.getY(k)*w*.85+.14,P.getZ(k)*w*1.15])}for(let k=0;k<at.length;k+=3){const c=scalec(mixc(a0,a1,.12*smooth(.05,.28,at[k][1])),.42+.16*h2(k,s));C.tri(at[k],at[k+1],at[k+2],c,c,c,[0,.14,0])}}
   for(let i=0;i<7;i++){const a=i*2.4+s,r=.03+.03*h2(i,s),R=.15+.07*h2(i,s+1),top=.12+.11*h2(i,s+2),P=[[Math.cos(a)*r*.6,-.03,Math.sin(a)*r*.6],[Math.cos(a+.25)*(r+R)*.55,top*.55,Math.sin(a+.25)*(r+R)*.55],[Math.cos(a+.1)*R,top,Math.sin(a+.1)*R]],w=[.0085,.006,.003],k=.75+.5*h2(i,s+3);for(let j=0;j<2;j++)for(let e=0;e<3;e++){const o=(q,e)=>{const v=e/3*TAU+a;return[P[q][0]+Math.cos(v)*w[q],P[q][1],P[q][2]+Math.sin(v)*w[q]]},c=scalec(wood,k*(.7+.25*e));C.tri(o(j,e),o(j,(e+1)%3),o(j+1,(e+1)%3),c,c,c,P[j]);C.tri(o(j,e),o(j+1,(e+1)%3),o(j+1,e),c,c,c,P[j])}}
   // one leaf. o: where it starts, d: which way, u: across it, v: up off it
   const leaf=(o,d,u,v,L,w,A,B,fine)=>{const at=(t,x,y)=>[0,1,2].map(e=>o[e]+d[e]*L*t+u[e]*w*x+v[e]*L*y),b=at(0,0,0),e=at(1,0,-.10),m=at(.5,0,.02),l=at(.44,1,.09),r=at(.44,-1,.09),M=mixc(A,B,.55),hi=scalec(M,1.10),lo=scalec(M,.86);if(fine){C.tri(b,l,m,A,hi,M,mid);C.tri(l,e,m,hi,B,M,mid);C.tri(b,m,r,A,M,lo,mid);C.tri(m,e,r,M,scalec(B,.9),lo,mid)}else{C.tri(b,l,e,A,hi,B,mid);C.tri(b,e,r,A,scalec(B,.9),lo,mid)}};
   const N=Math.round(n*1.25),mul=(a,k)=>a.map(v=>v*k),plus=(...l)=>[0,1,2].map(e=>l.reduce((s,v)=>s+v[e],0)),unit=v=>mul(v,1/(Math.hypot(...v)||1)),across=(a,b)=>unit([a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]);
+  // sage is open enough to see into, so its middle's more of the same, short and dark
+  if(thin){C.step=3;for(let i=0;i<18;i++){const a=i*2.4+s,t=.15+.75*h2(i,s,61),O=[Math.cos(a),0,Math.sin(a)],D=unit([O[0]*t,1,O[2]*t]),E=[-O[2],0,O[0]],P=mul(D,.045),len=.13+.10*h2(i,s,62),k=.55+.35*h2(i,s,63),A=scalec(mixc(a0,wood,.35),k*.8),B=scalec(mixc(a0,a1,.35),k);for(let j=0;j<5;j++){const d=unit(plus(D,mul(E,(j%2?1:-1)*(j===4?.1:.55)),mul(O,.25*(h2(i,j,64)-.3))));leaf(plus(P,mul(D,len*(j+.4)/5)),d,across(O,d),O,.085,.0135,A,B)}}}
   for(let i=0;i<N;i++){const y=1-(i+.5)/N*1.04,r=Math.sqrt(Math.max(0,1-y*y)),a=i*2.39996+s,ca=Math.cos(a),sa=Math.sin(a),lob=.78+.42*vn(ca*1.6+s*3,sa*1.6+y*2),R=.215*lob*(.85+.3*h2(i,s)),h=.1+Math.max(-.02,y)*R*1.05,l=.05+.035*h2(i,s+1),k=(.80+.45*h2(i,s+6))*(.74+.40*smooth(-.1,.9,y)),
     // O: straight out of the bush here. Its twig lies along the skin, headed more or less up, and the leaves come off it by turns
     O=[ca*r,y,sa*r],S=[-sa,0,ca],U=[-ca*y,r,-sa*y],g=(h2(i,s+5)-.5)*(thin?1.6:3.4),D=unit(plus(mul(U,Math.cos(g)),mul(S,Math.sin(g)),mul(O,thin?.75:.40),[0,thin?.5:.12,0])),E=across(O,D),len=l*(thin?1.7:1.9),P=plus([ca*r*R*1.17,h,sa*r*R*1.17],mul(D,-len*.42),mul(O,l*.10)),A=scalec(mixc(a0,a1,.30),k*.90),B=scalec(mixc(a1,a0,.15+.40*h2(i,s+7)),k*1.06);
@@ -193,19 +195,22 @@ vCut=spot.w>0.?inside(offLine(vec3(0.,spot.w,0.),spot.xyz),nigh.xy):spot.w<-2.5?
 {float k=vCut<0.?1.-smoothstep(nigh.x-nigh.y,nigh.x,length(vViewPosition)):vCut;if(k>0.&&k>=holes())discard;}`)};m.customProgramCacheKey=function(){return key.call(this)+'nigh'};return m};
 // plants and stones. far: how much farther out a bigger one of these turns, since a pebble needs you right down on it. RISE: how far up one its middle is
 const RISE=.15,FAR_=`float farOff(){vec4 o=modelMatrix*instanceMatrix*vec4(0.,${RISE},0.,1.);return distance(o.xyz,cameraPosition)`;
+/* The beds grow in and out around the middle of the patch that's planted. That's wherever you're looking from, and it isn't always the rig, but the rig is what their paint goes by.
+   Fly off from it, or get out and walk, and the grass and brush went missing with their shadows still lying there. plot: where the middle really is, from the camera */
+const PLOT={value:{x:0,y:0}},planted=s=>{s.uniforms.plot=PLOT;s.vertexShader='uniform vec2 plot;\n'+s.vertexShader.replace(/(distance\((?:g\.xz|\(modelMatrix\*vec4\(instanceMatrix\[3\]\.xyz,1\.\)\)\.xz),)air\[3\]\.xz\)/,'$1cameraPosition.xz+plot)')};
 const reachOf=big=>FAR_+(big?'/clamp(length(instanceMatrix[0].xyz)*3.2,.15,1.)':'')+';}\n';
 // lean: which way the ground tips under it. The plain ones all stand level, and up close you'd see daylight under the downhill side. give: how much of the ground's tip it takes on
-const sprout=(m,nigh,big,give)=>{const own=m.onBeforeCompile,key=m.customProgramCacheKey;m.onBeforeCompile=s=>{own.call(m,s);s.uniforms.nigh=nigh;
+const sprout=(m,nigh,big,give)=>{const own=m.onBeforeCompile,key=m.customProgramCacheKey;m.onBeforeCompile=s=>{own.call(m,s);s.uniforms.nigh=nigh;planted(s);
   s.vertexShader=s.vertexShader.replace('void main() {',NEAR+reachOf(big)+`attribute float part;attribute vec2 lean;flat varying vec3 vCut;
 void main() {
 float off_=0.;{float d=farOff();vCut=vec3(inside(d,nigh.xy),inside(d,nigh.zw),part>3.5?2.:part);off_=(part<.5?d>=nigh.x||vCut.x>=1.:part<1.5?vCut.x<=0.||vCut.y>=1.:part<2.5||part>3.5?vCut.y<=0.:vCut.x<=0.)?1.:0.;}
 `).replace('#include <project_vertex>',`if(off_>.5)transformed*=0.;else if(part>.5)transformed.y+=dot(lean,transformed.xz)*(part>3.5?1.:${give.toFixed(2)});\n#include <project_vertex>`);
   s.fragmentShader=s.fragmentShader.replace('void main() {','flat varying vec3 vCut;\n'+HOLES+'void main() {').replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n{float b=holes(),n=length(vViewPosition);if((vCut.z<.5?vCut.x>=b:vCut.z<1.5?vCut.x<b||vCut.y>=b:vCut.z<2.5?vCut.y<b:vCut.x<b)||n<.45&&smoothstep(.12,.45,n)<b)discard;}')};m.customProgramCacheKey=function(){return key.call(this)+'sprout'+(big?1:0)+give};return m};
-const standAside=(m,nigh,big)=>{const own=m.onBeforeCompile,key=m.customProgramCacheKey;m.onBeforeCompile=s=>{own.call(m,s);s.uniforms.nigh=nigh;s.vertexShader=s.vertexShader.replace('void main() {',NEAR+reachOf(big)+'void main() {').replace('#include <project_vertex>','if(farOff()<nigh.x)transformed*=0.;\n#include <project_vertex>')};m.customProgramCacheKey=function(){return key.call(this)+'aside'+(big?1:0)};return m};
+const standAside=(m,nigh,big)=>{const own=m.onBeforeCompile,key=m.customProgramCacheKey;m.onBeforeCompile=s=>{own.call(m,s);s.uniforms.nigh=nigh;planted(s);s.vertexShader=s.vertexShader.replace('void main() {',NEAR+reachOf(big)+'void main() {').replace('#include <project_vertex>','if(farOff()<nigh.x)transformed*=0.;\n#include <project_vertex>')};m.customProgramCacheKey=function(){return key.call(this)+'aside'+(big?1:0)};return m};
 
 /* ---------- boulders, ledges and bare ground ----------
    These are all the ground itself, so there's nothing to swap and nothing more to draw. What changes is how finely it's cut: every face breaks up into smaller ones, each tipped a little by how high its corners stand, the way a chisel leaves it.
-   Each little face goes by how far off it is, and each dot of it picks the plain ground or the fine by the same holes as everything else. land() goes in the ground's own paint (groundCloth, trail.js).
+   Each little face goes by how far off it is, and each dot of it picks the plain ground or the fine by the same holes as everything else. SHARDS and land() go in the ground's own paint (groundCloth, trail.js).
    crag: how close rock has to be, and dirt and grass. Rock has a second, smaller cut for when you're right up on it.
    shard: which triangle a spot's in, out of a net of uneven ones. Gives which way it's tipped, how high it stands, and mid, where its middle is. A corner can wander outside its own patch of the net, so if the spot turns out to be over an edge it steps across to the next one. px: how wide a dot is there. Edges blend over one dot, so nothing crawls */
 const CRAG={value:{x:0,y:0}},SHARDS=`uniform vec2 crag;
@@ -215,8 +220,8 @@ vec3 face(vec2 a,vec2 b,vec2 d){vec2 A=peg(a),u=peg(b)-A,v=peg(d)-A;float h=hq(a
 vec3 shard(vec2 p,float px,out vec2 mid){vec2 a=floor(p+dot(p,vec2(.3660254))),x=p-a+dot(a,vec2(.2113249)),d=a+1.,b=a+(x.x>x.y?vec2(1.,0.):vec2(0.,1.)),A=peg(a),B=peg(b),D=peg(d);vec3 e;
 for(int n=0;n<4;n++){float f=over(B-A,D-A)<0.?-1.:1.;e=f*vec3(over(B-A,p-A)/length(B-A),over(D-B,p-B)/length(D-B),over(A-D,p-D)/length(A-D));if(e.x<0.){d=a+b-d;D=peg(d);}else if(e.y<0.){a=b+d-a;A=peg(a);}else if(e.z<0.){b=a+d-b;B=peg(b);}else break;}
 mid=(A+B+D)/3.;vec3 f=face(a,b,d);float r=max(0.,min(e.x,min(e.y,e.z)));if(r<px){vec3 g=e.x<=r?face(a,b,a+b-d):e.y<=r?face(d,b,b+d-a):face(a,d,a+d-b);f=mix(g,f,.5+.5*r/px);}return f;}
-`;
-const land=(m,red)=>{const own=m.onBeforeCompile,key=m.customProgramCacheKey,c=h=>`vec3(${lin(h).map(v=>v.toFixed(3))})`;m.customProgramCacheKey=function(){return key.call(this)+'crag'};m.onBeforeCompile=s=>{own.call(m,s);if(!s.fragmentShader.includes('gc*=spot;'))return;s.uniforms.crag=CRAG;s.fragmentShader=s.fragmentShader.replace('void main() {',SHARDS+HOLES+'void main() {').replace('gc*=spot;',`gc*=spot;
+${HOLES}`;
+const land=(s,red)=>{s.uniforms.crag=CRAG;const c=h=>`vec3(${lin(h).map(v=>v.toFixed(3))})`;return`
 {vec3 ex=dFdx(vRay),ey=dFdy(vRay);float n=length(vRay);bool rk=hard>.5;if(n<(rk?crag.x:crag.y)&&(rk||a1.a<.15)){
 vec3 G=normalize(cross(ex,ey)),an=abs(G);if(G.y<0.)G=-G;float pm=max(length(ex),length(ey)),S=rk?6.:4.6;int A=wall?(abs(sn.x)>abs(sn.z)?1:2):an.y>.62?0:an.x>an.z?1:2;
 #define FLAT(v) (A==0?vec3((v).x,0.,(v).y):A==1?vec3(0.,(v).y,(v).x):vec3((v).xy,0.))
@@ -227,7 +232,7 @@ if(rk){vec2 q;vec3 b=shard(p*1.9+3.,pm*1.9,q);vec2 tip=f.xy*${red?'.13':'.30'}+b
 ${red?`if(an.y<.75){float y=wq.y*15.+1.6*nq(p*1.3);tone*=.95+.10*hq(vec2(floor(y),7.));}`:`float l=nq(o/S*2.3+40.);if(l+.16*r>.74)gc=mix(gc,${c(X(HUE.sage,_s,.45))}*(.8+.4*f.z),.5);`}
 if(n<crag.x*.45){f=shard(p*15.,pm*15.,o);r=hq(floor(o*9.));if(NEARBY(crag.x*.45,15.)){tip+=f.xy*${red?'.09':'.22'};tone*=${red?'.93+.14':'.90+.20'}*f.z;}}
 fn=cn=normalize((wall?fn:normalize(mix(fn,G,.6)))-FLAT(tip));gc*=tone;
-}else{float w=1.-smoothstep(.36,.62,max(gc.r,gc.b));vec3 q=FLAT(f.xy)*.14*w;fn=normalize(fn-q);cn=normalize(cn-q);gc*=1.+(.26*f.z-.13)*w;}}}}`)};return m};
+}else{float w=1.-smoothstep(.36,.62,max(gc.r,gc.b));vec3 q=FLAT(f.xy)*.14*w;fn=normalize(fn-q);cn=normalize(cn-q);gc*=1.+(.26*f.z-.13)*w;}}}}`};
 
 /* ---------- one land's worth of it ---------- */
 class Upclose{
@@ -260,7 +265,7 @@ class Upclose{
   // the colors of every kind of tree: dark leaf, light leaf, what's down in the cracks, bark, and what grows on it
   kit(snow){const l=[],add=(...h)=>l.push(...h.map(c=>new T.Vector3(...lin(c))));for(const[k,crack,lite,moss]of[[0,.34,1.28,1],[1,.42,1.2,1],[2,.22,0,0],[3,.30,.80,2]]){const K=FIRS[k],b=lin(k===3?X(K.bark,_g,.45):k===2?K.bark:X(K.bark,_p,.22));add(...K.leaf);if(k===2){l.push(new T.Vector3(b[0]*.24,b[1]*.20,b[2]*.19),new T.Vector3(b[0]*1.30,b[1]*1.16,b[2]*1.10))}else l.push(new T.Vector3(...scalec(b,crack)),new T.Vector3(...scalec(b,lite)));if(snow)add(X(HUE.sky,'#dfe6ea',.5),'#e3e5e4');else moss===2?add(X(_g,_m,.45),X(_s,_m,.25)):add(X(_f,_u,.35),X(_m,HUE.moss||_m,.3))}
     const dead=lin(X(_s,_g,.4));add(_f,_m);l.push(new T.Vector3(...scalec(dead,.30)),new T.Vector3(...scalec(dead,1.2)));add(_f,_m);const j=lin(X(_e,_p,.35));add(X(_f,'#26301f',.35),X(_m,HUE.sage,.35));l.push(new T.Vector3(...scalec(j,.34)),new T.Vector3(...scalec(j,1.25)));add(X(HUE.navy,HUE.dusk,.4),X(HUE.slate,HUE.sky,.45));return l}
-  update(p,cam){const tr=this.tr,W=tr.wood,Q=WOOD[tr.q.wood],c=cam.position,E=cam.matrixWorld.elements,s=this.seen,N=this.nigh.value;const lens=App.eyes?[.22,.75]:[.7,2.4];this.lens.value.set(...lens);{const q=tr.q.wood,V=CRAG.value;V.x=[2.4,3.2,4,4.6][q];V.y=[0,2.2,3,3.4][q]}
+  update(p,cam){const tr=this.tr,W=tr.wood,Q=WOOD[tr.q.wood],c=cam.position,E=cam.matrixWorld.elements,s=this.seen,N=this.nigh.value;const lens=App.eyes?[.22,.75]:[.7,2.4];this.lens.value.set(...lens);{const q=tr.q.wood,V=CRAG.value;V.x=[2.4,3.2,4,4.6][q];V.y=[0,2.2,3,3.4][q];PLOT.value.x=p[0]-c.x;PLOT.value.y=p[2]-c.z}
     const same=s&&s.at===W.at&&s.q===Q&&Math.hypot(c.x-s.x,c.y-s.y,c.z-s.z)<.3&&E[8]*s.a+E[9]*s.b+E[10]*s.c>.9982;if(this.low?.length&&tr.plan&&(!same||this.plan!==tr.plan||this.i0!==tr.plan.i0||this.j0!==tr.plan.j0)){this.plan=tr.plan;this.i0=tr.plan.i0;this.j0=tr.plan.j0;this.plants(cam)}
     if(same&&!tr.felled?.some(f=>f.live))return;this.seen={at:W.at,q:Q,x:c.x,y:c.y,z:c.z,a:E[8],b:E[9],c:E[10]};
     for(const o of this.all)o.count=0;const F=tr.lens(cam,.12).planes,slack=.35,far=Q.far+slack,P=this.pick,D=this.near;let n=0;const from=this.from??=[];from.length=0;
@@ -275,7 +280,7 @@ class Upclose{
     for(const f of from){const k=this.kind[f.k],J=k===5,a=f.o.instanceMatrix.array,C=f.o.instanceColor.array;if(f.d-(J?0:.05*f.S)>lim)continue;this.put(this.poles[f.k],a,f.i,C,f.i,null,0,k,J?1:0);if(J&&f.d<top)this.put(this.sprigs,a,f.i,C,f.i,null,0,5,1)}
     for(const o of this.all){const n=o.count;o.visible=n>0;if(!n)continue;o.instanceMatrix.clearUpdateRanges();touch(o.instanceMatrix,0,n*16);o.instanceColor.clearUpdateRanges();touch(o.instanceColor,0,n*3);o.b.clearUpdateRanges();touch(o.b,0,n*12)}}
 }
-Object.assign(Upclose,{Cut,Sod,WOOD,LOW,CRAG,land});
+Object.assign(Upclose,{Cut,Sod,WOOD,LOW,CRAG,SHARDS,land});
 /* This loads early, on a line of its own, so it stays off the lines everybody else is changing. game.js says when the parts it hangs on are here */
 Upclose.hook=()=>{const near=t=>t.nigh_??=new Upclose(t),A=Trail.prototype,B=Backcountry.prototype,forest=A.forest,wild=B.forest,sort=A.sortTrees,far=B.sortTrees;
   A.forest=function(){forest.call(this);near(this).trees()};B.forest=function*(){yield*wild.call(this);near(this).trees()};
