@@ -36,6 +36,7 @@ After this list there's a studio pass, to make it feel like a well-designed phon
 - [ ] "Add better water physics"
 - [ ] "Add better looking clouds"
 - [ ] "Also, add more realistic tire deformation at low pressures"
+- [x] "Add a very well modeled 2018 4Runner. Silver." Then: "Put it in the game as JT's 4Runner." An SR5, stock except for Bilstein 5100s, Old Man Emu springs and aftermarket upper arms for three inches, 31 inch KO2s on black Methods, a roof rack, plates over the back windows with gas on the passenger’s side and propane on the driver’s, ditch lights, yellow fog lights, a big rooftop tent, stickers, and TOYOTA in white across the windshield. It was measured off photos of the real truck and Toyota's own pictures of the same year, so where the list and the truck disagree, it's what the truck has: the wheels have eight windows, not seven spokes. All of what's bolted on is parts, so it comes off and goes back on in the shop. The body and the cab are both in `runner.js`, and its 4.0 has its own recording. The wheels fit any rig now
 
 ## Rules for working on it
 

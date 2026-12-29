@@ -71,6 +71,15 @@
 "ir": "stock",
 "low": -3
 },
+"toy40": {
+"top": 15,
+"dry": 0.12,
+"intake": 0.3,
+"tick": 0.05,
+"roll": 7000,
+"ir": "stock",
+"low": -3
+},
 "gm3800": {
 "top": 15,
 "dry": 0.12,
