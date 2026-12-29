@@ -94,14 +94,13 @@ const Hands={
 
   /* ---------- buttons ---------- */
   items(){const A=this.act,s=this.sim,u=s.units[0].u,half=f=>s.axles.filter(a=>a.a.diff==='selectable'&&(a.a.z>0)===f),on=f=>half(f).every(a=>a.locked),r=half(false).length,f=half(true).length;return[
-    {side:'r',cta:1,icon:'cab',name:()=>'Get back in',short:'Back in',key:'H',show:()=>!!App.walking,tap:()=>App.walk(false)},
     {side:'r',cta:1,icon:'wrench',name:()=>'Fix it',key:'B',show:()=>!App.job&&(s.dead||s.units.some(u=>u.bent||u.lost)||s.wheels.some(w=>w.broke||w.flat||w.bent)||s.axles.some(a=>a.strip||a.sag||a.cut)||s.bow>.12||s.cool<.9),tap:A.fix},
     {side:'r',cta:1,wide:1,icon:()=>App.job?.hand_?.icon||'boot',name:()=>App.job?.hand_?.short||App.job?.hand_?.name||'',more:()=>App.job?.hand_?.mins?App.job.hand_.mins+' min':'',key:'Enter',show:()=>App.job?.hand_&&this.held&&!App.walking&&!App.job.busy,tap:()=>{const h=App.job?.hand_;if(h)App.job.do_(h)}},
     {side:'r',cta:()=>App.job?.handy&&!App.job.hand_,icon:'boot',name:()=>'Get out',key:'H',show:()=>App.job&&this.held&&!App.walking&&!App.job.busy&&(this.D.dist>12||App.job.handy),tap:()=>App.job.out()},
     {side:'r',cta:1,icon:'cab',name:()=>'Bring it back',short:'Land it',key:'H',show:()=>!!App.flight,tap:()=>App.land()},
     {side:'r',icon:'cab',name:()=>'Put the truck here',short:'Put it here',key:'N',show:()=>!!App.flight?.free,tap:()=>Lab.dropIn()},
     {side:'r',icon:'drone',name:()=>'Send up the drone',short:'Drone',key:'U',show:()=>!App.job&&s.world.big&&this.held&&!App.walking&&!App.flight&&!this.byHand&&!s.winch.on,tap:()=>App.fly()},
-    {side:'r',icon:'boot',name:()=>'Walk ahead',short:'Walk',key:'H',show:()=>!App.job&&s.world.big&&this.held&&!App.walking&&!this.byHand&&!s.dead&&!s.winch.on,tap:()=>App.walk(true)},
+    {side:'r',icon:'boot',name:()=>'Get out',key:'H',show:()=>!App.job&&this.held&&!App.walking&&!App.flight&&!this.byHand,tap:()=>App.walk(true)},
     {side:'r',cta:1,icon:'hitch',name:()=>'Hook up',key:'J',show:()=>s.cart&&!s.ball.on&&this.D.near,tap:A.hitch},
     {side:'r',cta:1,icon:'flip',name:()=>'Flip it back',short:'Flip it',key:'X',show:()=>this.D.rolled>1.5,tap:A.recover},
     {side:'r',icon:'down',name:()=>'Shift down',short:'Down',key:'Q',show:()=>!this.opt.auto&&u.gears.length>1,tap:A.down},
@@ -114,8 +113,8 @@ const Hands={
     {side:'r',icon:'hook',name:()=>s.winch.on?'Unhook':'Winch',key:'F',show:()=>s.P.winch>0,on:()=>s.winch.on,tap:A.hook},
     {side:'r',icon:'in',name:()=>'Reel in',short:'In',key:'G',show:()=>s.winch.on,on:()=>this.latch>0,latch:1},
     {side:'r',icon:'out',name:()=>'Let out',short:'Out',key:'V',show:()=>s.winch.on,on:()=>this.latch<0,latch:-1},
-    {side:'q',icon:'camera',name:()=>A.viewName()+' view',key:'C',tap:A.view},
-    {side:'q',icon:'truck',name:()=>'Truck setup',key:'O',on:()=>!$('tray').hidden,tap:()=>this.tray()},
+    {side:'q',icon:'camera',name:()=>A.viewName()+' view',key:'C',show:()=>!App.walking,tap:A.view},
+    {side:'q',icon:'truck',name:()=>'Truck setup',key:'O',show:()=>!App.walking,on:()=>!$('tray').hidden,tap:()=>this.tray()},
     {side:'q',icon:'flask',name:()=>'Dev screen',key:'`',show:()=>Lab.on,tap:()=>Lab.show()},
     {side:'q',icon:'pause',name:()=>'Menu',key:'Esc',tap:A.menu}]},
   // everything fires on touch-down. Phones don't send a click while another finger is already on the glass
@@ -169,7 +168,7 @@ const Hands={
     feet.addEventListener('pointerdown',e=>{grab(feet,e);const f={q:which(e.clientX),y:e.clientY};on.set(e.pointerId,f);if(f.q==='stop')this.again=true;this.tick();work(e,f)});feet.addEventListener('pointermove',e=>{const f=on.get(e.pointerId);if(f)work(e,f)});ends(feet,e=>{const f=on.get(e.pointerId);if(f){on.delete(e.pointerId);free(f.q)}});
     this.drop=()=>{hid=null;this.gripped=false;this.rim=0;rim.classList.remove('on');on.clear();pad.classList.remove('on');pad.style.transform=knob.style.transform='';show('go');show('stop')};
     // keys: everything within a finger's reach of W A S D. The older keys still work
-    const A=this.act,air=d=>App.job?this.say('Park and get out to change the tires.'):A.air(d),K={Enter:()=>{const h=App.job?.hand_;if(h&&this.held)App.job.do_(h)},KeyR:A.reverse,KeyE:A.up,KeyQ:A.down,KeyT:A.range,KeyY:A.drive,Digit1:A.rear,Digit2:A.front,Digit3:()=>air(-1),Digit4:()=>air(1),BracketLeft:()=>air(-1),BracketRight:()=>air(1),KeyC:A.view,KeyZ:A.steer,KeyF:A.hook,KeyB:A.fix,KeyH:()=>App.walking?App.walk(false):App.job?A.fix():this.held&&this.sim.world.big&&App.walk(true),KeyJ:A.hitch,Backquote:()=>Lab.on&&Lab.show(),KeyN:()=>App.flight?.free&&Lab.dropIn(),KeyX:A.recover,Backspace:A.recover,KeyO:()=>this.tray(),Escape:()=>$('tray').hidden?A.menu():this.tray(false),KeyP:A.menu,KeyM:A.menu,Tab:A.ahead},reel={KeyG:1,KeyV:-1};
+    const A=this.act,air=d=>App.job?this.say('Park and get out to change the tires.'):A.air(d),K={Enter:()=>{const h=App.job?.hand_;if(h&&this.held)App.job.do_(h)},KeyR:A.reverse,KeyE:A.up,KeyQ:A.down,KeyT:A.range,KeyY:A.drive,Digit1:A.rear,Digit2:A.front,Digit3:()=>air(-1),Digit4:()=>air(1),BracketLeft:()=>air(-1),BracketRight:()=>air(1),KeyC:A.view,KeyZ:A.steer,KeyF:A.hook,KeyB:A.fix,KeyH:()=>App.job?A.fix():this.held&&App.walk(true),KeyJ:A.hitch,Backquote:()=>Lab.on&&Lab.show(),KeyN:()=>App.flight?.free&&Lab.dropIn(),KeyX:A.recover,Backspace:A.recover,KeyO:()=>this.tray(),Escape:()=>$('tray').hidden?A.menu():this.tray(false),KeyP:A.menu,KeyM:A.menu,Tab:A.ahead},reel={KeyG:1,KeyV:-1};
     addEventListener('keydown',e=>{if(this.paused()){if(/^(Escape|KeyP|KeyM)$/.test(e.code)&&!e.repeat){e.preventDefault();this.resume()}return}if(!this.driving()||e.target.matches?.('input,textarea,select')||e.metaKey||e.ctrlKey||e.altKey)return;const hold=/^(Key[WASDL]|Arrow\w+|Space|Shift\w+)$/.test(e.code),r=reel[e.code];if(!hold&&!r&&!K[e.code])return;if(e.code==='Tab'&&!$('tray').hidden)return;e.preventDefault();this.use(false);if(hold)this.keys.add(e.code);if(e.repeat)return;if(e.code==='KeyS'||e.code==='ArrowDown')this.again=true;if(r){if(this.sim.winch.on)this.reelDown(r)}else K[e.code]?.()});
     addEventListener('keyup',e=>{this.keys.delete(e.code);if(reel[e.code])this.reelUp(reel[e.code])});addEventListener('blur',()=>this.release());this.layout()}
 };

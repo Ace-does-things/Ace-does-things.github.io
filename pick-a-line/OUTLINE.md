@@ -269,7 +269,16 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 - [x] Pick a rig before each later job: the last one, another you own, or a new build. `node dev/which.mjs`
 - [x] Anything that's a number going up or down is a slider: tire size, air, transfer case and axle gears, shaft splines. A group of choices whose names are all numbers in order turns into one by itself (`Shop.rungs`), so new parts get it for free. Corin asked for this Dec 27
 - [x] Real interiors, a different one for every rig: its own dash with gauges that read what the truck's doing, a wheel, levers and pedals that move when you use them, seats, doors, a ceiling, and whatever people leave in a truck. The rules are in `ART.md` under Inside a cab. `node dev/cab.mjs`
-- [ ] Get out and fell a tree with your own cuts
+- [x] Get out and fell a tree with your own cuts. Walk around outside the truck anywhere, get the saw out of the back, and drop any tree the way you want it: aim it, cut the face, leave a hinge, drive wedges, bore it, or pull it with the winch. Then limb it, cut it to length, roll it or drag it off. Trees across roads get cut the same way. How it works is just below. `node dev/foot.mjs` and `node dev/tree.mjs`
+
+How being on foot works: `foot.js` is all of it. `Foot.out()` puts you beside the truck and `Foot.in_()` puts you back in. Anything you can do out there makes an offer, `Foot.offer(id,fn)`, and the nearest one you're facing gets the one big button. `Foot.hands` is what you're carrying. The top of the file lists everything another file can use. The truck keeps being worked out while you're close to it and sleeps where it sat past 27 metres.
+
+How felling works, in three files:
+- `timber.js` is the wood, with no drawing in it. A tree has a weight, a middle, a lean and a heavy side, always the same ones for the same tree (`weigh`). A cut is a handful of numbers (`cuts`): which way it's aimed, how deep and how open the face is, how high the back cut sits, how far in it's come. `hold` takes the shape of the wood that's left, works out how strong it is, and says whether the tree stands, goes, sits back on the bar or splits. `step` is the fall: a stiff pole on a hinge that lets go a bit at a time, with wind, other trees, the winch and the truck all pushing on it. `plan` runs that ahead of time for the line on the ground, so the line is never a promise the wood can't keep. `rest`, `bend` and `buck` are the log afterwards: what it's lying on, which side is squeezed, and when that shuts on the bar.
+- `sawview.js` is what it looks like. `Bark` builds a trunk with your cuts in it, `Kitbag` is the saw, gloves, axe and wedges, `Chalk` is the lines on the ground.
+- `saw.js` is the part you play. `Saw.trees` is every tree you've put a saw to and `Saw.logs` is every length of trunk on the ground. `lay()` puts logs and stumps in the ground the tires feel. `write()` and `read()` are the save: by map and word in free roam (`line-cuts`, the last twelve places), and inside the job in the campaign (`keep.js`).
+- When a piece comes off short enough to carry, or a limb comes off, it goes to `Wood.drop(kind,n,kg,at)` if there is a `Wood`, which is where firewood takes over.
+- Trees really lean now, in the picture too (`leant` in `trail.js`). What you see is what you cut for.
 - [ ] Firewood, brush, rock fire rings, campfires
 - [ ] Land that keeps going, for free roam
 - [ ] Faster at every quality level, down to an iPhone SE 2, and a level above High
@@ -303,6 +312,7 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - `node dev/app.mjs` the phone app start to finish. `node dev/inclaude.mjs` the copy inside Claude
 - `node dev/cost.mjs` what a frame costs, piece by piece. Compare before and after, never as real speed
 - `node dev/lab.mjs` the dev screen, the repair button and every page of the manual. `node dev/roads.mjs` every bridge and fallen tree on every sheet. `node dev/under.mjs` over, off and under the bridges. `node dev/keep.mjs` closing the game partway through a job
+- `node dev/foot.mjs` getting out and walking around, with real thumbs. `node dev/tree.mjs` felling: the wood on paper, then every step by touch, a log you can drive over, one on the truck, and closing the game. Add `paper`, `game`, `big` or `job` for one part of it. `paper` needs no browser and takes a second
 - `node dev/start.mjs` somebody new: one rig, what's locked, what opens it, the reset button, and a phone that already had his rigs on it. The other tests load `dev/mine.js`, which puts the dev password in
 - `node dev/garage.mjs` somebody who's just started, pressing everything in the garage: nothing they can press leaves them with a rig they can't keep, and every page can be put back
 - `node dev/revs.mjs` over-revving: what's safe, what isn't, and what it costs you
