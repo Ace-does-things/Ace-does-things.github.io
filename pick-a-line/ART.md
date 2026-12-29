@@ -65,6 +65,7 @@ It should not look like *Over the Hill*: no bright cyan skies, no oversized blac
 - No outlines. Where rock meets dirt the edge breaks up a facet at a time and nothing gets darker along it. A hillside looks the same from 80 m as it does from 79.
 - A creek too far off to be a whole dot wide is still a steady blue line. That line is painted into the ground, and the real water takes over as you get close.
 - Big maps don't look like they end. The hills past the edge start out the color of the ground they carry on from, turn into woods with openings in them, then haze. A hem hangs off the seam so sky never shows through it. `node dev/edge.mjs` looks for cracks.
+- A rut is cut into the ground, not drawn on top of it. The walls are steep, torn and dark, and what came out of it is piled along both sides. Water only stands in the bottom, and torn up mud is rough, so it never shines like plastic. Two tires that go two ways leave two tracks. From the next hillside it's a dark line that's still in the right place (`ruts.js`).
 - Mountains painted on the sky stand behind every real hill, never in front of one. Power line is dark wire, not string that glows.
 - Of the solid things, the ground gets painted last, with only the painted mountains and the sky after it. It's the most work of anything on the screen, so whatever's going to cover it goes first (`LATE` in `trail.js`).
 
@@ -75,6 +76,13 @@ It should not look like *Over the Hill*: no bright cyan skies, no oversized blac
 - They fit the truck. Nothing about where they sit is typed in for any one rig. The cab says where it put the seat, the wheel, the pedals and the levers, and they work it out from there, hat and all.
 - Leave the view alone. From their own eyes there's no head, no hat and not much of a chest, and nothing of theirs is ever in front of the windshield.
 - They have to stay close to free. The steering wheel is drawn as part of them and their shadow is part of the truck's, so a driver takes no more draws than an empty seat. A part of them only gets sent to the graphics chip when it's moved enough to see.
+
+## Stacks
+
+- You can follow one with your finger from the motor to the tip. It starts inside something, a turbo or a manifold or a set of headers, and it never just stops at a floor.
+- Nothing about where it stands is typed in for any one truck. It feels around behind the cab for a clear spot with floor under it, and works out how to get there past the frame, the axle, the springs and the driveshaft (`stack.js`). A new body gets a stack for free.
+- What makes it look like one: a heat shield with long slots in it, two straps that hold on to something, a collar where it comes through the floor, and a turnout at the top you can see down into.
+- Steel that's been hot. Warm gray, brown toward the tip, black where the smoke leaves. No chrome and no flames.
 
 ## Inside a cab
 

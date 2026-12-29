@@ -32,7 +32,7 @@ After this list there's a studio pass, to make it feel like a well-designed phon
 ## Added Dec 28, in Corin's words
 
 - [ ] "Make sure there is a campaign reason for every technology to exist."
-- [ ] "Add deep realistic snow physics"
+- [x] "Add deep realistic snow physics". Under Step 5
 - [ ] "Add better water physics"
 - [ ] "Add better looking clouds"
 - [ ] "Also, add more realistic tire deformation at low pressures"
@@ -135,8 +135,8 @@ How it works: `suspend.js` is the parts language, how each part turns into physi
 
 ## Step 5. Tracks and the weird stuff
 
-- [x] Deep snow. How far you sink depends on how much weight sits on how much rubber, spinning digs you deeper, and it all has to be pushed out of the way. Any map, from the weather button
-- [ ] The same for deep mud and muskeg
+- [x] Deep snow. How far you sink depends on how much weight sits on how much rubber, spinning digs you deeper, and it all has to be pushed out of the way. How far it packs down and what that costs you come from the Army's cold lab. It's deeper in the hollows, the frame and the axles drag in it, and the second trip in the same tracks is easier. Any map, from the weather button
+- [x] Deep mud and muskeg. How far you go down, what it drags and what there is to pull against come from published formulas, for the weight, the tire and the air in it. Quit when it quits moving and you can back out. Keep your foot in it and it digs down until it's sitting on its frame, and then it takes about what the Army says it takes to pull it out. Muskeg's a mat of roots floating on peat soup. It sags and carries you, until you've been down the same track too many times or you spin. Mud season's on the weather button, there's a pit of each in the Test yard, and the mud holes on the old roads have some depth to them. `node dev/mud.mjs` checks all of it against people who measured the real thing
 - [x] Steering by slowing one side: skid steer, for anything
 - [ ] Steering by bending in the middle
 - [x] Track kits in place of tires on any rig: all four corners, extra wide, or a half-track. Each one rocks by itself to lie flat on whatever's under it
@@ -181,6 +181,7 @@ Its own mode on the opening screen, with its own save. The whole plot and every 
 - [x] What breaks stays broken: flipping a truck back over doesn't revive a drowned, blown or empty engine, and one-time gear is gone once you've used it. Coming back to a job puts every piece of the truck exactly where it was
 - [x] Songs come off the tape a few seconds at a time (`tape.js`), and a finished job lets go of its land, so a phone holds a lot less
 - [x] A driver in the seat, in the game as well as the film (`driver.js`). Cut out of flat triangles the way Corin wanted, in down south cowboy clothes: straw hat, pearl snap shirt, jeans, big buckle, boots. They sit in whatever seat the rig's really got, sized to fit under its roof, with their hands on the wheel and their feet on the pedals. One hand does the shifting. They look into a turn, and over their shoulder backing up. From their own eyes you see arms and knees and never the hat. They take the same number of draws as an empty seat, and they get out when you do. `dev/driver.mjs` checks all of that in every rig
+- [x] The stack is a real pipe now (`stack.js`). It starts in the turbo, the manifold or the headers, runs under the truck, and comes up behind the cab through a collar in the bed floor. A wagon hasn't got anywhere to do that, so there it goes up the back corner. A V8's two sides get joined by a crossover, and the big army trucks get a fat upright muffler. There's a slotted heat shield, straps that hold on to something, and a turnout with soot in it that the smoke comes out of. Corin: "it looks a little plain and drawn in the wrong way" and "make sure it's all connected"
 
 - [x] Hired: Long Draw Field Company, Harlow, Idaho. A company truck, forty blank sheets from 1986, and a first job
 - [x] Chapter one, "Thaw": six jobs you can play start to finish. Every one of them changes on you partway through: a hillside goes, a pipe blows out, a bridge knows what you weigh, trees come down at night, somebody's hurt, the creek takes the bridges
@@ -227,7 +228,7 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 
 - [ ] Friends
 - [ ] A real map from real elevation data around Coeur d'Alene
-- [ ] Ground that keeps your ruts
+- [x] Ground that keeps your ruts (`ruts.js` draws and saves them, `Ruts` in `terrain.js` is what the tires feel). They're still there when you come back, on the last eight maps you were on. A job keeps its own until it's done, and the Test yard gets raked every time. Snow covers the old ones, and its own go when it melts. Smooth out the ruts is on the pause screen
 
 ---
 
@@ -250,6 +251,7 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 - [x] Dents and cracked glass can be fixed from the pause menu, for now
 - [x] Close the game in the middle of a job and it's waiting where you left it: same spot, same minute, everything you'd done still done
 - [x] New sound for everything but the engines, made with ElevenLabs and mixed here. `dev/sound/real.py` has every take and what it became. Engines wait for a better idea
+- [x] "Generate a lot more gravel and other driving noise in general so it doesn't sound quite so repetitive." The tires were ten loops, about four seconds each, and you could hear them come around. Nothing under a tire is a loop anymore. There are nine and a half minutes of it, on twelve kinds of ground, and each side of the truck picks its own pieces to play. On top of that there are about 1,400 single sounds, dealt off a shuffled pile: stones, sticks, splats, springs, knocks and whatever's loose in the back. Go slow and you hear each stone. `grit.js` says what each tire is doing, and the bottom of `mill.js` plays it. A kind of ground opens when a tire's about to touch it and closes when memory gets tight. The recordings are ElevenLabs, in `dev/sound/in/grit`, with what was asked for in `prompts.json`. `dev/sound/grit.py` cuts them up and packs them. `node dev/grit.mjs`
 
 ## From the play testers
 
@@ -289,6 +291,7 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - [x] An engine bench: pick everything, watch the air and fuel go through it, pull it on a dyno, hear it
 - [x] Turbos and blowers that sound like the size they are
 - [x] "We should add volumetric coal rolling and exhaust based on engine problems as well as more realistic engine behavior in game." Black is fuel it didn't have the air to burn, blue is oil, white that hangs around is coolant, and white that's gone in a second is a cold day. Turbos take a second to wake up. Thin air costs 3 percent for every thousand feet. Carburetors flood when you lean them over too far. If you're shifting for yourself, a ledge in third kills it. Boil it long enough and the head gasket goes. The motor's half is `fire` and `breathe` in `physics.js`, with what's different about each one in `lungs` (`rigs.js`). The smoke is `smoke.js`. It's one draw, nothing at all when there isn't any, and `REACH` is the most it's ever allowed to cost
+- [x] "The smoke looks good. It's a bit aggressive though. Could we turn it down and make it disperse a little more naturally?" and "Also if there are any numbers you can tweak to have the noise pattern behavior go away that'd be great. It looks like it's flickering almost." There's about half as much of it now. It wanders as it comes out, spreads faster the bigger it gets, comes apart and thins out to nothing. The flicker was two things. Every puff was getting cut from a different piece of the pattern each frame, and new puffs popped out of the pipe whole, about ten times a second. Now a puff keeps the piece it was cut from, and it leaves the pipe in one steady stream. How much there is of each kind is in `breathe` (`physics.js`), and how it spreads is `WIDEN` and `drift` (`smoke.js`)
 - [x] Every pipe on the engine you're building, drawn over: manifolds, headers, mufflers, intakes, fuel lines, turbos, coolers and what runs between them, on all thirteen layouts. Each one starts on something, ends on something and goes around whatever's in its way. `plumbing.js` and `boost.js`
 - [x] Over-revving: a money shift hurts the motor, and what goes depends on what you built it with. Bent valves first, a cylinder at a time, then a rod
 - [x] Axles: housing, gears, diff, shafts, joints, tubes, tie rod and paint, cut open on stands, and a way to twist one until something breaks
@@ -306,6 +309,7 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 
 - `node dev/world.mjs` the old mountains must come out exactly the same
 - `node dev/drive.mjs` physics: sits still, climbs, turns, tows, bends, burns. Then drawn suspensions, tied corners, cutting brakes, and the plain-words reader (`dev/drive2.mjs`)
+- `node dev/mud.mjs` mud, muskeg, deep snow and ruts, against people who measured the real ones. About 15 seconds. `node dev/mud.mjs snow` for just one part
 - `node dev/fuzz.mjs 60 1` sixty random rigs from seed 1. Slow, so run it when the physics or the build files change
 - `node dev/app.mjs` the phone app start to finish. `node dev/inclaude.mjs` the copy inside Claude
 - `node dev/cost.mjs` what a frame costs, piece by piece. Compare before and after, never as real speed
@@ -320,9 +324,11 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - `node dev/frame.mjs` frames, the same way
 - `node dev/bare.mjs` building a truck from a bare frame, the same way: 1,500 random ones on paper, one built by pressing things, and one paid for a piece at a time
 - `node dev/engine.mjs` engines you build, as numbers. `node dev/room.mjs` the engine room on a pretend phone, dyno and recording included
-- `node dev/smoke.mjs` engines that breathe, stall and get hurt, and what comes out the back: how black every diesel gets, that every truck's smoke starts at the end of a real pipe, and that it never costs more than it's allowed to. `ONLY=paper` for just the numbers
+- `node dev/smoke.mjs` engines that breathe, stall and get hurt, and what comes out the back: how black every diesel gets, that every truck's smoke starts at the end of a real pipe, that it doesn't flicker, and that it never costs more than it's allowed to. `ONLY=paper` for just the numbers
 - `node dev/pipes.mjs check` every pipe on 503 engines, about a minute: every layout with every header and every kind of boost, the rest picked at random. It lists pipes that go through each other or the engine, stop short, kink, stick out in front of the cut or touch the floor. About ten engines still come up, a few millimeters each or on sizes nobody builds. `node dev/pipes.mjs look OUT.jpg '{"d":"Jeep 4.0","v":"f34l"}'` takes a picture of one
+- `node dev/stack.mjs` follows the stack from the motor to the tip on every truck, every bare frame build, every gas and diesel motor, and a couple of random piles of bolt-ons each. It lists any that come apart, don't reach the motor, stand on nothing, run into a tire or a driveshaft, or don't have the smoke at the tip. About 40 seconds. Run it when a frame, a body or a motor changes shape, or there's a new one
 - `node dev/listen.mjs OUT.wav SECONDS "setup" "every frame"` records what the game plays and prints how loud each part is
+- `node dev/grit.mjs` tires on every kind of ground, and the truck: it's all there, it goes quiet when you stop, it never comes around in a loop, it lets go of memory, and an old phone still gets something. Run it after `python3 dev/sound/grit.py`, or when `grit.js` changes
 - `node dev/edge.mjs` the seam where a big map's real land stops: 480 views on six maps, and no sky through the land in any of them. Run it when `beyond()` or the ground tiles change
 - `node dev/shot.mjs OUT.png 874x402 "go('monster','idaho','cedar')"` pictures
 - `node dev/film/stills.mjs p-red,j-first` takes those two pictures again, after the land or the light changes. No names takes all of them, a few minutes. They go in `pics/`: `p-` is a world, `s-` is the same world for the short wide tiles a phone has room for, `j-` is a job, `g-` is any other day by its weather. `dev/film/stills.js` says where each one's taken from. `node dev/wall.mjs` draws June's forty sheets again
