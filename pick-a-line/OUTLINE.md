@@ -423,6 +423,7 @@ Draws are what's on the screen plus the shadow of whatever moves, which is drawn
 
 **Not done**
 
+- The budgets had about a tenth of room when they were set. The close-up plants, ruts and driving sounds that came in the same morning used up most of it, so two of them went up a little on Dec 29: megabytes for night rain at Low, and garbage for the garage at High. The next thing that goes in has to pay for itself.
 - Ten minutes of driving on a real SE 2. Start at Low with the frame rate showing. If it slows down, Sharpness comes down first, then Shadows.
 - A simpler truck for far away. The ones that got counted are about 35 to 50 thousand triangles with their tires, at any distance. Leaving out what can't be seen from outside, or pieces too small to see, only saved about a tenth, so that isn't in.
 - The ground. In thick woods it's the biggest thing in the picture now: 29 draws and 106 thousand triangles at High, 218 thousand at Max, where the truck and its trailer together are 58 thousand. It's `pick` in `country.js`, and it's where to look next. Its shader covers most of the screen, and nothing in that got cheaper either. What to try first: let the squares past the first ring use half their points at High too, then put neighboring squares of the same size in one draw. `pick` and `follow` each stop when a clock runs out (2.5 and 2 milliseconds), so a slow phone pays a steady 4.5 milliseconds a frame whenever there's land to make. Trees at Max are 169 thousand triangles against 62 at High (`sortTrees`).
