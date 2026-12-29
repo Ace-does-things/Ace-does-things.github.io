@@ -42,7 +42,7 @@ const ROADS={
 
 const RANK={jeep:0,old:1,rough:2,good:3,main:4};
 // is this the end of a road that starts or stops on that one? It gives way there, however good it is, or its flat end lies across the slope and leaves a step in the other road
-const ends_=(q,r)=>q[4].off===r.id&&q[1]<12||q[4].into===r.id&&q[1]>q[4].len-12;
+const ends_=(q,r)=>q[4].off===r.id&&q[1]<12||q[4].into===r.id&&q[1]>q[4].len-12,better_=(a,b)=>RANK[a.kind]-RANK[b.kind]||b.id-a.id;
 // a flood comes up less where there's less creek: the head of a draw barely notices what washes out the bridges below
 const swell=w=>clamp((w-.9)/1.1,.05,1);
 class Country{
@@ -188,7 +188,9 @@ class Country{
   /* the nearest bit of each road that comes past here, closest last. Fills this.rq with [distance, along, side, height, road] and says how many */
   roadsAt(x,z){const n=this.bn,i=(x-this.bx)/16|0,j=(z-this.bz)/16|0,l=i<0||j<0||i>=n||j>=n?null:this.bin[i+j*n],Q=this.rq??=[[0,0,0,0,null],[0,0,0,0,null],[0,0,0,0,null]];if(!l)return 0;let c=0;for(let v=0;v<l.length;v++){const e=l[v],r=this.roads[e>>16],P=r.pts,b=P[e&65535],a=P[(e&65535)-1],ux=b.x-a.x,uz=b.z-a.z,L2=ux*ux+uz*uz||1;let t=((x-a.x)*ux+(z-a.z)*uz)/L2;t=t<0?0:t>1?1:t;const dx=x-a.x-ux*t,dz=z-a.z-uz*t,d=dx*dx+dz*dz;let q=null;for(let m=0;m<c;m++)if(Q[m][4]===r){q=Q[m];break}if(!q){if(c===3)continue;q=Q[c++];q[4]=r;q[0]=1e9}if(d<q[0]){q[0]=d;q[1]=a.s+(b.s-a.s)*t;q[2]=dx*uz-dz*ux>0?1:-1;q[3]=a.y+(b.y-a.y)*t}}
     for(let m=0;m<c;m++)Q[m][0]=Math.sqrt(Q[m][0]);// worst road first, so where two meet, the better one keeps its shape. Between two alike, the older one does
-    for(let a=0;a<c;a++)for(let b=a+1;b<c;b++){const p=RANK[Q[a][4].kind],q=RANK[Q[b][4].kind];if(ends_(Q[b],Q[a][4])||!ends_(Q[a],Q[b][4])&&(q<p||q===p&&Q[b][4].id>Q[a][4].id)){const t=Q[a];Q[a]=Q[b];Q[b]=t}}return c}
+    for(let a=0;a<c;a++)for(let b=a+1;b<c;b++)if(ends_(Q[b],Q[a][4])||!ends_(Q[a],Q[b][4])&&better_(Q[a][4],Q[b][4])>0){const t=Q[a];Q[a]=Q[b];Q[b]=t}
+    // one that gave way to a worse road starts out lying on that road's slope and levels out over the next few yards, so there's no lip for whoever's turning off either
+    for(let a=0;a<c;a++)for(let b=a+1;b<c;b++){const q=Q[a],o=Q[b],r=o[4],e=q[4];if(better_(e,r)>0&&ends_(q,r)){const w=ROADS[r.kind].w;q[3]+=(o[3]-q[3])*(1-smooth(w+.3,w+8,o[0]))*(1-smooth(6,12,e.off===r.id&&q[1]<12?q[1]:e.len-q[1]))}}return c}
   // the road you're closest to being on
   roadHere(x,z){const n=this.roadsAt(x,z);let b=null,d=1e9;for(let i=0;i<n;i++){const q=this.rq[i],e=q[0]-ROADS[q[4].kind].w;if(e<d){d=e;b=q}}return b}
   creekNear(x,z){const n=this.bn,i=(x-this.bx)/16|0,j=(z-this.bz)/16|0,l=i<0||j<0||i>=n||j>=n?null:this.wbin[i+j*n];if(!l)return false;let best=1e9;for(let v=0;v<l.length;v++){const e=l[v],P=this.creeks[e>>16].pts,b=P[e&65535],a=P[(e&65535)-1],ux=b.x-a.x,uz=b.z-a.z;let t=((x-a.x)*ux+(z-a.z)*uz)/(ux*ux+uz*uz||1);t=t<0?0:t>1?1:t;const dx=x-a.x-ux*t,dz=z-a.z-uz*t,d=Math.sqrt(dx*dx+dz*dz),w=a.w+(b.w-a.w)*t;if(d-w<best){best=d-w;this.cd=d;this.cw=w;this.cy=a.y+(b.y-a.y)*t}}return best<1e9}
