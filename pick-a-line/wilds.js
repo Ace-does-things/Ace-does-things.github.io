@@ -33,6 +33,8 @@ class Free extends Win{
     const lo=v=>Math.round((v*q)/ASPAN),hi=v=>Math.round(((v-1)*q)/ASPAN);let I0=lo(a),I1=hi(e),J0=lo(b),J1=hi(d);if(!on(I,J))return[this.i0,this.j0,this.i1,this.j1];
     for(;I0<I&&!on(I0,J);)I0++;for(;I1>I&&!on(I1,J);)I1--;const row=l=>{for(let k=I0;k<=I1;k++)if(!on(k,l))return false;return true};while(J0<J&&!row(J0))J0++;while(J1>J&&!row(J1))J1--;a=Math.max(a,edge(I0,1));e=Math.min(e,edge(I1+1,0)+1);b=Math.max(b,edge(J0,1));d=Math.min(d,edge(J1+1,0)+1);return[a,b,e,d]}
   due(x,z){const[a,b,c,d]=this.box(x,z);return a!==this.i0||b!==this.j0||c!==this.i1||d!==this.j1}
+  // most squares of ground are all on one sheet. Then they can ask it straight, and it goes a good deal quicker
+  patch(i0,j0,i1,j1){const W=this.C,q=this.q,g=8*q+3,t=W.tract((i0+i1)/2*q,(j0+j1)/2*q);if(t&&i0*q-g>=t.lx-34&&j0*q-g>=t.lz-34&&i1*q+g<=t.lx+ASPAN+34&&j1*q+g<=t.lz+ASPAN+34)this.C=t;try{super.patch(i0,j0,i1,j1)}finally{this.C=W}}
 }
 
 class Wilds extends Country{
