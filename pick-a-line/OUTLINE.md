@@ -298,7 +298,7 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 
 - `node dev/world.mjs` the old mountains must come out exactly the same
 - `node dev/drive.mjs` physics: sits still, climbs, turns, tows, bends, burns. Then drawn suspensions, tied corners, cutting brakes, and the plain-words reader (`dev/drive2.mjs`)
-- `node dev/mud.mjs` mud, muskeg, deep snow and ruts, against people who measured the real ones. About half a minute. `node dev/mud.mjs snow` for just one part
+- `node dev/mud.mjs` mud, muskeg, deep snow and ruts, against people who measured the real ones. About 15 seconds. `node dev/mud.mjs snow` for just one part
 - `node dev/fuzz.mjs 60 1` sixty random rigs from seed 1. Slow, so run it when the physics or the build files change
 - `node dev/app.mjs` the phone app start to finish. `node dev/inclaude.mjs` the copy inside Claude
 - `node dev/cost.mjs` what a frame costs, piece by piece. Compare before and after, never as real speed

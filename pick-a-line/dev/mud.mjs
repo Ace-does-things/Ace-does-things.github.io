@@ -1,14 +1,14 @@
-// soft ground, checked against people who measured it: mud, muskeg, deep snow, and the ruts that get left. node dev/mud.mjs [mud,stuck,muskeg,snow,ruts,trucks,cost]   under a minute
+// soft ground, checked against people who measured it: mud, muskeg, deep snow, and the ruts that get left. node dev/mud.mjs [mud,stuck,muskeg,snow,ruts,trucks,cost]   about 15 seconds
 //   mud: rut depth from forest machines (z/d = .016 + .587/CN, core.ac.uk/download/14900575.pdf) and drag from Wismer and Luth (.04 + 1.2/CN). CN is how strong the ground is for the weight that's on the rubber
 //   stuck: Army FM 4-30.31. It takes about its own weight to pull one out at wheel depth and twice that at fender depth, a little less back the way it came
 //   muskeg: AD0730792. Dead plants woven into a mat with soup under it. It lets go around the edges, and until then it springs back
 //   snow: the Army's cold lab, ADA230102. It packs down until it's 500 kilos a cubic metre, and packing it is the drag. Their Cherokee dragged .164 of its weight in 31 cm of 220 kilo snow
-import vm from 'vm';import fs from 'fs';import {spawn} from 'child_process';import {fileURLToPath} from 'url';
+import fs from 'fs';import {spawn} from 'child_process';import {fileURLToPath} from 'url';
 const ALL=['mud','stuck','muskeg','snow','ruts','trucks'],only=process.argv[2]?.split(','),T0=performance.now();
 // each part by itself, all at once, and then the one with a stopwatch in it when it's quiet
 if(!only){const run=n=>new Promise(done=>{const p=spawn(process.execPath,[fileURLToPath(import.meta.url),n]);let o='';p.stdout.on('data',d=>o+=d);p.stderr.on('data',d=>o+=d);p.on('close',c=>done([o.trimEnd(),c]))}),l=await Promise.all(ALL.map(run));l.push(await run('cost'));for(const[o]of l)console.log(o);const n=l.filter(q=>q[1]).length;console.log(n?n+' FAILED':'all good',((performance.now()-T0)/1e3).toFixed(0)+' s');process.exit(n?1:0)}
-const c={console,performance,structuredClone,module:undefined};vm.createContext(c);
-vm.runInContext(['physics.js','axle.js','frame.js','rigs.js','suspend.js','tow.js','garage.js','parts.js','words.js','terrain.js'].map(f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8')).join('\n')+'\nObject.assign(this,{World,Ruts,Sim,toPhysics,normalize,GARAGE,HZ,FW,DIRT,MUD,GRASS,SNOW,MIRE,MAT,DRIFT,smooth});',c);
+// run right here and not in a box of its own the way the older checks do it. In a box this runs three to seven times slower than it does in a browser, and the stopwatch at the end would be timing the box
+const c=new Function(['physics.js','axle.js','frame.js','rigs.js','suspend.js','tow.js','garage.js','parts.js','words.js','terrain.js'].map(f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8')).join('\n')+'\nreturn{World,Ruts,Sim,toPhysics,normalize,GARAGE,HZ,FW,DIRT,MUD,GRASS,SNOW,MIRE,MAT,DRIFT,smooth}')();
 const{World,Ruts,Sim,HZ}=c;let bad=0;const ok=(t,v,x='')=>{if(!v)bad++;console.log(v?'  ok  ':' FAIL ',t,x)},part=(n,f)=>{if(only.includes(n)){console.log({mud:'mud',stuck:'stuck',muskeg:'muskeg',snow:'deep snow',ruts:'ruts',trucks:'every truck',cost:'what it costs'}[n]);f()}},inch=m=>(m*39.37).toFixed(0);
 // a flat field, or a hill, with something soft in it
 const field=(bog,{s=c.DIRT,hill=0}={})=>{const w=new World('yard','mud');for(let j=0;j<c.FW;j++)w.f.fill(hill*(j/8-128),j*c.FW,j*c.FW+c.FW);w.surf.fill(s);w.top=1e6;w.water=null;w.bog=bog?(x,z,o)=>z>=bog.from?(Object.assign(o,bog),true):false:null;return w},
@@ -70,5 +70,5 @@ part('ruts',()=>{const w=field(mud(34,.5)),f0=Float32Array.from(w.f),s=truck('mo
 
 part('trucks',()=>{const broke=[],lost=[];for(const g of c.GARAGE)for(const b of[mud(24),snow(.7),mat]){const s=truck(g.id,field(b)).place(0,0,0,.6);go(s,3,gas(1));if(s.wheels.some(q=>q.broke)||s.axles.some(a=>a.strip))broke.push(g.id);if(![...s.ch.x,...s.ch.v].every(Number.isFinite)||s.ch.x[1]<-2.5||s.ch.x[1]>4)lost.push(g.id)}ok(`all ${c.GARAGE.length}, flat out in mud, snow and muskeg: nothing breaks or falls through`,!broke.length&&!lost.length,[...broke,...lost].join(' '))});
 
-part('cost',()=>{const cost=b=>{const s=truck('xj',field(b)).place(0,-40,0,1);go(s,1,gas(.5));let best=1e9;for(let k=0;k<5;k++){const t=performance.now();go(s,.6,gas(.5));best=Math.min(best,(performance.now()-t)/36)}return best},a=cost(null),b=cost(mud(45)),d=cost(snow(.4));ok('soft ground isn’t much more work than hard ground',b<a*2+.3&&d<a*2+.3,`${a.toFixed(2)} ms a frame on dirt, ${b.toFixed(2)} in mud, ${d.toFixed(2)} in snow`)});
+part('cost',()=>{const cost=b=>{const s=truck('xj',field(b)).place(0,-40,0,1);go(s,1,gas(.5));let best=1e9;for(let k=0;k<5;k++){const t=performance.now();go(s,.6,gas(.5));best=Math.min(best,(performance.now()-t)/36)}return best},a=cost(null),b=cost(mud(45)),d=cost(snow(.4));ok('soft ground isn’t much more work than hard ground',b<a*1.6+.1&&d<a*1.6+.1,`${a.toFixed(2)} ms a frame on dirt, ${b.toFixed(2)} in mud, ${d.toFixed(2)} in snow`)});
 process.exit(bad?1:0);
