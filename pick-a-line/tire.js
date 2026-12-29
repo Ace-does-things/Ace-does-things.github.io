@@ -35,7 +35,11 @@ const Tire={
   feel(t){const d=this.tidy(t.design,t),F=this.fam(t),n=!!d.stud-!!F.stud,l=FEEL.deep.map((_,i)=>Math.pow(d.deep/F.deep,FEEL.deep[i])*Math.pow(d.open/F.open,FEEL.open[i])*Math.pow(d.hard/F.hard,FEEL.hard[i])*Math.pow(1+FEEL.sipe[i],d.sipe-F.sipe)*(n?Math.pow(FEEL.stud[i],n):1)*(d.bias&&i===0?.98:1));l[10]=l[3];return l},
   // stiff sides are like more air. It's what the sim goes by too
   soft(t,psi){return clamp((22-(psi+PLIES[this.tidy(t.design,t).ply].carc-5))/18,-.5,1)},
-  grips(t,psi=t.psi){const g=this.feel(t),s=this.soft(t,psi);return SURF.map((S,i)=>S.mu*TREAD[t.tread][i]*g[i]*(1+(i===0||i===8?.13:i===2||i===5||i===4?.3:.17)*s))},
+  // lb: how much is on it. Leave that out and sand's only the rubber against the sand, with nothing sinking
+  grips(t,psi=t.psi,lb=0){const g=this.feel(t),s=this.soft(t,psi);return SURF.map((S,i)=>{const v=S.mu*TREAD[t.tread][i]*g[i];return i===2?lb?this.sand(t,psi,lb,v):v:v*(1+(i===0||i===8?.13:i===5||i===4?.3:.17)*s)})},
+  /* what a tire's got left in loose sand with this many pounds on it, once it's done pushing the sand out of its own way. Let some air out and it stands on more of it, so it sinks less and there's more to push against.
+     The same thing the sim does, on sand that's about in the middle, with the tire slipping a fifth of the time the way it does when it's working. v: how well it'd grip if it didn't sink */
+  sand(t,psi,lb,v){const P=2800,N=lb*4.448e-3,R=t.size/2*IN,wid=t.width*IN,o={R,wid},fl=Math.min(N*1e3/this.kv(t,psi),R*.25),firm=6.9*(psi+PLIES[this.tidy(t.design,t).ply].carc),z=goes(LOOSE,P,.55,o,N,fl,firm,1,0);return Math.max(.02,1.16*v*floats(P,wid,print_(o,fl*Math.min(1,P*z/firm)),N)-toil(LOOSE,P,.55,1.25*z)*wid/N)},
 
   /* ---------- how it sits ----------
      The same 63 springs the sim feels the ground with. k: what one of them pushes back with, for every metre */

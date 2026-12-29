@@ -54,8 +54,8 @@ const Brake={
   /* How it goes on some kind of ground. mu: what the tires hold there. Stop hard and the weight goes to the front, so the back needs less and less.
      g: the hardest it can stop before anything slides. first: which end goes first, or nothing if you run out of pedal. feet: from this fast. best: if every tire was doing all it could */
   stop(o,mu,mph=60,d=this.tidy(o.stops,o)){const{f,r}=this.whole(o,d),[a,b]=this.slips(o,mu,d),k=Math.min(1,a,b),g=k*(f+r),v=mph*.44704,far=g=>g>.01?v*v/(2*9.81*g)*3.28084:999;return{g,k,a,b,first:k>=1?'':a<=b?'f':'r',feet:far(g),best:far(mu)}},
-  // how hard its tires hold on each kind of ground once it's moving. That's about five sixths of what they hold standing still, the same as it is out there
-  holds(o){return Tire.grips(o.tires).map(v=>v*.84)},
+  // how hard its tires hold on each kind of ground once it's moving. That's about five sixths of what they hold standing still, the same as it is out there. On loose ground a tire that's sliding plows, so it doesn't lose nearly as much
+  holds(o){return Tire.grips(o.tires).map((v,i)=>v*(SHEAR[i]?LEFT[i]:.84))},
 
   /* ---------- where the heat goes ---------- */
   // watts for every degree it's hotter than the air, at this speed
