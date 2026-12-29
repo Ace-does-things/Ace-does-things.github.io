@@ -37,6 +37,10 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dash.js` | The instruments. Every gauge in the game is drawn from these few pieces, so they all look like they came off the same bench: a dark well, unlit segments you can just make out, green when it's telling you… |
 | `terrain.js` | Worlds from a seed. Same map and seed, same mountain, every time. No drawing in here either. The land is a mesh of loose triangles 25 cm across. |
 | `land.js` | Big country from a word: two kilometres of drainage, wall to wall. No drawing in here. Rain cuts the hills first, so every draw runs downhill to one creek and the creek runs out the bottom. |
+| `atlas.js` | The lay of a whole world, from one word. No drawing in here. Nothing is stored and nothing has an edge. |
+| `tract.js` | One sheet of open country: two kilometres of it, built from what the atlas says, so it fits the sheets around it on every side. No drawing in here. It's a Country that can sit anywhere. |
+| `survey.js` | The survey crew. Open country gets worked out while you drive, on a second thread, so the game never waits for it. |
+| `wilds.js` | Open country the way the game sees it: one place, as far as you want to go. No drawing in here. It's a Country with no edge. |
 | `art.js` | The look. A hand-built miniature of a real place: matte paint, soft low sun, earthy colour, and haze that stacks the ridgelines. Shared by rigs, worlds and the garage. Uses the global T (three.js). |
 | `rigview.js` | Draws any build file. Bodies are cut to fit the rig's own wheelbase and tires; everything under them follows the physics. |
 | `jig.js` | The shop. Every bench in the vehicle creator gets its steel, its bolts, its bearings, its gears, its oil and the stand it's on from here, so they all look like they came out of the same place. |
@@ -76,6 +80,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `props.js` | People, and what they leave in the woods. Everything stands on the real ground and gets in the way of the real truck. |
 | `fire.js` | A wildfire. A ragged line of flame that walks across the hills with the wind. It climbs into the trees where they're thick, stays low in the grass, and won't cross a road or a creek by itself. |
 | `paper.js` | The paper map of a big country. It starts with the lay of the land and nothing on it: contours every forty feet, and where the water goes. |
+| `folio.js` | The paper map of open country. There's no edge to it, so it isn't one sheet of paper. It's as much as you've asked to see, drawn on the spot from the lay of the land. |
 | `chart.js` | The map, spread out on the hood. Drag it, pinch it closer, stick a pin in it, draw your way on it with a grease pencil. What you put on it shows on the small map while you drive. Opening it stops the clock. |
 | `audio.js` | Everything you hear. The files in sound/ were all made from scratch in dev/sound: no samples from anywhere. A file opens when it's needed and closes when it isn't, so a phone never holds the whole library. |
 | `voice.js` | The people in the campaign, out loud. voice/ has one clip for each line, and voice/lines.json says which clip is which: who, then the words, then the file. A line is looked up by its words. |
@@ -114,6 +119,8 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `guide.js` | Telling you what to do. In a job there are always three things on the screen: the goal says what, the line under it says what to do about it right here and right now, and a tag hangs over the spot and says how… |
 | `things.js` | People, and the machines and buildings they left in the woods, drawn as carefully as the trucks are. Each one's a single mesh, so a whole camp costs a handful of draws. |
 | `works.js` | What the county, the power company and the Forest Service left out there: bridges, gates, culverts, the lookout and the line. country.js says where, this says what they look like |
+| `places.js` | Reasons to go somewhere in open country: what each place is called, what it looks like, and what it's good for. atlas.js decides where they go, frontier.js stamps them down. |
+| `frontier.js` | Draws open country. It's a Backcountry with no edge, so three things are different. The ground has two more windows on it, for the mountains you haven't got to yet. Past a kilometre you're looking at those. |
 | `crags.js` | What people have put up in the high country, and what they left there. Drawn the way things.js draws: each one a single mesh, x to its left, y up, z the way it faces. |
 | `yard.js` | The test yard, finished: concrete poured in forms, dirt with a clean edge on it, and a shop at the far end. The ground itself is in terrain.js, and that's what the tires feel. Nothing here moves a surface. |
 | `career.js` | The campaign: its own save, its own money, its own rigs. It borrows the garage's screens for changing a rig and gives them back when you leave, so nothing here ever touches your free garage. |
@@ -126,6 +133,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `manual.js` | The manual. Everything in the game, explained, with a drawing that moves for the parts that are easier to see than to read about (figures.js). |
 | `lab.js` | The dev screen. It's behind a password in Settings, so play testers don't wander into it. None of it is in the way until it's unlocked. The password isn't written down here, only what it scrambles to. |
 | `reel.js` | What you watch while something loads: an electric XJ, as few flat pieces as it takes, driving along a lake at the end of the day with a drone alongside. |
+| `roam.js` | Open country, for the rest of the game: starting where you left off, what's worth stopping for, filling the tank, and what the map says about a spot. |
 | `layout.js` | The layout: which screen does what, how you get from one to the next, and the few choices that are still open. One screen, one job. Home, then where to, or the garage, or camp. |
 | `longview.js` | Rigs on two long tracks, drawn: the belts, the wheels they run on, the sprockets that turn them, and what holds it all up. |
 | `longcats.js` | The bodies that go on two long tracks: a two-track snowcat with a deck behind the cab, and a carrier in two pieces with a joint between them. What's under them is in longview.js. |
@@ -138,6 +146,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 
 | File | What it is |
 |---|---|
+| `dev/above.mjs` | node dev/above.mjs OUT.png word x z span [pixels] [level] open country from straight up, before any roads get built: hills, water, what kind of country, and where roads cross from one sheet to the next. |
 | `dev/app.mjs` | node dev/app.mjs end to end check of the website copy on a pretend iPhone, with real touches. Works on a throwaway copy, pictures land in /tmp/app |
 | `dev/axle.mjs` | axles you build: do the numbers match what people have measured, does anything already saved change, do they break and bend when they should, and does the bench work when you press things. |
 | `dev/bare.mjs` | building a truck from a bare frame: do the pieces add up to what real trucks weigh, does it cost what it says, and can you get from two rails to driving it by pressing things. node dev/bare.mjs [DIR]. |
@@ -148,14 +157,16 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/career.mjs` | plays the campaign by itself, with no picture: can every job be finished, and does what's supposed to go wrong go wrong? node dev/career.mjs [DIR] [job,job] env WARP=1 checks the story and skips the driving |
 | `dev/cats.mjs` | the two on long tracks: a snowcat with two levers, and a carrier that bends in the middle. Do they do what the real ones do, does every page of the garage work for them, and do they drive. |
 | `dev/check.sh` | Tests a commit on a copy of it, in the background, so you can keep working: dev/check.sh NAME "lab.mjs;room.mjs;career.mjs . posted" [commit] What each one said ends up in /tmp/check-NAME.txt. |
-| `dev/clash.mjs` | node dev/clash.mjs every script shares one set of names. This says if two of them want the same one |
+| `dev/clash.mjs` | node dev/clash.mjs every script shares one set of names. This says if two of them want the same one, or if one of them uses a name nobody has. That second kind only breaks when somebody gets there |
 | `dev/cool.mjs` | the cooling bench: do the numbers add up, does anything already saved change, does the sim get as hot as the bench says, and does the bench work when you press things. node dev/cool.mjs [DIR]. |
 | `dev/cost.mjs` | What a frame costs, piece by piece. node dev/cost.mjs [rig map seed hour k] (env: WH=874x402 SCALE=2 SITE=dir N=6 PARTS=0) There's no graphics chip here, so the milliseconds are a stand-in: only compare them… |
+| `dev/country.mjs` | fingerprints the big country, so a change can prove it moved nothing: every campaign sheet, the free roam maps, burned and granite, a few jobs' own land. |
 | `dev/drive.mjs` | physics with no picture: does it sit still, move, tow, bend and burn the way it should? node dev/drive.mjs |
 | `dev/drive2.mjs` | part two of drive.mjs: suspensions somebody drew or said, tied corners, cutting brakes |
 | `dev/driver.mjs` | whoever's driving: do they fit in everything, with their hands on the wheel, their hat under the roof and nothing in the way of the view. |
 | `dev/edge.mjs` | where a big map's real land stops and the hills past it start: is there a crack anywhere you can see sky through? Ten places to stand on each map, eight ways to look from each. |
 | `dev/engine.mjs` | engines you build, with no picture and no simulator: do the choices always add up to something, do the real ones come out real, and do they drive right? node dev/engine.mjs |
+| `dev/fake.mjs` | The game's own scripts in plain node, with a page and a graphics chip that say yes to everything. Good for finding out whether the land and the drawing code hold up, without waiting on a browser. |
 | `dev/fast.mjs` | What a frame asks for, in every kind of place, at every quality level, held against a budget so it stays fast. And the opening screen, opened the way a phone opens it. |
 | `dev/fell.mjs` | small trees: how fast each rig has to be going to knock one over, and what stays standing. node dev/fell.mjs |
 | `dev/fingers.mjs` | fingers on the picture and on the map, with the phone forgetting to say that one of them lifted: one finger still looks around, two still zoom. |
@@ -179,6 +190,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/mock.js` | tips out of the way so pictures are clean |
 | `dev/mud.mjs` | soft ground, checked against people who measured it: mud, muskeg, deep snow, and the ruts that get left. |
 | `dev/odd.mjs` | sends the robot out on odd jobs, the way they'd come up on the board. node dev/odd.mjs [DIR] [how many] [salt] [kind,kind] EV=slide,gone,wash deals only those cards, SHEET=9,18 sticks to those sheets |
+| `dev/open.mjs` | Open country: does it all fit together, and does it hold up when you drive it? Only the last part needs a browser. For the rest, a page and a graphics chip that aren't there stand in (fake.mjs). |
 | `dev/pipes.js` | The page's half of dev/pipes.mjs. Builds an engine, remembers what drew every piece of it, and goes over the pipes: does one run through something solid or through another pipe, does it kink, does it stop… |
 | `dev/pipes.mjs` | Go over the pipes on engines you build. node dev/pipes.mjs check every layout with every header, every way of boosting it, with and without a cooler, the rest picked at random, and every motor in the catalog. |
 | `dev/places.js` | The spots dev/fast.mjs measures, and the ones its pictures are taken from. Same seed, same hour, same place on the road every time, so two runs can be laid side by side. Needs dev/helpers.js. at(): go there. |

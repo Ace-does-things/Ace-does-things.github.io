@@ -12,7 +12,7 @@ const Grit={node:null,plain:false,desk:{},turn:Promise.resolve(),files:new Map()
     [SNOW]:{roll:['snow',1.1],bits:['snow',.48,.10],spin:['snow',1]},[ICE]:{roll:['snow',.5],bits:['ice',.4,.10],spin:['ice',.9]},[WOODS]:{roll:['wood',.85],bits:['wood',.5,-.27],spin:['rock',.65],boards:1},
     [CONCRETE]:{roll:['concrete',.6],bits:['rock',.14,.3],spin:['rock',.7]},[GRASS]:{roll:['grass',.8],bits:['grass',.34,.10],spin:['dirt',.85],fling:.05,sticks:.25},water:{roll:['water',1.05]}}},
   // what a drive starts out needing, map by map, so the first few feet aren't quiet
-  FIRST:{burn:['gravel','dirt'],granite:['gravel','rock'],idaho:['gravel','duff'],forest:['gravel','duff'],yard:['dirt','gravel'],red:['rock','sand'],snow:['snow','gravel']},
+  FIRST:{burn:['gravel','dirt'],granite:['gravel','rock'],idaho:['gravel','duff'],forest:['gravel','duff'],open:['gravel','duff'],yard:['dirt','gravel'],red:['rock','sand'],snow:['snow','gravel']},
   WHERE:{ping:'truck',spray:'truck',clunk:'truck',stop:'truck',thump:'truck',squeak:'truck',chirp:'truck',groan:'truck',rattle:'truck',tools:'truck',knock:'truck',snap:'truck',flick:'truck',scratch:'truck',slide:'rock',splat:'mud',beam:'wood',splash:'water'},
 
   /* ---------- opening and closing ---------- */
