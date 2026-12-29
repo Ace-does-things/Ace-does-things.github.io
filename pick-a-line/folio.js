@@ -3,7 +3,7 @@
    What you know is kept by the sheet (tract.js), under the word, so a map you've been filling in for a month opens as quickly as a new one. The ground under it is never saved. It comes back out of the word. */
 "use strict";
 SEA.open=0; // this one's measured from the sea to begin with
-const FCELL=16,FN_=ASPAN/FCELL,KNOWN=['main','good','rough','old','jeep'],FMARK=['gully','slide','scar','log','ford','bridge'],PAGES=160,FTM=3.28084;
+const FCELL=16,FN_=ASPAN/FCELL,KNOWN=['main','good','rough','old','jeep'],FMARK=['gully','slide','scar','log','ford','bridge'],PAGES=160,ALLOF_=260,FTM=3.28084;
 class Folio{
   constructor(w){this.w=w;this.word=w.atlas.word;this.pages=new Map();this.prints=new Map();this.layers={};this.ver=0;const s=Folio.of(this.word);this.places=new Map((s.places||[]).filter(p=>p&&p.id&&Number.isFinite(p.x+p.z)).map(p=>[p.id,p]));this.have=new Set(s.have||[]);this.wax=Array.isArray(s.wax)?s.wax.filter(l=>Array.isArray(l)&&l.length>3&&l.every(Number.isFinite)):[];this.miles=s.ink||0;w.found=new Set([...this.places.values()].filter(p=>p.got).map(p=>p.id))}
   static of(word){const s=Store.local('open/'+word);return s&&typeof s==='object'?s:{}}
@@ -32,10 +32,12 @@ class Folio{
   // you got there
   got(s){const p=this.places.get(s.id)||this.entry(s);p.got=1;this.places.set(s.id,p);this.w.found.add(s.id);this.dirty=true}
   knows(x,z){const I=Math.round(x/ASPAN),J=Math.round(z/ASPAN),K=I+','+J;if(!this.pages.has(K)&&!this.have.has(K))return false;return!!this.page(I,J).seen[clamp(Math.floor((x+AHALF)/FCELL)-I*FN_,0,FN_-1)+clamp(Math.floor((z+AHALF)/FCELL)-J*FN_,0,FN_-1)*FN_]}
-  save(at){if(!this.dirty&&!at)return;const say='This device is out of room, so the map isn’t saving.';let ok=true;for(const p of this.pages.values()){if(!p.dirty||!p.any)continue;ok=Store.put(`page/${p.K}/${this.word}`,()=>({n:p.n,seen:pack(p.seen),ink:pack(p.ink),spy:pack(p.spy),marks:p.marks,lines:p.t?this.shut_(p):undefined}),say);if(!ok)break;p.dirty=false;this.have.delete(p.K);this.have.add(p.K)}
+  save(at){if(!this.dirty&&!at)return;const say='This device is out of room, so the map isn’t saving.';let ok=true;for(const p of this.pages.values()){if(!p.dirty||!p.any)continue;ok=Store.put(`page/${p.K}/${this.word}`,()=>({n:p.n,seen:pack(p.seen),ink:pack(p.ink),spy:pack(p.spy),marks:p.marks,lines:p.t?this.shut_(p):undefined}),say);if(!ok)break;p.dirty=false;if(!this.have.delete(p.K))this.grew=true;this.have.add(p.K)}
     // the page you haven't touched in the longest goes first, once there are this many
     while(this.have.size>PAGES){const K=this.have.values().next().value;this.have.delete(K);Folio.drop(`page/${K}/${this.word}`)}
-    const L=(Store.local('worlds')||[]).filter(k=>k!==this.word);L.push(this.word);while(L.length>5)Folio.toss(L.shift());Store.local('worlds',L);const was=Folio.of(this.word);ok=Store.put('open/'+this.word,()=>({...was,...at,have:[...this.have],places:[...this.places.values()].slice(-900),ink:Math.round(this.miles),wax:this.wax.length?this.wax.slice(-80):undefined}),say)&&ok;if(ok)this.dirty=false}
+    const L=(Store.local('worlds')||[]).filter(k=>k!==this.word);L.push(this.word);while(L.length>5)Folio.toss(L.shift());
+    // and all the worlds together get so many pages, a megabyte and a half at the most. The one you haven't been to in the longest gives its up
+    if(this.grew){this.grew=false;let n=this.have.size;for(let i=L.length-2;i>=0;i--){n+=(Folio.of(L[i]).have||[]).length;if(n>ALLOF_){for(const k of L.splice(0,i+1))Folio.toss(k);break}}}Store.local('worlds',L);const was=Folio.of(this.word);ok=Store.put('open/'+this.word,()=>({...was,...at,have:[...this.have],places:[...this.places.values()].slice(-900),ink:Math.round(this.miles),wax:this.wax.length?this.wax.slice(-80):undefined}),say)&&ok;if(ok)this.dirty=false}
   static drop(k){try{localStorage.removeItem('line-'+k)}catch{}}
   // everything kept about one world
   static toss(word){for(const K of Folio.of(word).have||[])Folio.drop(`page/${K}/${word}`);Folio.drop('open/'+word)}
