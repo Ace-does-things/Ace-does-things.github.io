@@ -59,6 +59,15 @@ In code this is `HUE` in `art.js`, with the same names in the comments. Ground, 
 
 It should not look like *Over the Hill*: no bright cyan skies, no oversized black lettering, no exaggerated cartoon proportions, no bright orange or yellow grass, no flat poster scenes, no overly simple vehicles.
 
+## Land, near and far
+
+- A ledge is solid rock. The physics cuts its side from tall thin triangles that look like teeth, so a wall gets facets of its own, laid out on the wall, and each one faces the way the ledge does, give or take. Boulders are the same.
+- No outlines. Where rock meets dirt the edge breaks up a facet at a time and nothing gets darker along it. A hillside looks the same from 80 m as it does from 79.
+- A creek too far off to be a whole dot wide is still a steady blue line. That line is painted into the ground, and the real water takes over as you get close.
+- Big maps don't look like they end. The hills past the edge start out the color of the ground they carry on from, turn into woods with openings in them, then haze. A hem hangs off the seam so sky never shows through it. `node dev/edge.mjs` looks for cracks.
+- Mountains painted on the sky stand behind every real hill, never in front of one. Power line is dark wire, not string that glows.
+- Of the solid things, the ground gets painted last, with only the painted mountains and the sky after it. It's the most work of anything on the screen, so whatever's going to cover it goes first (`LATE` in `trail.js`).
+
 ## Whoever's driving
 
 - A person cut out of flat triangles, with no face. The triangles are long and uneven, and each one's a shade off from its neighbors, so you can still count them behind a windshield.
@@ -177,6 +186,7 @@ About how many triangles: a load 700 to 3,500, a trailer's body 9 to 11,000 with
 | Palette, ground, undergrowth | `HUE`, `PAINT`, `BRUSH` in `art.js` |
 | Hours of the day, and what each map does to the light | `MOODS`, `PLACES` in `art.js` |
 | Sky, clouds, mountains, sun, haze | `makeSky`, `hills`, `makeLight` in `art.js` |
+| What only Ultra has: haze in the low ground, sun through the needles, sky on the water. More of the same place, never a filter over it | `FINE` in `art.js`, `dew` and `creekMesh` in `trail.js` |
 | Trees, brush, grass, rocks, logs | the `...Geo` functions in `art.js` |
 | Rigs, paint, dirt | `rigview.js`, and the shape of each kind of truck in `shapes.js` and `bodies.js` |
 | What holds a rig together | `bolts.js` |
@@ -187,6 +197,8 @@ About how many triangles: a load 700 to 3,500, a trailer's body 9 to 11,000 with
 | Whoever's driving: what they're cut from, what they've got on, how they sit and steer | `driver.js` |
 | A trunk with cuts in it, stumps, logs, the chainsaw, gloves, the axe | `Bark` and `Kitbag` in `sawview.js` |
 | The mountain, water, signs, flags | `trail.js` |
+| The ground up close and far off, its walls and its marks | `groundCloth` in `trail.js` |
+| Far creeks, and the land past the edge of a big map | `brooklines` and `beyond` in `country.js` |
 | The garage, which doubles as the test scene for the look | `stage.js` |
 | The benches: shared parts, bearings, bolts, stands | `jig.js`, and one `...view.js` for each bench |
 | The opening scene | `overlook.js`, and `MOODS.dusk` in it. What’s sitting around camp is in `campsite.js` |

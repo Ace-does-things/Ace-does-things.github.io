@@ -36,6 +36,8 @@ const Camp={
   open(){if(this.stale)this.save();const J=App.job;this.job=J||null;this.trail=App.trail;this.key=App.map+'|'+App.seed;this.stocked=false;for(const V of this.views.values())Flame.free(V);this.views.clear();if(this.lamp){this.lamp.removeFromParent();this.lamp=null}this.up();
     const R=this.fit(J?null:this.store().maps[this.key]);this.R=R;Wood.open(R);
     const gone=R.t?clamp((Date.now()-R.t)/1000,0,36000):0;for(const c of R.camps){c.H=Ember.hearth(Array.isArray(c.H?.P)?c.H:undefined);c.H.match=0;c.H.ev=[];c.out=null;c.left=0;if(gone>2)Ember.rest(c.H,gone,this.air(c,true));for(const p of c.H.P){p.a=Math.min(p.a,.5);p.fresh=0}}},
+  // the land's gone, so there's nothing left to hang on to. What's worth keeping gets written down first
+  forget(){if(this.stale&&this.trail)this.save();for(const V of this.views.values())Flame.free(V);this.views.clear();if(this.lamp){this.lamp.removeFromParent();this.lamp=null}this.trail=this.sim=this.job=null;this.key='';Wood.forget()},
   // a new truck under you, from the garage or from a job changing what's on it. A job's wood stays with the job
   truck(){if(this.stale)this.save();const S=App.sim,J=this.job;this.sim=S;Wood.cargo=null;this.rig=J?null:Shop.id;Wood.bed=J?(J.woodBed??=[]):this.store().bed[Shop.id]||[];
     if(Wood.bed.length&&App.view)Wood.weigh(S,App.view.o)},

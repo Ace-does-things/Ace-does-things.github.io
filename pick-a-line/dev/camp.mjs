@@ -115,13 +115,13 @@ if(want('game')||want('dry')){
     clean()}
   if(want('dry')){console.log('left burning on a dry hill');
     await E('localStorage.removeItem("line-camps");Camp.all=null;Camp.R=null;Camp.stale=false;App.frozen=true;1');await open();
-    ok('out on the red country at midday',await E(`out('${rig}','red','mesa','midday')`)===true);
+    ok('out in the burned hills at midday',await E(`out('${rig}','burn','mesa','midday')`)===true);
     const r=await E(`(()=>{const F=Foot,x=F.p[0]+6,z=F.p[2]+6,c=Camp.make(x,z);window.camp=c;const hot=()=>{c.H.coal=.6;c.H.T=600;c.H.bank=1;c.H.wet=0;c.H.dirt=0},log=[],say=Camp.say;Camp.say=t=>log.push(t);
       const w={mean:5,x:5,z:0,v:5},at=d=>{F.p[0]=x-d;F.p[2]=z},away=(secs)=>{for(let i=0;i<secs;i++){hot();Camp.escape(1,w)}};
-      at(10);away(300);const a={near:log.length,dry:Camp.dry()};at(80);away(15);a.early=log.length;away(10);a.warned=log.length;a.plume=!!c.plume;a.run=!!c.run;at(10);away(1);a.back=!c.plume&&!c.left;at(80);away(200);a.gone=!!c.run;for(let i=0;i<200;i++){hot();Camp.escape(1,w)}a.lit=App.trail.fire.lit.length;a.log=log;Camp.say=say;
+      at(10);away(300);const a={near:log.length,dry:Camp.dry()};at(80);away(15);a.early=log.length;away(10);a.warned=log.length;a.plume=!!c.plume;a.run=!!c.run;at(10);away(1);a.back=!c.plume&&!c.left;at(80);away(200);a.gone=!!c.run;for(let i=0;i<200;i++){hot();Camp.escape(1,w)}a.lit=App.trail.fire?.lit.length||0;a.why=[App.map,App.trail.L.sky,App.trail.L.hour,!!App.world.big,Camp.snow(),+AIR[80].toFixed(2),Camp.R.camps.includes(c)];a.log=log;Camp.say=say;
       // and it can be kept and opened with a fire still running
       Camp.save();Camp.key='';run(1);a.reopened=Camp.R.camps.length;return a})()`);
-    ok('never while you’re by it',r.dry&&r.near===0);ok('walk off and there’s a warning well before anything happens',r.early===0&&r.warned===1&&r.plume&&!r.run,JSON.stringify(r.log));
+    ok('never while you’re by it',r.dry&&r.near===0,JSON.stringify(r.why));ok('walk off and there’s a warning well before anything happens',r.early===0&&r.warned===1&&r.plume&&!r.run,JSON.stringify(r.log));
     ok('go back and that’s the end of it',r.back);ok('leave it long enough and it gets into the grass',r.gone&&r.lit>3&&r.log.length>=2,r.lit+' patches alight');ok('a save with one running opens fine',r.reopened===1);
     await E(`(()=>{const c=camp;face(c.x,c.z,14,-.15,0);run(1);draw()})()`);await shot('plume');clean()}
   }catch(e){bad++;console.log(' FAIL  the test itself fell over:',e.message.slice(0,600),errs.slice(0,3).join(' | '))}
