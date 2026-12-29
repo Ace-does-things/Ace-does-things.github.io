@@ -4,7 +4,7 @@ For whoever picks this up next. It says what the game is, where everything lives
 
 ## What it is
 
-*Pick a line* is a wheeling game about designing vehicles. You get hired to map forest roads with a truck that can barely do it, and work up to machines nobody's built. It's a home screen web app: three.js, plain scripts, no build step beyond one Python file. It lives at https://ace-does-things.github.io/pick-a-line/ and goes live from `main` a minute or so after a push.
+*Pick a line* is a wheeling game about designing vehicles. You get hired to map forest roads with a truck that can barely do it, and work up to machines nobody's built. It's a home screen web app: three.js, plain scripts, no build step beyond one Python file. It lives at https://ace-does-things.github.io/pick-a-line/ and goes live from `main` a minute or so after a push. `page.html` can also run inside Claude as an artifact. The copy he has there is from Dec 26 and nobody's kept it up since the site took over.
 
 Corin designs it, plays it on an iPhone 16 Pro held sideways, and passes on what his play tester finds. The play tester has an iPhone SE 2, so that's the slowest phone it has to run well on.
 
