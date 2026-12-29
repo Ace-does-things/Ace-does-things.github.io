@@ -101,12 +101,32 @@ const A=[0,0,0],B=[0,0,0],C=[0,0,0],D=[0,0,0],E=[0,0,0];
 
 // how far a spot's gone into the side or the bottom of a bridge, and which way out is. d is the deck
 const SLAB=.62,slab=(d,x,y,z,eye)=>{const a=x-d.x,b=z-d.z,t=a*d.ux+b*d.uz,s=a*d.uz-b*d.ux,top=d.y+d.g*t;if(Math.abs(t)>d.l||eye>top||y<top-SLAB)return 0;const e=d.w+.15-Math.abs(s),up=y-top+SLAB;if(e<=0)return 0;if(up<e){d.nx=d.nz=0;d.ny=-1;return up}const m=s<0?-1:1;d.nx=m*d.uz;d.ny=0;d.nz=-m*d.ux;return Math.min(e,.3)};
+/* ---------- what floats, and what a creek has to push on ----------
+   A truck floats on the air in its cab. The motor, the frame and the gas tank only make it lighter, and so do the tires, which are mostly air themselves. That's enough to put a Nissan Patrol on its tiptoes in
+   three feet of water, and it's how a university in Sydney found out: they put one in a tank and pulled on it (dev/water.mjs has their numbers).
+   Everything here is an upright block: how tall it is (H), how big it is looking down on it (A), and where the bottom of it sits on the truck (l).
+     rows: six spots, front to back and side to side, where it looks for the water and where the current pushes. lo, hi: how far the body runs down and up from the rocker. S, F: square metres a metre of it is, from the side and the front
+     cab: what holds air until it leaks. leak: square metres of gaps and drain holes. gap, sill: where it's open, how big that is, and how far up from the floor it starts
+     float: the cab and everything that's solid. tires: V is how much water each one shoves out of the way when it's all the way under.  P.shell says where the floor and the walls are (rigs.js) */
+const hullOf=(P,wheels)=>{const h=P.shell||{},len=P.nose+P.tail,W=P.half*2,rows=[],cab=[],iron=[],skin=h.skin??1;
+  for(let i=0;i<3;i++)for(const s of[1,-1]){const z=P.nose-len*(i+.5)/3,tall=h.z&&z<h.z[0]&&z>h.z[2]?P.roof:P.hood;rows.push({l:[s*W*.4,P.rock,z],lo:P.belly-P.rock,hi:Math.max(.1,tall-P.rock),S:len/6,F:W/6,A:len/3*W/2,skin,L:-1e9,u:0,w:0,d:1})}
+  const near=(x,z)=>rows.reduce((a,b)=>(x>0)===(b.l[0]>0)&&Math.abs(b.l[2]-z)<Math.abs(a.l[2]-z)?b:a,rows[x>0?0:1]),block=(to,x,y,z,H,A,solid)=>to.push({l:[x,y,z],H,A,solid,r:near(x,z),low:0,t:1});
+  if(h.z){const[a,b,c]=h.z,n=a-b>1.1?2:1;for(let i=0;i<n;i++)for(const s of[1,-1])block(cab,s*h.w*.29,h.y[0],lerp(a,b,(i+.5)/n),P.roof-h.y[0],(a-b)/n*h.w/2);if(b-c>.15)for(const s of[1,-1])block(cab,s*h.w*.24,h.y[1],(b+c)/2,P.roof-h.y[1],(b-c)*h.w*.41)}
+  // all the steel in it, most of that up front, and a tank that's mostly fuel or air. Either one floats
+  const steel=P.total*5.8e-5,X=P.axles,f=X[0].z-.1,r=X[X.length-1].z,up=Math.max(.2,P.hood-.1-P.belly),dn=Math.max(.15,P.rock+.12-P.belly);for(const s of[1,-1]){block(iron,s*.24,P.belly,f,up,steel*.3/up,true);block(iron,s*.24,P.belly,r,dn,steel*.2/dn,true)}
+  if(P.fuel?.kind&&/gas|e85|propane|diesel|hybrid/.test(P.fuel.kind))block(iron,.01,P.belly+.05,Math.max(-P.tail+.45,Math.min(r-.5,f)),.24,Math.min(.18,P.fuel.size*.0038)/.24,true);
+  const tires=wheels.map(w=>{const o=w.ax.a.wheel,K=o.belt,q=K?{V:K.long?0:.35*K.len*(K.h+K.r)*o.wid,side:K.len*(K.h+K.r)*.75,front:(K.h+K.r)*o.wid,h:K.h,r:K.r,roll:K.drive}:{V:3.14*(o.R*o.R-o.rim*o.rim)*o.wid*.94,side:2.8*o.R*o.R,front:2*o.R*o.wid,h:o.R,r:o.R,roll:o.R};return Object.assign(q,{wid:o.wid,L:-1e9,u:0,w:0,d:1})});
+  return{rows,cab,float:[...cab,...iron],V:cab.reduce((v,q)=>v+q.A*q.H,0),leak:h.leak||.01,gap:h.gap||0,sill:h.sill||0,tires,pads:P.boat?P.float.map(p=>near(p[0],p[2])):null}};
+
+// how deep the water is when it's holding up that much of a truck: half of it is .5
+const floatsAt=(P,k)=>{const K=hullOf(P,P.axles.flatMap(a=>[{ax:{a}},{ax:{a}}])),up=d=>1e3*(K.float.reduce((v,q)=>v+q.A*q.H*clamp((d-P.hs-q.l[1])/q.H,0,1),0)+K.tires.reduce((v,q)=>{const s=clamp(d/(q.h+q.r),0,1);return v+q.V*s*s*(3-2*s)},0));let a=0,b=4;if(up(b)<P.total*k)return 0;for(let i=0;i<20;i++){const m=(a+b)/2;if(up(m)<P.total*k)a=m;else b=m}return b};
+
 class Sim{
   constructor(P,world){
     this.P=P;this.world=world;this.time=0;this.ch=new Body(P.mass,P.I);this.cars=[];this.wheels=[];this.springs=[];this.links=[];this.wraps=[];this.pins=[];this.ties=P.ties?.length?P.ties:null;this.axles=[];this.units=[];
     this.skid=P.points.map(p=>({l:p.at,mu:p.mu??.42,k:p.k??1.6e5,u:[0,0,0],part:p.part,deep:0,soft:P.glass?GLASS(SOFT[p.part]):SOFT[p.part]}));this.steer=0;this.hs=P.helm?{rate:P.helm.rate[2],psi:0,shove:0,off:0,amp:0,t:0,want:0}:null;this.mode=0;this.psi=P.psi;this.events=[];this.scrape=0;this.bang=0;this.thin=1;this.oily=0;
-    this.level=[0,0,0,0];this.winch={on:false,L:0,T:0,at:[0,0,0],dbl:false};this.chains=false;this.near=[];this.wet=0;this.drown=0;this.dead=false;this.sway=true;this.damp=0;this.white=0;this.burn=0;this.had=P.fuel?.kind==='reactor'||!P.fuel?.joules?Infinity:P.fuel.joules;this.temp=88;this.amb=16;this.cool=1;this.hot=1;this.brk=1;this.stop=1;this.soaked=0;this._b=0;this._n=0;this.cart=null;this.ball={on:false,ease:0,off:[0,0,0],ang:0};this.bumps=new Map();
-    if(P.lanes)this.lay(P);else P.axles.forEach((a,i)=>this.addAxle(a,i));P.units.forEach(u=>this.units.push(new Drive(u,this)));this.kBrake=clamp(P.brake*12,6e4,1.6e5);this.aired=P.axles.some(a=>!a.wheel.belt);this.setPsi(P.psi);
+    this.level=[0,0,0,0];this.winch={on:false,L:0,T:0,at:[0,0,0],dbl:false};this.chains=false;this.near=[];this.wet=0;this.drown=0;this.dead=false;this.sway=true;this.damp=0;this.white=0;this.burn=0;this.had=P.fuel?.kind==='reactor'||!P.fuel?.joules?Infinity:P.fuel.joules;this.temp=88;this.amb=16;this.cool=1;this.hot=1;this.brk=1;this.stop=1;this.soaked=0;this.bilge=this.spark=0;this._b=0;this._n=0;this.cart=null;this.ball={on:false,ease:0,off:[0,0,0],ang:0};this.bumps=new Map();
+    if(P.lanes)this.lay(P);else P.axles.forEach((a,i)=>this.addAxle(a,i));P.units.forEach(u=>this.units.push(new Drive(u,this)));this.hull=hullOf(P,this.wheels);this.sea={on:false,bay:0,go:0,crest:0,over:0,in:-1e9,up:0,off:0};this.kBrake=clamp(P.brake*12,6e4,1.6e5);this.aired=P.axles.some(a=>!a.wheel.belt);this.setPsi(P.psi);
     // linked axles share their load in pairs, the way an equalizer or a hydraulic cross-link does
     /* the frame gives a little between the axles. tw: how far the front of it's rolled past the back. tws: how much of that each axle gets */
     this.tw=this.bow=0;this.fr=P.frame||null;if(this.fr){const z=P.axles.map(a=>a.z),f=Math.max(...z),r=Math.min(...z);this.fr.q??=H/.03;for(const a of this.axles)a.tws=(a.a.z-(f+r)/2)/Math.max(.5,f-r);for(const s of this.springs)s.out=s.b.home[0]+s.l[0]}
@@ -233,7 +253,7 @@ class Sim{
     const b=this.ch;b.q=q;b.frame();b.x=[x,0,z];b.v=[0,0,0];b.w=[0,0,0];this.tw=0;
     if(P.lanes)top=this.perch(b);else P.axles.forEach(a=>{for(const w of[1,-1]){b.at([w*a.track/2,a.y,a.z],A);for(const[dx,dz]of[[0,0],[a.wheel.R*.6*s,a.wheel.R*.6*c],[-a.wheel.R*.6*s,-a.wheel.R*.6*c]])top=Math.max(top,g.ground(A[0]+dx,A[2]+dz)+a.wheel.R*(dx||dz?.8:1)-A[1])}});b.x[1]=top+.01;g.eye=1e9;
     for(const c2 of this.cars){c2.q=[...q];c2.frame();c2.v=[0,0,0];c2.w=[0,0,0];b.at(c2.home,c2.x)}
-    for(const w of this.wheels){w.om=0;w.uL=w.uB=0;w.brake.u=0;w.bed=null;w.z=w.zm=w.sink=0;w.mine=true;if(w.tip!=null){w.tip=undefined;w.tv=0}}for(const a of this.axles){a.twist=0;a.cu.u=0}for(const u of this.units)u.reset();this.winch.on=false;this.winch.T=0;this.steer=0;if(this.hs)Object.assign(this.hs,{want:0,shove:0,off:0,amp:0,stuck:0});this.drown=0;this.level.fill(0);/* right side up again, but a motor that quit is still one that quit */if(this.dead)for(const u of this.units)u.we=0;
+    for(const w of this.wheels){w.om=0;w.uL=w.uB=0;w.brake.u=0;w.bed=null;w.z=w.zm=w.sink=0;w.mine=true;if(w.tip!=null){w.tip=undefined;w.tv=0}}for(const a of this.axles){a.twist=0;a.cu.u=0}for(const u of this.units)u.reset();this.winch.on=false;this.winch.T=0;this.steer=0;if(this.hs)Object.assign(this.hs,{want:0,shove:0,off:0,amp:0,stuck:0});this.drown=this.bilge=this.spark=0;Object.assign(this.sea,{on:false,bay:0,go:0,crest:0,over:0,in:-1e9,up:0,off:0});this.level.fill(0);/* right side up again, but a motor that quit is still one that quit */if(this.dead)for(const u of this.units)u.we=0;
     this.scrape=0;if(this.cart&&(this.ball.on||!Number.isFinite(this.cart.ch.x[1]))&&settle){const t=this.cart,h=this.P.hitch,l=h[2]-t.P.coupler[2];t.place(x+s*l,z+c*l,yaw,0);this.latch()}
     if(!pass)this.sunk();const hold={throttle:0,brake:1,steer:0,park:true};for(let i=0;i<settle*HZ;i++)this.step(hold);this.events.length=0;this.bang=0;if(this.cart)this.cart.events.length=0;return this}
 
@@ -242,7 +262,7 @@ class Sim{
      and past the top of the gauge it gives up power to save itself. cool is how well the radiator is doing: 1 is fine, 0 is a hole in it.
      The same clock watches the tank, and an engine with nothing in the tank is just weight */
   // engine heat, the tank, and wet brakes: things that change slowly, so they're worked out a few dozen times a second
-  warm(dt){this._n=0;if(this.hs)this.helming(dt);this.wade(dt);{const W=this.world;let w=false;if(W.water!=null)for(const q of this.wheels)if(q.c[1]-q.ax.a.wheel.R*.3<(W.level?W.level(q.c[0],q.c[2]):W.water)&&W.isWater(q.c[0],q.c[2])){w=true;break}this.soaked=w?1:this.soaked*Math.exp(-dt*(.02+.075*Math.min(1,Math.hypot(this.ch.v[0],this.ch.v[2])/4)));this.stop=1-(1-(this.P.soak??1))*this.soaked}
+  warm(dt){this._n=0;if(this.hs)this.helming(dt);this.wade(dt);this.swim(dt);
     if(this.P.stops)this.stoke(dt);const used=(this.burn-this._b)/dt;this._b=this.burn;let full=0,rev=0;for(const u of this.units){full+=u.u.Pmax/(u.u.gain||.26);rev=Math.max(rev,u.we/u.u.wR)}const v=this.ch.v,x=clamp(used/full,0,1.3),air=Math.pow(clamp(.10+.32*clamp(rev,0,1)*(this.dead?0:1)+Math.hypot(v[0],v[2])/15,0,1),.6),open=clamp((this.temp-80)/11,.06,1),rad=this.P.rad;
     if(rad)this.simmer(rad,dt,x,clamp(rev,0,1),Math.hypot(v[0],v[2]));else this.temp+=(1.12*(this.P.heat||1)*x-.0136*(this.P.cooling||1)*(this.P.fans?Math.max(air,.52):air)*open*(.06+.94*this.cool)*(this.temp-this.amb))*dt;if(this.temp<this.amb)this.temp=this.amb;const t=this.temp;this.hot=1-.7*clamp((t-120)/16,0,1);if(this.lv)this.stew(dt);const top=rad?rad.boil:121;if(t>top&&!this.boil){this.boil=true;this.events.push(['boil'])}else if(t<top-17)this.boil=false;
     if(this.burn>=this.had&&!this.dry){this.dry=true;this.dead=true;this.events.push(['dry'])}}
@@ -263,7 +283,7 @@ class Sim{
   /* the same thing for a radiator somebody's picked a piece at a time (cool.js). The fan, the wind, the thermostat and what's in it all count. A fan that's bolted on will grab deep water and bend forward into the
      core, and one with nothing but water in it can't be left out in the cold */
   simmer(r,dt,x,rev,v){if(r.belt===''&&r.fan)this.whir=this.temp>r.on||this.whir&&this.temp>r.on-5.5;const V=airThrough(r,rev,v,this.temp,this.whir,this.dead),open=clamp((this.temp-r.stat+2.2)/11,.06,1);this.temp+=(1.12*(this.P.heat||1)*x-.0136*shedding(r,V,rev)*(this.dead&&r.keep?1.5:1)*open*(.06+.94*this.cool)*(this.temp-this.amb))*r.slow*dt;
-    if(r.belt==='fixed'&&!this.bit){const W=this.world,a=this.wet&&W.water!=null?this.ch.at([0,lerp(this.P.belly,this.P.hood,.55),this.P.nose-.42],[0,0,0]):0;this.chop=a&&rev>.38&&a[1]<(W.level?W.level(a[0],a[2]):W.water)&&W.isWater(a[0],a[2])?(this.chop||0)+dt:0;if(this.chop>.5){this.bit=true;this.cool=Math.min(this.cool,.42);this.events.push(['blade'])}}}
+    if(r.belt==='fixed'&&!this.bit){this.chop=this.sea.on&&rev>.38&&this.ch.at([0,lerp(this.P.belly,this.P.hood,.55),this.P.nose-.42],[0,0,0])[1]<this.under()?(this.chop||0)+dt:0;if(this.chop>.5){this.bit=true;this.cool=Math.min(this.cool,.42);this.events.push(['blade'])}}}
   step(c){
     const ch=this.ch,W=this.world,R=ch.R;this.time+=H;this.span_();W.eye=this.span?ch.x[1]:1e9;if(++this._n>=16)this.warm(16*H);if(this.cart&&this.ball.on)this.tow();
     // steering box
@@ -483,11 +503,59 @@ class Sim{
       for(const w of this.wheels){const p=w.c,dx=p[0]-t.x,dz=p[2]-t.z,a=w.a,l=dx*a[0]+dz*a[2],fxx=-a[2],fzz=a[0],s=dx*fxx+dz*fzz,o=w.ax.a.wheel,ex=o.wid/2+t.r-Math.abs(l),ez=o.R*.92+t.r-Math.abs(s);if(ex<=0||ez<=0)continue;
         const k=ex<ez?[a[0]*Math.sign(l),a[2]*Math.sign(l),ex]:[fxx*Math.sign(s),fzz*Math.sign(s),ez],vn=w.b.v[0]*k[0]+w.b.v[2]*k[1],F=Math.min(6e4,Math.max(0,1.4e5*k[2]-3e3*vn));if(this.snaps(t,-vn))break;w.b.push(k[0]*F,0,k[1]*F,p)}}}
 
-  water(){const W=this.world;this.wet=0;if(W.water==null)return;const c=this.ch,P=this.P;let deep=0;
-    for(const p of P.float){c.at(p,A);const d=(W.level?W.level(A[0],A[2]):W.water)-A[1]+(P.boat?.16:0);if(d>0&&this.world.isWater(A[0],A[2])){const k=Math.min(1,d/(P.boat?.42:.6));deep+=k;c.vel(A,C);const n=P.float.length,D=P.boat?.34:1;c.push(-C[0]*k*P.drag*D/n,(P.total*GRAV*(P.boat?1.75:.34*P.mass/P.total)*k-C[1]*k*P.drag*(P.boat?1.6:1))/n,-C[2]*k*P.drag*D/n,A)}}
+  /* ---------- water ----------
+     Sixty times a second it looks for how high the water is around the truck, how fast it's going, and how much has got in. The pushing happens on the fast clock, from those.
+     sea: `in` how high the water inside the cab stands, `bay` how much higher or lower it is under the hood than outside, `crest` how tall a wave it's pushing, `over` how much of that goes over the hood */
+  feel(q,x,z,low){const W=this.world,L=W.level?W.level(x,z):W.water;if(!(L>low)||!W.isWater(x,z)){q.L=-1e9;return false}q.d=Math.max(.02,L-W.ground(x,z));if(W.flow){W.flow(x,z,q.d,B);q.u=B[0];q.w=B[1]}else q.u=q.w=0;const e=L-q.L;q.L=e<.25&&e>-.25?q.L+e*.4:L;return true}
+  swim(dt){const W=this.world,S=this.sea,K=this.hull,c=this.ch,P=this.P,uy=c.R[4],n=K.rows.length;let any=false,wheel=false,wet=0;
+    if(W.water!=null){for(const q of K.rows){c.at(q.l,A);const y=A[1];if(this.feel(q,A[0],A[2],Math.min(y+q.lo*uy,y+q.hi*uy))){any=true;wet+=clamp((q.L-y-.12)/.6,0,1)}}
+      for(let i=0;i<K.tires.length;i++){const q=K.tires[i],p=this.wheels[i].c;if(this.feel(q,p[0],p[2],p[1]-q.h)){any=true;if(p[1]-q.h*.3<q.L)wheel=true}}}
+    // wet brakes don't stop much until they've dried out
+    this.soaked=wheel?1:this.soaked*Math.exp(-dt*(.02+.075*Math.min(1,Math.hypot(c.v[0],c.v[2])/4)));this.stop=1-(1-(P.soak??1))*this.soaked;
+    if(!P.boat)this.wet=wet/n;else if(!any)this.wet=0;const was=S.on;S.on=any||this.bilge>.002;if(!any)S.up=S.off=0;if(!S.on){if(was){S.in=-1e9;S.bay=S.go=S.crest=S.over=0;this.bilge=0}if(this.spark)this.spark=Math.max(0,this.spark-dt/(this.runs()?12:28));this.drown=0;return}
+    if(K.cab.length&&!P.boat)this.leak(dt);if(any)this.bowwave(dt);if(!P.sealed&&!P.boat)this.choke(dt);else this.drown=0;if(any)this.adrift(dt)}
+  // it's quit, and it won't start until the spark's dried out
+  get damp_(){return this.spark>.55&&!this.runs()}
+  runs(){return!this.dead&&this.units.some(u=>u.u.servo||!u.off)}
+  // how high the water stands under the hood
+  under(){const r=this.hull.rows,L=Math.max(r[0].L,r[1].L);return L<-1e8?-1e9:L+this.sea.bay}
+  /* in through the seals and the holes in the floor, and back out the same way. Over the top of a half door, or where there isn't one, it just pours. The more it's got to climb, the faster it comes */
+  leak(dt){const S=this.sea,K=this.hull,c=this.ch,uy=c.R[4],n=K.cab.length,k=.6*4.43/n,rt=v=>v>0?Math.sqrt(v):0;let Q=0;const In=S.in;
+    for(const q of K.cab){c.at(q.l,A);const e=q.H*uy,low=e<0?A[1]+e:A[1],L=q.r.L,sill=uy>.2?A[1]+K.sill*uy:low;Q+=K.leak*k*(rt(L-Math.max(low,In))-rt(In-Math.max(low,L)));if(K.gap)Q+=K.gap*k*(rt(L-Math.max(sill,In))-rt(In-Math.max(sill,L)))}
+    this.bilge=clamp(this.bilge+Q*dt,0,K.V*.999);if(this.bilge<.002){S.in=-1e9;return}
+    // where it comes to, level, with the truck however it's sitting
+    let a=1e9,b=-1e9;for(const q of K.cab){c.at(q.l,A);const e=q.H*uy,t=Math.max(Math.abs(e),.2);q.low=e<0?A[1]+e:A[1];q.t=t;a=Math.min(a,q.low);b=Math.max(b,q.low+t)}for(let i=0;i<16;i++){const m=(a+b)/2;let v=0;for(const q of K.cab)v+=q.A*q.H*clamp((m-q.low)/q.t,0,1);if(v<this.bilge)a=m;else b=m}S.in=(a+b)/2}
+  /* the wave you push. At a walk it runs along ahead of the bumper and leaves a low spot behind it, right where the motor is. Stop, and it all comes back. Go too fast and it comes over the hood */
+  bowwave(dt){const S=this.sea,P=this.P,c=this.ch,r=this.hull.rows,q=r[0].L>r[1].L?r[0]:r[1];let want=0;S.crest=S.over=0;if(q.L>-1e8){c.at([0,P.belly+.12,P.nose],A);const y=A[1],R=c.R;c.vel(A,C);const v=(C[0]-q.u)*R[2]+C[1]*R[5]+(C[2]-q.w)*R[8],k=clamp((q.L-y)/.25,0,1);
+      if(v>0&&k){S.crest=Math.min(1.2,v*v/19.62)*k;c.at([0,P.hood,P.nose-.1],A);S.over=clamp(q.L+S.crest-A[1],0,.5);want=S.over>.02?S.over:-Math.min(.2,.85*S.crest)}}
+    S.go+=((want-S.bay)*9-1.5*S.go)*dt;/* coming over the top it only gets in as fast as the grille lets it, about a foot a second */if(S.bay>0&&S.go>.3)S.go=.3;S.bay+=S.go*dt}
+  /* what it takes to stop a motor. Water to the spark and a gas motor misses, then quits, and it'll start again once it's dry. Diesels haven't got one. Water down the intake is worse, because it doesn't squash,
+     and the harder it's breathing the sooner it gets a drink */
+  choke(dt){const P=this.P,c=this.ch,y=this.under(),pipe=P.intake[1]>P.hood;let rev=0,on=false;for(const u of this.units)if(!u.off&&!this.dead){on=true;rev=Math.max(rev,u.we/u.u.wR)}else if(u.crank>0)rev=Math.max(rev,.12);
+    c.at(P.intake,A);const L=pipe?this.hull.rows[0].L:y;if(A[1]<L&&(rev>0||this.dead)){this.drown+=dt*(.55+1.6*Math.min(1,rev));if(this.drown>.7&&!this.dead){this.dead=true;this.events.push(['drown'])}}else this.drown=0;
+    const u=this.units[0]?.u.lungs;if(!u||u.D||pipe)return;const z=P.axles[0].z;c.at([0,lerp(P.belly,P.hood,.62),z],A);c.at([0,lerp(P.belly,P.hood,.30),z],B);const k=(y-B[1])/Math.max(.05,A[1]-B[1]),into=k>=1?.55:k>0?k*k*(.1+rev)*.3:0;
+    this.spark=clamp(this.spark+dt*(into||-1/(on?12:28)),0,1);if(this.spark>=1)for(const q of this.units)q.quit('wet')}
+  // has it come up off the bottom, or is the creek walking it sideways? up, off: for how many seconds
+  adrift(dt){const S=this.sea,R=this.ch.R,v=this.ch.v;let N=0,s=0,f=0;for(const w of this.wheels)N+=w.N;for(const q of this.hull.rows)if(q.L>-1e8){s+=(q.u*R[0]+q.w*R[6])/6;f++}const go=v[0]*R[0]+v[2]*R[6],n=N/(this.P.total*GRAV);
+    if(n<.06&&f>3){const was=S.up;S.up+=dt;if(was<=.5&&S.up>.5&&!this.P.boat)this.events.push(['afloat'])}else if(n>.2)S.up=0;
+    if(go*s>0&&Math.abs(go)>.3&&Math.abs(s)>.25&&n>=.06){const was=S.off;S.off+=dt;if(was<=.6&&S.off>.6)this.events.push(['swept'])}else S.off=Math.max(0,S.off-dt)}
+  water(){const S=this.sea;if(!S.on)return;const c=this.ch,P=this.P,K=this.hull,R=c.R,ux=R[1],uy=R[4],uz=R[7],lb=1e3*GRAV;if(P.boat)return this.afloat();
+    // the current, and the water you're shoving out of the way. Side on there's three times as much truck to push. Going fast enough, it leaves a hole behind it and only the front of it drags
+    for(const q of K.rows){const L=q.L;if(L<-1e8)continue;c.at(q.l,A);const e=uy<0?Math.min(uy,-.25):Math.max(uy,.25),h=clamp((L-A[1])/e,q.lo,q.hi);let a,b,m;if(e>0){a=Math.min(h,0)-q.lo;b=Math.max(h,0);m=.35*a*(q.lo+a/2)+b*b/2}else{a=Math.max(0,-h);const t=Math.max(h,0);b=q.hi-t;m=-.175*a*a+b*(t+q.hi)/2}
+      const w=.35*a+b*q.skin;if(w<.004)continue;m*=1/(.35*a+b);A[0]+=ux*m;A[1]+=uy*m;A[2]+=uz*m;c.vel(A,C);const x=C[0]-q.u,y=C[1],z=C[2]-q.w,V=Math.sqrt(x*x+y*y+z*z),k=V*(1-.5*clamp((V*V/(GRAV*Math.max(.15,q.d))-2)/10,0,1)),vs=x*R[0]+y*R[3]+z*R[6],vf=x*R[2]+y*R[5]+z*R[8],vu=x*ux+y*uy+z*uz;
+      const fs=-(650*k+60)*q.S*w*vs,ff=-(550*k+60)*q.F*w*vf,fu=-(500*Math.abs(vu)+400)*q.A*Math.min(1,b*8)*vu;c.push(R[0]*fs+R[2]*ff+ux*fu,R[3]*fs+R[5]*ff+uy*fu,R[6]*fs+R[8]*ff+uz*fu,A)}
+    // the lift. What's inside the cab counts against it
+    for(const q of K.float){const L=q.r.L;if(L<-1e8&&(q.solid||S.in<-1e8))continue;c.at(q.l,A);const e=q.H*uy,low=e<0?A[1]+e:A[1],t=Math.max(Math.abs(e),.2),o=clamp((L-low)/t,0,1),i=q.solid?0:clamp((S.in-low)/t,0,1);if(o===i)continue;const m=(o+i)/2,h=q.H*(e<0?1-m:m);A[0]+=ux*h;A[1]+=uy*h;A[2]+=uz*h;c.push(0,lb*q.A*q.H*(o-i),0,A)}
+    // the tires float too, each one a couple of hundred pounds, and spinning they're paddles. Not good ones, and worse when they're all the way under
+    for(let i=0;i<K.tires.length;i++){const q=K.tires[i];if(q.L<-1e8)continue;const w=this.wheels[i],p=w.c,s=clamp((q.L-p[1]+q.h)/(q.h+q.r),0,1);if(!s)continue;const b=w.b,a=w.a,g=s*s*(3-2*s);b.vel(p,C);const x=C[0]-q.u,y=C[1],z=C[2]-q.w,V=Math.sqrt(x*x+y*y+z*z),k=V*(1-.5*clamp((V*V/(GRAV*Math.max(.15,q.d))-2)/10,0,1)),n=x*a[0]+y*a[1]+z*a[2],fa=-390*q.side*g*k,ff=-300*q.front*s*k,d=(fa-ff)*n;
+      const il=1/(Math.hypot(a[0],a[2])||1),fx=-a[2]*il,fz=a[0]*il,u=w.om*q.roll-x*fx-z*fz,F=clamp(u*Math.abs(u)*95*q.wid*q.h,-420,420)*Math.min(1,s*2)*(1-.75*clamp(2*s-1,0,1));if(F)w.om-=clamp(F*q.roll*H/w.ax.a.wheel.I,-Math.abs(w.om)*.5,Math.abs(w.om)*.5);
+      b.push(ff*x+d*a[0]+fx*F,lb*q.V*g+ff*y+d*a[1],ff*z+d*a[2]+fz*F,p)}}
+  /* something that's meant to float. All of it holds air, and none of it leaks */
+  afloat(){const c=this.ch,P=this.P,K=this.hull,R=c.R,N=P.float.length;let deep=0;
+    for(let i=0;i<N;i++){const r=K.pads[i],p=P.float[i];if(r.L<-1e8)continue;c.at(p,A);const d=r.L-A[1]+.16;if(d<=0)continue;const k=Math.min(1,d/.42);deep+=k;c.vel(A,C);c.push(-(C[0]-r.u)*k*P.drag*.34/N,(P.total*GRAV*1.75*k-C[1]*k*P.drag*1.6)/N,-(C[2]-r.w)*k*P.drag*.34/N,A)}
     // afloat, the tires are paddles, and not good ones
-    if(P.boat&&deep>1)for(const w of this.wheels){const l=W.level?W.level(w.c[0],w.c[2]):W.water,o=w.ax.a.wheel;if(w.c[1]-o.R>l||!W.isWater(w.c[0],w.c[2]))continue;const R=c.R,v=w.b.v[0]*R[2]+w.b.v[1]*R[5]+w.b.v[2]*R[8],s=(w.om*(o.belt?.drive||o.R)-v),F=clamp(s*Math.abs(s)*95*o.wid*o.R,-420,420)*(w.lane?.55:1);w.b.push(R[2]*F,R[5]*F,R[8]*F,w.c);if(w.lane)w.om-=clamp(this.churn(w)*Math.sign(w.om)*H/o.I,-Math.abs(w.om),Math.abs(w.om))}
-    this.wet=deep/P.float.length;c.at(P.intake,A);if(!P.sealed&&!P.boat&&A[1]<(W.level?W.level(A[0],A[2]):W.water)&&W.isWater(A[0],A[2])){this.drown+=H;if(this.drown>.7&&!this.dead){this.dead=true;this.events.push(['drown'])}}else this.drown=0}
+    if(deep>1)for(let i=0;i<this.wheels.length;i++){const w=this.wheels[i],q=K.tires[i],o=w.ax.a.wheel;if(q.L<-1e8)continue;const v=(w.b.v[0]-q.u)*R[2]+w.b.v[1]*R[5]+(w.b.v[2]-q.w)*R[8],s=(w.om*(o.belt?.drive||o.R)-v),F=clamp(s*Math.abs(s)*95*o.wid*o.R,-420,420)*(w.lane?.55:1);w.b.push(R[2]*F,R[5]*F,R[8]*F,w.c);if(w.lane)w.om-=clamp(this.churn(w)*Math.sign(w.om)*H/o.I,-Math.abs(w.om),Math.abs(w.om))}
+    this.wet=deep/N}
 
   /* ---------- winch ---------- */
   hook(at){const w=this.winch;this.ch.at(this.P.fairlead,A);w.at=[...at];w.L=Math.hypot(at[0]-A[0],at[1]-A[1],at[2]-A[2])+.05;w.on=true;w.T=0;w.dbl=false;return w.L}
@@ -605,8 +673,8 @@ class Drive{
   // it quit. why: lug, flood, over
   quit(why){if(this.off||this.sim.dead||this.u.servo)return;this.off=why;this.crank=0;this.hush=.45;this.sim.events.push(['stall',this,why])}
   // touch the gas and the starter turns it over until it catches. One that's full of gas takes a while. One the wheels are already turning catches by itself. Stopped in gear, it holds the truck like a brake, up to a point
-  start(c,w){const u=this.u,s=this.sim,D=u.lungs.D;this.waste=this.air=this.foot=0;this.psi*=1-H*6;this.hush=Math.max(0,this.hush-H);const up=s.ch.R[4]>.3&&!this.hush,roll=up&&this.flood<.8&&!this.crank&&!this.slipping&&!this.neutral&&w>u.idle*.6;
-    if(roll||up&&(this.crank>0||c.throttle>.05)){if(!this.crank&&!roll)s.events.push(['crank',this]);this.crank+=H;if(roll||this.crank>(D?.95:.62)*(1+2*this.flood)){this.off='';this.crank=this.born=0;s.events.push(['fires',this]);this.we=Math.max(this.we,u.idle*.95);return u.Tmax*.3}return clamp((24-w)*u.J*40,0,u.Tmax*.4)}
+  start(c,w){const u=this.u,s=this.sim,D=u.lungs.D;this.waste=this.air=this.foot=0;this.psi*=1-H*6;this.hush=Math.max(0,this.hush-H);const up=s.ch.R[4]>.3&&!this.hush,damp=!D&&s.spark>.55,roll=up&&!damp&&this.flood<.8&&!this.crank&&!this.slipping&&!this.neutral&&w>u.idle*.6;
+    if(roll||up&&(this.crank>0||c.throttle>.05)){if(!this.crank&&!roll)s.events.push(['crank',this]);this.crank+=H;/* it'll turn over all day with a wet spark. It won't start */if(damp&&this.crank>1.7){this.crank=0;this.hush=1.1;return 0}if(roll||!damp&&this.crank>(D?.95:.62)*(1+2*this.flood)){this.off='';this.crank=this.born=0;s.events.push(['fires',this]);this.we=Math.max(this.we,u.idle*.95);return u.Tmax*.3}return clamp((24-w)*u.J*40,0,u.Tmax*.4)}
     return-u.drag*2.4*Math.tanh((this.slipping?w:this.out*this.G)/3)}
   /* your left foot, when you're the one shifting. Taking off and stopping, it's slipped for you. Once it's hooked up it stays hooked up, so too tall a gear lugs, and if a ledge stops the wheels short
      the motor's dead before the clutch is in */
@@ -621,7 +689,7 @@ class Drive{
     // on its lid the oil runs up into the cylinders, and it'll burn every bit of that when it's back on its wheels
     if(up<.3){s.oily=Math.min(45,s.oily+dt*(up<-.1?14:3));if(up<-.1){this.over+=dt;if(on&&this.over>1.6)this.quit('over')}}else this.over=0;
     // the last of the tank comes in gulps
-    const last=s.had<Infinity?clamp((1-s.burn/s.had)/.005,0,1):1,f=clamp((this.flood-.2)/.8,0,1),gulp=last<1&&Math.sin(s.time*9)+Math.sin(s.time*5.3)>1.2*last?.8:0;this.miss=on?Math.max(.6*f*f*(3-2*f),gulp):0;
+    const last=s.had<Infinity?clamp((1-s.burn/s.had)/.005,0,1):1,f=clamp((this.flood-.2)/.8,0,1),gulp=last<1&&Math.sin(s.time*9)+Math.sin(s.time*5.3)>1.2*last?.8:0;const wet=k.D?0:clamp((s.spark-.35)/.6,0,1);this.miss=on?Math.max(.6*f*f*(3-2*f),gulp,wet*wet*(3-2*wet)*(.66+.2*Math.sin(s.time*13)*Math.sin(s.time*5.3))):0;
     // it'll boil for a while and forgive you. Keep it there and the head moves, and then it's drinking its own coolant
     if(on&&s.temp>top){this.cook+=dt*clamp((s.temp-top)/5,.15,1.6);if(this.cook>k.seal*.55&&!this.told){this.told=true;s.events.push(['cooking',this])}if(this.cook>k.seal&&this.blown<1)this.pop()}else{this.cook=Math.max(0,this.cook-dt*.25);if(!this.cook)this.told=false}
     if(on&&this.blown>.5)s.cool=Math.min(s.cool,Math.max(.24,s.cool-dt*.0021));

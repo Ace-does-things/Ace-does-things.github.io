@@ -15,14 +15,14 @@ Object.assign(Tract.prototype,{
       roads:this.roads.map(r=>({id:r.id,kind:r.kind,name:r.name,no:r.no,to:r.to,off:r.off,into:r.into,len:r.len,tied:r.tied,via:r.via,n:r.pts.length,hits:r.hits.map(h=>({...h,log:h.log?at.get(h.log):undefined}))})),creeks:this.creeks.map(c=>({name:c.name,river:c.river,a:c.a,n:c.pts.length})),
       decks:this.decks,logs:this.logs,pads:this.pads,spots:this.spots,finds:this.finds||[],units:this.units,line:this.line||null,dir:this.lineDir||null,ends:this.ends_||null,high:this.high?[this.high.x,this.high.z,this.high.y]:null};
     for(const k in SMALL)o[k]=this[k].a;return o},
-  flatOnes:o=>[o.land,o.mix,o.lie,o.pond,o.lay,o.run,o.b0,o.b1,o.w0,o.w1,...o.wet.flatMap(w=>[w.p,w.d,w.s]),...Object.keys(SMALL).map(k=>o[k])].filter(Boolean).map(a=>a.buffer),
+  flatOnes:o=>[o.land,o.mix,o.lie,o.pond,o.lay,o.run,o.b0,o.b1,o.w0,o.w1,...o.wet.flatMap(w=>[w.i,w.p,w.d,w.s,w.r]),...Object.keys(SMALL).map(k=>o[k])].filter(Boolean).map(a=>a.buffer),
 
-  /* the water, as triangles ready to draw, in squares 256 m across so the ones you can't see don't get drawn. p: corners, measured from the middle of the sheet. d: how deep. s: how much a flood lifts it */
-  *ribbons(){const by=new Map(),lakes=new Map(),cx=this.cx,cz=this.cz,put=(t,sw)=>{const x=(t[0][0]+t[1][0]+t[2][0])/3,z=(t[0][2]+t[1][2]+t[2][2])/3;if(!this.has(x,z))return;const K=Math.floor(x/256)*4096+Math.floor(z/256),to=sw?by:lakes;let l=to.get(K);if(!l)to.set(K,l=[]);const n=(t[1][2]-t[0][2])*(t[2][0]-t[0][0])-(t[1][0]-t[0][0])*(t[2][2]-t[0][2]);l.push(n>0?t:[t[0],t[2],t[1]],sw)};
+  /* the water, as triangles ready to draw, in squares 256 m across so the ones you can't see don't get drawn. i: three corners to a triangle. p: where a corner is, measured from the middle of the sheet. d: how deep. s: how much a flood lifts it. r: how the water's moving there */
+  *ribbons(){const by=new Map(),lakes=new Map(),cx=this.cx,cz=this.cz,put=(t,sw)=>{const x=(t[0][0]+t[1][0]+t[2][0])/3,z=(t[0][2]+t[1][2]+t[2][2])/3;if(!this.has(x,z))return;const K=Math.floor(x/256)*4096+Math.floor(z/256),to=sw?by:lakes;let l=to.get(K);if(!l)to.set(K,l=[]);const n=(t[1][2]-t[0][2])*(t[2][0]-t[0][0])-(t[1][0]-t[0][0])*(t[2][2]-t[0][2]);l.push(t[0],t[n>0?1:2],t[n>0?2:1])};
     for(const _ of this.films((t,out)=>out||put(t,1),(x,z)=>this.has(x,z)))yield .93;
     // lakes: a flat sheet eight metres to the square, wherever the bottom is under it
     if(this.pond){const W=this.pond,at=(x,z,y)=>[x,y,z,y-this.height(x,z,1),0];for(let z=this.lz;z<this.lz+ASPAN;z+=8){yield .95;for(let x=this.lx;x<this.lx+ASPAN;x+=8){const y=Math.max(W.a[W.id(x,z)],W.a[W.id(x+8,z)],W.a[W.id(x,z+8)],W.a[W.id(x+8,z+8)]);if(y<-1e8)continue;const A=at(x,z,y),B=at(x+8,z,y),C=at(x+8,z+8,y),D=at(x,z+8,y);if(Math.max(A[3],B[3],C[3],D[3])<-.4)continue;if((x/8+z/8)&1){put([A,B,C],0);put([A,C,D],0)}else{put([A,B,D],0);put([B,C,D],0)}}}}
-    const o=[];for(const[lake,m]of[[false,by],[true,lakes]])for(const[K,l]of m){yield .97;const n=l.length/2,p=new Float32Array(n*9),d=new Float32Array(n*3),s=new Float32Array(n*3);let top=-1e9;for(let i=0;i<n;i++)l[i*2].forEach((v,k)=>{const c=i*3+k;p[c*3]=v[0]-cx;p[c*3+1]=v[1];p[c*3+2]=v[2]-cz;d[c]=v[3];s[c]=v[4];if(v[1]>top)top=v[1]});o.push({p,d,s,top,lake,x:(Math.floor(K/4096+.5)+.5)*256,z:(K-Math.floor(K/4096+.5)*4096+.5)*256})}return o},
+    const o=[];for(const[lake,m]of[[false,by],[true,lakes]])for(const[K,l]of m){yield .97;const a=Math.floor(K/4096+.5);o.push({...weave(l,cx,cz),lake,x:(a+.5)*256,z:(K-a*4096+.5)*256})}return o},
 
   // what a road surface is like changes with what it's built through, so this is asked the same way everywhere
   ground(x,z){return this.height(x,z)}
