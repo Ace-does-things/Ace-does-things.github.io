@@ -24,8 +24,7 @@ BANKS=dict(
   roll=[('rock1',4.6,11.6,.7,.5),('rock2',4,9,.4,.3),('rock6',2.2,6.2,.2,.4),('rock4',6,8.9,.1,.5),('rock5',8.6,12,.2,.7),('../real/rock',.5,9.5,.3,.6,.25)],
   bits=[('rock4',.2,5.8),('rock4',10,11.9),('rock5',.2,5),('rock_roll',1,4),('rock6',.8,2.2),('rock6',9.6,11.3)],
   spin=[('rock_spin1',.1,2.5),('rock_spin2',1.8,4.9),('rock_spin4',.3,8)],
-  hits=dict(knock=[('boulders',.97,1.3),('boulders',4.13,.24),('boulders',4.5,.4),('boulders',5.11,.4),('boulders',5.62,.4),('boulders',6.11,.5),('boulders',6.87,.3),('boulders',7.71,.35),('boulders',8.57,.4),('boulders',9.38,.42),('boulders',10.17,.5)],
-   slide=[('slide1',.9,1.6),('slide1',2.7,1.5),('slide2',3.3,1.9),('slide2',6.6,1.7)])),
+  hits=dict(slide=[('slide1',.9,1.6),('slide1',2.7,1.5),('slide2',3.3,1.9),('slide2',6.6,1.7)])),
  sand=dict(snap=.1,tone=(-9,-4,-2,-2,0,-2,-5,-9,-14),
   roll=[('sand1',3.8,10.8,.7,.3),('sand2',1.5,7.5,.5,.7)],spin=[('sand_spin',4.2,6.7),('sand_spin',8.8,11.8)]),
  mud=dict(snap=.35,least=.2,tone=(-10,-4,-2,-2,0,-1,-4,-8,-14),
@@ -40,17 +39,14 @@ BANKS=dict(
   roll=[('grass1',.3,2.9,.8,.5),('grass4',1.75,5,.5,.8),('grass4',7.2,9,.5,.6),('grass5',2.7,8.3,.7,.4),('grass6',4.7,7.9,.3,.5),('grass7',.4,9.6,.4,.4),('brush',4.3,7.9,.9,1)],
   bits=[('grass4',2,9.2),('../real/grass',1.5,9.6)]),
  duff=dict(snap=.4,tone=(-11,-5,-3,-2,-1,-1,-2,-5,-9),
-  roll=[('duff1',4.4,10.9,.4,.5),('duff2',4.4,9.9,.8,.3),('duff4',2.2,8,.2,.6,.12),('../real/dirt',.3,9.6,.5,.7)],bits=[('duff3',2,9.4),('duff4',2.2,8)],
-  hits=dict(snap=[('sticks',.67,.26),('sticks',3.53,.16),('sticks',4.73,.55),('sticks',6.54,.18),('sticks',8.26,.22),('sticks',9.03,.45),('sticks',10.34,.5),('sticks',12.6,.36),('sticks',13.17,.12)],
-   flick=[('twigs',.16,.2),('twigs',1.86,.14),('twigs',2.08,.1),('twigs',2.7,.14),('twigs',3.21,.14),('twigs',3.6,.15),('twigs',4.19,.13),('twigs',4.66,.12),('twigs',5.06,.14),('twigs',5.57,.13),('twigs',6.17,.12),('twigs',7.16,.12)],
-   scratch=[('scratch',3.5,1.6),('scratch',6.4,1.35),('scratch',8.1,1.6)])),
+  roll=[('duff1',4.4,10.9,.4,.5),('duff2',4.4,9.9,.8,.3),('duff4',2.2,8,.2,.6,.12),('../real/dirt',.3,9.6,.5,.7)],bits=[('duff3',2,9.4),('duff4',2.2,8)]),
  wood=dict(tone=(-4,0,0,-2,-4,-7,-12,-17,-23),
   roll=[('wood1',3.2,8.8,.3,.4),('wood2',1.4,7.4,.7,.7)],bits=[('planks',.7,3),('planks',5.4,8.2),('planks',10.3,12.6)],
   hits=dict(beam=[('beams',2.1,1.15),('beams',3.2,1.3),('beams',5.85,1.2),('beams',9.4,1.1),('beams',10.3,1.0)])),
  concrete=dict(snap=.1,tone=(-6,-1,0,-3,-4,-7,-13,-19,-26),roll=[('concrete',2,8,.6,.5)]),
  water=dict(snap=.15,tone=(-14,-9,-5,-3,0,-1,-3,-7,-12),
   roll=[('water1',3.4,10.6,.7,.7),('water2',.3,4.8,.2,.3),('../real/water',.2,3.8,.4,.4)],hits=dict(splash=[('splash1',5.5,1.6),('splash2',3.35,1.5),('splash2',7.98,1.5),('splash3',0,.8)])),
- # the truck itself, and what gets thrown up at it. Its roll is a plate dragging over rock
+ # the truck itself, and what gets thrown up at it. Its roll is a plate dragging over rock. Stones knocking together and sticks breaking are in here too, since more than one kind of ground needs them and this one's always open
  truck=dict(tone=(-22,-13,-6,-2,0,-1,-3,-9,-16),
   roll=[('drag1',2.7,3.9,.6,.5),('drag1',6.45,7.6,.6,.8),('drag3',.3,4.6,.6,.3),('../real/scrape',.2,2.4,.6,.7)],
   hits=dict(ping=[('ping1',.87,.3),('ping1',2.38,.28),('ping1',3.83,.28),('ping1',5.12,.26),('ping1',6.05,.26),('ping1',7.23,.28),('ping1',8.31,.28),('ping1',9.51,.28),('ping1',10.64,.18),('ping1',11.79,.14),('ping1',12.64,.35),('ping1',13.43,.35),('ping1',14.26,.35),('ping2',1.8,.3),('ping2',4.56,.35),('ping2',7.42,.35),('ping2',10.31,.35)],
@@ -62,6 +58,10 @@ BANKS=dict(
    chirp=[('bushings',8.4,.45),('bushings',8.86,.4),('bushings',10.17,.2)],
    groan=[('groans',2.6,.6),('groans',4.5,.34),('groans',6.1,1.05),('groans',7.35,.65)],
    rattle=[('rattles',1.08,.42),('rattles',1.41,.42),('rattles',2.56,.5),('rattles',3.17,.6),('rattles',7.83,.26),('rattles',8.42,.22),('rattles',9.36,.5),('rattles',10.18,.62),('rattles',12.04,.5),('rattles',12.54,.6),('rattles',13.22,.6)],
+   knock=[('boulders',.97,1.3),('boulders',4.13,.24),('boulders',4.5,.4),('boulders',5.11,.4),('boulders',5.62,.4),('boulders',6.11,.5),('boulders',6.87,.3),('boulders',7.71,.35),('boulders',8.57,.4),('boulders',9.38,.42),('boulders',10.17,.5)],
+   snap=[('sticks',.67,.26),('sticks',3.53,.16),('sticks',4.73,.55),('sticks',6.54,.18),('sticks',8.26,.22),('sticks',9.03,.45),('sticks',10.34,.5),('sticks',12.6,.36),('sticks',13.17,.12)],
+   flick=[('twigs',.16,.2),('twigs',1.86,.14),('twigs',2.08,.1),('twigs',2.7,.14),('twigs',3.21,.14),('twigs',3.6,.15),('twigs',4.19,.13),('twigs',4.66,.12),('twigs',5.06,.14),('twigs',5.57,.13),('twigs',6.17,.12),('twigs',7.16,.12)],
+   scratch=[('scratch',3.5,1.6),('scratch',6.4,1.35),('scratch',8.1,1.6)],
    tools=[('tools',1.18,.5),('tools',1.78,.6),('tools',5.11,.42),('tools',5.51,.6),('tools',6.11,.6),('tools',8.21,.5),('tools',8.72,.5),('tools',11.22,.5),('tools',11.77,.6),('toolbox',4.39,.4),('toolbox',7.49,.5),('toolbox',8.11,.55),('toolbox',9.15,.6),('toolbox',10.3,.36),('toolbox',10.68,.3)])))
 LEVEL=-26.  # how loud every stretch is made, in LUFS. That leaves room on top for the cracks, and the cracks are the whole point. How loud each kind of ground is against the others is grit.js's business
 
@@ -156,7 +156,7 @@ def bank(name):
             x=take(n,False);i=int(max(0,a-.004)*SR);x=signal.sosfiltfilt(signal.butter(2,45,'hp',fs=SR,output='sos'),x[max(0,i-SR//10):i+int((d+.1)*SR)])[min(i,SR//10):][:int(d*SR)];x=ends(x,.0015,min(.35*d,.16));x=hold(x*10**((-13-loudest(x))/20));s=lay(x);O.setdefault('hits',{}).setdefault(g,[]).append([put(s),put(len(x))])
     z=np.concatenate(parts+[np.zeros(int(.1*SR))]).astype('<f4');p=f'{OUT}/grit-{name}.mp4'
     subprocess.run(['ffmpeg','-y','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-ar',str(RATE),'-c:a','aac','-b:a',f'{KBPS}k','-movflags','+faststart','-map_metadata','-1','-fflags','+bitexact','-flags:a','+bitexact',p],input=z.tobytes(),check=True)
-    np.save(f'/tmp/grit_{name}.npy',z);return name,O,len(z)/SR,os.path.getsize(p)
+    return name,O,len(z)/SR,os.path.getsize(p)
 if __name__=='__main__':
     want=sys.argv[1:] or list(BANKS);path=OUT+'/grit.json';I=json.load(open(path)) if os.path.exists(path) else {}
     with ProcessPoolExecutor(os.cpu_count()) as ex:

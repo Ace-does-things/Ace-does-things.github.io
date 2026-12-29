@@ -13,43 +13,44 @@ const Grit={node:null,plain:false,files:new Map(),bags:{},q:[],c:Array.from({len
     [CONCRETE]:{roll:['concrete',.6],bits:['rock',.14,.3],spin:['rock',.7]},[GRASS]:{roll:['grass',.8],bits:['grass',.34,.10],spin:['dirt',.85],fling:.05,sticks:.25},water:{roll:['water',1.05]}}},
   // what a drive starts out needing, map by map, so the first few feet aren't quiet
   FIRST:{burn:['gravel','dirt'],granite:['gravel','rock'],idaho:['gravel','duff'],forest:['gravel','duff'],yard:['dirt','gravel'],red:['rock','sand'],snow:['snow','gravel']},
-  WHERE:{ping:'truck',spray:'truck',clunk:'truck',stop:'truck',thump:'truck',squeak:'truck',chirp:'truck',groan:'truck',rattle:'truck',tools:'truck',knock:'rock',slide:'rock',splat:'mud',snap:'duff',flick:'duff',scratch:'duff',beam:'wood',splash:'water'},
+  WHERE:{ping:'truck',spray:'truck',clunk:'truck',stop:'truck',thump:'truck',squeak:'truck',chirp:'truck',groan:'truck',rattle:'truck',tools:'truck',knock:'truck',snap:'truck',flick:'truck',scratch:'truck',slide:'rock',splat:'mud',beam:'wood',splash:'water'},
 
   /* ---------- opening and closing ---------- */
-  async start(){const S=Sound,ac=S.ac;if(!ac||this.ac===ac)return;this.ac=ac;this.files.clear();this.last=-9;for(const c of this.c)c.g=c.s=c.v=0;
-    const got=await S.mill;if(this.ac!==ac)return;this.plain=!got;if(got){const n=this.node=new AudioWorkletNode(ac,'grit',{numberOfInputs:0,numberOfOutputs:2,outputChannelCount:[2,2]});n.connect(S.world,0);n.connect(S.low,1);this.M=new Float32Array(141)}
+  async start(){const S=Sound,ac=S.ac;if(!ac||this.ac===ac)return;this.ac=ac;this.files.clear();this.last=-9;for(const c of this.c){c.g=c.s=c.v=0;c.rb=c.sb=-1}
+    const got=await S.mill;if(this.ac!==ac)return;if(this.plain=!got)return S.stock('ground');const n=this.node=new AudioWorkletNode(ac,'grit',{numberOfInputs:0,numberOfOutputs:2,outputChannelCount:[2,2]});n.connect(S.world,0);n.connect(S.low,1);this.M=new Float32Array(141);
     return Promise.all(['truck',...this.FIRST[App.map]||[]].map(n=>this.open(n)))},
-  leave(){this.ac=null;this.files.clear();this.sp.length=0;const n=this.node;this.node=null;if(n){n.port.postMessage('off');n.disconnect()}},
+  leave(){this.ac=null;this.files.clear();this.sp.length=this.q.length=0;if(this.plain)Sound.shut('ground');const n=this.node;this.node=null;if(n){n.port.postMessage('off');n.disconnect()}},
   list(){return this.index??=fetch('sound/grit.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(I=>this.I=I).catch(e=>{this.index=null;throw e})},
-  open(n){const ac=this.ac;let f=this.files.get(n);if(f||!ac)return f?.job;let i=0;for(const o of this.files.values())i=Math.max(i,o.i+1);f={i,n,ok:false,t:ac.currentTime};this.files.set(n,f);
+  open(n){const ac=this.ac;let f=this.files.get(n);if(f||!this.node)return f?.job;let i=0;for(const o of this.files.values())i=Math.max(i,o.i+1);f={i,n,ok:false,t:ac.currentTime};this.files.set(n,f);
     return f.job=this.read(n,f,ac).catch(e=>{console.warn('ground sound',n,e?.message||e);setTimeout(()=>{if(this.files.get(n)===f)this.files.delete(n)},2e4)})},
-  async read(n,f,ac){const I=(await this.list())[n];if(this.plain){const w=Sound.where||={},put=(k,l)=>l?.forEach((v,j)=>w[`${k}-${n}${j}`]={f:'grit-'+n,at:v[0]/32e3,len:v[1]/32e3});await Sound.library();(Sound.lib||={})['grit-'+n]={};put('roll',I.roll);put('spin',I.spin);for(const g in I.hits)put(g,I.hits[g]);await Sound.open('grit-'+n);f.ok=true;return}
+  async read(n,f,ac){const I=(await this.list())[n];
     const r=await fetch('sound/grit-'+n+'.mp4');if(!r.ok)throw Error(r.status);const raw=await r.arrayBuffer();
     // unpacked at the speed it was made at, that's a third less to hold on to than at the phone's own
     let b;try{b=await Tape.unpack(this.desk??=new(window.OfflineAudioContext||webkitOfflineAudioContext)(1,1,32000),raw.slice(0))}catch{b=await Tape.unpack(ac,raw)}
     // the same tick at .03 s that every library file starts with, to find where this phone's decoder put zero. Then short whole numbers, a few seconds' worth at a time, so it never holds up a frame
     const d=b.getChannelData(0),N=d.length,hz=b.sampleRate,pcm=new Int16Array(N);let m=0,k=0;for(let i=0;i<.15*hz;i++){const a=Math.abs(d[i]);if(a>m){m=a;k=i}}
     for(let i=0;i<N;){const e=Math.min(N,i+196608);for(;i<e;i++){const v=d[i]*32767;pcm[i]=v>32767?32767:v<-32767?-32767:v}await new Promise(r=>setTimeout(r))}
-    if(this.ac!==ac||this.files.get(n)!==f)return;this.node.port.postMessage({i:f.i,pcm,hz,zero:m>.3?k-.03*hz:0,roll:I.roll,spin:I.spin,bits:I.bits},[pcm.buffer]);f.ok=true},
+    if(this.ac!==ac||this.files.get(n)!==f)return;this.node.port.postMessage({i:f.i,pcm,hz,zero:m>.3?k-.03*hz:0,roll:I.roll,spin:I.spin,bits:I.bits},[pcm.buffer]);f.mb=N*2e-6;f.ok=true},
   // which number a kind of ground goes by, or -1 while it's still opening. Asking for it is what opens it
-  at(n,t){const f=this.files.get(n);if(!f){this.open(n);return-1}f.t=t;return f.ok?f.i:-1},
-  // keep the truck and four kinds of ground. Past that, whatever nobody's touched in a while goes
-  tidy(t){if(this.files.size<6)return;let old=null;for(const f of this.files.values())if(f.ok&&f.n!=='truck'&&t-f.t>30&&(!old||f.t<old.t))old=f;if(old){this.files.delete(old.n);this.node?.port.postMessage({i:old.i,gone:true})}},
+  at(n,t){if(!this.node)return-1;const f=this.files.get(n);if(!f){this.open(n);return-1}f.t=t;return f.ok?f.i:-1},
+  // open what's coming up before a tire gets there: a truck length ahead, and wherever it'll be in three seconds
+  ahead(sim,world,t){const{x,v,R}=sim.ch,K=this.K,back=v[0]*R[2]+v[2]*R[8]<-.3?-1:1;for(const[a,b]of[[x[0]+R[2]*7*back,x[2]+R[8]*7*back],[x[0]+v[0]*3,x[2]+v[2]*3]]){if(world.water!=null&&world.isWater(a,b))this.at('water',t);const k=K[world.surface?.(a,b)];if(k){this.at(k.roll[0],t);if(k.bits)this.at(k.bits[0],t)}}},
+  // hold on to about 16 MB. Past that, whatever no tire's touched in a while goes
+  tidy(t){let mb=0,old=null;for(const f of this.files.values()){mb+=f.mb||0;if(f.ok&&f.n!=='truck'&&t-f.t>20&&(!old||f.t<old.t))old=f}if(old&&mb>16){this.files.delete(old.n);this.node?.port.postMessage({i:old.i,gone:true})}},
 
   /* ---------- one-offs ---------- */
   // one of these, never the same one twice in a row. False if it isn't open yet, so whoever asked can do something else
-  hit(g,vol,rate=1,pan=0,inside=0){const n=this.WHERE[g],i=this.ac?this.at(n,this.ac.currentTime):-1,l=i>=0&&this.I?.[n].hits[g];if(!l||App.re)return false;if(vol<.012||this.q.length>7)return true;
-    let b=this.bags[g];if(!b?.length){const was=this.was_?.[g];b=this.bags[g]=l.map((_,k)=>k).sort(()=>Math.random()-.5);if(b.length>1&&b.at(-1)===was)b.reverse()}const k=b.pop();(this.was_??={})[g]=k;
-    if(this.plain)Sound.play(`${g}-${n}${k}`,{vol,rate,pan,bus:'world'});else this.q.push([i,l[k][0],l[k][1],vol,rate,pan,inside]);return true},
+  hit(g,vol,rate=1,pan=0,inside=0){if(this.plain){const l=this.OLD[g];if(!l)return false;if(vol>=.012)Sound.play(l[Math.random()*l.length|0],{vol:vol*1.5,rate,pan,bus:'world'});return true}const n=this.WHERE[g],i=this.ac?this.at(n,this.ac.currentTime):-1,l=i>=0&&this.I?.[n].hits[g];if(!l||App.re)return false;if(vol<.012||this.q.length>7)return true;
+    let b=this.bags[g];if(!b?.length){const was=this.was_?.[g];b=this.bags[g]=l.map((_,k)=>k).sort(()=>Math.random()-.5);if(b.length>1&&b.at(-1)===was)b.reverse()}const k=b.pop();(this.was_??={})[g]=k;this.q.push([i,l[k][0],l[k][1],vol,rate,pan,inside]);return true},
 
   /* ---------- thirty times a second ---------- */
   // T: the trailer, if there's one on the ball. Hands back what the rest of the sound needs to know: how fast it's rolling, how deep in water, and what the tracks are up to
   step(sim,T,cab,dt,t,cam,world){const K=this.kinds(),C=this.c,out=this.out??={},N=sim.wheels.length+(T?T.wheels.length:0),mean=(sim.P.total+(T?T.P.total:0))*GRAV/N,q=this.q,R=sim.ch.R,E=cam.matrixWorld.elements,side=(E[0]*R[0]+E[1]*R[3]+E[2]*R[6])*(cab?.55:.38),damp=sim.damp||0,any=p=>Math.random()<p*dt,rnd=Math.random;
-    let run=0,wet=0,clack=0,belts=0;q.length=0;for(const c of C){c.g=c.s=c.v=c.n=c.top=0;c.was=c.K;c.K=null}
+    let run=0,wet=0,clack=0,belts=0;for(const c of C){c.g=c.s=c.v=c.n=c.top=0;c.was=c.K;c.K=null}
     for(let j=0;j<2;j++){const S=j?T:sim;if(S)for(const w of S.wheels){if(w.air>.05)continue;const o=w.ax.a.wheel,v=Math.abs(w.om)*(o.belt?.drive||o.R),x=w.c[0],z=w.c[2],p=Math.min(1.8,w.N/mean),f=p*clamp(o.wid/.32,.7,1.6)/N*4,c=C[j*4+(!j&&w.ax.a.z<=0?2:0)+(w.side>0?1:0)];
       const under=world.water!=null&&w.c[1]-o.R<world.level(x,z)-.02&&world.isWater(x,z);run+=v/N;if(o.belt){clack+=v;belts++}if(under)wet+=f*Math.min(1,.12+v*.35);
       c.n+=p;c.v=Math.max(c.v,v);c.s=Math.max(c.s,w.slip);if(f>c.top){c.top=f;c.x=x;c.z=z;c.K=under?K.water:sim.white>.6&&w.surf!==WOODS?K[SNOW]:K[w.surf]||K[DIRT];c.size=clamp(Math.pow(.32/o.wid,.12)*Math.pow(.42/o.R,.25),.84,1.14)}c.g+=f;const cx=E[12]-x,cy=E[13]-w.c[1],cz=E[14]-z;c.d=Math.sqrt(cx*cx+cy*cy+cz*cz)}}
-    out.run=run;out.wet=wet;out.clack=clack;out.belts=belts;if(!this.node&&!this.plain)return out;if((this.look=(this.look||0)-dt)<0){this.look=4;this.tidy(t)}
+    out.run=run;out.wet=wet;out.clack=clack;out.belts=belts;if(!this.node&&!this.plain)return out;if((this.look=(this.look||0)-dt)<0){this.look=.4;this.ahead(sim,world,t);this.tidy(t)}
     let d0=99;for(const c of C)if(c.K)d0=Math.min(d0,c.d);const M=this.M;if(M)M.fill(0,0,85);
     for(let i=0;i<6;i++){const c=C[i],k=c.K;c.pan=(i&1?1:-1)*side;if(!k){c.up+=dt;c.mean+=(0-c.mean)*.1;if(M)M[1+i*12]=M[2+i*12]=M[3+i*12]=-1;continue}
       const v=c.v,s=c.s,fast=clamp((v-1)/7,0,1),near=1/(1+(c.d-d0)*.35),slip=clamp((s-.3)/2.4,0,1.2)*Math.min(1.3,c.n),
@@ -58,8 +59,8 @@ const Grit={node:null,plain:false,files:new Map(),bags:{},q:[],c:Array.from({len
       // both tires on this side on the same thing? Then it's one sound. Two of them at once is only a blur
       let g=Math.min(2,c.g);if(i<2&&C[i+2].K===k)g=0;else if((i===2||i===3)&&C[i-2].K===k)g=Math.hypot(g,Math.min(2,C[i-2].g)*.8);
       const roll=k===K.water?g*Math.min(1,.12+v*.35):g*Math.min(1.2,Math.pow(v/6.5,.7))*(.58+.84*rough),bits=(soak||k).bits,crunch=bits?near*Math.min(2.2,c.g)*go/(go+.3)*(1-.45*clamp((go-1.5)/7,0,1))*(.5+rough):0;
-      const rb=this.at(k.roll[0],t),bb=bits&&crunch>.01?this.at(bits[0],t):-1,sb=k.spin&&(slip>.01||damp>.3)?this.at(k.spin[0],t):-1,spin=k.spin?(slip+(k.fling&&damp>.3?.16*(damp-.3)*roll:0))*k.spin[1]:0;
-      if(M){const o=1+i*12;M[o]=rb;M[o+1]=bb;M[o+2]=sb;M[o+3]=rb<0?0:roll*k.roll[1];M[o+4]=bb<0?0:crunch*bits[1];M[o+5]=sb<0?0:spin;M[o+6]=go;M[o+7]=fast;M[o+8]=rough;M[o+9]=clamp(c.pan,-1,1);M[o+10]=c.size*(1-.05*damp);M[o+11]=bits?bits[2]:1}
+      const rb=this.at(k.roll[0],t),bb=bits&&crunch>.01?this.at(bits[0],t):-1,sb=k.spin&&(slip>.01||damp>.3)?this.at(k.spin[0],t):-1,spin=k.spin?(slip+(k.fling&&damp>.3?.16*(damp-.3)*roll:0))*k.spin[1]:0;if(rb>=0)c.rb=rb;if(sb>=0)c.sb=sb;
+      if(M){const o=1+i*12;M[o]=c.rb;M[o+1]=bb;M[o+2]=c.sb;M[o+3]=roll*k.roll[1];M[o+4]=bb<0?0:crunch*bits[1];M[o+5]=spin;M[o+6]=go;M[o+7]=fast;M[o+8]=rough;M[o+9]=clamp(c.pan,-1,1);M[o+10]=c.size*(1-.05*damp);M[o+11]=bits?bits[2]:1}
       c.roll=roll;c.spin=spin;
       /* ---- what the ground does to the truck, and what the truck does to the ground */
       const pan=clamp(c.pan+(rnd()-.5)*.5,-1,1),was=c.mean;c.mean+=(c.n-c.mean)*(1-Math.exp(-dt*5));
@@ -81,8 +82,10 @@ const Grit={node:null,plain:false,files:new Map(),bags:{},q:[],c:Array.from({len
     const tw=sim.tw||0,bend=Math.abs(tw-(this.tw??tw))/dt;this.tw=tw;if(bend>.02&&!(t<this.gr)&&any(1.5)){this.gr=t+4+8*rnd();this.hit('groan',Math.min(.2,.05+bend*1.2),.75+.4*rnd(),rnd()*.4-.2)}
     const up=sim.ch.v[1],g=Math.abs(up-(this.vy??up))/dt/GRAV;this.vy=up;if(g>.42&&!(t<this.rt)){this.rt=t+.12+.25*rnd();const h=(g-.3)*(.5+.7*rnd());if(cab)this.hit('rattle',Math.min(.26,h*.17),.85+.35*rnd(),rnd()*.8-.4,1);if(rnd()<(cab?.35:.7))this.hit('tools',Math.min(.2,h*.12),.85+.35*rnd(),rnd()*.4-.2)}
     // the bottom of it dragging
-    const rub=Math.max(sim.scrape,T?T.scrape*.85:0),drag=rub>.05?Math.min(1.7,rub*rub*2.1):0,truck=drag?this.at('truck',t):-1;this.drag=truck<0?0:drag;if(M){const o=73;M[o]=truck;M[o+1]=M[o+2]=-1;M[o+3]=this.drag;M[o+7]=.6;M[o+8]=rub;M[o+10]=.72+.4*rub}
-    if(this.plain)return this.plainly(),out;M[0]=q.length;for(let i=0;i<q.length;i++)for(let j=0;j<7;j++)M[85+i*7+j]=q[i][j];this.node.port.postMessage(M);return out},
-  // no sound thread on this one, so a stretch of each kind of ground goes around instead
-  plainly(){const L=this.lv??={};for(const k in L)L[k]=0;for(let i=0;i<6;i++){const c=this.c[i],k=c.K;if(!k)continue;const a='roll-'+k.roll[0]+'0';L[a]=Math.hypot(L[a]||0,c.roll*k.roll[1]);if(k.spin){const s='spin-'+k.spin[0]+'0';L[s]=Math.hypot(L[s]||0,c.spin)}}L['roll-truck0']=this.drag;for(const k in L)if(L[k]||Sound.loops.has(k)){Sound.bed(k,L[k],1,.09)}}
+    const rub=Math.max(sim.scrape,T?T.scrape*.85:0),drag=rub>.05?Math.min(1.7,rub*rub*2.1):0,truck=drag?this.at('truck',t):-1;this.drag=drag;if(M){const o=73;M[o]=truck;M[o+1]=M[o+2]=-1;M[o+3]=truck<0?0:drag;M[o+7]=.6;M[o+8]=rub;M[o+10]=.72+.4*rub}
+    if(this.plain)return this.plainly(),out;M[0]=q.length;for(let i=0;i<q.length;i++)for(let j=0;j<7;j++)M[85+i*7+j]=q[i][j];this.node.port.postMessage(M);q.length=0;return out},
+  // no sound thread on this one. The short loops the game used to have, and a few old knocks, stand in
+  OLD:{clunk:['clunk1','clunk2'],stop:['thud1','thud2'],thump:['thud1','thud2'],squeak:['creak1','creak2','creak3'],chirp:['creak1','creak3'],snap:['snap'],splash:['splash'],duff:'dirt',wood:'dirt',concrete:'rock',ice:'snow'},
+  plainly(){const L=this.lv??={},up=(k,v)=>{if(v)L[k]=Math.hypot(L[k]||0,v)};for(const k in L)L[k]=0;for(let i=0;i<6;i++){const c=this.c[i],k=c.K;if(!k)continue;const n=k.roll[0];up(this.OLD[n]||n,c.roll*k.roll[1]*.4);if(k.spin)up(k.stone||k===this.K[ICE]?'spin_rock':'spin_dirt',c.spin*.22)}
+    up('scrape',this.drag*.29);const q=clamp(.72+this.out.run*.075,.7,1.5);for(const k in L)if(L[k]||Sound.loops.has(k))Sound.bed(k,Math.min(.7,L[k]),q,.09)}
 };
