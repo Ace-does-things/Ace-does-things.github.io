@@ -7,7 +7,7 @@ sheet 6        Hoodoo Fork          46645bd5f56b 905feca6596f a382c0373a42 bdaef
 sheet 7        Blackwell Gulch      e4a88518843e ef36aa38eb00 bbfdae67cc8b 18710d0d0180 fdff93307bf4 e37a61efd9cb - 22 12 2 11683
 sheet 8        Ponderosa Creek      9b61834daf77 6f34d7845f27 af655eb56991 ccd6ac722595 4b984ec8b8e4 9269caa4f536 - 22 11 2 13713
 sheet 9        Saddle Creek         aea9546382dd 6549a40464ba bb2be688136d fcb72f58e8d1 a0a36b2e26e3 413c7ab3e986 - 26 9 5 14154
-sheet 10       Kettle Gulch         8ecc9e614ad1 8e65e5703c62 e97c74825502 4df97d219db5 1ed78aa991e0 98ba794b2e9f - 22 9 4 11998
+sheet 10       Kettle Gulch         8ecc9e614ad1 8e65e5703c62 e97c74825502 2e4a4f4bfaa3 1ed78aa991e0 98ba794b2e9f - 22 9 4 11998
 sheet 11       Ponderosa Gulch      ce6aa0dd3e40 c84fd937202c ada7c95e5c15 04479544b99d 02e750a26d9e 119e579cca1c - 26 13 3 10602
 sheet 12       Whiskey Gulch        12e261d48b77 2524e11001bf 67008c2805a6 4816bd6283e2 393861d26544 3b5fd1a8e58f - 23 10 1 11045
 sheet 13       Saddle Creek         46148bd5c5d9 f2c8e3e84cc6 dfb2491a7c0f 9e336ed0bf02 c9bd45d5c30d 3a021c6550eb - 22 12 3 12369
@@ -22,7 +22,7 @@ sheet 21       Ponderosa Gulch      3ad6abeb0a87 c0f3526dd383 d1767077d86b 4bd49
 sheet 22       Hemlock Gulch        7156b67cbd58 7238e9171dcd aff5e797fefa 192e50682ec6 6d9800b2d514 75725825ad69 - 26 12 7 12842
 sheet 23       Hemlock Creek        97a367b8edc3 d0a8a5a120c9 263884460d36 d1a927e36406 fee318948ed2 74530fffc71b - 24 12 7 13457
 sheet 24       Hoodoo Fork          ce85d08ca945 545d381fa2c1 c3ecd53bad10 c2de2540ceb7 07f95e9e47f4 d266c7f8cb56 - 23 12 6 11460
-sheet 25       Whiskey Creek        bbb45548d36a ffd5a653e635 7094cbfa5c09 9cccb4e35550 29225a521319 ec8a8772db46 - 27 11 4 13288
+sheet 25       Whiskey Creek        bbb45548d36a ffd5a653e635 7094cbfa5c09 66b7fcad5758 29225a521319 ec8a8772db46 - 27 11 4 13288
 sheet 26       Cutthroat Creek      edce38169cc6 5e5c10390aef fdbeeb4fa473 1a087e7703cc 5cfd5fb96615 a8e2e524c575 - 21 14 4 12377
 sheet 27       Hoodoo Creek         bfa7197ea64c 519a8a931e24 b98c40e20c78 1e08c48d7b3d f70dc01088bd 50b4070a1585 - 22 12 1 10008
 sheet 28       Elkhorn Fork         84b1ab3daaf9 15cd03944515 e42e18da65d5 b3649cf1f5c3 dcb8fb56d881 c484cabd5eba - 21 11 3 10889
@@ -32,18 +32,18 @@ sheet 31       Saddle Creek         ee301017a9e1 0f1951ea0922 ada9d52f8ae4 34ee8
 sheet 32       Granite Fork         c259b8050575 283853a72ca6 f0675086cff5 25984ae3f960 4b2a71842ff8 29cbc1bd0077 - 23 12 4 11704
 sheet 33       Cutthroat Creek      31d52a54bb68 7596fc8637cd 4c25f9e9148f d7575b1f1c2a 8d93a7ae5842 4cf26222c95a - 20 10 5 11498
 sheet 34       Saddle Fork          e04f4aa886d1 b2e9735d8c0a cfccbaa3c034 2f6680b379df 65d8e0093d78 fbd449361785 - 23 8 1 12826
-sheet 35       Miner Creek          2ca57ee0af11 349b1947f4ea f8852b15648e 615f4c11552d 79445b4fc1c6 7a3a29378345 - 23 12 3 11263
+sheet 35       Miner Creek          2ca57ee0af11 349b1947f4ea f8852b15648e 5075a853c0fd 79445b4fc1c6 7a3a29378345 - 23 12 3 11263
 sheet 36       Badger Gulch         8a83c27cfb87 6f2a25c7b88c 46e44770c54c d01f994f65c0 ace0f24476e4 938936c46897 - 21 12 3 11195
 sheet 37       Granite Fork         b549ee752df3 acdfa36128cd db1a98344c45 f9457b4bbe64 d16101b60092 4f0deb59e70d - 23 10 3 11743
 sheet 38       Thunder Gulch        bf735abed680 f484b2dda169 48d62f50e853 cb74413665c2 daeb942fb540 cf958ba5c0db - 26 10 2 12124
-sheet 39       Miner Creek          c61b27aa6ee7 55ab0a7513f2 1a4a3bb9261e 7d40d7dfe4aa dd7f81ee393d 1055aea08a0e - 24 12 3 11917
+sheet 39       Miner Creek          c61b27aa6ee7 55ab0a7513f2 1a4a3bb9261e 63988e235d70 dd7f81ee393d 1055aea08a0e - 24 12 3 11917
 sheet 40       Sagebrush Gulch      613801d3196d 3746e24bac98 6ce87785f2f2 ae7eee999135 d6302308333c d4a684c13f88 - 19 10 4 11273
 cedar          Thunder Creek        934d3ec75d0a 0bc0021de349 69791bf3088f 730bdbcc0bdc 65059ff488d9 c6cf3a173478 6c7ee96ab7c2 19 12 5 11274
 creek          Lookout Fork         b6bb8c3b5e52 ba22b4daf494 31898dfb1789 07bce5244e2f a03521649f1f 46030653c5f8 - 22 13 4 13356
-low range      Copper Fork          805a8ac91ce5 90b38bc1bbbe dc7c42fb0bb9 61963c76f377 eb9c2f3008d2 01e8bfe35ba6 - 22 12 4 11536
+low range      Copper Fork          805a8ac91ce5 90b38bc1bbbe b7de95236d6a 61963c76f377 eb9c2f3008d2 01e8bfe35ba6 - 22 12 4 11536
 burn cedar     Cutthroat Gulch      d070b6fede3f 81f53e16e155 4fb704f5fb23 d18c65079960 02bfc56b96a9 1de849ab01a2 - 23 14 5 10312
 burn moose     Larkspur Creek       f82fc2cf7574 875755adebe2 e65219e82d2d 7aad863a4752 ed3a56978c77 7c2365c00273 - 22 9 3 10322
 granite cedar  Ponderosa Basin      95e238554a89 aba810ea745d 3007d62c7d5d fe45e9cedc43 017b66c242e4 cad79ca406e1 fb98982f4260 11 10 0 6213
 granite pine   Hemlock Crags        1eb893d6b019 1e73db44dfb4 bdcbb2e92cea 6698e4697216 d76459e2c2f0 e1edb00dadbc - 10 10 0 6057
-sheet 10 burnt Kettle Gulch         8ecc9e614ad1 8e65e5703c62 be45ad58be6a 4df97d219db5 6c482e38d394 98ba794b2e9f - 22 9 4 11998
+sheet 10 burnt Kettle Gulch         8ecc9e614ad1 8e65e5703c62 be45ad58be6a 2e4a4f4bfaa3 6c482e38d394 98ba794b2e9f - 22 9 4 11998
 sheet 7 wet    Somewhere wet        5c909cf33469 492ed89cbd87 d7fc971b4a7d 5ccc59cd9a2e 86b902be8b4b f63e4d25c40f - 20 12 3 9503
