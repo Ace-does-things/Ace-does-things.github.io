@@ -79,7 +79,9 @@ const sinksTo=(P,k,p,deep)=>{const o=P.axles[0].wheel,q=P.rubber,air=P.psi+(q?q.
 const SITS={frame:.16,'skid plate':.12,slider:.115,'front bumper':.08,'rear bumper':.08,diff:.04,'axle tube':.045,fender:.12,door:.25,roof:.25,'bed corner':.12};
 
 /* what a hard hit does to each part of the body: how many newtons it shrugs off, how many more per metre of dent, and how deep it can go */
-const SOFT={fender:[7e3,2.1e5,.13],roof:[8e3,2.3e5,.15],door:[6e3,1.9e5,.12],'bed corner':[8e3,2.3e5,.12],'front bumper':[3.2e4,6e5,.06],'rear bumper':[3.2e4,6e5,.06]};
+const SOFT={fender:[7e3,2.1e5,.13],roof:[8e3,2.3e5,.15],door:[6e3,1.9e5,.12],'bed corner':[8e3,2.3e5,.12],'front bumper':[3.2e4,6e5,.06],'rear bumper':[3.2e4,6e5,.06]},
+  // a body that's glass fiber takes twice the hit before anything happens, and then it cracks. It doesn't fold up
+  GLASS=k=>k&&!(k[0]>2e4)?[k[0]*2.1,k[1]*2.4,.05]:k;
 
 /* ---------- the rays that feel the ground around each tire ---------- */
 const RAYS=21,RC=[],RS=[];for(let i=0;i<RAYS;i++){const a=(i-10)*10*Math.PI/180;RC.push(Math.cos(a));RS.push(Math.sin(a))}
@@ -92,9 +94,9 @@ const SLAB=.62,slab=(d,x,y,z,eye)=>{const a=x-d.x,b=z-d.z,t=a*d.ux+b*d.uz,s=a*d.
 class Sim{
   constructor(P,world){
     this.P=P;this.world=world;this.time=0;this.ch=new Body(P.mass,P.I);this.cars=[];this.wheels=[];this.springs=[];this.links=[];this.wraps=[];this.pins=[];this.ties=P.ties?.length?P.ties:null;this.axles=[];this.units=[];
-    this.skid=P.points.map(p=>({l:p.at,mu:p.mu??.42,k:p.k??1.6e5,u:[0,0,0],part:p.part,deep:0,soft:SOFT[p.part]}));this.steer=0;this.hs=P.helm?{rate:P.helm.rate[2],psi:0,shove:0,off:0,amp:0,t:0,want:0}:null;this.mode=0;this.psi=P.psi;this.events=[];this.scrape=0;this.bang=0;this.thin=1;this.oily=0;
+    this.skid=P.points.map(p=>({l:p.at,mu:p.mu??.42,k:p.k??1.6e5,u:[0,0,0],part:p.part,deep:0,soft:P.glass?GLASS(SOFT[p.part]):SOFT[p.part]}));this.steer=0;this.hs=P.helm?{rate:P.helm.rate[2],psi:0,shove:0,off:0,amp:0,t:0,want:0}:null;this.mode=0;this.psi=P.psi;this.events=[];this.scrape=0;this.bang=0;this.thin=1;this.oily=0;
     this.level=[0,0,0,0];this.winch={on:false,L:0,T:0,at:[0,0,0],dbl:false};this.chains=false;this.near=[];this.wet=0;this.drown=0;this.dead=false;this.sway=true;this.damp=0;this.white=0;this.burn=0;this.had=P.fuel?.kind==='reactor'||!P.fuel?.joules?Infinity:P.fuel.joules;this.temp=88;this.amb=16;this.cool=1;this.hot=1;this.brk=1;this.stop=1;this.soaked=0;this._b=0;this._n=0;this.cart=null;this.ball={on:false,ease:0,off:[0,0,0],ang:0};this.bumps=new Map();
-    P.axles.forEach((a,i)=>this.addAxle(a,i));P.units.forEach(u=>this.units.push(new Drive(u,this)));this.kBrake=clamp(P.brake*12,6e4,1.6e5);this.setPsi(P.psi);
+    if(P.lanes)this.lay(P);else P.axles.forEach((a,i)=>this.addAxle(a,i));P.units.forEach(u=>this.units.push(new Drive(u,this)));this.kBrake=clamp(P.brake*12,6e4,1.6e5);this.aired=P.axles.some(a=>!a.wheel.belt);this.setPsi(P.psi);
     // linked axles share their load in pairs, the way an equalizer or a hydraulic cross-link does
     /* the frame gives a little between the axles. tw: how far the front of it's rolled past the back. tws: how much of that each axle gets */
     this.tw=this.bow=0;this.fr=P.frame||null;if(this.fr){const z=P.axles.map(a=>a.z),f=Math.max(...z),r=Math.min(...z);this.fr.q??=H/.03;for(const a of this.axles)a.tws=(a.a.z-(f+r)/2)/Math.max(.5,f-r);for(const s of this.springs)s.out=s.b.home[0]+s.l[0]}
@@ -215,7 +217,7 @@ class Sim{
     const Q=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];
     const q=Q(Q([0,Math.sin(yaw/2),0,Math.cos(yaw/2)],[Math.sin(-pitch/2),0,0,Math.cos(-pitch/2)]),[0,0,Math.sin(roll/2),Math.cos(roll/2)]);
     const b=this.ch;b.q=q;b.frame();b.x=[x,0,z];b.v=[0,0,0];b.w=[0,0,0];this.tw=0;
-    P.axles.forEach(a=>{for(const w of[1,-1]){b.at([w*a.track/2,a.y,a.z],A);for(const[dx,dz]of[[0,0],[a.wheel.R*.6*s,a.wheel.R*.6*c],[-a.wheel.R*.6*s,-a.wheel.R*.6*c]])top=Math.max(top,g.ground(A[0]+dx,A[2]+dz)+a.wheel.R*(dx||dz?.8:1)-A[1])}});b.x[1]=top+.01;g.eye=1e9;
+    if(P.lanes)top=this.perch(b);else P.axles.forEach(a=>{for(const w of[1,-1]){b.at([w*a.track/2,a.y,a.z],A);for(const[dx,dz]of[[0,0],[a.wheel.R*.6*s,a.wheel.R*.6*c],[-a.wheel.R*.6*s,-a.wheel.R*.6*c]])top=Math.max(top,g.ground(A[0]+dx,A[2]+dz)+a.wheel.R*(dx||dz?.8:1)-A[1])}});b.x[1]=top+.01;g.eye=1e9;
     for(const c2 of this.cars){c2.q=[...q];c2.frame();c2.v=[0,0,0];c2.w=[0,0,0];b.at(c2.home,c2.x)}
     for(const w of this.wheels){w.om=0;w.uL=w.uB=0;w.brake.u=0;w.bed=null;w.z=w.zm=w.sink=0;w.mine=true;if(w.tip!=null){w.tip=undefined;w.tv=0}}for(const a of this.axles){a.twist=0;a.cu.u=0}for(const u of this.units)u.reset();this.winch.on=false;this.winch.T=0;this.steer=0;if(this.hs)Object.assign(this.hs,{want:0,shove:0,off:0,amp:0,stuck:0});this.drown=0;this.level.fill(0);/* right side up again, but a motor that quit is still one that quit */if(this.dead)for(const u of this.units)u.we=0;
     this.scrape=0;if(this.cart&&(this.ball.on||!Number.isFinite(this.cart.ch.x[1]))&&settle){const t=this.cart,h=this.P.hitch,l=h[2]-t.P.coupler[2];t.place(x+s*l,z+c*l,yaw,0);this.latch()}
@@ -228,7 +230,7 @@ class Sim{
   // engine heat, the tank, and wet brakes: things that change slowly, so they're worked out a few dozen times a second
   warm(dt){this._n=0;if(this.hs)this.helming(dt);this.wade(dt);{const W=this.world;let w=false;if(W.water!=null)for(const q of this.wheels)if(q.c[1]-q.ax.a.wheel.R*.3<(W.level?W.level(q.c[0],q.c[2]):W.water)&&W.isWater(q.c[0],q.c[2])){w=true;break}this.soaked=w?1:this.soaked*Math.exp(-dt*(.02+.075*Math.min(1,Math.hypot(this.ch.v[0],this.ch.v[2])/4)));this.stop=1-(1-(this.P.soak??1))*this.soaked}
     if(this.P.stops)this.stoke(dt);const used=(this.burn-this._b)/dt;this._b=this.burn;let full=0,rev=0;for(const u of this.units){full+=u.u.Pmax/(u.u.gain||.26);rev=Math.max(rev,u.we/u.u.wR)}const v=this.ch.v,x=clamp(used/full,0,1.3),air=Math.pow(clamp(.10+.32*clamp(rev,0,1)*(this.dead?0:1)+Math.hypot(v[0],v[2])/15,0,1),.6),open=clamp((this.temp-80)/11,.06,1),rad=this.P.rad;
-    if(rad)this.simmer(rad,dt,x,clamp(rev,0,1),Math.hypot(v[0],v[2]));else this.temp+=(1.12*(this.P.heat||1)*x-.0136*(this.P.cooling||1)*(this.P.fans?Math.max(air,.52):air)*open*(.06+.94*this.cool)*(this.temp-this.amb))*dt;if(this.temp<this.amb)this.temp=this.amb;const t=this.temp;this.hot=1-.7*clamp((t-120)/16,0,1);const top=rad?rad.boil:121;if(t>top&&!this.boil){this.boil=true;this.events.push(['boil'])}else if(t<top-17)this.boil=false;
+    if(rad)this.simmer(rad,dt,x,clamp(rev,0,1),Math.hypot(v[0],v[2]));else this.temp+=(1.12*(this.P.heat||1)*x-.0136*(this.P.cooling||1)*(this.P.fans?Math.max(air,.52):air)*open*(.06+.94*this.cool)*(this.temp-this.amb))*dt;if(this.temp<this.amb)this.temp=this.amb;const t=this.temp;this.hot=1-.7*clamp((t-120)/16,0,1);if(this.lv)this.stew(dt);const top=rad?rad.boil:121;if(t>top&&!this.boil){this.boil=true;this.events.push(['boil'])}else if(t<top-17)this.boil=false;
     if(this.burn>=this.had&&!this.dry){this.dry=true;this.dead=true;this.events.push(['dry'])}}
   /* steering somebody picked a piece at a time (steer.js). How fast the tires come around depends on the pump and the motor, and they only come around if there's more push than they're holding back.
      A tire that isn't rolling holds on a lot harder. One that's shoved back by a rock tries to turn itself, and if you can't hold it, it does.
@@ -251,7 +253,7 @@ class Sim{
   step(c){
     const ch=this.ch,W=this.world,R=ch.R;this.time+=H;this.span_();W.eye=this.span?ch.x[1]:1e9;if(++this._n>=16)this.warm(16*H);if(this.cart&&this.ball.on)this.tow();
     // steering box
-    const max=this.P.steerMax,hs=this.hs,rate=(hs?hs.rate:this.P.steerRate)*H;this.steer+=clamp(clamp(c.steer,-1,1)*max-this.steer,-rate,rate);if(hs){hs.want=c.steer;if(hs.shove)this.steer=clamp(this.steer+hs.shove*H,-max,max)}
+    const max=this.P.steerMax,hs=this.hs,rate=(hs?hs.rate:this.slew??this.P.steerRate)*H;this.steer+=clamp(clamp(c.steer,-1,1)*max-this.steer,-rate,rate);if(hs){hs.want=c.steer;if(hs.shove)this.steer=clamp(this.steer+hs.shove*H,-max,max)}
     // links
     for(const l of this.links){ch.at(l.A,A);l.b.at(l.B,B);const x=B[0]-A[0],y=B[1]-A[1],z=B[2]-A[2],d=Math.sqrt(x*x+y*y+z*z),i=1/d;ch.vel(A,C);l.b.vel(B,D);
       const v=((D[0]-C[0])*x+(D[1]-C[1])*y+(D[2]-C[2])*z)*i;let F;if(l.slack){const e=d-l.L,o=Math.abs(e)-l.slack;F=o>0?Math.sign(e)*(l.soft*l.slack+l.k*o)+l.c*v:l.soft*e+l.c*.04*v}else F=l.k*(d-l.L)+l.c*v;const fx=F*x*i,fy=F*y*i,fz=F*z*i;l.F=F;ch.push(fx,fy,fz,A);l.b.push(-fx,-fy,-fz,B)}
@@ -265,7 +267,7 @@ class Sim{
     for(const s of this.springs){s.b.at(s.l,A);s.s=ux*(A[0]-ch.x[0])+uy*(A[1]-ch.x[1])+uz*(A[2]-ch.x[2])-s.y;s.b.vel(A,B);ch.vel(A,C);s.v=ux*(B[0]-C[0])+uy*(B[1]-C[1])+uz*(B[2]-C[2])}
     if(this.tw)for(const s of this.springs)s.s-=this.tw*s.ax.tws*s.out;
     const ties=this.ties;if(ties)this.share(ties);
-    for(const a of this.axles){if(a.shoved)a.shoved=Math.max(0,a.shoved-H*.02);const l=a.sp[0],r=a.sp[1],bar=this.sway?a.a.susp.sway||0:0,mean=(l.s+r.s)/2;
+    for(const a of this.axles){if(a.shoved)a.shoved=Math.max(0,a.shoved-H*.02);if(!a.sp.length)continue;const l=a.sp[0],r=a.sp[1],bar=this.sway?a.a.susp.sway||0:0,mean=(l.s+r.s)/2;
       for(const s of a.sp){const act=this.P.active?this.level[(a.a.z>0?0:2)+(s.side>0?0:1)]:0;
         const e=a.pair?(s.s*.35+a.pair.sp[s.side>0?0:1].s*.35+s.s*.3):ties?s.e:s.s;
         let F=Math.max(0,s.F0+act+(ties?s.tie:0)+s.k*e*(e>0?1+s.rise*e/s.up:1))+(s.v>0?s.cb:s.cr)*s.v+bar*(s.s-mean);
@@ -282,7 +284,7 @@ class Sim{
     // engine, gears, diffs, shafts, brakes
     for(const e of this.units)if(e.crank>0){c={...c,park:true};break} // nobody lets it roll back while they're cranking it
     {const th=c.throttle;for(let i=0;i<this.units.length;i++){if(c.per)c.throttle=c.per[i];this.units[i].step(c)}c.throttle=th}
-    if(this.P.skid)this.pivot(c);
+    if(this.P.skid)this.pivot(c);else if(this.P.levers)this.levers(c);
     const cut=c.cut&&this.P.cutting?c.cut:0;for(const a of this.axles){if(!a.a.driven)a.T=0;for(const w of a.w){const wa=this.relSpin(w),cap=Math.max(w.stop&&!c.park?w.stop.cap*c.brake*this.brk:this.P.brake*(c.park?1.2:c.brake*this.brk*this.stop),cut?this.cuts(w,cut):0)+(a.sag?a.sag*2400:0)+(a.strip&&!a.free?170:0),b=w.brake;
       let Tb=0;if(cap>1)Tb=slip(b,wa,this.kBrake,this.kBrake*.004,cap);else b.u=0;if(w.stop)w.stop.J+=Math.abs(Tb*wa);const T=w.T-Tb+w.Tg;w.om+=T*H/w.ax.a.wheel.I;
       const S=w.b.R;w.b.spin(Tb*S[0],Tb*S[3],Tb*S[6]);if(!Number.isFinite(w.om))w.om=0;w.om=clamp(w.om,-400,400);w.roll+=w.om*H}}
@@ -291,7 +293,7 @@ class Sim{
     W.eye=this.span?ch.x[1]:1e9;this.trees();this.water();this.rope(c);if(this.P.slop)this.slosh();{const v=ch.v,q=this.P.air*Math.sqrt(v[0]*v[0]+v[1]*v[1]+v[2]*v[2]);ch.f[0]-=q*v[0];ch.f[1]-=q*v[1];ch.f[2]-=q*v[2]}
     ch.step(H);for(const b of this.cars)b.step(H);W.eye=1e9;
     // the trailer has its own brakes. They come on with yours, and stay on when it's standing by itself
-    if(this.cart&&!(this.rest>1)){const k=this.cc??={throttle:0,brake:0,steer:0,park:false,reel:0};k.brake=this.ball.on?Math.max(c.brake*.8,c.park?.9:0):1;this.cart.step(k);
+    if(this.cart&&!(this.rest>1)){const k=this.cc??={throttle:0,brake:0,steer:0,park:false,reel:0};if(this.P.joint){k.brake=c.brake;k.park=c.park}else k.brake=this.ball.on?Math.max(c.brake*.8,c.park?.9:0):1;this.cart.step(k);
       // left on its own long enough to stop rocking, it doesn't need working out anymore
       if(!this.ball.on){const v=this.cart.ch.v;this.rest=v[0]*v[0]+v[1]*v[1]+v[2]*v[2]<2e-5?(this.rest||0)+H:0}}}
 
@@ -307,7 +309,7 @@ class Sim{
   /* ---------- the ball ---------- */
   tow(){const t=this.cart,b=this.ball,ch=this.ch,k=t.ch,R=ch.R,S=k.R;ch.at(this.P.hitch,A);k.at(t.P.coupler,B);ch.vel(A,C);k.vel(B,D);let x=B[0]-A[0],y=B[1]-A[1],z=B[2]-A[2];
     if(b.ease>0){b.ease=Math.max(0,b.ease-H/.9);const e=b.ease*b.ease*(3-2*b.ease),o=b.off;x-=e*(R[0]*o[0]+R[1]*o[1]+R[2]*o[2]);y-=e*(R[3]*o[0]+R[4]*o[1]+R[5]*o[2]);z-=e*(R[6]*o[0]+R[7]*o[1]+R[8]*o[2])}
-    const K=2.2e6,V=9e3,fx=K*x+V*(D[0]-C[0]),fy=K*y+V*(D[1]-C[1]),fz=K*z+V*(D[2]-C[2]);ch.push(fx,fy,fz,A);k.push(-fx,-fy,-fz,B);b.F=[fx,fy,fz];
+    const K=2.2e6,V=9e3,fx=K*x+V*(D[0]-C[0]),fy=K*y+V*(D[1]-C[1]),fz=K*z+V*(D[2]-C[2]);ch.push(fx,fy,fz,A);k.push(-fx,-fy,-fz,B);b.F=[fx,fy,fz];if(this.P.joint)return this.bend(t,b);
     // it swings freely until something runs out of room: the tongue against the bumper, or the coupler against the ball
     const turn=(ax,ay,az,ang,lim)=>{const o=Math.abs(ang)-lim;if(o<=0)return;const w=(k.w[0]-ch.w[0])*ax+(k.w[1]-ch.w[1])*ay+(k.w[2]-ch.w[2])*az,T=-Math.sign(ang)*Math.min(4e4,o*1.6e5)-4e3*w;k.spin(T*ax,T*ay,T*az);ch.spin(-T*ax,-T*ay,-T*az)};
     const ux=R[1],uy=R[4],uz=R[7],px=R[2],py=R[5],pz=R[8],lx=R[0],ly=R[3],lz=R[6],qx=S[2],qy=S[5],qz=S[8];b.ang=Math.atan2(qx*lx+qy*ly+qz*lz,qx*px+qy*py+qz*pz);turn(ux,uy,uz,b.ang,this.P.fold);
@@ -322,7 +324,7 @@ class Sim{
     if(Math.abs(st)>.12)return Math.sign(st)===w.side?P.brake*1.7*pull:0;const d=Math.abs(w.om)-Math.abs(mate.om);return d>.8?P.brake*pull*Math.min(1,(d-.8)/2):0}
 
   /* no steering axle at all. A pump on each side speeds one side up and slows the other down by the same amount, so it can turn standing still. It drags the tires sideways to do it */
-  pivot(c){if(this.dead||c.park)return;const P=this.P,st=this.steer/P.steerMax,ch=this.ch,v=Math.abs(ch.v[0]*ch.R[2]+ch.v[2]*ch.R[8]);if(Math.abs(st)<.02&&v<.05)return;for(const a of this.axles){if(!a.a.driven)continue;const[l,r]=a.w,rd=l.ax.a.wheel.belt?.drive||l.ax.a.wheel.R,want=-st*(1.15+.22*v)*2/rd*(this.units[0].reverse?-1:1),top=P.total*GRAV/(2*this.axles.length)*1.15*rd,T=clamp((want-(l.om-r.om))*top*.55,-top,top);l.om+=T*H/l.ax.a.wheel.I;r.om-=T*H/r.ax.a.wheel.I}}
+  pivot(c){if(this.dead||c.park)return;const P=this.P,st=this.steer/P.steerMax,ch=this.ch,v=Math.abs(ch.v[0]*ch.R[2]+ch.v[2]*ch.R[8]);if(Math.abs(st)<.02&&v<.05)return;for(const a of this.axles){if(!a.a.driven)continue;const[l,r]=a.w,rd=l.ax.a.wheel.belt?.drive||l.ax.a.wheel.R,want=-st*(1.15+.22*v)*2/rd*(this.units[0].reverse?-1:1),top=P.total*GRAV/(2*(l.lane?1:this.axles.length))*1.15*rd,T=clamp((want-(l.om-r.om))*top*.55,-top,top);l.om+=T*H/l.ax.a.wheel.I;r.om-=T*H/r.ax.a.wheel.I}}
   relSpin(w){const f=w.b,a=w.a;return w.om-(f.w[0]*a[0]+f.w[1]*a[1]+f.w[2]*a[2])}
 
   // the soft stuff's only worked out 60 times a second, so in between it goes down a little at a time
@@ -330,7 +332,7 @@ class Sim{
 
   /* ---------- a tire: 63 springs feeling the ground, one patch of rubber gripping it ---------- */
   tire(w){
-    if(w.ax.a.wheel.belt)return this.belt(w);const o=w.ax.a.wheel,b=w.b,S=b.R,g=w.bed||this.world,Rt=o.R,sw=w.ax.a.steer?this.wheelAngle(w):this.bow&&w.ax.tws<-.4?this.bow*this.lean*.05:0;w.steer=sw;
+    if(w.ax.a.wheel.belt)return w.lane?this.lane(w):this.belt(w);const o=w.ax.a.wheel,b=w.b,S=b.R,g=w.bed||this.world,Rt=o.R,sw=w.ax.a.steer?this.wheelAngle(w):this.bow&&w.ax.tws<-.4?this.bow*this.lean*.05:0;w.steer=sw;
     const cs=Math.cos(sw),sn=Math.sin(sw),a=w.a;a[0]=S[0]*cs-S[2]*sn;a[1]=S[3]*cs-S[5]*sn;a[2]=S[6]*cs-S[8]*sn;if(w.ax.sag){const q=w.ax.sag*w.side,k=1/Math.sqrt(1+q*q);a[0]=(a[0]+S[1]*q)*k;a[1]=(a[1]+S[4]*q)*k;a[2]=(a[2]+S[7]*q)*k}const c=b.at(w.l,w.c);
     let dx=a[0]*a[1],dy=a[1]*a[1]-1,dz=a[2]*a[1],q=Math.sqrt(dx*dx+dy*dy+dz*dz);if(q<.05){dx=S[1];dy=S[4];dz=S[7];q=1}dx/=q;dy/=q;dz/=q;
     const ex=a[1]*dz-a[2]*dy,ey=a[2]*dx-a[0]*dz,ez=a[0]*dy-a[1]*dx; // the way the tread moves at the bottom when rolling forward
@@ -409,8 +411,12 @@ class Sim{
   sags(a,k){a.shoved=(a.shoved||0)+(k-1)*H;if(a.shoved<.006)return;const was=a.sag||0;a.sag=Math.min(.085,was+(k-1)*H*3.4);a.felt=(a.felt||0)+a.sag-was;if(a.felt>.011){a.felt=0;this.events.push(['sag',a])}}
   // the same thing, for the frame. Once it's bent the back axle doesn't sit square to the front one, and it goes down the road a little sideways
   bows(k){this.shook=(this.shook||0)+(k-1)*H;if(this.shook<.006)return;const was=this.bow;this.bow=Math.min(1,was+(k-1)*H*40);if(!this.lean)this.lean=this.springs.reduce((n,s)=>n+s.F*s.out,0)>0?1:-1;if(was<.12&&this.bow>=.12)this.events.push(['frame',this])}
+  // every wheel and axle under it, the back half's too if it comes in two
+  get all(){return this.both||this}
+  // how much further one side's worked than the other, in metres at the tire
+  flexed(a){const[l,r]=a.sp;if(!l){const[p,q]=a.w.map(w=>w.lane.s),n=p.length,h=n>>1;let m=0;for(let j=a.i?h:0;j<(a.i?n:h);j++)m=Math.max(m,Math.abs(p[j]-q[j]));return m}return Math.abs(l.s-r.s)*(a.solid?a.a.track/(2*a.a.susp.perch):1)}
   // everything wrong with the axles and the frame, put right
-  right(){this.bow=this.shook=this.lean=0;for(const a of this.axles){a.strip=a.free=false;a.cut=null;a.sag=a.chew=a.felt=a.shoved=0}}
+  right(){this.bow=this.shook=this.lean=0;for(const a of this.all.axles){a.strip=a.free=false;a.cut=null;a.sag=a.chew=a.felt=a.shoved=0}}
   // a wheel shoved back hard enough bends the tie rod, and from then on that tire points somewhere of its own
   knuckle(w,F){w.kp=(w.kp||0)+(F-(w.kp||0))*.05;const o=Math.abs(w.kp)/w.ax.a.tie-1;if(o<=0){w.give=Math.max(0,(w.give||0)-H*.5);return}w.give=(w.give||0)+o*H;if(w.give>.0035){w.give=-.12;const was=w.bent||0;w.bent=clamp(was-Math.sign(w.kp)*w.side*clamp(.035+.05*o,.035,.09),-.15,.15);if(Math.abs(w.bent-was)>.004)this.events.push(['bent',w])}}
   wheelAngle(w){return this.aimed(w)+(w.bent||0)+(this.hs?this.hs.off:0)}
@@ -455,14 +461,14 @@ class Sim{
       // the trunk against the body, as a rectangle seen from above
       B[0]=t.x;B[2]=t.z;B[1]=c.x[1];c.toLocal(B,A);const ov=Math.min(P.half+t.r-Math.abs(A[0]),A[2]>0?P.nose+t.r-A[2]:P.tail+t.r+A[2]);
       if(ov>0&&c.R[4]>.4){const side=P.half+t.r-Math.abs(A[0])<(A[2]>0?P.nose+t.r-A[2]:P.tail+t.r+A[2]),lx=side?-Math.sign(A[0]):0,lz=side?0:-Math.sign(A[2]),R=c.R;const px=t.x,pz=t.z;D[0]=px;D[1]=c.x[1];D[2]=pz;c.vel(D,C);const nx=R[0]*lx+R[2]*lz,nz=R[6]*lx+R[8]*lz,vn=C[0]*nx+C[2]*nz,F=Math.min(9e4,Math.max(0,2.2e5*ov-9e3*vn)),tx=C[0]-vn*nx,tz=C[2]-vn*nz,f=.35*F/(Math.hypot(tx,tz)+.05);if(this.snaps(t,-vn,true))continue;c.push(nx*F-tx*f,0,nz*F-tz*f,D);if(vn<-.6)this.bang=Math.max(this.bang,-vn*.8);
-        if(F>9e3&&P.soft!==false){const e=Math.min(.16,(F-9e3)/3.2e5),was=this.bumps.get(t)||0;if(e>was+.016){this.bumps.set(t,e);this.events.push(['dent',{at:side?[Math.sign(A[0])*P.half,(P.rock+P.hood)/2,clamp(A[2],-P.tail+.1,P.nose-.1)]:[clamp(A[0],-P.half+.1,P.half-.1),(P.rock+P.hood)/2,A[2]>0?P.nose-.12:-P.tail+.05],n:[lx,0,lz],d:e,part:side?'side':A[2]>0?'nose':'tail',tall:true}])}}}
+        if(F>9e3&&P.soft!==false){const e=Math.min(P.glass?.05:.16,(F-9e3)/3.2e5),was=this.bumps.get(t)||0;if(e>was+.016){this.bumps.set(t,e);this.events.push(['dent',{at:side?[Math.sign(A[0])*P.half,(P.rock+P.hood)/2,clamp(A[2],-P.tail+.1,P.nose-.1)]:[clamp(A[0],-P.half+.1,P.half-.1),(P.rock+P.hood)/2,A[2]>0?P.nose-.12:-P.tail+.05],n:[lx,0,lz],d:e,part:side?'side':A[2]>0?'nose':'tail',tall:true}])}}}
       for(const w of this.wheels){const p=w.c,dx=p[0]-t.x,dz=p[2]-t.z,a=w.a,l=dx*a[0]+dz*a[2],fxx=-a[2],fzz=a[0],s=dx*fxx+dz*fzz,o=w.ax.a.wheel,ex=o.wid/2+t.r-Math.abs(l),ez=o.R*.92+t.r-Math.abs(s);if(ex<=0||ez<=0)continue;
         const k=ex<ez?[a[0]*Math.sign(l),a[2]*Math.sign(l),ex]:[fxx*Math.sign(s),fzz*Math.sign(s),ez],vn=w.b.v[0]*k[0]+w.b.v[2]*k[1],F=Math.min(6e4,Math.max(0,1.4e5*k[2]-3e3*vn));if(this.snaps(t,-vn))break;w.b.push(k[0]*F,0,k[1]*F,p)}}}
 
   water(){const W=this.world;this.wet=0;if(W.water==null)return;const c=this.ch,P=this.P;let deep=0;
     for(const p of P.float){c.at(p,A);const d=(W.level?W.level(A[0],A[2]):W.water)-A[1]+(P.boat?.16:0);if(d>0&&this.world.isWater(A[0],A[2])){const k=Math.min(1,d/(P.boat?.42:.6));deep+=k;c.vel(A,C);const n=P.float.length,D=P.boat?.34:1;c.push(-C[0]*k*P.drag*D/n,(P.total*GRAV*(P.boat?1.75:.34*P.mass/P.total)*k-C[1]*k*P.drag*(P.boat?1.6:1))/n,-C[2]*k*P.drag*D/n,A)}}
     // afloat, the tires are paddles, and not good ones
-    if(P.boat&&deep>1)for(const w of this.wheels){const l=W.level?W.level(w.c[0],w.c[2]):W.water,o=w.ax.a.wheel;if(w.c[1]-o.R>l||!W.isWater(w.c[0],w.c[2]))continue;const R=c.R,v=w.b.v[0]*R[2]+w.b.v[1]*R[5]+w.b.v[2]*R[8],s=(w.om*(o.belt?.drive||o.R)-v),F=clamp(s*Math.abs(s)*95*o.wid*o.R,-420,420);w.b.push(R[2]*F,R[5]*F,R[8]*F,w.c)}
+    if(P.boat&&deep>1)for(const w of this.wheels){const l=W.level?W.level(w.c[0],w.c[2]):W.water,o=w.ax.a.wheel;if(w.c[1]-o.R>l||!W.isWater(w.c[0],w.c[2]))continue;const R=c.R,v=w.b.v[0]*R[2]+w.b.v[1]*R[5]+w.b.v[2]*R[8],s=(w.om*(o.belt?.drive||o.R)-v),F=clamp(s*Math.abs(s)*95*o.wid*o.R,-420,420)*(w.lane?.55:1);w.b.push(R[2]*F,R[5]*F,R[8]*F,w.c);if(w.lane)w.om-=clamp(this.churn(w)*Math.sign(w.om)*H/o.I,-Math.abs(w.om),Math.abs(w.om))}
     this.wet=deep/P.float.length;c.at(P.intake,A);if(!P.sealed&&!P.boat&&A[1]<(W.level?W.level(A[0],A[2]):W.water)&&W.isWater(A[0],A[2])){this.drown+=H;if(this.drown>.7&&!this.dead){this.dead=true;this.events.push(['drown'])}}else this.drown=0}
 
   /* ---------- winch ---------- */
@@ -478,7 +484,7 @@ class Sim{
 // how much of the fuel finds air to burn with. All of it while there's plenty, and never more than there is
 const LIT=r=>r/Math.pow(1+Math.pow(r,8),.125),w_=(w,u)=>clamp(w/u.wR,.12,1);
 class Drive{
-  constructor(u,sim){this.u=u;this.sim=sim;this.mend();this.ax=u.axles.map(i=>sim.axles[i]);this.gear=1;this.range=u.cases.length-1;this.reverse=false;this.neutral=false;this.reset();this.auto=true;this.wait=0}
+  constructor(u,sim){this.u=u;this.sim=sim;this.mend();this.ax=u.axles.map(i=>sim.axles[i]||sim.cart.axles[i-sim.axles.length]);this.gear=1;this.range=u.cases.length-1;this.reverse=false;this.neutral=false;this.reset();this.auto=true;this.wait=0}
   reset(){this.we=this.u.idle||0;this.out=0;this.G=0;this.psi=this.full=0;this.slipping=!this.u.servo;this.T=0;this.shiftT=0;this.limit=false;this.off='';this.was=this.we;this.waste=this.foot=this.fed=this.hush=0;this.told=false;this.air=this.crank=this.flood=this.miss=this.beat=this.rock=this.gas=this.over=0;this.rich=.2;this.born=9;this.grip=this.bite=this.rip=0;this.puff={soot:0,oil:0,raw:0,steam:0,fog:0,flow:0,hot:.3}}
   get ratio(){const u=this.u;return(this.reverse?-(u.reverse||u.gears[0]):u.gears[this.gear-1])*u.cases[this.range]}
   torqueAt(w){const u=this.u;if(u.servo)return Math.min(u.Tmax,u.Pmax/Math.max(1,Math.abs(w)));const T=this.dyno(w);return u.lungs?T*this.burns(1,w):T}
@@ -519,12 +525,12 @@ class Drive{
       if(!L.broke&&!R.broke){a.twist+=(inn-(wl+wr)/2)*H;T=2*K*a.twist+A0.shaftC*(inn-(wl+wr)/2);const Tc=this.couple(a,wl-wr,T);TL=T/2-Tc;TR=T/2+Tc}
       else if(L.broke&&R.broke){a.twist=0}
       else{const w=L.broke?R:L,ww=L.broke?wr:wl,cap=this.lockCap(a,0);a.twist+=(inn-ww)*H;T=K*a.twist+A0.shaftC*(inn-ww);if(Math.abs(T)>cap){T=clamp(T,-cap,cap);a.twist=T/K}if(L.broke)TR=T;else TL=T}
-      L.T=TL;R.T=TR;a.T=T;const Td=a.Td=T/q;load+=Td;
+      L.T=TL;R.T=TR;a.T=T;const Td=a.Td=T/q;load+=Td+(a.pull||0)/q;
       // both shafts pull on the one ring gear. Put stronger shafts in it and this is what's next
       if(A0.ring){const r=Math.abs(T)/A0.ring;a.strain=r;if(r>1){a.chew=(a.chew||0)+(r-1)*H;if(a.chew>.016){a.strip=true;a.chew=a.twist=0;s.events.push(['ring',a])}}else if(a.chew>0)a.chew=Math.max(0,a.chew-H*.02)}
       for(const w of a.w){const c=Math.min(1,Math.abs(w.steer)/.6),j=A0.joint?A0.joint*(1-A0.loss*c):A0.shaft*(1-.35*c),lim=Math.min(A0.shaft,j),t=Math.abs(w.T)/lim;w.stress=t;if(t>1&&!w.broke){w.snap=(w.snap||0)+(t-1)*H;if(w.snap>.018){w.broke=true;w.how=A0.joint&&j<A0.shaft?'joint':'shaft';a.twist=0;s.events.push(['snap',w])}}else w.snap=Math.max(0,(w.snap||0)-H*.02)}
       // torque reactions: the housing (or the frame) twists against the wheels, the frame against the driveshaft
-      const b=a.solid?a.bodies[0]:s.ch,S=b.R,F=s.ch.R;b.spin(-T*S[0],-T*S[3],-T*S[6]);if(a.solid){b.spin(-Td*F[2],-Td*F[5],-Td*F[8]);s.ch.spin(Td*F[2],Td*F[5],Td*F[8])}}
+      const b=a.solid?a.bodies[0]:(a.own||s).ch,S=b.R,F=s.ch.R;b.spin(-T*S[0],-T*S[3],-T*S[6]);if(a.solid||a.own){b.spin(-Td*F[2],-Td*F[5],-Td*F[8]);s.ch.spin(Td*F[2],Td*F[5],Td*F[8])}}
     this.load=load;this.shiftT=Math.max(0,this.shiftT-H);if(u.hold)this.strain(G,load);
     if(u.servo)return this.motor(c,G,load);
     const th=s.dead||this.off?0:c.throttle,rpmOut=this.out*G,w=this.we,idle=u.idle;this.wear(w);if(!(++this.tick&15))this.breathe(16*H);
@@ -532,7 +538,7 @@ class Drive{
     {const F=s.ch.R;this.rock+=(clamp((w-this.was)*u.J*HZ,-4e3,4e3)-this.rock)*H/.014;this.was=w;s.ch.spin(this.rock*F[2],this.rock*F[5],this.rock*F[8])}
     let T=s.dead?-u.drag*Math.tanh(w/5)*2:this.off?this.start(c,w):this.fire(c,w,th);
     // between gears the driver matches revs, so the next gear goes in without a lurch
-    if(this.shiftT>0&&!u.fluid&&!s.dead&&!this.off)T=clamp((Math.min(u.wR*.97,Math.max(idle,Math.abs(rpmOut)))-w)*u.J*16,-u.Tmax*2.5,u.Tmax*.9);
+    if(this.shiftT>0&&(!u.fluid||u.eased)&&!s.dead&&!this.off)T=clamp((Math.min(u.wR*.97,Math.max(idle,Math.abs(rpmOut)))-w)*u.J*16,-u.Tmax*2.5,u.Tmax*.9);
     if(!s.dead&&!this.off){const q=(Math.max(0,T+(T>0?u.drag*(.45+.75*w/u.wR)*th*.6:0))+u.drag*(.45+.75*w/u.wR)*(T>0||w<idle*1.25?1:0)+this.waste)*w/u.gain;s.burn+=q*H;this.gas+=(q/4.3e4-this.gas)*H*20}else this.gas=0;
     if(T>0)T*=u.eff[this.range]||.8;this.T=T;let cap;
     if(this.neutral||this.shiftT>0||this.lost&&this.empty)cap=0;
@@ -616,18 +622,117 @@ class Drive{
     else{T=c.throttle>.02?c.throttle*av*(1-clamp((Math.abs(wm)-u.wR*.96)/(u.wR*.04),0,1)):clamp(-wm*u.kp,-av*.8,av*.8)}
     if(dead||this.neutral)T=0;if(c.brake>.4&&c.throttle<.05)T*=.3;{const q=T*wm;s.burn+=((q>0?q/u.gain:q*.7*u.gain)+u.Pmax*.05*(T/u.Tmax)**2/u.gain+u.house)*H} // slowing down puts some back
     T*=.92;this.T=T;this.out+=(T*G-load)*H/J;this.guard();this.autoShift(c)}
-  frameSpin(w){const f=w.b,c=this.sim.ch,a=w.a;return(f.w[0]-c.w[0])*a[0]+(f.w[1]-c.w[1])*a[1]+(f.w[2]-c.w[2])*a[2]}
+  frameSpin(w){const f=w.b,c=(w.ax.own||this.sim).ch,a=w.a;return(f.w[0]-c.w[0])*a[0]+(f.w[1]-c.w[1])*a[1]+(f.w[2]-c.w[2])*a[2]}
   lockCap(a,T){const d=a.a.diff;if(a.locked)return d==='auto'?(Math.abs(T)>120||Math.abs(this.sim.steer)<.12?1e5:220):1e5;return d==='lsd'?160+.32*Math.abs(T):25+.02*Math.abs(T)}
   couple(a,d,T){const cap=this.lockCap(a,T);return slip(a.cu,d,a.a.shaftK/2,a.a.shaftC/2,cap)}
   autoShift(c){if(this.off)return;/* a gear with no teeth on it isn't one you'd leave it in */if(this.lost?.[this.gear]&&!this.reverse&&this.auto){const N=this.u.gears.length;for(let g=1;g<=N;g++)if(!this.lost[g]&&(g>this.gear||g===N)){this.gear=g;this.shiftT=.22;break}}if(!this.auto||this.u.gears.length<2||this.shiftT>0)return;this.wait-=H;if(this.wait>0||this.reverse)return;const u=this.u,g=this.gear,r=this.we/u.wR;
     // the wheels are turning the motor faster than it should go, down a hill. Holding it back only goes so far
     if(g<u.gears.length&&r>.985&&c.throttle<.2&&(u.fluid||!this.slipping)){this.shift(1);this.wait=.5}
-    else if(g<u.gears.length&&r>(c.throttle>.7?.86:.62)&&(u.fluid||!this.slipping)&&this.ready(c)){this.shift(1);this.wait=.9}else if(g>1&&this.we<Math.max(u.idle*1.35,u.wR*(c.throttle>.6?.42:.26))){this.shift(-1);this.wait=.5}}
+    else if(g<u.gears.length&&r>(c.throttle>.7?.86:.62)&&(u.fluid||!this.slipping)&&this.ready(c)){this.shift(1);this.wait=.9}else if(g>1&&(this.we<Math.max(u.idle*1.35,u.wR*(c.throttle>.6?.42:.26))||u.eased&&Math.abs(this.out*this.G)<u.idle)){this.shift(-1);this.wait=.5}}
   // is the next gear up a good idea? Judged by ground speed, so wheelspin doesn't fool it
   ready(c){const u=this.u,s=this.sim,g=this.gear,ch=s.ch,A=this.ax[0].a,v=Math.abs(ch.v[0]*ch.R[2]+ch.v[1]*ch.R[5]+ch.v[2]*ch.R[8]),G=u.gears[g]*u.cases[this.range]*A.gear,nose=ch.R[5];
+    // nothing under the belts but water: they go by how hard the belts are to pull through it
+    if(s.P.boat&&A.wheel.belt?.long&&s.all.wheels.every(w=>w.N<1)){let n=0;for(const a of this.ax)for(const w of a.w)n+=s.churn(w);return n/(G*.85)<this.torqueAt(this.we*u.gears[g]/u.gears[g-1])*.85}
     if(v/(A.wheel.belt?.drive||A.wheel.R)*G<Math.max(u.idle*1.5,u.wR*.3))return false;
     if(nose<-.09&&(c.want!=null?c.want<v*1.05:c.throttle<.35))return false; // heading down with a light foot: stay low and let the engine hold it back
     let rr=0,n=0;for(const a of this.ax)for(const w of a.w){rr+=s.drag[w.surf];n++}
-    const need=(s.P.total*GRAV*(Math.max(0,nose)+rr/n)+s.P.air*v*v)*(A.wheel.belt?.drive||A.wheel.R)/(G*.85*s.units.length);return need<this.torqueAt(this.we*u.gears[g]/u.gears[g-1])*.85} // heading up: only if that gear could carry it, or it would hunt
+    const need=((s.P.total+(s.P.rear?s.P.rear.total:0))*GRAV*(Math.max(0,nose)+rr/n)+s.P.air*v*v)*(A.wheel.belt?.drive||A.wheel.R)/(G*.85*s.units.length);return need<this.torqueAt(this.we*u.gears[g]/u.gears[g-1])*.85} // heading up: only if that gear could carry it, or it would hunt
 }
+
+/* ---------- tracks as long as the rig ----------
+   One belt down each side, around a sprocket at one end and an idler at the other, with a row of road wheels in between holding everything up. The belt's what touches, so it feels for the ground at spots all
+   the way around its outside, and every spot hands its load to the wheels on either side of it. Between two wheels there's only the belt being tight, so that part's soft.
+   It grips in patches, one under each wheel. In a turn the front of a long track slides one way while the back slides the other, and that's most of the work of turning it. Nothing here adds that on. It
+   comes out of the patches.
+   The rest of the game counts wheels, so each belt answers as two, its front end and its back end. They always turn together.
+   P.lanes: x (middle of the rig to the middle of a belt), wid, t (how thick), drive (the sprocket's radius), T (how tight), pitch (between road wheels), wrap (how far around the ends it feels), spots, and
+   wheels, front to back: z, y, r, and for the ones on springs F0, k, cb, cr, fr, up, down, m. beam: when each side's wheels hang on a beam of their own */
+const LN=132,lN=new Float64Array(LN),lP=new Float64Array(LN*3),lT=new Float64Array(LN*3),lB=new Float64Array(LN*3),lM=new Float64Array(LN*3),lF=new Float64Array(LN),lX=new Float64Array(LN),lJ=new Int8Array(LN),lZ=new Int8Array(LN);
+const ZN=12,zAll=new Float64Array(ZN*14),[zN,zC,zL,zB,zR,zS,zQ,zX,zP,zMx,zMy,zMz,zD,zTop]=Array.from({length:14},(_,i)=>zAll.subarray(i*ZN,i*ZN+ZN)),zSf=new Int8Array(ZN);
+Object.assign(Sim.prototype,{
+  lay(P){const K=P.lanes,G=K.beam,on=[],last=P.axles.length-1;if(P.levers)this.lv={u:0,J:0,t:62};
+    if(P.rear){this.cart=new Sim(P.rear,this.world);this.cart.after=this;this.ball.on=true;for(const a of this.cart.axles)a.own=this.cart}
+    for(const q of[1,-1]){if(!G){on.push(this.ch);continue}const b=new Body(G.m,G.I),l=[];b.home=[q*K.x,G.y,G.z];b.axle=P.axles[0];this.cars.push(b);on.push(b);
+      for(const p of G.links){const A0=[q*p.A[0],p.A[1],p.A[2]],B0=[q*p.B[0],p.B[1],p.B[2]];l.push({A:A0,b,B:B0,L:Math.hypot(b.home[0]+B0[0]-A0[0],b.home[1]+B0[1]-A0[1],b.home[2]+B0[2]-A0[2]),k:p.k,c:0,F:0,ax:0,slack:0,soft:0})}this.links.push(...l);this.settleLinks(b,l)}
+    P.axles.forEach((a,i)=>{const s=a.susp,ax={a,i,solid:false,w:[],sp:[],twist:0,cu:{u:0},locked:a.diff==='welded'||a.diff==='spool'||a.diff==='auto',front:a.driven,T:0,bodies:G?on.slice():[],pts:[]};
+      [1,-1].forEach((q,h)=>{const b=on[h],w={b,ax,l:G?[0,a.y-G.y,a.z-G.z]:[q*K.x,a.y,a.z],side:q,om:0,uL:0,uB:0,N:0,defl:0,n:[0,1,0],slip:0,air:0,surf:0,steer:0,T:0,broke:false,brake:{u:0},flat:false,c:[0,0,0],a:[1,0,0],roll:0,mudT:0,load:0,Tg:0};this.wheels.push(w);ax.w.push(w);
+        if(G){const l=[-q*G.in,G.up,G.at[i]],sp={b,l,y:b.home[1]+l[1],k:s.k,F0:s.F0,up:s.up,down:s.down,cb:s.cb,cr:s.cr,rise:s.rise??.6,bump:false,e:0,tie:0,fr:s.friction||0,fu:{u:0},s:0,v:0,F:0,ax,side:q};this.springs.push(sp);ax.sp.push(sp)}});this.axles.push(ax)});
+    const n=K.wheels.length,o=G?[G.y,G.z]:[0,0],f=()=>new Float64Array(n);
+    this.lanes=on.map((b,h)=>{const L={b,x:G?0:(h?-1:1)*K.x,Q:K.wheels.map(w=>({...w,y:w.y-o[0],z:w.z-o[1]})),ws:[this.axles[0].w[h],this.axles[last].w[h]],s:f(),v:f(),F:f(),uL:f(),uB:f(),nz:f(),ny:f(),z0:f(),y0:f(),len:f(),pull:0,fu:K.wheels.map(()=>({u:0})),at:new Float64Array(K.spots.length*3).fill(-1),nap:new Uint8Array(K.spots.length*3),on:new Uint8Array(K.spots.length*3)};for(const w of L.ws)w.lane=L;return L});this.cog=this.axles.find(a=>a.a.driven);if(P.rear)this.both={wheels:this.wheels.concat(this.cart.wheels),axles:this.axles.concat(this.cart.axles)}},
+  // how high the rig has to sit so the lowest wheel's just touching
+  perch(b){const K=this.P.lanes,g=this.world;let t=-1e9;for(const q of[1,-1])for(const w of K.wheels){b.at([q*K.x,w.y,w.z],A);t=Math.max(t,g.ground(A[0],A[2])+w.r+K.t-A[1])}return t},
+
+  lane(w){const L=w.lane,f=L.ws[0],r=L.ws[1];if(w!==f)return;const K=this.P.lanes,b=L.b,S=b.R,X=b.x,g=this.world,Q=L.Q,n=Q.length,s=L.s,v=L.v,uL=L.uL,uB=L.uB,G=K.dig;
+    if(f.tip==null||r.tip==null){f.tip=r.tip=0;s.fill(0);v.fill(0);uL.fill(0);uB.fill(0);L.pull=0;L.at.fill(-1);L.nap.fill(0);for(const q of L.fu)q.u=0}
+    const om=(f.om+r.om)/2;f.om=r.om=om;r.roll=f.roll;
+    const ax=S[0],ay=S[3],az=S[6],ux=S[1],uy=S[4],uz=S[7],px=S[2],py=S[5],pz=S[8],rel=om-(b.w[0]*ax+b.w[1]*ay+b.w[2]*az),run=rel*K.drive;
+    for(const q of L.ws){q.a[0]=ax;q.a[1]=ay;q.a[2]=az;q.Tg=0;b.at(q.l,q.c)}
+    // the bottom of the belt, now that the road wheels have moved: a straight run from each wheel to the next
+    for(let j=0;j<n-1;j++){const F=Q[j],R=Q[j+1],ya=F.y+s[j],dz=R.z-F.z,dy=R.y+s[j+1]-ya,d=Math.sqrt(dz*dz+dy*dy),ez=dz/d,ey=dy/d,sb=(F.r-R.r)/d,cb=Math.sqrt(1-sb*sb),nz=-ey*cb+ez*sb,ny=ez*cb+ey*sb;L.nz[j]=nz;L.ny[j]=ny;L.z0[j]=F.z+(F.r+K.t)*nz;L.y0[j]=ya+(F.r+K.t)*ny;L.len[j]=d*cb}
+    const fa=Math.atan2(L.nz[0],-L.ny[0]),ba=Math.atan2(L.nz[n-2],-L.ny[n-2]),fs=this.settles(f),rs=this.settles(r),zm=(Q[0].z+Q[n-1].z)/2;
+    zAll.fill(0);let m=0;g.eye=this.span?this.from(Math.max(f.c[1],r.c[1]),X[0],X[2]):1e9;
+    /* most of the belt is nowhere near the ground, and it can't get there in one step. So a spot that's clear of it takes a nap, for as long as it would take to get there or to go the width of your thumb */
+    const at=L.at,nap=L.nap,on=L.on;let bump=0;for(let j=0;j<n;j++)bump=Math.max(bump,Math.abs(v[j]));const X0=X[0],X1=X[1],X2=X[2],V0=b.v[0],V1=b.v[1],V2=b.v[2],w0=b.w[0],w1=b.w[1],w2=b.w[2],vm=Math.sqrt(V0*V0+V1*V1+V2*V2),wm=Math.sqrt(w0*w0+w1*w1+w2*w2),gripB=this.gripB,dragB=this.dragB,wide=K.wid,near=1/(H*(vm*2.5+wm*5+bump+1)),most=Math.min(12,.02/(H*(vm+wm*1.5+.1)))|0;let si=-3;
+    if(Math.min(f.c[1],r.c[1])-K.far<g.top)for(const p of K.spots){si+=3;if(nap[si]&&nap[si+1]&&nap[si+2]){nap[si]--;nap[si+1]--;nap[si+2]--;continue}const j=p.j,e=p.f;let nz,ny,z,y,z_,J=j,fr=e;
+      if(j<0){const a=fa+(K.wrap-fa)*e;nz=Math.sin(a);ny=-Math.cos(a);z=Q[0].z+(Q[0].r+K.t)*nz;y=Q[0].y+(Q[0].r+K.t)*ny;z_=J=fr=0}
+      else if(j===n-1){const a=ba-(K.wrap+ba)*e;nz=Math.sin(a);ny=-Math.cos(a);z=Q[j].z+(Q[j].r+K.t)*nz;y=Q[j].y+(Q[j].r+K.t)*ny;z_=j;J=n-2;fr=1}
+      else{nz=L.nz[j];ny=L.ny[j];const q=e*L.len[j];z=L.z0[j]+q*ny;y=L.y0[j]-q*nz;z_=e<.5?j:j+1}
+      // rx: straight out of the belt. tx: the way it moves there when you're rolling forward
+      const rx=px*nz+ux*ny,ry=py*nz+uy*ny,rz=pz*nz+uz*ny,Tx=px*ny-ux*nz,Ty=py*ny-uy*nz,Tz=pz*ny-uz*nz,fore=z>zm,sk=fore?fs:rs,G_=(fore?f:r).bed||g,vs=(1-fr)*v[J]+fr*v[J+1],bx=X0+ax*L.x+ux*y+px*z-rx*G,by=X1+ay*L.x+uy*y+py*z-ry*G,bz=X2+az*L.x+uz*y+pz*z-rz*G;
+      for(let i=0;i<3;i++){const k=si+i;if(nap[k]){nap[k]--;continue}const xo=ROWS[i]*wide,ox=bx+ax*xo,oy=by+ay*xo,oz=bz+az*xo,fresh=at[k]<0;
+        // out along the spot from inside the belt to where the dirt is, starting from where it was last time. G is the outside of the belt
+        let lo=0,hi=G,t=fresh?G:at[k],edge=false,h=0,gx=0,gz=0;
+        for(let q=0;q<6;q++){h=oy+ry*t-G_.ground(ox+rx*t,oz+rz*t)+sk;gx=G_.gx;gz=G_.gz;if(t===G){if(h>=0){lo=9;break}edge=true}if(h<4e-4&&h>-4e-4)break;if(h<0)hi=t;else lo=t;const df=ry-gx*rx-gz*rz;t=df<-.05?t-h/df:(lo+hi)/2;if(t>=G&&!edge)t=G;else if(!(t>lo&&t<hi))t=(lo+hi)/2}
+        if(lo>1){at[k]=-1;nap[k]=Math.min(most,h*near);continue}at[k]=t;const il=1/Math.sqrt(1+gx*gx+gz*gz),mx=-gx*il,my=il,mz=-gz*il,cphi=Math.max(.35,-(rx*mx+ry*my+rz*mz)),d=G-t,qx=ox+rx*t,qy=oy+ry*t,qz=oz+rz*t,ex=qx-X0,ey=qy-X1,ez=qz-X2,e0=V0+w1*ez-w2*ey+ux*vs,e1=V1+w2*ex-w0*ez+uy*vs,e2=V2+w0*ey-w1*ex+uz*vs;
+        let Fn=p.k*d-p.c*(e0*mx+e1*my+e2*mz)/cphi;if(d>.05)Fn+=p.k*p.h*(d-.05);Fn/=cphi;if(Fn<=0)continue;
+        const tn=Tx*mx+Ty*my+Tz*mz;let tx=Tx-tn*mx,ty=Ty-tn*my,tz=Tz-tn*mz;const tl=Math.sqrt(tx*tx+ty*ty+tz*tz);if(tl<.02)continue;tx/=tl;ty/=tl;tz/=tl;const lx=ty*mz-tz*my,ly=tz*mx-tx*mz,lz=tx*my-ty*mx,c=m*3;
+        // what it's standing on doesn't change in four thousandths of a second
+        if(fresh||(k+this._n&3)===0)on[k]=G_.surface(qx,qz);const sid=on[k];lN[m]=Fn;lP[c]=qx;lP[c+1]=qy;lP[c+2]=qz;lT[c]=tx;lT[c+1]=ty;lT[c+2]=tz;lB[c]=lx;lB[c+1]=ly;lB[c+2]=lz;lM[c]=mx;lM[c+1]=my;lM[c+2]=mz;lJ[m]=J;lF[m]=fr;lX[m]=xo;lZ[m]=z_;m++;
+        zN[z_]+=Fn;zC[z_]+=Fn*gripB[sid];zR[z_]+=Fn*dragB[sid];zL[z_]+=Fn*(e0*tx+e1*ty+e2*tz+run);zB[z_]+=Fn*(e0*lx+e1*ly+e2*lz);zMx[z_]+=Fn*mx;zMy[z_]+=Fn*my;zMz[z_]+=Fn*mz;if(d>zD[z_])zD[z_]=d;if(Fn>zTop[z_]){zTop[z_]=Fn;zSf[z_]=sid}}}
+    /* grip, a patch at a time. The belt carries whatever it's been stretched back with it to the next patch, and the first one in line gets fresh belt. That's why a track that's only just slipping still pulls
+       hardest at the back */
+    const go=Math.min(.5,Math.abs(run)*H/K.pitch);if(run>0)for(let j=n-1;j>=0;j--){uL[j]+=go*((j?uL[j-1]:0)-uL[j]);uB[j]+=go*((j?uB[j-1]:0)-uB[j])}else for(let j=0;j<n;j++){uL[j]+=go*((j<n-1?uL[j+1]:0)-uL[j]);uB[j]+=go*((j<n-1?uB[j+1]:0)-uB[j])}
+    let FL=0,rr=0;const kL=K.kz,kB=K.kz*.8,cz=K.cz,half=n>>1;for(const q of L.ws)q.N=q.cap=q.fL=q.fB=q.slip=q.defl=q.uL=q.uB=0;
+    for(let j=0;j<n;j++){const N=zN[j];if(N<1){uL[j]=uB[j]=0;zL[j]=zB[j]=0;continue}const q=j<half?f:r,iN=1/N,vL=zL[j]*iN,vB=zB[j]*iN,sp=Math.sqrt(vL*vL+vB*vB);let cap=zC[j]*(.86+.14*Math.exp(-sp*sp*2.5));if(q.bed)cap*=q.hold;
+      uL[j]+=vL*H;uB[j]+=vB*H;let fL=-(kL*uL[j]+cz*vL),fB=-(kB*uB[j]+cz*vB);const F=Math.sqrt(fL*fL+fB*fB);if(F>cap){const k=cap/F;fL*=k;fB*=k;const a=cap/kL,c=cap/kB;uL[j]=clamp(-(fL+cz*vL)/kL,-a,a);uB[j]=clamp(-(fB+cz*vB)/kB,-c,c)}
+      FL+=fL;rr+=zR[j]*(q.bed?q.ease:1);zL[j]=fL*iN;zB[j]=fB*iN;if(N>zS[q===f?0:1]){zS[q===f?0:1]=N;q.surf=zSf[j];q.uL=uL[j];q.uB=uB[j]}q.N+=N;q.cap+=cap;q.fL+=fL;q.fB+=fB;q.slip+=N*sp;if(zD[j]>q.defl)q.defl=zD[j]}
+    // what each spot pushes with. The up part goes through the road wheels it's between, everything else goes straight to whatever they hang on
+    let Fx=0,Fy=0,Fz=0,tx=0,ty=0,tz=0;for(let i=0;i<m;i++){const c=i*3,z_=lZ[i],N=lN[i],a=zL[z_],e=zB[z_],J=lJ[i],k1=lF[i];let hx=N*(lT[c]*a+lB[c]*e+lM[c]),hy=N*(lT[c+1]*a+lB[c+1]*e+lM[c+1]),hz=N*(lT[c+2]*a+lB[c+2]*e+lM[c+2]);const up=hx*ux+hy*uy+hz*uz,a0=Q[J].k?up*(1-k1):0,a1=Q[J+1].k?up*k1:0,k=a0+a1;
+      zQ[J]+=a0;zX[J]+=a0*lX[i];zQ[J+1]+=a1;zX[J+1]+=a1*lX[i];hx-=k*ux;hy-=k*uy;hz-=k*uz;const x=lP[c]-X0,y=lP[c+1]-X1,z=lP[c+2]-X2;Fx+=hx;Fy+=hy;Fz+=hz;tx+=y*hz-z*hy;ty+=z*hx-x*hz;tz+=x*hy-y*hx}
+    // a tight belt pulls a wheel that's lower than its neighbors back up, and pulls the neighbors down. Pulling hard makes it tighter behind, and holding back makes it tighter in front
+    const push=(xo,j,F)=>{const x=ax*(L.x+xo)+ux*Q[j].y+px*Q[j].z,y=ay*(L.x+xo)+uy*Q[j].y+py*Q[j].z,z=az*(L.x+xo)+uz*Q[j].y+pz*Q[j].z,hx=F*ux,hy=F*uy,hz=F*uz;Fx+=hx;Fy+=hy;Fz+=hz;tx+=y*hz-z*hy;ty+=z*hx-x*hz;tz+=x*hy-y*hx};
+    const pull=L.pull+=(-FL-L.pull)*.02;let kink=0;for(let j=0;j<n-1;j++){const e=(j+.5)/(n-1),q=(K.T+(pull>0?pull*e:-pull*(1-e)))*(Q[j].y+s[j]-Q[j].r-Q[j+1].y-s[j+1]+Q[j+1].r)/L.len[j];zP[j]-=q;zP[j+1]+=q;kink+=q*(Q[j].z-Q[j+1].z)}
+    // it pulls along its own length, so between them two wheels never turn the rig. This is the part that isn't up and down
+    tx-=kink*ax;ty-=kink*ay;tz-=kink*az;
+    for(let j=0;j<n;j++){const q=Q[j];if(!q.k){push(0,j,zP[j]);continue}const e=s[j];let F=Math.max(0,q.F0+q.k*e*(e>0?1+.6*e/q.up:1)+(v[j]>0?q.cb:q.cr)*v[j]);if(q.fr)F+=slip(L.fu[j],v[j],1.5e5,250,q.fr);const hi=s[j]-q.up,lo=-s[j]-q.down;if(hi>0)F+=Math.max(0,5e5*hi+1.2e7*hi*hi+4e3*v[j]);if(lo>0)F-=Math.max(0,2.4e5*lo-3e3*v[j]);
+      L.F[j]=F;push(zQ[j]>1?clamp(zX[j]/zQ[j],-.4*K.wid,.4*K.wid):0,j,F);v[j]=clamp(v[j]+(zQ[j]+zP[j]-F)/q.m*H,-12,12);s[j]+=v[j]*H}
+    // the sprocket gets what the belt's pulling, and the rig gets the rest of the twist
+    const rub=rr*K.drive*Math.tanh(rel/.25),Tg=FL*K.drive-rub;b.f[0]+=Fx;b.f[1]+=Fy;b.f[2]+=Fz;b.spin(tx-Tg*ax,ty-Tg*ay,tz-Tg*az);f.Tg=r.Tg=Tg/2;
+    for(const q of L.ws){const N=q.N;q.load+=(N-q.load)*.02;if(N<1){q.air+=H;q.slip=0;continue}q.air=0;q.slip/=N;let x=0,y=0,z=0;for(let j=q===f?0:half,e=q===f?half:n;j<e;j++){x+=zMx[j];y+=zMy[j];z+=zMz[j]}const l=1/Math.sqrt(x*x+y*y+z*z||1);q.n[0]=x*l;q.n[1]=y*l;q.n[2]=z*l}},
+
+  /* Two levers and a differential that can't quite let go. Pull one and a band grabs a drum in there, and that side has to turn slower than the other by the same share, whatever the speed. The slow side
+     never stops, both of them keep pulling, and it won't turn standing still. Whatever one side loses the other gets, through the gears, so the motor feels it.
+     Pull it all the way and the drum stops, and it's all gears. Hold it part way and the drum's still going around in there with a band dragging on it, and that turns into heat in the oil.
+     split: how much slower, and how much faster. With neither one pulled it's an open diff */
+  levers(){const a=this.cog,[l,r]=a.w,P=this.P,K=P.lanes,st=this.steer/P.steerMax,e=this.lv;a.pull=0;if(Math.abs(st)<.02||l.broke||r.broke){e.u=0;return}
+    const I=l.ax.a.wheel.I,W=(l.om+r.om)/2,T=slip(e,l.om-r.om+2*P.levers*st*W,6400*I,.25*I/H,P.total*GRAV*.62*K.drive*Math.min(1,.25+Math.abs(st))),q=2*P.levers*Math.abs(T);l.om-=T*H/I;r.om+=T*H/I;a.pull=q*Math.tanh(W*2);e.J+=q*Math.abs(W)*(1-Math.sign(T*st*W)*Math.abs(st))*H},
+  // what it takes to turn one end of a belt in the water. It's going both ways at once in there, and most of what the motor puts in only stirs
+  churn(w){const o=w.ax.a.wheel,v=w.om*o.belt.drive;return 35*o.wid*v*v*o.belt.drive},
+  /* how hot that oil is, in celsius. The bands are what stop it too, so the brakes go in there as well, and so does what the gears waste. It's about 80 kilos of iron and oil's worth of heat to warm up, and only the wind cools it.
+     Sixty five or so is about right. Past eighty you ought to let it rest */
+  stew(dt){const e=this.lv,u=this.units[0],v=this.ch.v;let J=e.J;e.J=0;for(const w of this.cog.w)J+=Math.abs(this.kBrake*w.brake.u*this.relSpin(w))*dt;if(u&&!this.dead)J+=.035*Math.abs((u.T||0)*u.we)*dt;e.t+=(J-(14+2*Math.hypot(v[0],v[2]))*(e.t-this.amb)*dt)/82000},
+
+  /* The joint in the middle. A pair of rams swing the back half around and that's all the steering there is. They only push as hard as the oil lets them, so a back half that's wedged against a stump
+     stays wedged, and the pump's slower at an idle. It's free to nod and to roll, up to the stops, so all four tracks can stay down on ground that isn't flat */
+  bend(t,b){const J=this.P.joint,c=this.ch,k=t.ch,R=c.R,S=k.R,ux=R[1],uy=R[4],uz=R[7],px=R[2],py=R[5],pz=R[8],lx=R[0],ly=R[3],lz=R[6],qx=S[2],qy=S[5],qz=S[8],wx=k.w[0]-c.w[0],wy=k.w[1]-c.w[1],wz=k.w[2]-c.w[2];
+    const both=(x,y,z,T)=>{k.spin(T*x,T*y,T*z);c.spin(-T*x,-T*y,-T*z)},ang=b.ang=Math.atan2(qx*lx+qy*ly+qz*lz,qx*px+qy*py+qz*pz),w=wx*ux+wy*uy+wz*uz;let rev=0;for(const u of this.units)rev=Math.max(rev,this.dead?0:u.we/u.u.wR);
+    // with the motor dead there's a little hand pump's worth left in it
+    this.slew=J.rate*(this.dead?.25:clamp(.5+1.2*(rev-.17),.5,1));const e=ang+this.steer;if(Math.abs(e)>J.lag)this.steer=Math.sign(e)*J.lag-ang;const go=(this.steer-(b.was??this.steer))/H;b.was=this.steer;
+    let T=clamp(-J.k*(ang+this.steer)-J.c*(w+clamp(go,-1,1)),-J.T,J.T);const o=Math.abs(ang)-J.yaw;if(o>0)T-=Math.sign(ang)*Math.min(9e4,o*5e5)+4e3*w;b.T=T;both(ux,uy,uz,T);
+    const free=(x,y,z,a,lim,D,w,o=Math.abs(a)-lim)=>both(x,y,z,-D-(o>0?Math.sign(a)*Math.min(9e4,o*4e5)+5e3*w:0)),spin=(x,y,z)=>wx*x+wy*y+wz*z;
+    b.roll=Math.asin(clamp(S[0]*ux+S[3]*uy+S[6]*uz,-1,1));b.nod=-Math.asin(clamp(qx*ux+qy*uy+qz*uz,-1,1));const wr=spin(px,py,pz),wn=spin(lx,ly,lz),D=J.cn*wn;free(px,py,pz,b.roll,J.roll,J.cr*wr,wr);
+    // a cylinder of oil slows the nodding, or it would fold up in the middle every time you stopped hard. There's a valve in it that lets go at J.Tn.
+    // going up, the two roofs meet before anything else runs out of room, and sooner when it's turned
+    free(lx,ly,lz,b.nod,b.nod>0?J.near-J.less*Math.abs(ang):J.nod,D/Math.sqrt(1+(D/J.Tn)**2),wn)}
+});
 if(typeof module!=='undefined')module.exports={Sim,Drive,Body,SURF,TREAD,clamp,HZ,H};
