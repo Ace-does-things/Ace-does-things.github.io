@@ -196,6 +196,8 @@ Its own mode on the opening screen, with its own save. The whole plot and every 
 - [x] Odd jobs that never run out, from anybody you've worked for: haul it, open it, pull it out, find them, map it, mark it, get steel up to a tower. Each has one thing you know going in and one or two you don't
 - [x] Forty sheets on the wall, filled in as far as you've driven them. Go to any of them just to look
 - [x] Things that can happen to a road are a deck of cards. Before one gets played, it checks there's another way your rig could take, or that you brought something that'll open it
+- [x] A slide, a dead bridge or a blown culvert on an odd job only goes where there's another way around, both out and back. Dig out a washout and the rocks are out of it too (Dec 29, 2026)
+- [x] Close the game partway through the backburn and every fire is still lit when you come back, and so is the count of gaps you left (Dec 29, 2026)
 - [x] Doing right by a company gets you parts nobody else will sell you yet
 - [ ] At each unlock you design your own version, in plain words or drawn, inside a budget. It goes in your catalog under your name
 - [x] Chapter two, Dry: six jobs, a real fire, water that slops, a race, a choice, a backburn (Dec 25, 2026)
@@ -314,7 +316,7 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - `node dev/fuzz.mjs 60 1` sixty random rigs from seed 1. Slow, so run it when the physics or the build files change
 - `node dev/app.mjs` the phone app start to finish. `node dev/inclaude.mjs` the copy inside Claude
 - `node dev/cost.mjs` what a frame costs, piece by piece. Compare before and after, never as real speed
-- `node dev/lab.mjs` the dev screen, the repair button and every page of the manual. `node dev/roads.mjs` every bridge and fallen tree on every sheet. `node dev/under.mjs` over, off and under the bridges. `node dev/keep.mjs` closing the game partway through a job
+- `node dev/lab.mjs` the dev screen, the repair button and every page of the manual. `node dev/roads.mjs` every bridge and fallen tree on every sheet. `node dev/under.mjs` over, off and under the bridges. `node dev/keep.mjs` closing the game partway through a job (`FROM=` an older copy of the game starts the jobs in that one and opens them in this one)
 - `node dev/start.mjs` somebody new: one rig, what's locked, what opens it, the reset button, and a phone that already had his rigs on it. The other tests load `dev/mine.js`, which puts the dev password in
 - `node dev/garage.mjs` somebody who's just started, pressing everything in the garage: nothing they can press leaves them with a rig they can't keep, and every page can be put back
 - `node dev/fingers.mjs` fingers on the garage, Where to, driving and the map when the phone never says one of them lifted: one still looks around, two still zoom
