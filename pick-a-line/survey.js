@@ -39,7 +39,7 @@ const WORKS={
   // one whole sheet
   *sheet(A,{I,J}){A.tidy();const t=new Tract(A,I,J);yield*t.make();const o=yield*t.pack();return{o,move:t.flatOnes(o)}},
   /* a piece of the view, for land too far off to need a sheet: cells i0 to i1 by j0 to j1, q metres apart. For each one how high (h), which way it leans (n), and four bytes about it (b): what kind of country, how thick the trees are, rock, and whether it's water */
-  *strip(A,{i0,j0,i1,j1,q,l}){A.tidy();const w=i1-i0,d=j1-j0,W=w+2,h=new Float32Array(W*(d+2)),k=new Float32Array(6),H=new Float32Array(w*d),n=new Uint8Array(w*d*4),b=new Uint8Array(w*d*4),wet=new Uint8Array(W*(d+2)),far=q>40?16:0;A.rough=q>40;
+  *strip(A,{i0,j0,i1,j1,q,l}){A.tidy();const w=i1-i0,d=j1-j0,W=w+2,h=new Float32Array(W*(d+2)),k=new Float32Array(6),H=new Float32Array(w*d),n=new Uint8Array(w*d*4),b=new Uint8Array(w*d*4),wet=new Uint8Array(W*(d+2)),far=q>40?6:0;A.rough=q>40;
     for(let j=0;j<d+2;j++){for(let i=0;i<W;i++){const o=i+j*W;h[o]=A.coarse((i0+i-1)*q,(j0+j-1)*q,l)-(A.wet?0:far);wet[o]=A.wet?1:0;if(q>40&&i%12===11){A.rough=false;yield j/(d+2);A.rough=true}}A.rough=false;yield j/(d+2);A.rough=q>40}A.rough=false;
     for(let j=0;j<d;j++)for(let i=0;i<w;i++){const o=i+1+(j+1)*W,c=i+j*w,x=(i0+i)*q,z=(j0+j)*q,sx=(h[o+1]-h[o-1])/(2*q),sz=(h[o+W]-h[o-W])/(2*q),st=Math.sqrt(sx*sx+sz*sz),f=127.5/Math.sqrt(1+st*st);H[c]=h[o];n[c*4]=127.5-sx*f;n[c*4+1]=127.5+f;n[c*4+2]=127.5-sz*f;n[c*4+3]=255;
       A.kinds(x,z,h[o],k);let r=clamp(.5+.66*A.n(x*.052+11,z*.052)+.20*A.n(x*.31,z*.31+5),0,.999),m=0;for(const e of MIXED){r-=k[e];if(r<0){m=e;break}}b[c*4]=m;b[c*4+1]=wet[o]?0:255*clamp(canopy(A,x,z,h[o],st,m),0,1);b[c*4+2]=255*clamp((st-.52)*2.4+.5*k[3]*A.n(x*.012,z*.012)+(m===3?.25:0),0,1);b[c*4+3]=wet[o]*255}

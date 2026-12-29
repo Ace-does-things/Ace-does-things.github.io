@@ -8,7 +8,7 @@
 // how far out sheets get built, how far out they're kept, and the most there can be
 const AHEAD=1500,KEEP=2300,MOST=9;
 /* one of the two far windows. Its numbers show up a strip at a time, whenever the crew's done with them */
-class Vista{constructor(q,bits,l){this.q=q;this.bits=bits;const n=this.n=1<<bits;this.m=n-1;this.l=l;this.r=n/2;this.h=new Float32Array(n*n);this.b=new Uint8Array(n*n*4);this.col=new Uint8Array(n*n*4);this.nrm=new Uint8Array(n*n*4);this.i0=this.i1=this.j0=this.j1=0;this.step=n/16;this.slips=null;this.fresh=[]}
+class Vista{constructor(q,bits,l){this.q=q;this.bits=bits;const n=this.n=1<<bits;this.m=n-1;this.l=l;this.r=n/2;this.h=new Float32Array(n*n);this.b=new Uint8Array(n*n*4);this.col=new Uint8Array(n*n*4);this.nrm=new Uint8Array(n*n*4);this.i0=this.i1=this.j0=this.j1=0;this.step=n/16;this.slips=null;this.fresh=[];this.good=new Set()}
   has(x,z){const a=x/this.q,b=z/this.q;return a>=this.i0&&b>=this.j0&&a<this.i1-1&&b<this.j1-1}
   box(x,z,r=this.r){const s=this.step,i=Math.round(x/this.q/s)*s,j=Math.round(z/this.q/s)*s;return[i-r,j-r,i+r,j+r]}
   // what's missing from a square around here, as strips. small: only this much of it for now
@@ -16,8 +16,14 @@ class Vista{constructor(q,bits,l){this.q=q;this.bits=bits;const n=this.n=1<<bits
     const mx=(a+c)/2,mz=(b+d)/2;L.sort((p,q)=>Math.hypot((p[0]+p[2])/2-mx,(p[1]+p[3])/2-mz)-Math.hypot((q[0]+q[2])/2-mx,(q[1]+q[3])/2-mz));this.to=[a,b,c,d];this.slips=L.map(([i0,j0,i1,j1])=>crew.ask({do:'strip',i0,j0,i1,j1,q:this.q,l:this.l}))}
   // the next strip that's come back, written in. Nothing goes in till all of them are here, and what's about to be written over stops counting first. Says which one it was
   next_(){const S=this.slips;if(!S||!S.length||!S.every(s=>s.ready))return null;if(!this.cut_){const[a,b,c,d]=this.to;this.i0=Math.max(a,this.i0);this.j0=Math.max(b,this.j0);this.i1=Math.min(c,this.i1);this.j1=Math.min(d,this.j1);if(this.i1<=this.i0||this.j1<=this.j0)this.i0=this.i1=this.j0=this.j1=0;this.cut_=true}
-    const s=S.shift(),n=this.bits,m=this.m,w=s.i1-s.i0;if(s.err)return this.next_();const{h,n:N,b}=s.o;for(let j=s.j0;j<s.j1;j++)for(let i=s.i0;i<s.i1;i++){const c=i-s.i0+(j-s.j0)*w,o=(i&m)|((j&m)<<n);this.h[o]=h[c];for(let e=0;e<4;e++){this.nrm[o*4+e]=N[c*4+e];this.b[o*4+e]=b[c*4+e]}}return[s.i0,s.j0,s.i1,s.j1]}
-  done_(){[this.i0,this.j0,this.i1,this.j1]=this.to;this.slips=null;this.cut_=false}
+    const s=S.shift();if(s.err)return this.next_();this.put_(s);return[s.i0,s.j0,s.i1,s.j1]}
+  done_(){[this.i0,this.j0,this.i1,this.j1]=this.to;this.slips=null;this.cut_=false;for(const K of this.good){const[i,j]=K.split(',').map(Number);if(!this.whole(i,j))this.good.delete(K)}}
+  /* the farthest window goes up quick and a little rough. After that, whenever the crew's got nothing else to do, it goes over it again properly, 64 by 64 at a time, the nearest first */
+  whole(i,j){return i>=this.i0&&j>=this.j0&&i+64<=this.i1&&j+64<=this.j1}
+  polish(x,z,crew){if(this.better||this.slips)return;let b=null;for(let j=Math.ceil(this.j0/64)*64;j<this.j1;j+=64)for(let i=Math.ceil(this.i0/64)*64;i<this.i1;i+=64){if(!this.whole(i,j)||this.good.has(i+','+j))continue;const d=Math.hypot((i+32)*this.q-x,(j+32)*this.q-z);if(!b||d<b.d)b={d,i,j}}if(b)this.better=crew.ask({do:'strip',i0:b.i,j0:b.j,i1:b.i+64,j1:b.j+64,q:this.q,l:this.l+1})}
+  // one of those that's come back, if the window hasn't moved off it since
+  polished(){const s=this.better;if(!s?.ready)return null;this.better=null;if(s.err||!this.whole(s.i0,s.j0))return null;this.good.add(s.i0+','+s.j0);this.put_(s);return[s.i0,s.j0,s.i1,s.j1]}
+  put_(s){const n=this.bits,m=this.m,w=s.i1-s.i0,{h,n:N,b}=s.o;for(let j=s.j0;j<s.j1;j++)for(let i=s.i0;i<s.i1;i++){const c=i-s.i0+(j-s.j0)*w,o=(i&m)|((j&m)<<n);this.h[o]=h[c];for(let e=0;e<4;e++){this.nrm[o*4+e]=N[c*4+e];this.b[o*4+e]=b[c*4+e]}}}
   at(x,z){const u=clamp(x/this.q,this.i0,this.i1-1.001),v=clamp(z/this.q,this.j0,this.j1-1.001),i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,h=this.h,m=this.m,B=this.bits,r0=(j&m)<<B,r1=(j+1&m)<<B,p=h[(i&m)|r0],q=h[(i&m)|r1],l=p+(h[(i+1&m)|r0]-p)*a;return l+(q+(h[(i+1&m)|r1]-q)*a-l)*b}
 }
 /* a window that goes wherever you go, as far as there are finished sheets under it */
@@ -78,7 +84,7 @@ class Wilds extends Country{
   *open(x=this.start.x,z=this.start.z){this.near=new Free(this,.25,10,320);this.mid=new Free(this,1,9,240);this.far=new Free(this,4,9,256);this.fine=new Feel(this);let k=0;for(const w of[this.far,this.mid,this.near]){for(const p of w.move(x,z))yield .57+.1*k+.1*p;k++}this.feel(x,z);this.water=-1e9;this.route=[[x,z],[x+1,z+1]];while(!this.vast.slips.every(s=>s.ready)){this.crew.tick(12);yield .87}yield .88}
 
   /* call every frame with where you are and how long it may take */
-  follow(x,z,ms=2){const t=performance.now(),v=this.pace_??={x,z,t,vx:0,vz:0},dt=(t-v.t)/1e3;if(dt>.4){const k=Math.min(1,dt);v.vx+=((x-v.x)/dt-v.vx)*k;v.vz+=((z-v.z)/dt-v.vz)*k;if(Math.hypot(v.vx,v.vz)>45)v.vx=v.vz=0;v.x=x;v.z=z;v.t=t;this.want(x,z,v.vx,v.vz);this.vast.ask(x,z,this.crew);if(!this.waiting.size)this.wide.ask(x,z,this.crew,this.wide.i1>this.wide.i0?0:128)}
+  follow(x,z,ms=2){const t=performance.now(),v=this.pace_??={x,z,t,vx:0,vz:0},dt=(t-v.t)/1e3;if(dt>.4){const k=Math.min(1,dt);v.vx+=((x-v.x)/dt-v.vx)*k;v.vz+=((z-v.z)/dt-v.vz)*k;if(Math.hypot(v.vx,v.vz)>45)v.vx=v.vz=0;v.x=x;v.z=z;v.t=t;this.want(x,z,v.vx,v.vz);this.vast.ask(x,z,this.crew);if(!this.waiting.size){this.wide.ask(x,z,this.crew,this.wide.i1>this.wide.i0?0:128);if(!this.wide.slips&&!this.vast.slips)this.vast.polish(x,z,this.crew)}}
     this.crew.tick(ms*1.6);if(!this.job){const m=this.near.due(x,z)?this.near:this.mid.due(x,z)?this.mid:null;if(!m&&this.settle(ms)){this.feel(x,z);return false}const w=m||(this.far.due(x,z)?this.far:null);if(w){this.job=w.move(x,z);this.jobOf=w}}
     const t1=performance.now();this.feel(x,z);if(!this.job)return false;while(performance.now()-t1<ms){if(this.job.next().done){const m=this.jobOf;this.job=null;this.feel(x,z);return m}}return false}
   // is the ground here ready to be driven on?
