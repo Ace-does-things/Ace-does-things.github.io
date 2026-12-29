@@ -77,6 +77,8 @@ Object.assign(RigView.prototype,{
     if(tub)return this.hull(sim);
     for(const l of sim.links){const a=l.b.axle,t=a.susp.type;this.at_=[P.axles.indexOf(a),'susp'];if(Math.abs(l.A[0])>2||t.startsWith('leaf')||a.susp.drawn&&!a.susp.drawn.arms)continue;let A=l.A,B=[l.b.home[0]+l.B[0],l.b.home[1]+l.B[1],l.b.home[2]+l.B[2]];
       if(a.susp.split){const tie=Math.abs(l.B[1])<.02,low=l.B[1]<0,s=Math.sign(l.b.home[0]);
+        // a coilover somebody drew stands up through the middle of the upper arm, so its two legs go either side of it
+        if(a.susp.drawn?.arms&&!low&&!tie)A=[A[0],A[1],a.z+(A[2]-a.z)*1.7];
         // an arm that would run through the rail starts at the outside of it
         const k=(rx+.075-Math.abs(A[0]))/(Math.abs(B[0])-Math.abs(A[0])),h=lerp(A[1],B[1],clamp(k,0,1)),y=this.ry(A[2]);if(!low&&k>0&&k<.7&&Math.abs(h-y)<.10)A=mid3(A,B,k);if(tie&&o.steering!=='skid'){const w=sim.wheels.find(w=>w.b===l.b),z=l.B[2],t=()=>w?.steer||0,rack=e=>k=>ch.at([e+z*Math.sin(t()),A[1],A[2]],k);if(s>0)S(q.shL,rack(rx+.05),rack(-rx-.05),{mA:0,mB:0,housed:1});S(q.half,rack(s*(rx+.05)),k=>l.b.at([l.B[0]+z*Math.sin(t()),l.B[1],z*Math.cos(t())],k),{mA:0,mB:'arm'});continue}if(tie)continue;S(low?q.arm:q.link,at(ch,A),at(l.b,l.B),{mA:low?'cradle':'lat',mB:'ball'})}
       else S(q.link,at(ch,A),at(l.b,l.B))}

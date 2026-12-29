@@ -13,12 +13,13 @@ class Form{
   constructor(grids,face){const V=this.V=[],T_=this.T=[],met=new Map();for(const grid of grids){const id=grid.map(r=>r.map(p=>{const k=p[0].toFixed(3)+','+p[1].toFixed(3);if(!met.has(k))met.set(k,V.push({u:p[0],v:p[1],p:p.slice(2),n:[0,0,0]})-1);return met.get(k)}));
     for(let i=0;i<grid.length-1;i++)for(let j=0;j<grid[i].length-1;j++){const a=id[i][j],b=id[i][j+1],c=id[i+1][j+1],d=id[i+1][j],far=(p,q)=>Math.hypot(...[0,1,2].map(k=>V[p].p[k]-V[q].p[k]));T_.push(...far(a,c)<=far(b,d)?[[a,b,c],[a,c,d]]:[[a,b,d],[b,c,d]])}}
     this.T=T_.map(t=>{let q=t.map(i=>V[i]);const area=(q[1].u-q[0].u)*(q[2].v-q[0].v)-(q[2].u-q[0].u)*(q[1].v-q[0].v);if(Math.abs(area)<1e-7)return null;if(area<0)q=[q[0],q[2],q[1]];const e=(a,b)=>[0,1,2].map(k=>b.p[k]-a.p[k]),x=e(q[0],q[1]),y=e(q[0],q[2]);let n=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];if(n[0]*face[0]+n[1]*face[1]+n[2]*face[2]<0)n=n.map(k=>-k);for(const w of q)for(let k=0;k<3;k++)w.n[k]+=n[k];
-      return{q,box:[Math.min(...q.map(w=>w.u)),Math.min(...q.map(w=>w.v)),Math.max(...q.map(w=>w.u)),Math.max(...q.map(w=>w.v))]}}).filter(Boolean);
+      // h: how tall it is over each side, so how far off a spot is can be told from how much of a corner it has
+      const side=(a,b)=>Math.hypot(b.u-a.u,b.v-a.v)||1,A2=Math.abs(area);return{q,h:[A2/side(q[1],q[2]),A2/side(q[2],q[0]),A2/side(q[0],q[1])],box:[Math.min(...q.map(w=>w.u)),Math.min(...q.map(w=>w.v)),Math.max(...q.map(w=>w.u)),Math.max(...q.map(w=>w.v))]}}).filter(Boolean);
     for(const w of V){const l=Math.hypot(...w.n)||1;w.n=w.n.map(k=>k/l)}}
   // how much of each corner of a triangle there is at a spot
   mix(t,u,v){const[a,b,c]=t.q,d=(b.v-c.v)*(a.u-c.u)+(c.u-b.u)*(a.v-c.v),p=((b.v-c.v)*(u-c.u)+(c.u-b.u)*(v-c.v))/d,q=((c.v-a.v)*(u-c.u)+(a.u-c.u)*(v-c.v))/d;return[p,q,1-p-q]}
   // which triangle a spot's in, or the closest one if it's off the edge
-  find(u,v){let best=null,far=-1e9;for(const t of this.T){const b=t.box;if(u<b[0]-9||u>b[2]+9||v<b[1]-9||v>b[3]+9)continue;const m=Math.min(...this.mix(t,u,v));if(m>far){far=m;best=t;if(m>=0)break}}return best}
+  find(u,v){let best=null,far=-1e9;for(const t of this.T){const b=t.box;if(u<b[0]-9||u>b[2]+9||v<b[1]-9||v>b[3]+9)continue;const w=this.mix(t,u,v),m=Math.min(w[0]*t.h[0],w[1]*t.h[1],w[2]*t.h[2]);if(m>far){far=m;best=t;if(m>=0)break}}return best}
   // that spot on the truck. d: how far off the surface
   lay(t,u,v,d=0){const w=this.mix(t,u,v),o=[0,0,0],n=[0,0,0];for(let i=0;i<3;i++)for(let k=0;k<3;k++){o[k]+=w[i]*t.q[i].p[k];n[k]+=w[i]*t.q[i].n[k]}if(d){const l=Math.hypot(...n)||1;for(let k=0;k<3;k++)o[k]+=n[k]/l*d}return o}
   at(u,v,d=0){return this.lay(this.find(u,v),u,v,d)}
@@ -72,7 +73,7 @@ const rowY=(i,z)=>ROW[i][0]+ROW[i][1]*(-66-z),
   sideX=(i,z)=>(i===7?ROW[7][2]-LEAN*(rowY(7,z)-48.9):ROW[i][2])+along(BEND,z)+hip(i,z);
 // Up at the roof the side leans in, then rolls over. TOP is how high that edge is, and it runs down the windshield post too. The skin above the belt is a grid of its own, since that's where all the bends are
 const LEAN=.4023,lean=y=>33.3-LEAN*(y-48.9),TOP=[[-9,48.6],[-20.2,50],[-22.4,52.3],[-24.5,54.9],[-28.4,59.4],[-32.4,63],[-36,65.2],[-39.6,66.25],[-44.4,67.05],[-52,67.55],[-60,67.75],[-145,67.75]],topY=z=>along(TOP,z),
-  ZU=[-20.2,-22.4,-24.5,-28.4,-32.4,-36,-39.6,-44.4,-52,-60,-76,-95,-104.5,-112,-118,-124,-130,-134.5,-138,-141,-144.6];
+  ZU=[-19,-20.2,-22.4,-24.5,-28.4,-32.4,-36,-39.6,-44.4,-52,-60,-76,-95,-104.5,-112,-118,-124,-130,-134.5,-138,-141,-144.6];
 // the front fender rolls over at the top and meets the hood. EDGE: [z, x, y] of the line where they meet. CREST: halfway there
 const EDGE=[[23.4,30.0,42.9],[20.7,30.7,44.0],[19.1,30.7,44.8],[17,30.7,45.4],[13,30.7,45.95],[7.5,30.65,46.6],[-1,30.5,47.55],[-8.2,30.3,48.4],[-14.2,30.2,49.2],[-20.2,30.3,49.6],[-22.4,30.4,49.7]],
   CREST=[[23.4,30.9,42.7],[20.7,31.9,43.75],[17,32.45,44.85],[10,32.55,45.45],[0,32.65,46.3],[-9,32.8,47.15],[-14.2,33.0,47.65],[-18,33.3,47.9],[-20.2,33.55,47.85],[-22.4,33.95,47.4]],
@@ -147,7 +148,7 @@ function make(v){const{K,m,W,yr,zf,zl,tall,o,P}=v,TX=W/37.9,TY=tall/50.7,kN=(v.z
       // the pull, standing off a little cup you can get your fingers behind
       const H=(u,w,d)=>[[u,y-w],[u,y+w]].map(p=>S.at(...p,d)),bar_=[[z+4.75,.35,-.4],[z+4.4,.62,.55],[z+2.4,.72,.95],[z-2.4,.72,.95],[z-4.4,.62,.55],[z-4.75,.35,-.4]].map(q=>H(...q)),in_=[[z+4.75,.35,-.5],[z+4.2,.6,.1],[z+2.4,.7,.5],[z-2.4,.7,.5],[z-4.2,.6,.1],[z-4.75,.35,-.5]].map(q=>H(...q));add(m.paint,[...skin(bar_),...skin(bar_.map((r,i)=>[r[1],in_[i][1]])),...skin(bar_.map((r,i)=>[r[0],in_[i][0]]))])}}
   /* ---- the back quarter, and the skin that runs up around the doors and over to the windshield ---- */
-  {const q=part(rim('rear'),p=>-104.9-p[0]),L=tidy([...SEAM.back.slice(0,3).reverse().filter(p=>p[1]>q[0][1]+.6),...FRAME,...TOP.slice(1,-1),[-129,67.75],[-131.9,64.3],[-135.5,60],[-138.7,54.8],[-140.4,50],[-139.6,49.1],[-135.4,48.9],[-133.7,47.9],[-133,44.8],[-134.3,43.2],[-138.3,40.1],[-140.4,39.2],[-140.2,38.2],[-139.5,35.4],[-138.1,34.6],[Math.min(-126.3,q.at(-1)[0]),34],...q.slice().reverse()]);
+  {const q=part(rim('rear'),p=>-104.9-p[0]),L=tidy([...SEAM.back.slice(0,3).reverse().filter(p=>p[1]>q[0][1]+.6),...FRAME.slice(0,-1),[-22.55,47.18],[-19.75,49.94],...TOP.slice(1,-1),[-129,67.75],[-131.9,64.3],[-135.5,60],[-138.7,54.8],[-140.4,50],[-139.6,49.1],[-135.4,48.9],[-133.7,47.9],[-133,44.8],[-134.3,43.2],[-138.3,40.1],[-140.4,39.2],[-140.2,38.2],[-139.5,35.4],[-138.1,34.6],[Math.min(-126.3,q.at(-1)[0]),34],...q.slice().reverse()]);
     piece(S,L,{holes:[PANE.quarter],gap:.10})}
   /* ---- front fenders ---- */
   {const q=[...rim('front'),...rim('frontLow')].filter(p=>p[1]>19.4),i=q.findIndex(p=>p[0]>0&&p[1]<33.35),e=i<0?q:q.slice(0,i),f=Math.min(q[0][0]-.3,-22.6);
@@ -173,7 +174,7 @@ function make(v){const{K,m,W,yr,zf,zl,tall,o,P}=v,TX=W/37.9,TY=tall/50.7,kN=(v.z
   {const rows=[0,.25,.5,.75,1].map(G);add(m.glass,skin(rows));v.shield={q:[rows[0][4],rows[0][4].map((q,i)=>i?q:-q),rows[4][4].map((q,i)=>i?q:-q),rows[4][4]].map(at),at:Z(-26)};
     add(m.black,skin([off(G(-.012),.25),off(G(.045),.25)]));add(m.black,skin([off(G(.955),.25),off(G(1.012),.25)]));const T5=[0,.25,.5,.75,1];add(m.black,skin(T5.map(t=>{const g=G(t),a=g[4],b=g[3];return off([a,a.map((q,i)=>lerp(q,b[i],.16))],.25)})));
     // from the edge of the glass out to the skin of the post
-    const post=[[-20.3,50.1],[-24.5,54.9],[-28.4,59.4],[-32.4,63],[-36.4,65.35]].map(([z,y])=>S.at(z,y-.02,-.1)),edge=[0,.31,.59,.82,1].map(t=>off([G(t)[4]],.1)[0]);add(m.black,skin(post.map((p,i)=>[p,edge[i]])));
+    const zp=[-20.3,-24.5,-28.4,-32.4,-36.4,-37.2,-39.8,-44.4],edge=[...[-.01,.31,.59,.82,1].map(t=>off([G(t)[4]],.1)[0]),[23.3,65.68,-36.1],[23.4,66.05,-40],[23.4,66.85,-44.4]];add(m.black,skin(zp.map((z,i)=>[S.at(z,topY(z)-1.1,-.5),S.at(z,topY(z)-.02,-.12),edge[i]])));
     /* ---- roof. A flat middle, a roll at each side, and a black strip in the gutter ---- */
     const xs=[[0,.45],[8,.45],[15,.35],[20.4,.12],[23.45,0]],zs=[-40,-44.4,-52,-63,-80,-104,-128.9],row0=top.map(([x,y,z],i)=>[Math.min(x,23.45),y+.16,z-.42]);
     add(m.paint,skin([lip(row0,.5,-.15),row0,...zs.map((z,i)=>xs.map(([x,c])=>[x,topY(z)+c-(z<-115?(z+115)**2*.0012:0),z-(i<3?3*(x/24)**2*[1,.7,.3][i]:0)]))]),0,1);
@@ -231,7 +232,7 @@ function make(v){const{K,m,W,yr,zf,zl,tall,o,P}=v,TX=W/37.9,TY=tall/50.7,kN=(v.z
     const N=new Form([[42.5,45].map((y,i)=>[-14,-6.5,0,6.5,14].map(x=>{const p=B.at(Math.abs(x),y,[1,.92][i]);return[x,y,Math.sign(x)*p[0]||0,p[1],p[2]]}))],[0,0,-1]),t=[[-13.2,42.5],[13.2,42.5],[12.35,45],[-12.35,45]];
     add(m.steel,[...N.cut(t,[],0),...N.band(t,[[-13.4,42.2],[13.4,42.2],[12.2,45.5],[-12.2,45.5]],0,-1.1)],1);
     // seen from behind, so left is left
-    add(m.black,spell(N,'badge','4RUNNER',[.35,43.7],1.6,{d:.05,way:-1,lean:.06,wide:1.3,gap:5}),1);put_(m.black,put(cyl(.013,.014,10),0,0,0,PI/2),-11.5,43.7,-149.45,0,0,0,1);
+    add(m.black,spell(N,'badge','4RUNNER',[.35,43.7],1.6,{d:.05,way:-1,lean:.06,wide:1.3,gap:5}),1);put_(m.black,put(cyl(.013,.014,10),0,0,0,PI/2),-11.5,43.7,-149.2,0,0,0,1);
     // the plate
     add(m.white,skin([35.9,41.2].map(y=>[0,6].map(x=>[x,y,B.at(x,y,-.8)[2]]))));add(m.black,B.band([[6.1,35.8],[6.1,41.3]],[[6.35,35.8],[6.35,41.3]],-.85,-.85,false));
     // the three ovals
@@ -279,8 +280,12 @@ function make(v){const{K,m,W,yr,zf,zl,tall,o,P}=v,TX=W/37.9,TY=tall/50.7,kN=(v.z
     for(const s of[1,-1]){const l=spell(S,'badge','SR5',[-108.2,52.05],1.05,{d:.12,way:-s,tilt:s*.03,lean:.25,wide:1.15,gap:4});add(chrome,s>0?l:flip(l),1);const k=spell(S,'badge','SR5',[-108.2,51.97],1.12,{d:.05,way:-s,tilt:s*.03,lean:.25,wide:1.2,gap:3});add(m.black,s>0?k:flip(k),1)}}
 
   /* ---- mirrors: a painted shell on a black foot ---- */
-  {const o=[[36.5,49.7],[37.5,48.5],[42.6,48.7],[44.4,49.9],[44.95,52.3],[44.3,54.3],[42.4,55.25],[38.3,55.0],[36.7,53.7]],c=[40.7,51.9],ring=(k,z,dz=0)=>[...o,o[0]].map(([x,y])=>[c[0]+(x-c[0])*k,c[1]+(y-c[1])*k,z-(x-38)*dz]);
-    add(m.paint,skin([ring(.93,-30.4,.12),ring(1,-29.9,.12),ring(1,-27.2,.10),ring(.86,-25.0,.06),ring(.55,-24.1,.03),ring(.02,-23.9)]));add(m.black,skin([ring(.93,-30.4,.12),ring(.86,-29.9,.12)]));add(m.steel,skin([ring(.86,-30.0,.12),ring(.02,-30.1,.10)]));
+  // slices from the door out, each [x, bottom, top, how far forward the front of it comes]
+  {const cuts=[[36.2,50.2,53.3,-26.6],[37.1,48.95,54.3,-25.1],[39.4,48.55,55.05,-24.25],[42.2,48.75,55.2,-24.6],[44.0,49.6,54.7,-26.0],[44.95,51.1,53.5,-28.2]],back=x=>-30.2-(x-38)*.12,
+      R=cuts.map(([x,b,t,f])=>{const g=back(x),c=(b+t)/2,z=k=>lerp(g,f,k);return[[t-.12,0],[t,.12],[t-.05,.42],[lerp(t,c,.26),.80],[lerp(t,c,.66),1],[lerp(b,c,.55),.98],[lerp(b,c,.14),.74],[b,.40],[b,.12],[b+.12,0]].map(([y,k])=>[x,y,z(k)])});
+    add(m.paint,skin(R));for(const r of[R[0],R.at(-1)])add(m.paint,skin([0,1,2,3,4].map(i=>[r[i],r[9-i]])));
+    // the glass, set back a little inside a black edge
+    const rim_=R.map(r=>[r[0],r[9]]),in_=cuts.map(([x,b,t])=>{const q=clamp(x,36.75,44.4),d=.5*(1-Math.abs(x-40.6)/9);return[[q,t-d,back(x)+.3],[q,b+d,back(x)+.3]]});add(m.steel,skin(in_));add(m.black,skin([rim_.map(r=>r[0]),in_.map(r=>r[0])]));add(m.black,skin([rim_.map(r=>r[1]),in_.map(r=>r[1])]));for(const i of[0,cuts.length-1])add(m.black,skin([rim_[i],in_[i]]));
     add(m.trim,skin([[-24.6,49.7],[-25.6,48.55],[-30.6,48.55],[-30.6,50.2],[-26.6,50.9],[-24.6,49.7]].map(([z,y])=>[[33.3,y-.25,z],[36.3,y+.15,z-.4],[39.6,lerp(y,49.4,.55)+.3,lerp(z,-28.2,.35)]])))}
   /* ---- wipers, lying along the bottom of the glass, and a fin for the radio ---- */
   {const g=(x,t,d=.55)=>{const r=off(G(t),d),a=Math.abs(x);let i=1;while(i<4&&r[i][0]<a)i++;const k=(a-r[i-1][0])/(r[i][0]-r[i-1][0]);return at([Math.sign(x)*lerp(r[i-1][0],r[i][0],k)||0,lerp(r[i-1][1],r[i][1],k),lerp(r[i-1][2],r[i][2],k)])};
@@ -290,23 +295,23 @@ function make(v){const{K,m,W,yr,zf,zl,tall,o,P}=v,TX=W/37.9,TY=tall/50.7,kN=(v.z
       K.add(m.steel,panel(R.slice(2,6).map(([z,y])=>[Z(z),Y(y)+.012]).concat([[Z(-106),Y(69.85)],[Z(-49),Y(69.75)]]),.038,.008),s*x,0,0);for(const e of[[[-44.4,67.9],[-46.6,69.7],[-49.4,70.6],[-54.4,70.8],[-55.4,69.6],[-55.6,67.95]],[[-101.6,67.95],[-101.8,69.7],[-102.8,70.8],[-107,70.7],[-110.6,69.8],[-112.8,67.9]]])K.add(m.iron,panel(e.map(([z,y])=>[Z(z),Y(y)]),.046,.010),s*x,0,0);K.add(m.iron,panel([[-76.5,67.95],[-76.9,69.9],[-80.1,69.9],[-80.5,67.95]].map(([z,y])=>[Z(z),Y(y)]),.036,.008),s*x,0,0)}}}
   /* ---- what's under it. Liners in the wheel openings, a floor, a firewall, and what hangs down where you can see it ---- */
   const A=P.axles,a0=A[0],a1=A.at(-1),pz=l=>l.map(([z,y])=>[Z(z),Y(y)]),fo=pz(hole('front','frontLow').reverse()),ro=pz(hole('door','rear','rearLow')),wf=v.wall(a0),wr=v.wall(a1);
-  v.liner(fo,X(34.6),wf,z=>z>zf+.1?Y(19):v.yr+.02,m.black);v.liner(ro,X(34.6),wr,z=>v.yr+.02,m.black);
+  v.liner(fo,X(34.6),wf,z=>z>zf-.28?Y(21.6):v.yr+.02,m.black);v.liner(ro,X(34.6),wr,z=>v.yr+.02,m.black);
   {const cf=Math.max(Y(28.5),v.yr+.055+v.kick.at(-1)+.035),step=Math.min(zl+.34,ro[0][0]-.02),w=X(34.2),fw=zf-.64;v.lid=q=>q.z<(zf+zl)/2?cf-.055:9;v.hole=[ro,wr+.005];v.W=X(34.6);
     v.floor(step+.02,Z(-133),cf,X(33.5),m.frame,0);add(m.frame,skin([[-132.9,33.5],[-137.5,32.6],[-141,30.2],[-144.4,26]].map(([z,x])=>[-x,0,x].map(q=>[q,up(cf+.02),z]))),1);v.floor(fw+.03,step,v.yr+.05,w,m.frame,0);v.cargo=cf+.02;K.add(m.frame,chunk(wr*2,cf-v.yr-.03,.03,.006),0,(cf+v.yr)/2+.02,step);
     add(m.frame,skin([[17.6,34.2],[44,34.2],[47.7,33],[48.6,29]].map(([y,x])=>[-x,0,x].map(q=>[q,y,(fw-zf)/IN]))),1);v.toes(fw,X(33.6));
     // the back of the body under the gate, and trim on the walls either side of what you're hauling
     add(m.frame,skin([[up(cf+.02),-144.4],[19.5,-144.4]].map(([y,z])=>[-30,0,30].map(x=>[x,y,z+Math.abs(x)*.09]))),1);add(m.trim,skin([[up(v.cargo),31.6],[47.6,31.3],[50.9,30.2]].map(([y,x])=>[-106.5,-118,-129,-137.5].map(z=>[x-(z<-130?3.2:0),y,z]))))}
   /* ---- mud flaps, skid plates, and the receiver ---- */
-  if(big<1.12){for(const[z,y1,y0]of[[-21.3,18.6,11.6],[-129.7,19.6,12.4]])put_(m.black,put(panel([[0,(y1-y0)/2],[0,-(y1-y0)/2]].flatMap(([,y])=>y>0?[[-5.1,y],[5.0,y]]:[[4.6,y],[-4.4,y]]).map(([a,b])=>[a*IN,b*IN]),.012,.003),0,0,0,0,PI/2),31.3,(y1+y0)/2,z,.05)}
+  if(big<1.12){for(const[z,y1,y0]of[[-21.3,19.4,11.6],[-129.7,19.8,12.4]])put_(m.black,put(panel([[0,(y1-y0)/2],[0,-(y1-y0)/2]].flatMap(([,y])=>y>0?[[-5.1,y],[5.0,y]]:[[4.6,y],[-4.4,y]]).map(([a,b])=>[a*IN,b*IN]),.012,.003),0,0,0,0,PI/2),31.3,(y1+y0)/2,z,.05)}
   {const sk=(L,M)=>add(M,skin(L.map(([z,y,w])=>[-w,-w*.86,w*.86,w].map((x,i)=>[x,y+(i%3?0:.9),z]))),1);sk([[29.5,16.4,19],[22,14.9,17],[9,13.3,14],[-7,13.2,13]],m.iron);for(const z of[26,12,-3])for(const s of[1,-1])put_(m.black,put(cyl(.012,.008,6),0,0,0),s*9,along([[29.5,16.3],[22,14.8],[9,13.2],[-7,13.1]],z),z,0,0,0,1);
-    const r=(x,q,z)=>[X(x),q,Z(z)];K.deep=true;K.add(m.black,pipe([r(-22,v.rb,-143),r(-21,v.rb-.02,-147),r(21,v.rb-.02,-147),r(22,v.rb,-143)],.030,6));K.deep=false;const t=.034,u=.026,zb=Z(-153.4),zi=Z(-146);for(const[a,b,w,h]of[[0,t-.004,t*2,.008],[0,-t+.004,t*2,.008],[t-.004,0,.008,t*2],[-t+.004,0,.008,t*2]])K.add(m.black,chunk(w,h,zi-zb,.002),a,v.rb-.02+b,(zb+zi)/2);K.add(m.frame,chunk(u*2,u*2,.01,.002),0,v.rb-.02,zi-.01);K.add(m.black,chunk(t*2+.02,t*2+.02,.018,.003),0,v.rb-.02,zb+.009);for(const s of[1,-1])K.add(m.black,pipe([[s*.05,v.rb-.045,zb+.09],[s*.085,v.rb-.075,zb+.065],[s*.12,v.rb-.075,zb+.09],[s*.12,v.rb-.045,zb+.13]],.007,5))}
+    const r=(x,q,z)=>[X(x),q,Z(z)];K.deep=true;K.add(m.black,pipe([r(-22,v.rb,-143),r(-21,v.rb-.02,-147),r(21,v.rb-.02,-147),r(22,v.rb,-143)],.030,6));K.deep=false;const t=.034,u=.026,zb=Z(-153.4),zi=Z(-146);for(const[a,b,w,h]of[[0,t-.004,t*2,.008],[0,-t+.004,t*2,.008],[t-.004,0,.008,t*2],[-t+.004,0,.008,t*2]])K.add(m.black,chunk(w,h,zi-zb,.002),a,v.rb-.02+b,(zb+zi)/2);K.add(m.frame,chunk(u*2,u*2,.01,.002),0,v.rb-.02,zi-.01);K.add(m.black,chunk(t*2+.02,t*2+.02,.018,.003),0,v.rb-.02,zb+.009);for(const s of[1,-1])K.add(m.black,pipe([[s*.036,v.rb-.040,zb+.09],[s*.085,v.rb-.075,zb+.065],[s*.12,v.rb-.075,zb+.09],[s*.12,v.rb-.045,zb+.13]],.007,5))}
   v.horns(Y(22),Z(30));v.horns(v.rb,Z(-149),false);v.radFront(Z(28.5),Y(41.2));
   // where the inside goes. The rest of that's in the cab, further down
   v.glassAt={yb:Y(48.6),zw0:Z(-17.5),zw1:Z(-35.2),zr1:Z(-133),zr0:Z(-143),x0:X(33),x1:X(24.4)};v.dw=X(33.1)*2;v.sx=X(14.9);v.wheelAndDash(zf-.73,v.yr+.10,Y(47.6));v.seats(Z(-66.4)+.31,v.yr+.12);v.bench(Z(-83.5),v.yr+.24,Math.min(X(52),wr*2-.05),v.yr+.07);Object.assign(v.den,{doors:[[Z(-22.4),Z(-66.3)],[Z(-66.3),Z(-104)]],post:Z(-66.4)});
   // what covers the inside of the posts, the tops of the doors, and the shelf between the glass and the dash
-  {const lin=m.in_liner??=weather(std('#bcbab4',.96),{low:P.rock-.12,high:P.rock+.45,hold:.10,fade:0}),post=[[-20.6,49.9],[-24.7,54.7],[-28.6,59.2],[-32.6,62.8],[-36.6,65.0],[-41.5,66.3]],edge=[0,.31,.59,.82,1,1.14].map(t=>off([G(t)[4]],1.0)[0]);
+  {const lin=m.in_liner??=weather(std('#bcbab4',.96),{low:P.rock-.12,high:P.rock+.45,hold:.10,fade:0}),post=[[-21.5,51.0],[-24.7,54.7],[-28.6,59.2],[-32.6,62.8],[-36.6,65.0],[-41.5,66.3]],edge=[...[.10,.31,.59,.82].map(t=>off([G(t)[4]],1.0)[0]),[24.4,64.4,-36.2],[23.4,64.9,-40.5]];
     add(lin,skin(post.map(([z,y],i)=>[[edge[i][0]-.9,edge[i][1],edge[i][2]],S.at(z,y,-1.5),S.at(z-1.9,y-2.1,-1.25)])));
-    for(const[z1,z0]of[[-64,-68.6],[-101.6,-106.5]])add(m.trim,skin([18.4,34,48.4].map(y=>[[33.2,y,z1],[33.2,y,z0]])));add(m.trim,skin([-23.4,-45,-65.8,-84,-102.6].map(z=>[[32.2,47.35,z],[32.9,48.15,z],S.at(z,belt(z)+.75,-.95)])));
+    for(const[z1,z0,y0]of[[-64,-68.6,18.4],[-101.6,-106.5,hole('door').at(-1)[1]+.6]])add(m.trim,skin([y0,(y0+48.4)/2,48.4].map(y=>[[33.2,y,z1],[33.2,y,z0]])));add(m.trim,skin([-23.4,-45,-65.8,-84,-102.6].map(z=>[[32.2,47.35,z],[32.9,48.15,z],S.at(z,belt(z)+.75,-.95)])));
     add(m.trim,skin([[0,12,20,25.5,28,30.6].map((x,i)=>[x,[48.0,48.15,48.55,49.05,49.4,49.7][i]-.1,[-13.9,-14.5,-15.9,-17.4,-18.3,-19.4][i]]),[0,12,20,25.5,29,32.6].map(x=>[x,47.35,-23.2])]))}
   // and the back end of it. You only see this from the seat, so it goes in with the rest of the cab
   v.lining=C=>{const c=C.c,put=(M,l)=>C.add(M,geo(both(l))),u=y=>xg(y)+2.2;
@@ -346,20 +351,21 @@ function make(v){const{K,m,W,yr,zf,zl,tall,o,P}=v,TX=W/37.9,TY=tall/50.7,kN=(v.z
   if(plates){const Q=new Form([[-140,-98].map(z=>[49,68].map(y=>[z,y,PX(y),y,z]))],[1,.4,0]),L=[[-105.4,66.7],[-103.5,65.6],[-104.2,64.5],[-108.6,58.6],[-113.7,52.7],[-116.6,50.55],[-131,50.55],[-134.2,51.8],[-136.3,53.8],[-135.9,56.4],[-130.6,64.4],[-128.6,66.6]],H=[],lo=inset(L,.62),inside=p=>{let c=false;for(let i=0,j=lo.length-1;i<lo.length;j=i++){const a=lo[i],b=lo[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
     for(let r=0;r<6;r++)for(let i=0;i<13;i++){const y=52.5+r*2.42,z=-104.6-i*2.62-(r%2?1.31:0),w=.98,h=.52,q=[[z+w,y],[z+w-.34,y+h],[z-w+.34,y+h],[z-w,y],[z-w+.34,y-h],[z+w-.34,y-h]];if(q.every(inside))H.push(q)}
     add(m.trim,Q.cut(L,H,0));for(const h of H)add(m.trim,Q.band(h,h,0,-.28));add(m.trim,Q.band(L,L,0,-.6));
-    for(const s of[1,-1]){for(const z of[-109,-117.5,-126.5]){const a=at([s*(PX(66.2)-.15),66.2,z]),b=at([s*23.5,rack?68.7:68.0,z]);K.add(m.trim,bar(a,b,1.5*IN,.2*IN));K.add(m.steel,put(cyl(.0085,.005,6),0,0,0,0,0,PI/2),s*X(23.6),b[1],b[2]);hang(m.steel,knob(.33,.2,6),on(s,z,65.9,.1))}
+    for(const s of[1,-1]){for(const z of[-109,-117.5,-126.5]){const a=at([s*(PX(66.2)-.15),66.2,z]),b=at([s*23.28,rack?68.7:68.0,z]);K.add(m.trim,bar(a,b,1.5*IN,.2*IN));K.add(m.steel,put(cyl(.0085,.005,6),0,0,0,0,0,PI/2),s*X(23.6),b[1],b[2]);hang(m.steel,knob(.33,.2,6),on(s,z,65.9,.1))}
       // a rubber foot against the glass at each end
       for(const z of[-118.6,-130.4])hang(m.black,knob(.85,1.2,8,.5),on(s,z,52.2,-.62))}}
   /* ---- gas. A flat red can, four gallons, locked on with a knob through the middle of it ---- */
-  if(got('gas can')&&plates){const s=-1,q=on(s,-118.6,58.4),b=(M,g,x=0,y=0,z=0,rz=0)=>hang(M,put(g,x,y,z,0,0,rz),q),can=m.can??=weather(std('#a93226',.62),{low:P.rock,high:P.rock+1,hold:.6,fade:.4});
-    b(m.black,chunk(7,7,.6,.15),0,0,.3);b(can,chunk(19.2,12.8,4.7,1.25),0,0,3.0);for(const i of[1,-1]){b(can,chunk(7.0,4.9,.9,.38),i*5.15,3.35,5.3);b(can,chunk(7.0,4.9,.9,.38),i*5.15,-3.35,5.3);b(can,chunk(.9,8.6,5.3,.35),i*9.35,0,3.0)}
+  if(got('gas can')&&plates){const s=-1,q=on(s,-121.6,58.6),b=(M,g,x=0,y=0,z=0,rz=0)=>hang(M,put(g,x,y,z,0,0,rz),q),can=m.can??=weather(std('#a93226',.62),{low:P.rock,high:P.rock+1,hold:.6,fade:.4});
+    b(m.black,chunk(7,7,.6,.15),0,0,.3);b(can,chunk(19.2,12.8,4.7,1.25),0,0,3.0);b(can,chunk(17.2,4.3,.9,.38),0,-3.6,5.3);for(const i of[1,-1]){b(can,chunk(7.0,4.9,.9,.38),i*5.1,3.3,5.3);b(can,chunk(.9,8.6,5.3,.35),i*9.35,0,3.0)}
     b(m.black,knob(1.75,.9,14,1.6),0,0,5.75);b(m.black,chunk(4.4,1.15,.95,.32),0,0,6.55,.62);b(m.steel,knob(.42,.3,8),0,0,7.1);b(m.black,cyl(1.15,1.5,10,1.05),-7.6,6.9,3.0,.55);b(can,cyl(1.45,1.1,10),-7.25,6.1,3.0,.55);
-    const G=new Form([[-6.2,-.8].map(y=>[-9,9].map(x=>{const p=V3(x*IN,y*IN,5.76*IN).applyMatrix4(q);return[x,y,-(p.x/TX/IN),17.3+(p.y-yr)/TY,p.z]}))],[1,.3,0]);G.raw=1}
+    b(m.black,tri3(spell(new Form([[-7,-1].map(y=>[-9,9].map(x=>[x,y,x,y,5.75]))],[0,0,1]),'heavy','GASOLINE',[0,-4.0],1.55,{gap:9,d:.04})))}
   /* ---- propane. A little white bottle in a bracket, with two straps around it ---- */
   if(got('propane')&&plates){const s=1,q=on(s,-118.8,58.6),b=(M,g,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>hang(M,put(g,x,y,z,rx,ry,rz),q),c=4.75,r=3.95,tank=m.bottle??=weather(std('#dcdcd6',.42),{low:P.rock,high:P.rock+1,hold:.6,fade:.2});
     b(m.black,chunk(5.4,10.5,.35,.1),0,-.6,.3);for(const y of[-3.1,1.3])b(m.black,chunk(4.4,1.1,1.0,.12),0,y,.85);
     b(tank,wheelOf([[.02,-5.0],[2.6,-4.9],[3.55,-4.3],[r,-3.3],[r,1.7],[3.6,2.75],[2.5,3.45],[1.1,3.75],[.02,3.8]],20),0,0,c);b(tank,wheelOf([[2.95,-4.6],[3.05,-6.2],[3.25,-6.2],[3.25,-4.4]],18),0,0,c);
     // the collar around the valve, open at the front so you can get at it
     b(tank,sheet([[2.85,3.0],[2.95,5.7],[3.12,5.95],[3.12,5.6],[3.05,3.0]].map(([R_,y])=>Array.from({length:15},(_,i)=>{const a=lerp(.62,TAU-.62,i/14);return[Math.sin(a)*R_,y,Math.cos(a)*R_]}))),0,0,c);
+    b(m.black,tri3(spell(new Form([[-2.4,.6].map(y=>Array.from({length:13},(_,i)=>{const a=lerp(-1.25,1.25,i/12);return[a*r,y,Math.sin(a)*r,y,c+Math.cos(a)*r]}))],[0,0,1]),'heavy','PROPANE',[0,-.9],1.0,{gap:9,d:.04})));
     b(m.brass,chunk(1.1,1.7,1.1,.15),0,4.4,c);b(m.brass,knob(.5,1.6,8),0,4.55,c+.9);b(m.black,knob(.62,.5,8),0,4.55,c+1.8);b(m.black,cyl(1.0,.55,8,.85),0,5.5,c);
     for(const y of[-3.1,1.3]){b(m.black,wheelOf([[r+.02,y-.55],[r+.09,y-.5],[r+.09,y+.5],[r+.02,y+.55]],20),0,0,c);b(m.steel,chunk(1.5,1.3,.4,.12),1.4,y,c+r+.02,0,.33)}}
 
@@ -379,7 +385,7 @@ function make(v){const{K,m,W,yr,zf,zl,tall,o,P}=v,TX=W/37.9,TY=tall/50.7,kN=(v.z
 
   /* ---------- and whatever else the shop has ----------
      The rack, the tent and the fog lights are this truck's own, so nobody else gets to draw them over the top */
-  {const lamps=got('fog light'),o_=v.o.body,name=o_.door,own=['rack','roof tent','fog lights'],has=v.has,top=rack?71.2:66.9;
+  {const o_=v.o.body,name=o_.door,own=['rack','roof tent','fog lights'],has=v.has,top=rack?71.2:66.9;
     if(has.call(v,'bumper')||has.call(v,'winch'))v.plateBumper(Y(24.6),v.zN-.005);
     const f1=Z(rim('front')[0][0]),d0=Z(rim('door')[0][0]);if(v.has('slider')){const y=v.yr;v.yr=Y(15.4);v.slider(f1-.03,d0+.03);v.yr=y}
     if(v.has('step'))for(const s of[1,-1]){K.add(m.black,pipe([[s*X(35),Y(14.4),f1-.02],[s*X(39.6),Y(13.8),f1-.12],[s*X(39.6),Y(13.8),d0+.12],[s*X(35),Y(14.4),d0+.02]],.038,8));for(const z of[-44.5,-76.5])K.add(m.trim,chunk(.10,.010,.30,.003),s*X(39.6),Y(13.8)+.036,Z(z));for(const t of[.15,.5,.85])K.add(m.black,bar([s*.42,Y(16),lerp(f1,d0,t)],[s*X(39),Y(13.9),lerp(f1,d0,t)],.035,.05))}
@@ -443,7 +449,7 @@ cab={nod:.10,eye:[.295,.80],head:.15,make(C){const o=C.o,D=Math.abs(C.x),H=C.hw,
   const ys=C.f+.300,zs=C.track(d.seat.z-.200);for(const s of[1,-1])C.seat('bucket',s*D,ys,zs,{w:.520,d:.50,h:.625,th:.145,n:5,bol:.034,lean:.23});for(const r of d.rears||[])C.seat('bench',0,r.y+.115,r.z-.200,{w:r.w,d:.47,h:.585,heads:[.335,0,-.335],floor:r.floor,lean:.24,n:12});
   C.closed({door:{power:1,arm:.03},over:{grab:2,mirror:1,lamp:.46}});C.fine(()=>C.v.lining?.(C));
   // two lamps to read a map by, and a door for your sunglasses
-  C.fine(()=>{const Z=C.g.zw1-.215;C.box(c.liner,.190,.030,.210,0,C.yt-.084,Z,.012);C.box(c.visor,.130,.006,.090,0,C.yt-.101,Z-.036,.003);for(const s of[1,-1])C.box(c.lens_??=C.v.m.in_lens??=weather(std('#e9e3d2',.35),{hold:.05}),.046,.006,.034,s*.050,C.yt-.101,Z+.052,.003)});C.map(-.50*C.s,C.b+.012,C.z+.030,.2);if(C.blown())C.pods(['boost','egt'])}};
+  C.fine(()=>{const Z=C.g.zw1-.215;C.box(c.liner,.190,.030,.210,0,C.yt-.084,Z,.012);C.box(c.visor,.130,.006,.090,0,C.yt-.101,Z-.036,.003);for(const s of[1,-1])C.box(c.lens_??=C.v.m.in_lens??=weather(std('#e9e3d2',.35),{hold:.05}),.046,.006,.034,s*.050,C.yt-.101,Z+.052,.003)});C.map(-.50*C.s,C.b+.0185,C.z+.002,.12,.24,.15,.04);if(C.blown())C.pods(['boost','egt'])}};
 
 
 /* ---------- the wheels ----------
@@ -469,9 +475,9 @@ return{Form,form,inset,along,both,rays,ROW,rowY,sideX,make,
     // the frame stops short of the bumpers on this one, since they're only plastic
     R.rails=function(...a){if(!mine(this))return rails.apply(this,a);const P=this.P;this.P={...P,nose:P.nose-.20,tail:P.tail-.13};rails.apply(this,a);this.P=P};
     // and the tailpipe comes out on the other side: behind the passenger's back tire, turned out a little
-    R.exhaust=function(e,y0){if(!mine(this))return exhaust.call(this,e,y0);const{K,m,zl,rx,P}=this,y=this.rb,mid=(this.zf+zl)/2,a=P.axles.at(-1),x=-(rx-.125),z1=mid-.20,z2=Math.max(z1-.55,zl+.52),over=Math.max(this.ry(zl)-.005,a.y+a.portal+.075+Math.min(.10,a.susp.up*.6)),T_=this.W/37.9/IN,out=-24*IN*T_,end=this.zT+.135,yt=this.yr+.012,M=m.exh;
+    R.exhaust=function(e,y0){if(!mine(this))return exhaust.call(this,e,y0);const{K,m,zl,rx,P}=this,y=this.rb,mid=(this.zf+zl)/2,a=P.axles.at(-1),x=-(rx-.125),z1=mid-.20,z2=Math.max(z1-.55,zl+.52),over=Math.max(this.ry(zl)-.005,a.y+a.portal+.075+Math.min(.10,a.susp.up*.6)),T_=this.W/37.9/IN,out=-24*IN*T_,end=this.zT+.135,yt=this.yr+.012,rail=railOf(this),low=Math.min(yt,this.ry(zl-.75)+rail.up-rail.h/2-.036),M=m.exh;
       K.add(M,pipe([[-.17,y0+.10,e-.05],[-.23,y0,e-.16],[x,y-.005,e-.40],[x,y-.005,z1+.01]],.026,6));if(z1-z2>.12){K.add(M,put(cyl(.085,z1-z2,12),0,0,0,PI/2,0,0,[1.25,1,.72]),x,y-.002,(z1+z2)/2);for(const z of[z1-.03,z2+.03])K.add(m.frame,chunk(.19,.12,.016,.03),x,y-.002,z)}
-      K.add(M,pipe([[x,y-.005,z2+.02],[x,lerp(y,over,.3),Math.max(zl+.36,z2-.06)],[x-.01,over,zl+.14],[x-.01,over,zl-.14],[lerp(x,out,.35),lerp(over,yt,.75),zl-.44],[lerp(x,out,.8),yt,lerp(zl-.44,end,.62)],[out,yt,end]],.028,7));
+      K.add(M,pipe([[x,y-.005,z2+.02],[x,lerp(y,over,.3),Math.max(zl+.36,z2-.06)],[x+.016,over,zl+.16],[x+.016,over,zl-.14],[x+.004,over,zl-.54],[x-.05,low,zl-.68],[lerp(x,out,.62),low,lerp(zl-.68,end,.55)],[out,yt,end]],.028,7));
       const d=[-.16,-.10,-1],l=Math.hypot(...d),q=k=>[out+d[0]/l*k,yt+d[1]/l*k,end+d[2]/l*k];this.tip_=this.tail_={p:q(.055),d:d.map(k=>k/l),r:.030};K.add(m.chrome??=weather(std('#d3d7d8',.28,{metalness:.35}),{hold:.4,fade:.15}),pipe([q(-.10),q(.05)],.036,10));K.add(m.black,pipe([q(.045),q(.0512)],.030,10));K.add(m.frame,bar([out,yt+.02,end+.10],[-rx,this.ry(end+.12)-.03,end+.12],.02,.012))};
     // Bilstein 5100s are bare zinc with a blue label, and Old Man Emu's coils are black
     const tools=R.tools;R.tools=function(){tools.call(this);if(!mine(this))return;const{m}=this,q=this.proto,make=f=>{const K=new Kit(-1,2),g=new T.Group();f(K);K.fuse(g,this.fused);return g.userData.fused.geometry},ring=(M,r,y,h,n=10)=>K=>K.add(M,put(cyl(r,h,n),0,y,0)),W_=this.o.axles[0].suspension?.name||'';
