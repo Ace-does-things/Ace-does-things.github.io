@@ -287,6 +287,21 @@ How felling works, in three files:
 - [x] Faster at every quality level, and a level above Max called Ultra. In thick woods with a trailer on, draws a frame went from 110 to 64 at Low, 148 to 83 at Medium, 159 to 98 at High, 167 to 103 at Max, and memory on the graphics chip from 117 to 52 MB at Low, 128 to 78 MB at Medium, 144 to 93 MB at High, 146 to 94 MB at Max. The pictures come out the same. How it works, and what not to undo, is under "Speed, and the level above Max"
 - [ ] Ten minutes on a real iPhone SE 2, which nobody's done yet
 
+## Two lists from Dec 26 and 27
+
+He had two chats go through the game and write down what was wrong: a visual bug list (28 things) and a code audit. Both are docs in his Claude. As of Dec 29 everything on the bug list is fixed except half of one, and so is everything in the audit that could lose somebody's progress. What's left:
+
+- [ ] Right up against a tree, most of the picture can still turn to dots. The hole that opens between you and the truck is a circle, and it doesn't know the camera's inside a tree (`see()` in `trail.js`)
+- [ ] Giving up on a job costs nothing: no bill for fuel, broken parts or used gear, so once a job goes badly it's always the cheapest way out. It might be on purpose. Ask him (`quit()` in `career.js`)
+- [ ] Change one voice clip and every phone throws away all the clips it had (`VOICE` in `tools/sw.template.js`)
+- [ ] A voice is only kept once you've heard it, so a job you haven't played yet is silent with no signal. A button in Settings to keep them all would cover it
+- [ ] The first visit downloads 36 MB at once while the game's starting. If one file fails, there's no offline copy till the next visit
+- [ ] In Safari, without the home screen app, everything can be erased after seven days without a visit, and nothing says so
+- [ ] Nobody but us runs the tests. GitHub could run `clash.mjs` and the quick ones on every pull request
+- [ ] Lines are very long, so two chats changing the same one clash even when they touched different parts of it. A formatter would fix that once, on a day when nothing else is open
+- [ ] What opens the next part of the story is a list of job names in `career.js`. It'd be cleaner if each job said what it opens, before chapters four to eight add more
+- [x] Starting over twice keeps the copy from before the first time, a full phone still plays a voice it can't keep, and the name of the camp isn't cut off with the island on the right (Dec 29, 2026)
+
 ## Step 9. The vehicle creator
 
 What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought into line with the others, then sound.

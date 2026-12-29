@@ -94,6 +94,7 @@ Voices are in `dev/sound/CAST.md`.
 7. **Ten minutes on a real iPhone SE 2**, and open country on any phone. Every number about speed so far comes from a computer with no graphics chip.
 8. **Radio stations in the rigs.** Music's being done in a chat of its own.
 9. **A real app**, once he says it's finished. He wants that done from a different GitHub account.
+10. **What's left of two lists he had made**, a visual bug list and a code audit. Nearly all of both is done. The rest is in the outline under "Two lists from Dec 26 and 27".
 
 ## Branches
 
