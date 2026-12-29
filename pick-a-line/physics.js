@@ -585,9 +585,10 @@ Object.assign(Sim.prototype,{
     // with the motor dead there's a little hand pump's worth left in it
     this.slew=J.rate*(this.dead?.25:clamp(.5+1.2*(rev-.17),.5,1));const e=ang+this.steer;if(Math.abs(e)>J.lag)this.steer=Math.sign(e)*J.lag-ang;const go=(this.steer-(b.was??this.steer))/H;b.was=this.steer;
     let T=clamp(-J.k*(ang+this.steer)-J.c*(w+clamp(go,-1,1)),-J.T,J.T);const o=Math.abs(ang)-J.yaw;if(o>0)T-=Math.sign(ang)*Math.min(9e4,o*5e5)+4e3*w;b.T=T;both(ux,uy,uz,T);
-    const free=(x,y,z,a,lim,cd)=>{const w=wx*x+wy*y+wz*z,o=Math.abs(a)-lim;both(x,y,z,-cd*w-(o>0?Math.sign(a)*Math.min(9e4,o*4e5)+5e3*w:0))};
-    b.roll=Math.asin(clamp(S[0]*ux+S[3]*uy+S[6]*uz,-1,1));b.nod=-Math.asin(clamp(qx*ux+qy*uy+qz*uz,-1,1));free(px,py,pz,b.roll,J.roll,J.cr);
+    const free=(x,y,z,a,lim,D,w,o=Math.abs(a)-lim)=>both(x,y,z,-D-(o>0?Math.sign(a)*Math.min(9e4,o*4e5)+5e3*w:0)),spin=(x,y,z)=>wx*x+wy*y+wz*z;
+    b.roll=Math.asin(clamp(S[0]*ux+S[3]*uy+S[6]*uz,-1,1));b.nod=-Math.asin(clamp(qx*ux+qy*uy+qz*uz,-1,1));const wr=spin(px,py,pz),wn=spin(lx,ly,lz),D=J.cn*wn;free(px,py,pz,b.roll,J.roll,J.cr*wr,wr);
+    // a cylinder of oil slows the nodding, or it would fold up in the middle every time you stopped hard. There's a valve in it that lets go at J.Tn.
     // going up, the two roofs meet before anything else runs out of room, and sooner when it's turned
-    free(lx,ly,lz,b.nod,b.nod>0?J.near-J.less*Math.abs(ang):J.nod,J.cn)}
+    free(lx,ly,lz,b.nod,b.nod>0?J.near-J.less*Math.abs(ang):J.nod,D/Math.sqrt(1+(D/J.Tn)**2),wn)}
 });
 if(typeof module!=='undefined')module.exports={Sim,Drive,Body,SURF,TREAD,clamp,HZ,H};
