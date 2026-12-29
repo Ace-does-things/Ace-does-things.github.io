@@ -18,18 +18,20 @@ const LONGSLOTS=(()=>{
   each=(k,f)=>(d,v)=>d.axles.forEach(a=>{a.suspension[k]=f?f(v):v}),first=(k,or)=>d=>d.axles[0].suspension[k]||(typeof or==='function'?or(d):or),
   stock=d=>lay(d).beam?lay(d).beam.rate[0]:lay(d).rate,
   // what bolts to each of them. The rest have nowhere to go: no bed, no diffs, and a pan that already runs the whole length
-  FITS={deckcat:['winch','tube','stinger','grille','lights','pods','fogs','rack','awning','cans','tent','whip','stack','mirrors','floats','battery'],jointed:['winch','tube','stinger','grille','lights','pods','fogs','rack','awning','tent','whip','mirrors','battery']};
+  FITS={deckcat:['winch','tube','stinger','grille','lights','pods','fogs','rack','cans','tent','whip','stack','mirrors','floats','battery'],jointed:['winch','tube','stinger','grille','lights','pods','fogs','rack','awning','tent','whip','mirrors','battery']};
   return[
-  {id:'tires',name:'Tracks',now:o=>`${n1(o.tires.belt)} inch belts, ${n0(o.tires.reach)} inches of each one on the ground`,see:P=>[[P.lanes.x,P.hs*.60,mid(P)],whole(P,.36),1.02,.10],box:P=>both(P,Q=>{const W=Q.lanes.wheels,a=W[0],b=W.at(-1);return[1,-1].map(s=>[[s*Q.lanes.x,(a.y+a.r-Q.hs)/2,(a.z+b.z)/2],[Q.lanes.wid*.54,(a.y+a.r+Q.hs)/2,(a.z-b.z)/2+a.r]])}),
-    sets:()=>[],dials:o=>[{name:'Belt width',a:lay(o).most[0],b:lay(o).most[1],st:o.rear?.2:1,u:' in',get:d=>d.tires.belt,set:belt}]},
-  {id:'susp-f',name:'Springs',now:o=>o.rear?'Leaf springs, and a wheel on every arm':'Leaf springs, a pair of wheels at a time',see:P=>[[0,P.hs*.62,P.lanes.beam?P.lanes.beam.z:(P.lanes.wheels[1].z+P.lanes.wheels.at(-2).z)/2],1.35,.62,.16],ghost:1,box:()=>[],sets:()=>[],
+  {id:'tires',name:'Tracks',now:o=>`${n1(o.tires.belt)} inch belts, ${n0(o.tires.reach)} inches of each one on the ground`,see:P=>[[P.lanes.x,P.hs*.60,mid(P)],whole(P,P.rear?.36:.47),1.02,.10],box:P=>both(P,Q=>{const W=Q.lanes.wheels,a=W[0],b=W.at(-1);return[1,-1].map(s=>[[s*Q.lanes.x,(a.y+a.r-Q.hs)/2,(a.z+b.z)/2],[Q.lanes.wid*.54,(a.y+a.r+Q.hs)/2,(a.z-b.z)/2+a.r]])}),
+    sets:()=>[],dials:o=>[{name:'Belt width',a:lay(o).most[0],b:lay(o).most[1],st:o.rear?.5:1,u:' in',get:d=>d.tires.belt,set:belt}]},
+  {id:'susp-f',name:'Springs',now:o=>o.rear?'Leaf springs, and a wheel on every arm':'Leaf springs, a pair of wheels at a time',see:P=>[[P.lanes.x*.92,.36,.10],1.02,1.05,.30],ghost:1,box:()=>[],sets:()=>[],
     dials:o=>[{name:'Up travel',a:1.5,b:o.rear?6:4,st:.5,u:' in',get:first('up'),set:each('up')},{name:'Droop',a:1.5,b:o.rear?6:4,st:.5,u:' in',get:first('down'),set:each('down')},{name:'Springs',a:150,b:o.rear?600:700,st:5,u:' lb/in',get:first('rate',stock),set:each('rate')},{name:'Shocks',a:.4,b:2,st:.05,u:'x',get:first('damping',1),set:each('damping')}]},
-  {...wheels,see:P=>P.rear?[[0,P.hs+.05,-.10],1.05,.62,.34]:[[0,P.hs+.22,P.nose-1.35],1.10,.62,.34],box:P=>P.rear?[[[0,.05,-.10],[.34,.34,.60]]]:[[[0,.30,P.nose-.75],[.34,.42,.55]]]},
-  {id:'gears',name:'Gearing',now:o=>`${n0(Bench.S.crawl)}:1, ${o.transmission.name}`,see:P=>[[0,P.hs*.62,P.rear?-.55:-.10],1.25,1.05,.16],ghost:1,box:P=>[[[0,P.belly+.12,P.rear?-.90:-.35],[.30,.16,.55]]],
+  {...wheels,see:P=>P.rear?[[0,P.hs+.05,-.10],1.05,.62,.34]:[[0,P.hs+.22,P.nose-1.35],1.10,.62,.34],box:P=>P.rear?[[[0,.05,-.10],[.34,.34,.60]]]:[[[0,.30,P.nose-.75],[.34,.42,.55]]],
+    // there's no in back to put a radiator on one that bends
+    sets:o=>wheels.sets(o).map(g=>o.rear&&g.name==='Cooling'?{...g,of:g.of.slice(0,2)}:g)},
+  {id:'gears',name:'Gearing',now:o=>`${n0(Bench.S.crawl)}:1, ${o.transmission.name}`,see:P=>[[0,.50,P.rear?-.75:-.35],1.25,.75,.66],ghost:1,box:P=>[[[0,P.belly+.12,P.rear?-.90:-.35],[.30,.16,.55]]],
     sets:o=>[...(o.engine.motors==='one'&&o.engine.kind!=='electric'?[{name:'Transmission',now:o.transmission.name,of:BOXES.map(b=>({id:b.name,name:b.name.replace(' automatic',''),cost:BOXMORE[b.name].cost,tier:BOXMORE[b.name].tier,big:`${b.gears[0]} first, ${b.gears.length} speeds`,set:d=>SWAP.box(d,b.name)}))},
       {name:'Low range',small:1,now:o.transferCases[0]?String(o.transferCases[0].low):'0',of:[{id:'0',name:'None',set:d=>SWAP.low(d,0,0)},...[...new Set([...LOWS,...(o.transferCases[0]?[o.transferCases[0].low]:[])])].sort((a,b)=>a-b).map(v=>({id:String(v),name:v.toFixed(2),set:d=>SWAP.low(d,0,v)}))]}]:[]),
-      {name:'Final gears',small:1,now:String(o.axles.find(a=>a.driven).gear),of:[...new Set([...RINGS,6.08,7.6,o.axles.find(a=>a.driven).gear])].sort((a,b)=>a-b).map(v=>({id:String(v),name:v.toFixed(2),set:d=>d.axles.forEach(a=>a.gear=v)}))}]},
-  {id:'control',name:'Steering and brakes',now:o=>({levers:'Two levers and a band on each side',skid:'Two levers and a pump for each track',joint:`Two rams at the joint. It bends ${o.steerAngle}°`})[o.steering],see:P=>P.rear?[[0,P.hs-.25,P.hitch[2]],1.15,1.2,.22]:[[0,P.hs-.05,P.lanes.wheels.at(-1).z],1.15,PI-.5,.24],ghost:1,box:P=>P.rear?[[[0,P.hitch[1],P.hitch[2]],[.34,.24,.30]]]:[],
+      {name:'Final gears',small:1,now:String(o.axles.find(a=>a.driven).gear),of:[...new Set([...RINGS,6.08,7.6,o.axles.find(a=>a.driven).gear])].sort((a,b)=>a-b).map(v=>({id:String(v),name:v.toFixed(2),set:d=>d.axles.forEach(a=>{if(a.driven!==false)a.gear=v})}))}]},
+  {id:'control',name:'Steering and brakes',now:o=>({levers:'Two levers and a band on each side',skid:'Two levers and a pump for each track',joint:`Two rams at the joint. It bends ${o.steerAngle}°`})[o.steering],see:P=>P.rear?[[0,P.hs+P.hitch[1],P.hitch[2]],1.02,1.9,.42]:[[0,P.hs-.05,P.lanes.wheels.at(-1).z],1.15,PI-.5,.24],ghost:1,box:P=>P.rear?[[[0,P.hitch[1],P.hitch[2]],[.34,.24,.30]]]:[],
     sets:o=>[...(o.rear?[]:[{name:'Steering',now:o.steering,of:[{id:'levers',name:'A band on each side',say:'Pull a lever and that track slows down while the other one speeds up. It has to be rolling to turn.',set:d=>SWAP.steering(d,'levers')},{id:'skid',name:'A pump for each track',say:'Oil pushes each track by itself, so it can spin where it sits. It tears up whatever’s under it, too.',cost:WHEELER.skid.cost,tier:3,set:d=>SWAP.steering(d,'skid')}]}]),
       {name:'Brakes',now:o.brakes||'stock',of:Object.entries(BRAKES).map(([k,b])=>({id:k,name:b.name,say:{stock:'They fade when they’re hot, and quit for a while after a creek.',disc:'Stop shorter, and they don’t mind getting wet.',boost:'Runs off a pump. Holds all of it on a hill without leaning on it.'}[k],cost:b.cost,tier:b.tier,set:d=>SWAP.brakes(d,k)}))}],
     dials:o=>o.rear?[{name:'How far it bends',a:16,b:38,st:1,u:'°',get:d=>d.steerAngle,set:(d,v)=>d.steerAngle=v}]:[]},
@@ -41,6 +43,12 @@ const LONGSLOTS=(()=>{
 const LONGGROUPS=[['tires','Tracks',['tires'],'<path d="M7 7.500h10a4.750 4.750 0 0 1 0 9.500H7a4.750 4.750 0 0 1 0-9.500z"/><circle cx="7.200" cy="12.250" r="1.900"/><circle cx="12" cy="12.250" r="1.900"/><circle cx="16.800" cy="12.250" r="1.900"/>'],...Lay.GROUPS.filter(g=>!/frame|tires|axles/.test(g[0])).map(g=>g[0]==='susp'?[g[0],g[1],['susp-f'],g[3]]:g)];
 // whichever list fits what's in the shop
 const slotsOf=o=>isLong(o)?LONGSLOTS:SLOTS,groupsOf=o=>isLong(o)?LONGGROUPS:Lay.GROUPS;
+
+/* ---------- what a swap does, and what it costs ---------- */
+// another motor doesn't bring a transfer case with it when there never was one. And on the carrier it sits between the seats, not up over the front sprockets
+for(const k of['engine','made']){const f=SWAP[k];SWAP[k]=function(d,x){if(!isLong(d))return f.call(this,d,x);const{transferCases,weight,frontWeight,cgHeight}=d;f.call(this,d,x);d.transferCases=transferCases;if(!d.rear)return;const lb=d.weight-weight;Object.assign(d,{weight,frontWeight,cgHeight});putWeight(d,lb,48,midway(d)+8)}}
+{const f=Price.quote,belts=o=>(o.rear?2:1)*(420+34*o.tires.belt),CALLED={'Knuckle work':['Rams at the joint',260],'Skid steer':['A pump for each track']};
+Price.quote=function(a,b){const q=f.call(this,a,b);if(!isLong(b))return q;q.lines=q.lines.map(([n,v])=>CALLED[n]?[CALLED[n][0],CALLED[n][1]||v]:/ gears, /.test(n)?[n.replace(/,.*/,b.rear?', both halves':''),b.rear?v*2:v]:[n,v]);if(isLong(a)&&a.tires.belt!==b.tires.belt)q.lines.unshift([`${n1(b.tires.belt)} inch belts`,Math.round((belts(b)-belts(a)*.35)/5)*5]);q.usd=q.lines.reduce((s,l)=>s+l[1],0);return q}}
 
 /* ---------- on the spec sheet ---------- */
 {const plain={behind:Shop.behind,angles:Shop.angles},shape=Open.shape;

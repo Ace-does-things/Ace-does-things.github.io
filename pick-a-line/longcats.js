@@ -76,7 +76,7 @@ Object.assign(RigView.prototype,{
       for(const s of S){K.add(m.black,chunk(.024,q[2]-q[1]+.024,.018,.005),s*q[0],(q[1]+q[2])/2,B-.004);K.add(m.black,chunk(q[0]*2+.024,.024,.018,.005),0,s>0?q[1]:q[2],B-.004)}for(const y of[y0+.16,y0+.31])K.add(m.paint,chunk(1.30,.026,.010,.004),0,y,B-.003);K.add(m.steel,rivets_([...along_([-x0+.05,y0+.02,B],[x0-.05,y0+.02,B],.10),...along_([-x0+.05,yb+.012,B],[x0-.05,yb+.012,B],.10)],2,-1))}
     // a lid with some crown to it and beads pressed in, a vent, and lights so somebody sees you coming
     const up=u=>yt-.016+.016*(1-u*u),rx_=[-1.012,-1,-.955,-.5,0,.5,.955,1,1.012],skin=(z,d)=>rx_.map((u,i)=>[u*(x1+.012),i%8===0?lid+.012:(i%6===1?up(1)-.020:up(u))-d,z]);K.add(cap,sheet([[F-.262,.046],[F-.268,.022],[F-.292,.006],[F-.36,0],[zc-.1,0],[B+.03,0],[B-.018,.010],[B-.030,.028],[B-.028,.046]].map(([z,d])=>skin(z,d).map(p=>[p[0],Math.max(p[1],lid+.004),p[2]]))));K.add(m.trim,slab_([-x1+.01,lid+.006,F-.272],[x1-.01,lid+.006,F-.272],[x1-.01,lid+.006,B-.022],[-x1+.01,lid+.006,B-.022],[0,-.008,0]));
-    for(const x of[-.52,-.26,.26,.52])K.add(cap,chunk(.036,.010,F-.42-B-.10,.004),x,up(x/x1)+.001,(F-.42+B+.10)/2);K.add(cap,cyl(.120,.020,14,.105),0,up(0)+.006,zc-.16);K.add(m.trim,cyl(.072,.070,12),0,up(0)+.041,zc-.16);K.add(cap,wheelOf([[.001,.078],[.060,.072],[.112,.052],[.122,.034],[.114,.032]],14),0,up(0),zc-.16);
+    for(const x of[-.52,-.26,.26,.52])K.add(cap,chunk(.036,.010,F-.42-B-.10,.004),x,up(x/x1)+.001,(F-.42+B+.10)/2);if(this.has('rack'))this.rack(B+.26,F-.50,yt+.012,.60);else if(this.has('roof tent'))this.feet_(yt-.010,(F-.24+B)/2,.60,.067);else{K.add(cap,cyl(.120,.020,14,.105),0,up(0)+.006,zc-.16);K.add(m.trim,cyl(.072,.070,12),0,up(0)+.041,zc-.16);K.add(cap,wheelOf([[.001,.078],[.060,.072],[.112,.052],[.122,.034],[.114,.032]],14),0,up(0),zc-.16)}
     for(const x of[-.66,-.115,0,.115,.66]){K.add(m.trim,chunk(.070,.016,.040,.004),x,up(x/x1)-.001,F-.322);K.add(m.amber,chunk(.056,.024,.028,.009),x,up(x/x1)+.016,F-.321)}
     K.add(m.trim,cyl(.058,.022,12,.050),-.46,up(.6)+.009,B+.16);K.add(m.amber,wheelOf([[.046,.018],[.046,.070],[.034,.094],[.001,.102]],12),-.46,up(.6),B+.16);
     // wipers hang from the top on these, out of the snow
@@ -94,7 +94,7 @@ Object.assign(RigView.prototype,{
     /* ---------- inside ---------- */
     this.sx=.50;this.floor(F-.13,B+.03,y0+.012,x0-.036,m.dark,0);this.wheelAndDash(F-.235,this.fy,yb+.030);this.toes(F-.150,x0-.045,null,x0-.045);this.seats(F-.985,this.fy+.27);this.doghouse(m.plate,B+.10);Object.assign(this.den,{doors:[[zd1-.01,zd0+.012]],back:B+.03,x1:x0-.045});
     this.mirror(x0-.030,yb+.22,F-.215);
-    this.fit({nose:[P.rock-.178,this.zN],grille:[g0-.05,g1+.04,F+.03],gw:.52,roof:[yt,F-.34,B+.10,x1],tail:[yd-.10,T_-.02],belt:yb,sill:y0,door:[yf+.195,(zd1+zd0)/2],doorW:.62,doorX:x0+.016,post:[-x0-.09,yd-.02,B-.085]});if(this.has('light bar'))this.bar50(0,yt+.085,F-.36,x1*1.5,yt-.014)},
+    this.fit({nose:[P.rock-.178,this.zN],grille:[g0-.05,g1+.04,F+.03],gw:.52,roof:[yt,F-.34,B+.10,x1],tail:[yd-.10,T_-.02],belt:yb,sill:y0,door:[yf+.195,(zd1+zd0)/2],doorW:.62,doorX:x0+.016,post:[-x0-.09,yd-.02,B-.085],whip:[-W+.10,yd,T_+.12]});this.radFront(F-.030,g1+.05);this.radBack(yd,zr+.62,1.10,.80);if(this.has('light bar'))this.bar50(0,yt+.085,F-.36,x1*1.5,yt-.014)},
   /* ---------- the carrier ----------
      Both halves are the same kind of box: fiberglass, laid up in one piece, so every edge is rolled over and there isn't a flat seam on it. A narrow tub hangs down between the tracks to carry the floor, and
      that's what floats it. This makes the skin. It's one sheet that goes up the front, over the top and down the back, then one for each side.
@@ -180,7 +180,7 @@ Object.assign(RigView.prototype,{
 
     /* ---------- inside ---------- */
     this.sx=.475;this.floor(F-.050,B+.03,y0+.020,.860,m.dark,0);this.wheelAndDash(.700,this.fy,.455);this.toes(F-.070,.80,null,.80);this.seats(-.235,this.fy+.30);this.bench(B+.42,this.fy+.30,1.50,this.fy);this.doghouse(m.plate,-.62);Object.assign(this.den,{doors:[[.640,.100],[-.020,-.690]],back:B+.035,x1:X0_-.045});
-    this.fit({nose:[by,zn],grille:[-.12,.10,F+.02],gw:.60,roof:[1.296,.42,B+.16,.80],tail:[.05,B-.02],belt:ys,sill:y0,door:[.130,.400],doorW:.56,doorX:X0_+.010,post:[-.780,.44,B-.05]});if(this.has('light bar'))this.bar50(0,1.375,.440,1.30,1.293)},
+    this.fit({nose:[by,zn],grille:[-.12,.10,F+.02],gw:.60,roof:[1.296,.42,B+.16,.80],tail:[.05,B-.02],belt:ys,sill:y0,door:[.130,.400],doorW:.56,doorX:X0_+.010,post:[-.780,.44,B-.05],whip:[-.68,1.294,B+.10]});if(this.has('roof tent'))this.feet_(1.296,(.42+B+.16)/2,.70,.057);this.radFront(.72,.385);if(this.has('light bar'))this.bar50(0,1.375,.440,1.30,1.293)},
   jointedRear(){const{K,m,P}=this;this.shoes();const S=[1,-1],F=this.zN-.020,B=this.zT+.040,Y=1.145,R=.14,y0=-.300,ys=.263,yw=[.323,.903],xd=.29,wf=[yw[0]+.04,yw[1]-.04],wb=[yw[0]+.10,yw[1]-.02];
     this.chassis_();
     this.skin_([[y0-.026,F-.030,0,1],[y0,F,0,1],[ys,F,0,1],[wf[0],F,0,1],[wf[1],F,0,1],[Y,F,0,1],[1.244,F-.041,.707,.707],[1.285,F-R,1,0],[1.285,B+R,1,0],[1.244,B+.041,.707,-.707],[Y,B,0,-1],[wb[1],B,0,-1],[wb[0],B,0,-1],[ys,B,0,-1],[y0,B,0,-1],[y0-.026,B+.030,0,-1]],ys,xd,{3:3,11:3});const X=this.lean_;this.hull_(F,B,P.belly+.173,y0-.010);
@@ -213,7 +213,7 @@ Object.assign(RigView.prototype,{
     /* ---------- the top ---------- */
     for(const s of S)for(const x of[.215,.610])K.add(m.paint,chunk(.050,.014,z1-z0-.10,.005),s*x,1.289-.008*(x/.6)**2,(z1+z0)/2);{const x=.410,z=-.980;K.add(m.trim,chunk(.470,.030,.470,.010),x,1.292,z);K.add(m.paint,chunk(.440,.034,.440,.014),x,1.318,z);for(const e of[-.12,.12]){K.add(m.trim,chunk(.050,.022,.060,.004),x+e,1.312,z-.235);K.add(m.steel,put(cyl(.010,.056,7),0,0,0,0,0,PI/2),x+e,1.326,z-.232)}K.add(m.trim,pipe([[x-.07,1.333,z+.14],[x-.07,1.358,z+.14],[x+.07,1.358,z+.14],[x+.07,1.333,z+.14]],.008,5))}
     K.add(m.trim,cyl(.064,.050,12),-.410,1.310,.980);K.add(m.paint,wheelOf([[.001,.066],[.052,.060],[.100,.042],[.110,.026],[.102,.024],[.062,.034]],14),-.410,1.292,.980);
-    if(this.has('rack'))this.rack(z0+.05,z1-.05,1.320,.700);
+    if(this.has('rack'))this.rack(z0+.05,z1-.05,1.320,.700);if(this.has('awning')){const z=(z0+z1)/2;K.add(m.canvas,put(cyl(.070,2.0,9),0,0,0,PI/2),.800,1.390,z);for(const q of[-.70,0,.70]){K.add(m.trim,bar([.700,1.300,z+q],[.810,1.312,z+q],.040,.012));K.add(m.black,chunk(.150,.150,.022,.040),.800,1.390,z+q+.05)}}
 
     /* ---------- inside ----------
        Two long benches facing each other, and the back of whoever's truck this was still in there */
@@ -265,6 +265,8 @@ Object.assign(RigView.prototype,{
       for(const y of[h0+.03,h1-.03]){K.add(m.steel,bar([x,y,zs],[-.80,y,zs+.030],.014,.030));K.add(m.steel,cyl(.049,.016,9),x,y,zs)}K.add(m.steel,put(cyl(.034,.006,10),0,0,0,-.42),x,y1+.012,zs+.004);K.add(m.steel,chunk(.012,.030,.020,.003),x,y1-.002,zs-.030);
       // a U-bolt where it goes through the plate
       K.add(m.frame,cyl(.050,.010,10),x,yd-.024,zs)}}},
+  // two bars across the roof, up on feet, for a tent to sit on
+  feet_(y,z,x,h){const{K,m}=this;for(const e of[-.28,.28]){K.add(m.trim,chunk(x*2+.10,.026,.046,.006),0,y+h-.005,z+e);for(const s of[1,-1])K.add(m.black,chunk(.060,h,.070,.008),s*x,y+h/2-.010,z+e)}},
   // the bumpers, what a blade would hang on, and something to pull with
   lips_(yd){const{K,m,W,P,rx}=this,S=[1,-1],y=P.rock-.178,z=this.zN,yb=P.belly,zr=this.zT;
     if(this.has('stinger')||this.has('bumper')||this.has('winch'))this.nosing(y,z);
