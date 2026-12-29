@@ -213,7 +213,7 @@ const standAside=(m,nigh,big)=>{const own=m.onBeforeCompile,key=m.customProgramC
 /* ---------- boulders, ledges and bare ground ----------
    These are all the ground itself, so there's nothing to swap and nothing more to draw. What changes is how finely it's cut: every face breaks up into smaller ones, each tipped a little by how high its corners stand, the way a chisel leaves it.
    Each little face goes by how far off it is, and each dot of it picks the plain ground or the fine by the same holes as everything else. SHARDS and land() go in the ground's own paint (groundCloth, trail.js), and count from the same place its facets do (flatly), so if the land's ever slid along under the camera these go with it.
-   crag: how close rock has to be, and dirt and grass. Rock has a second, smaller cut for when you're right up on it, and the ground's own big facets each lean their own way (t1), so what you saw from farther off is still there. Snow lying on any of it softens it.
+   crag: how close rock has to be, and dirt and grass, by the Ground setting. Rock has a second, smaller cut for when you're right up on it, and the ground's own big facets each lean their own way (t1), so what you saw from farther off is still there. Snow lying on any of it softens it.
    shard: which triangle a spot's in, out of a net of uneven ones. Gives which way it's tipped, how high it stands, and mid, where its middle is. A corner can wander outside its own patch of the net, so if the spot turns out to be over an edge it steps across to the next one. px: how wide a dot is there. Edges blend over one dot, so nothing crawls */
 const CRAG={value:{x:0,y:0}},SHARDS=`uniform vec2 crag;
 vec3 peg(vec2 i){vec3 q=fract(i.xyx*vec3(.1031,.1137,.0973)+.37);q+=dot(q,q.yzx+33.33);q=fract((q.xxy+q.yzz)*q.zyx);return vec3(i-dot(i,vec2(.2113249))+(q.xy-.5)*.62,q.z);}
@@ -230,8 +230,8 @@ vec3 G=normalize(cross(ex,ey)),an=abs(G);if(G.y<0.)G=-G;float pm=max(length(ex),
 #define NEARBY(R,S) (1.-smoothstep(0.,.3,length(vRay+FLAT(o-p*S)/S)-(R)*(.74+.26*r)+.3)>holes())
 vec3 at=vec3((flatly-500.)/1.42,wq.y);vec2 p=A==0?at.xy:A==1?at.yz:at.xz,o;vec3 f=shard(p*S,pm*S,o);float r=hq(floor(o*9.));
 if(NEARBY(rk?crag.x:crag.y,S)){
-if(rk){vec2 tip=f.xy*${red?'.13':'.26'}+vec2(t1-.5,.5-abs(2.*t1-1.))*${red?'.32':'.85'};float tone=${red?'.87+.26':'.85+.30'}*f.z;
-${red?`if(an.y<.75){float y=wq.y*15.+1.6*nq(p*1.3);tone*=.95+.10*hq(vec2(floor(y),7.));}`:`float l=nq(o/S*2.3+40.);if(l+.16*r>.74)gc=mix(gc,${c(X(HUE.sage,_s,.45))}*(.8+.4*f.z),.5);`}
+if(rk){vec2 tip=f.xy*${red?'.13':'.26'}+vec2(t1-.5,.5-abs(2.*t1-1.))*${red?'.32':'.85'};float tone=${red?'.875+.26':'.875+.30'}*f.z;
+${red?`if(an.y<.75){float y=wq.y*15.+1.6*nq(p*1.3);tone*=.95+.10*hq(vec2(floor(y),7.));}`:`float l=nq(o/S*2.3+40.);if(l+.16*r>.77)gc=mix(gc,${c(X(HUE.sage,_s,.45))}*(.85+.4*f.z),.4);`}
 if(n<crag.x*.45){f=shard(p*15.,pm*15.,o);r=hq(floor(o*9.));if(NEARBY(crag.x*.45,15.)){tip+=f.xy*${red?'.09':'.22'};tone*=${red?'.93+.14':'.90+.20'}*f.z;}}
 tip*=1.-.7*air[20].y*smoothstep(.2,.6,G.y);fn=cn=normalize((wall?fn:normalize(mix(fn,G,.6)))-FLAT(tip));gc*=tone;
 }else{float w=(1.-smoothstep(.36,.62,max(gc.r,gc.b)))*(1.-.6*air[20].y);vec3 q=FLAT(f.xy)*.14*w;fn=normalize(fn-q);cn=normalize(cn-q);gc*=1.+(.26*f.z-.13)*w;}}}}`};
@@ -267,7 +267,7 @@ class Upclose{
   // the colors of every kind of tree: dark leaf, light leaf, what's down in the cracks, bark, and what grows on it
   kit(snow){const l=[],add=(...h)=>l.push(...h.map(c=>new T.Vector3(...lin(c))));for(const[k,crack,lite,moss]of[[0,.34,1.28,1],[1,.42,1.2,1],[2,.22,0,0],[3,.30,.80,2]]){const K=FIRS[k],b=lin(k===3?X(K.bark,_g,.45):k===2?K.bark:X(K.bark,_p,.22));add(...K.leaf);if(k===2){l.push(new T.Vector3(b[0]*.24,b[1]*.20,b[2]*.19),new T.Vector3(b[0]*1.30,b[1]*1.16,b[2]*1.10))}else l.push(new T.Vector3(...scalec(b,crack)),new T.Vector3(...scalec(b,lite)));if(snow)add(X(HUE.sky,'#dfe6ea',.5),'#e3e5e4');else moss===2?add(X(_g,_m,.45),X(_s,_m,.25)):add(X(_f,_u,.35),X(_m,HUE.moss||_m,.3))}
     const dead=lin(X(_s,_g,.4));add(_f,_m);l.push(new T.Vector3(...scalec(dead,.30)),new T.Vector3(...scalec(dead,1.2)));add(_f,_m);const j=lin(X(_e,_p,.35));add(X(_f,'#26301f',.35),X(_m,HUE.sage,.35));l.push(new T.Vector3(...scalec(j,.34)),new T.Vector3(...scalec(j,1.25)));add(X(HUE.navy,HUE.dusk,.4),X(HUE.slate,HUE.sky,.45));return l}
-  update(p,cam){const tr=this.tr,W=tr.wood,q=Math.min(3,tr.q.wood|0),Q=WOOD[q],c=cam.position,E=cam.matrixWorld.elements,s=this.seen,N=this.nigh.value,out=!!App.eyes;this.lens.value.set(...out?[.22,.75]:[.7,2.4]);CRAG.value.x=[2.4,3.2,4,4.6][q];CRAG.value.y=[0,2.2,3,3.4][q];PLOT.value.x=p[0]-c.x;PLOT.value.y=p[2]-c.z;
+  update(p,cam){const tr=this.tr,W=tr.wood,q=Math.min(3,tr.q.wood|0),Q=WOOD[q],c=cam.position,E=cam.matrixWorld.elements,s=this.seen,N=this.nigh.value,out=!!App.eyes;this.lens.value.set(...out?[.22,.75]:[.7,2.4]);const g=Math.min(3,(tr.q.land??2)|0);CRAG.value.x=[2.4,3.2,4,4.6][g];CRAG.value.y=[0,2.2,3,3.4][g];PLOT.value.x=p[0]-c.x;PLOT.value.y=p[2]-c.z;
     let lain=0;for(const o of W.lain||[])if(o.parent)lain++;const same=s&&s.at===W.at&&s.q===Q&&s.out===out&&s.lain===lain&&Math.hypot(c.x-s.x,c.y-s.y,c.z-s.z)<.3&&E[8]*s.a+E[9]*s.b+E[10]*s.c>.9982;if(this.low?.length&&tr.plan&&(!same||this.plan!==tr.plan||this.i0!==tr.plan.i0||this.j0!==tr.plan.j0)){this.plan=tr.plan;this.i0=tr.plan.i0;this.j0=tr.plan.j0;this.plants(cam)}
     const live=!!(tr.going?.length||tr.felled?.some(f=>f.live));if(same&&!live&&!this.live)return;this.live=live;this.seen={at:W.at,q:Q,out,lain,x:c.x,y:c.y,z:c.z,a:E[8],b:E[9],c:E[10]};
     for(const o of this.all)o.count=0;const F=tr.lens(cam,.12).planes,slack=.35,far=Q.far+slack,P=this.pick,D=this.near;let n=0;const from=this.from??=[];from.length=0;
