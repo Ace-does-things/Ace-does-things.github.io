@@ -192,7 +192,7 @@ Object.assign(RigView.prototype,{
   wheelAndDash(z,y,top){this.den={...this.den,z,y,top,f:this.fy??y,x:this.sx??this.W*.44}},
   furnish(){if(this.den?.top==null)return;const k=this.cabKind=CABS[Cabin.kind(this.o)]?Cabin.kind(this.o):'cherokee',A=CABS[k];if(A.rhd&&this.den.x>0){this.den.x*=-1;this.sx=-(this.sx??this.W*.44)}const C=new Cabin(this,false);A.make.call(C,C);this.eye=C.eye_();this.nod=A.nod??.10},
   /* sit down in it, or get out */
-  sit(on){this.seated=on;if(!this.den||this.riding||!this.room_)return;const all=on||!!CABS[this.cabKind].open;if(all&&!this.inn){const C=this.inn=new Cabin(this,true);CABS[this.cabKind].make.call(C,C);C.finish()}if(this.inn)this.inn.o_.visible=all;this.room_.visible=!all;if(this.smoked)this.smoked.material=on?this.m.smoke??=new T.MeshStandardMaterial({color:'#20282c',roughness:.2,transparent:true,opacity:.40,side:T.DoubleSide,flatShading:true,depthWrite:false,envMapIntensity:.6}):this.skin}
+  sit(on){this.seated=on;this.driver?.sit(on);if(!this.den||this.riding||!this.room_)return;const all=on||!!CABS[this.cabKind].open;if(all&&!this.inn){const C=this.inn=new Cabin(this,true);CABS[this.cabKind].make.call(C,C);C.finish()}if(this.inn)this.inn.o_.visible=all;this.room_.visible=!all;if(this.smoked)this.smoked.material=on?this.m.smoke??=new T.MeshStandardMaterial({color:'#20282c',roughness:.2,transparent:true,opacity:.40,side:T.DoubleSide,flatShading:true,depthWrite:false,envMapIntensity:.6}):this.skin}
 });
 Object.assign(Cabin.prototype,{
   // where your eyes are
