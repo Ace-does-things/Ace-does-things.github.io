@@ -6,6 +6,8 @@ const pick1=l=>l[Math.floor(Math.random()*l.length)],hm=t=>{t=((t%1440)+1440)%14
 const dice=a=>{const f=()=>{const a=f.s=f.s+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};f.s=a;return f};
 // something about the job just changed. keep.js wants to know, because that's a moment to write down
 const stir=()=>{const J=App.job;if(J)J.fx++};
+// the same for free roam, going by the sky, the hour and the place. The desert runs hot, and up in the snow it never gets over freezing
+const mercury=(L,map)=>{const t=Job.prototype.warmth.call({T:{L},def:{dry:map==='red'}});return map==='snow'?Math.min(t,L.hour==='night'?-14:-3):t};
 class Job{
   constructor(def,o){Object.assign(this,{def,place:`Sheet ${sheetTag(def.sheet)}, ${SHEETS[def.sheet].name}`,from:def.from,truck:def.truck,id:def.id,title:def.title,sheet:def.sheet,hour:def.hour||'morning.clear',pack:[...(o.pack||[])],cargo:structuredClone(def.cargo||[]),pack0:[...(o.pack||[])],rng:dice(hash(def.id+(o.n||0))),log:[],ids:0,fx:0,said:[],lines:[],also:[],goals:[],tasks:[],watch:[],bad:[],bill:[],
     clock:def.at??8*60,spent:0,jolt:0,jolts:0,leaks:0,drips:0,charge:1,flat:false,torch:0,each:[],marks:[],over:null,mapped0:0,n:o.n||0,dt:1/60})}
@@ -143,6 +145,6 @@ class Job{
   // how far off the edge of the closest road you are
   get offRoad(){const q=this.W.roadHere(this.x[0],this.x[2]);if(q)return this.W.decks.some(d=>{const a=this.x[0]-d.x,b=this.x[2]-d.z,t=a*d.ux+b*d.uz;return Math.abs(t)<d.l&&this.x[1]<d.y+d.g*t-.4&&Math.abs(a*d.uz-b*d.ux)<d.w+8})?9:q[0]-ROADS[q[4].kind].w;return 9}
   // is there something here worth getting out for?
-  get handy(){const S=this.sim;if(!S)return false;return this.tasks.some(t=>t.near())||this.bad.length>0||!!S.dead||S.units.some(u=>u.bent&&!u.trued)||S.temp>108||S.wheels.some(w=>w.broke||w.flat)||S.axles.some(a=>a.strip&&!a.free||a.cut==='shaft'||a.sag&&this.has('welder'))||S.units.some(u=>u.warm>1||u.lost?.c&&!u.taken)||S.bow>.12&&(S.P.winch>0||this.has('welder'))||App.light?.()===0&&!this.torch&&this.has('lamp')||!!this.W.big&&this.W.roads.some(r=>r.hits.some(h=>(h.t==='log'||(h.t==='gully'||h.t==='berm')&&!(h.dug>0)&&h.a>.3)&&Math.hypot(h.x-this.x[0],h.z-this.x[2])<11))}
+  get handy(){const S=this.sim;if(!S)return false;return this.tasks.some(t=>t.near())||this.bad.length>0||!!S.dead||S.units.some(u=>u.bent&&!u.trued||u.blown>.5)||S.temp>108||S.wheels.some(w=>w.broke||w.flat)||S.axles.some(a=>a.strip&&!a.free||a.cut==='shaft'||a.sag&&this.has('welder'))||S.units.some(u=>u.warm>1||u.lost?.c&&!u.taken)||S.bow>.12&&(S.P.winch>0||this.has('welder'))||App.light?.()===0&&!this.torch&&this.has('lamp')||!!this.W.big&&this.W.roads.some(r=>r.hits.some(h=>(h.t==='log'||(h.t==='gully'||h.t==='berm')&&!(h.dug>0)&&h.a>.3)&&Math.hypot(h.x-this.x[0],h.z-this.x[2])<11))}
   stop(){this.on=false;Voice.stop();this.meter=null;App.gauge?.();this.lines.length=0;this.line=null;document.documentElement.style.setProperty('--rh','0px');App.goal=null;for(const k of['radio','out','work'])$(k).hidden=true;App.lamps?.(1,0)}
 }
