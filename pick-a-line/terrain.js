@@ -40,15 +40,17 @@ class Ruts{
   /* ---------- the squares ---------- */
   // which square, as one number. Good for 80 miles any way you go
   static key(a,b){return(a&32767)<<15|b&32767}
-  sq(a,b,make){const K=Ruts.key(a,b),q=this.m.get(K);if(q)return q;const z=this.far.get(K);if(!z&&!make)return null;const n={K,a,b,c:new Float32Array(4096),t:null,x0:64,x1:-1,z0:64,z1:-1};if(z){this.far.delete(K);Ruts.open(z,n)}this.m.set(K,n);return n}
+  sq(a,b,make){const K=Ruts.key(a,b),q=this.m.get(K);if(q)return q;const z=this.far.get(K);if(!z&&!make)return null;const n={K,a,b,c:new Float32Array(4096),t:null,h:new Uint8Array(64)};if(z){this.far.delete(K);Ruts.open(z,n)}this.m.set(K,n);return n}
   at_(a,b){if(a===this.a&&b===this.b)return this.q;this.a=a;this.b=b;return this.q=this.sq(a,b)}
   at(i,j){const q=this.at_(i>>6,j>>6);return q?q.c[i&63|(j&63)<<6]:0}
-  put(i,j,v){let q=this.at_(i>>6,j>>6);if(!q)q=this.q=this.sq(i>>6,j>>6,true);const x=i&63,z=j&63,k=x|z<<6,d=v-q.c[k];if(!d)return;q.c[k]=v;if(x<q.x0)q.x0=x;if(x>q.x1)q.x1=x;if(z<q.z0)q.z0=z;if(z>q.z1)q.z1=z;this.hit.add(q);this.n++;this.W.dent(i,j,d)}
+  put(i,j,v){let q=this.at_(i>>6,j>>6);if(!q)q=this.q=this.sq(i>>6,j>>6,true);const x=i&63,z=j&63,k=x|z<<6,d=v-q.c[k];if(!d)return;q.c[k]=v;this.mark(q,x,z);this.n++;this.W.dent(i,j,d)}
+  // which square metres of it need drawing again, a byte for each. 1: this one. 2, 4, 8 and 16: it was close enough to that side for the next one over to show it too
+  mark(q,x,z){const u=x&7,v=z&7;q.h[x>>3|z>>3<<3]|=1|(u<2?2:u>5?4:0)|(v<2?8:v>5?16:0);this.hit.add(q)}
   // how far down it's been pushed right here. Below zero is a berm
   cut(x,z){const u=x*8,v=z*8,i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,p=this.at(i,j),q=this.at(i,j+1),l=p+(this.at(i+1,j)-p)*a;return l+(q+(this.at(i+1,j+1)-q)*a-l)*b}
   // muskeg: how close the mat is to letting go, 0 to 1
   worn(i,j){const q=this.at_(i>>6,j>>6);return q&&q.t?q.t[i&63|(j&63)<<6]:0}
-  tear(i,j,d){if(!(d>0))return;let q=this.at_(i>>6,j>>6);if(!q)q=this.q=this.sq(i>>6,j>>6,true);const t=q.t??=new Float32Array(4096),x=i&63,z=j&63,k=x|z<<6,was=t[k];if((t[k]=Math.min(1,was+d))>=1&&was<1){if(x<q.x0)q.x0=x;if(x>q.x1)q.x1=x;if(z<q.z0)q.z0=z;if(z>q.z1)q.z1=z;this.hit.add(q);this.n++}}
+  tear(i,j,d){if(!(d>0))return;let q=this.at_(i>>6,j>>6);if(!q)q=this.q=this.sq(i>>6,j>>6,true);const t=q.t??=new Float32Array(4096),x=i&63,z=j&63,k=x|z<<6,was=t[k];if((t[k]=Math.min(1,was+d))>=1&&was<1){this.mark(q,x,z);this.n++}}
   tore(x,z){return this.worn(Math.round(x*8),Math.round(z*8))>=1}
 
   /* ---------- the weather ---------- */
