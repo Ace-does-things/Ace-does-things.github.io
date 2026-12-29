@@ -157,7 +157,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/career.mjs` | plays the campaign by itself, with no picture: can every job be finished, and does what's supposed to go wrong go wrong? node dev/career.mjs [DIR] [job,job] env WARP=1 checks the story and skips the driving |
 | `dev/cats.mjs` | the two on long tracks: a snowcat with two levers, and a carrier that bends in the middle. Do they do what the real ones do, does every page of the garage work for them, and do they drive. |
 | `dev/check.sh` | Tests a commit on a copy of it, in the background, so you can keep working: dev/check.sh NAME "lab.mjs;room.mjs;career.mjs . posted" [commit] What each one said ends up in /tmp/check-NAME.txt. |
-| `dev/clash.mjs` | node dev/clash.mjs every script shares one set of names. This says if two of them want the same one |
+| `dev/clash.mjs` | node dev/clash.mjs every script shares one set of names. This says if two of them want the same one, or if one of them uses a name nobody has. That second kind only breaks when somebody gets there |
 | `dev/cool.mjs` | the cooling bench: do the numbers add up, does anything already saved change, does the sim get as hot as the bench says, and does the bench work when you press things. node dev/cool.mjs [DIR]. |
 | `dev/cost.mjs` | What a frame costs, piece by piece. node dev/cost.mjs [rig map seed hour k] (env: WH=874x402 SCALE=2 SITE=dir N=6 PARTS=0) There's no graphics chip here, so the milliseconds are a stand-in: only compare them… |
 | `dev/country.mjs` | fingerprints the big country, so a change can prove it moved nothing: every campaign sheet, the free roam maps, burned and granite, a few jobs' own land. |
