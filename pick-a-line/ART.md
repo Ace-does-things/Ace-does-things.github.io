@@ -64,6 +64,7 @@ It should not look like *Over the Hill*: no bright cyan skies, no oversized blac
 - A ledge is solid rock. The physics cuts its side from tall thin triangles that look like teeth, so a wall gets facets of its own, laid out on the wall, and each one faces the way the ledge does, give or take. Boulders are the same.
 - No outlines. Where rock meets dirt the edge breaks up a facet at a time and nothing gets darker along it. A hillside looks the same from 80 m as it does from 79.
 - A creek too far off to be a whole dot wide is still a steady blue line. That line is painted into the ground, and the real water takes over as you get close.
+- Water moves, and it's never glossy. Streaks of pale foam ride down a creek at the speed that stretch really runs, there's white water where it's steep, and a pond sits still. A creek that's up is fast and brown. What a truck does to it is foam too: a wave off the bumper, a V behind it, rings when it stops, and drops that fall back in (`pour` in `art.js`, `wetSkin` in `trail.js`, `wake.js`).
 - Big maps don't look like they end. The hills past the edge start out the color of the ground they carry on from, turn into woods with openings in them, then haze. A hem hangs off the seam so sky never shows through it. `node dev/edge.mjs` looks for cracks.
 - Open country never ends, so nothing on its horizon is painted scenery. Every far hill is land you can drive to, in the color of the trees or rock you'll find when you get there (`tintFar` in `frontier.js`).
 - A rut is cut into the ground, not drawn on top of it. The walls are steep, torn and dark, and what came out of it is piled along both sides. Water only stands in the bottom, and torn up mud is rough, so it never shines like plastic. Two tires that go two ways leave two tracks. From the next hillside it's a dark line that's still in the right place (`ruts.js`).
@@ -216,6 +217,7 @@ About how many triangles: a load 700 to 3,500, a trailer's body 9 to 11,000 with
 | Whoever's driving: what they're cut from, what they've got on, how they sit and steer | `driver.js` |
 | A trunk with cuts in it, stumps, logs, the chainsaw, gloves, the axe | `Bark` and `Kitbag` in `sawview.js` |
 | The mountain, water, signs, flags | `trail.js` |
+| A truck's wake, its splash and the foam it leaves | `wake.js` |
 | The ground up close and far off, its walls and its marks | `groundCloth` in `trail.js` |
 | Trees, plants, stones and rock from a few steps away | `upclose.js` |
 | Far creeks, and the land past the edge of a big map | `brooklines` and `beyond` in `country.js` |
