@@ -1,4 +1,4 @@
-// what's gone stays gone: gear you used up, a gearbox you broke, and the land from a job you finished. node dev/stays.mjs [DIR]
+// what's gone stays gone: gear you used up, a gearbox you broke, the land from a job you finished, and the words painted on a truck. And hitting your first tree doesn't stop the picture. node dev/stays.mjs [DIR]
 import {createRequire} from 'module';import {spawn} from 'child_process';import fs from 'fs';import path from 'path';
 const {chromium}=createRequire('/opt/npm-tools/')('playwright');
 const site=path.resolve(process.argv[2]||new URL('..',import.meta.url).pathname),port=8950+Math.floor(Math.random()*800);
@@ -23,9 +23,17 @@ const fin=async good=>p.evaluate(async good=>{const J=App.job,S=Career.S;for(con
 const f=await fin(true);ok('belts and a shaft are gone from the shop and off both trucks',f.gear==='tools,jack,water,fuel,joints,saw'&&f.pack==='tools,jack,water,fuel,joints'&&f.other==='tools,saw',JSON.stringify(f));ok('and the bill says so',/Used up/.test(f.bill));
 await p.evaluate(async()=>{$('bill').querySelector('.cta').click();await until(()=>!$('camp').hidden);await nap(300)});
 console.log('the land');
-const home=await p.evaluate(async()=>({...await weigh(),land:!!App.world||!!App.trail}));console.log('   before',JSON.stringify(before),'out there',JSON.stringify(out),'home',JSON.stringify(home));ok('it’s let go of once you’re home',!home.land&&home.mb<out.mb-30,`${out.mb} MB down to ${home.mb}`);
+const home=await p.evaluate(async()=>{let r=await weigh();/* a song getting unpacked can weigh as much as the land, but only for a moment. Land stays, so the lightest of a few is the honest one */for(let i=0;i<5&&r.mb>=80;i++){await nap(900);const q=await weigh();if(q.mb<r.mb)r=q}return{...r,land:!!App.world||!!App.trail}});console.log('   before',JSON.stringify(before),'out there',JSON.stringify(out),'home',JSON.stringify(home));ok('it’s let go of once you’re home',!home.land&&home.mb<80,`${out.mb} MB down to ${home.mb}`);
 await p.evaluate(()=>{const S=Career.S;S.done={...S.done};delete S.done[JOBS[2].id];$('talk').hidden=true});
 const seen=[home.pictures];for(let i=0;i<2;i++){await start();await p.evaluate(async()=>{Career.quit();await until(()=>!$('camp').hidden);await nap(300)});seen.push((await p.evaluate('weigh()')).pictures)}ok('and going out again doesn’t pile up',seen[2]-seen[1]<=2,seen.join(', ')+' pictures on the graphics chip');
 ok('turning around doesn’t cost you any gear',await p.evaluate('Career.S.gear.length')===6);
+// the words painted on a truck, and the first tree you hit, on every map you can pick
+await p.goto(`http://localhost:${port}/manifest.webmanifest`);await p.evaluate('localStorage.clear();1');await p.addInitScript(fs.readFileSync(new URL('./mine.js',import.meta.url),'utf8'));await open();
+console.log('words on a truck');
+const words=await p.evaluate(async()=>{const n=[];for(let i=0;i<4;i++){for(const r of['monster','willys']){Shop.pick(r);Shop.show();App.draw(.016)}n.push(App.gl.info.memory.textures)}return{n,rig:Shop.rig().id}});ok('switching trucks doesn’t pile up',words.n[3]===words.n[0]&&words.rig==='willys',words.n.join(', ')+' pictures');
+const trips=[];for(const map of['yard','idaho','red','snow','forest','burn','granite','idaho']){const r=await p.evaluate(async map=>{const paints=()=>App.gl.info.programs.map(q=>q.id);Shop.pick('monster');App.setMap(map,'cedar');App.drive();await until(()=>App.mode==='drive'&&App.sim&&$('loading').classList.contains('gone'));if(App.mode!=='drive')return{mode:App.mode};App.frozen=true;for(let i=0;i<4;i++)App.draw(.016);
+  const x=App.sim.ch.x,l=App.world.treesNear?.(x[0],x[2],['forest','burn','granite'].includes(map)?90:400)||[],S=App.trail.wood?.stumps,out={map,trees:l.length,left:S?.count||0};if(l.length){const was=new Set(paints());App.trail.fell(l[0],{v:[2,0]});for(let i=0;i<4;i++){App.draw(.016);SHADE.stale=2}out.mixed=paints().filter(q=>!was.has(q)).length;out.stumps=App.trail.wood.stumps.count}
+  App.leave();await until(()=>App.mode==='garage'&&$('loading').classList.contains('gone'));for(let i=0;i<3;i++)App.draw(.016);out.pictures=App.gl.info.memory.textures;return out},map);trips.push(r);if(r.trees)ok(`the first tree on ${map} doesn’t mix any paint`,r.mixed===0&&r.left===0&&r.stumps===1,JSON.stringify(r));else ok(`${map} drives, with no trees to hit`,r.map===map&&(map==='yard'||map==='red'),JSON.stringify(r))}
+ok('eight drives don’t leave the words behind',trips[7].pictures-trips[1].pictures<=1,trips.map(t=>t.pictures).join(', ')+' pictures');
 ok('no errors',!errs.length,errs.slice(0,3).join(' | '));
 console.log(bad?bad+' FAILED':'all good');await b.close();sv.kill();process.exit(bad?1:0);

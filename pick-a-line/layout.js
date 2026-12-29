@@ -72,7 +72,7 @@ const Lay={
   /* ---------- gauges that wait until they're needed ---------- */
   // One bump isn't leaning. It has to add up to Dash.WAIT seconds before they come out, and then they stay 4 seconds past the last of it.
   // A locker, or enough angle to turn the gauge amber, brings them out right now
-  watch(){const H=Hands,s=H.sim,D=H.D,t=performance.now(),dt=Math.min(.6,(t-(this.at||t))/1e3);this.at=t;if(!s||!D||App.mode!=='drive')return;if(this.on!==s){this.on=s;this.sum=0;this.t=-1e9}
+  watch(){const H=Hands,s=H.sim,D=H.D,t=performance.now(),dt=Math.min(.6,(t-(this.at||t))/1e3);this.at=t;if(!s||!D||App.mode!=='drive')return;if(this.on?.deref()!==s){/* only to tell when it's a new truck, same as the dash does */this.on=new WeakRef(s);this.sum=0;this.t=-1e9}
     const p=D.pitch||0,r=D.roll||0,lean=Math.abs(p)>9||Math.abs(r)>7,now=s.axles.some(a=>a.locked)||Dash.steeps(p,r,Shop.S.back,Shop.S.tip).some(l=>l>0);
     this.sum=clamp((this.sum||0)+(lean?dt:-dt),0,Dash.WAIT);const out=t-this.t<4000;if(now||lean&&(out||this.sum>=Dash.WAIT))this.t=t;document.body.classList.toggle('lean',t-this.t<4000)},
 
