@@ -151,6 +151,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/app.mjs` | node dev/app.mjs end to end check of the website copy on a pretend iPhone, with real touches. Works on a throwaway copy, pictures land in /tmp/app |
 | `dev/axle.mjs` | axles you build: do the numbers match what people have measured, does anything already saved change, do they break and bend when they should, and does the bench work when you press things. |
 | `dev/bare.mjs` | building a truck from a bare frame: do the pieces add up to what real trucks weigh, does it cost what it says, and can you get from two rails to driving it by pressing things. node dev/bare.mjs [DIR]. |
+| `dev/boost.mjs` | turbos and blowers (wind.js and the end of mill.js): does every lift of the pedal get heard, right away and the same every time, does flutter slow down and fade, does anything go over the top, does it go… |
 | `dev/box.mjs` | the gearbox bench: do the teeth make the ratios in the catalog, does anything already saved change, do the right things break, and does the bench work when you press things. node dev/box.mjs [DIR]. |
 | `dev/brake.mjs` | the brake bench: do the numbers add up, does anything already saved change, does the sim do what the bench says, and does the bench work when you press things. node dev/brake.mjs [DIR]. |
 | `dev/bumps.mjs` | can you see it coming? The three bumps that roll trucks and are made of the same dirt as the road (waterbars, berms, washouts), from the chase camera on a phone, 14 m out, both ways. |
