@@ -460,11 +460,11 @@ const spin=(L,n)=>wheelOf(L,n).rotateZ(-PI/2),
   // front, deep: where the face of a spoke is at each of those stops, and how deep it is
   seven=(R,front,deep)=>{const o=[];for(let i=0;i<7;i++){const a=(i+.5)/7*TAU,c=Math.cos(a),s=Math.sin(a),rows=SPOKE.map(([r,w],j)=>{const X=front(j),d=deep(j),W=w*R,q=.0065,g=j>1&&j<6?.0050:0,u=W*.44;return[[X-d,-W*.86],[X-q,-W],[X,-W+q],[X,-u],[X-g,-u+.004],[X-g,u-.004],[X,u],[X,W-q],[X-q,W],[X-d,W*.86]].map(([x,t])=>[x,c*r*R-s*t,s*r*R+c*t])});o.push(sheet(rows))}return o};
 // all of it, for a rig. m: what it's made of
-function rimSeven(v){const R=v.P.axles[0].wheel.rim,lx=v.P.wid*.44,K=new Kit(-R,R),{m}=v,f=clamp((v.o.tires.design?.out||0)*IN,-lx*.42,lx*.8),x0=lx*.47-f*.85,nut=.0699;K.add(m.rim,spin(LIP.map(([r,x])=>[r*R,x*lx]),30));for(const g of seven(R,j=>lx*SPOKE[j][2]-f*(j>4?.7:.85),j=>SPOKE[j][3]))K.add(m.rim,g);
-  // the hub: a dished face the spokes grow out of, holes for the nuts, and a cap
+function rimSeven(v,hub){const R=v.P.axles[0].wheel.rim,lx=v.P.wid*.44,K=new Kit(-R,R),{m}=v,f=clamp((v.o.tires.design?.out||0)*IN,-lx*.42,lx*.8),x0=lx*.47-f*.85,nut=.0699;K.add(m.rim,spin(LIP.map(([r,x])=>[r*R,x*lx]),30));for(const g of seven(R,j=>lx*SPOKE[j][2]-f*(j>4?.7:.85),j=>SPOKE[j][3]))K.add(m.rim,g);
+  // the hub: a dished face the spokes grow out of, holes for the nuts, and a cap. bare: it's a spare, so there's nothing in the holes
   K.add(m.rim,spin([[.02,x0-.050],[R*.40,x0-.046],[R*.415,x0-.010],[R*.385,x0+.0035],[R*.215,x0+.0035],[R*.205,x0+.013],[R*.175,x0+.015],[.02,x0+.015]],28));
   K.add(m.black,spin([[.02,x0+.0235],[R*.128,x0+.0230],[R*.150,x0+.0190],[R*.152,x0+.012]],20));
-  for(let i=0;i<6;i++){const a=(i+.25)/6*TAU,y=Math.cos(a)*nut,z=Math.sin(a)*nut;K.add(m.frame,put(cyl(.0165,.004,10),0,0,0,0,0,PI/2),x0+.0030,y,z);K.add(m.black,put(cyl(.0100,.024,6,.0088),0,0,0,0,0,-PI/2),x0+.0140,y,z)}
+  for(let i=0;i<6;i++){const a=(i+.25)/6*TAU,y=Math.cos(a)*nut,z=Math.sin(a)*nut;K.add(m.frame,put(cyl(.0165,.004,10),0,0,0,0,0,PI/2),x0+.0030,y,z);if(hub!=='bare')K.add(m.black,put(cyl(.0100,.024,6,.0088),0,0,0,0,0,-PI/2),x0+.0140,y,z)}
   // the valve
   K.add(m.black,put(cyl(.0046,.034,6),0,0,0,0,0,PI/2),lx*.86,-R*.868,0);
   if(v.o.tires.beadlock){K.add(m.accent,spin([[R*.80,lx*.93],[R*.82,lx*1.06],[R*1.05,lx*1.06],[R*1.09,lx*.88]],30));for(let i=0;i<20;i++){const a=i/20*TAU;K.add(m.brass,put(cyl(.0085,.014,6),0,0,0,0,0,PI/2),lx*1.065,Math.sin(a)*R*.94,Math.cos(a)*R*.94)}}return K}
@@ -475,19 +475,19 @@ return{Form,form,inset,along,both,rays,ROW,rowY,sideX,make,
     // the frame stops short of the bumpers on this one, since they're only plastic
     R.rails=function(...a){if(!mine(this))return rails.apply(this,a);const P=this.P;this.P={...P,nose:P.nose-.20,tail:P.tail-.13};rails.apply(this,a);this.P=P};
     // and the tailpipe comes out on the other side: behind the passenger's back tire, turned out a little
-    R.exhaust=function(e,y0){if(!mine(this))return exhaust.call(this,e,y0);const{K,m,zl,rx,P}=this,y=this.rb,mid=(this.zf+zl)/2,a=P.axles.at(-1),x=-(rx-.125),z1=mid-.20,z2=Math.max(z1-.55,zl+.52),over=Math.max(this.ry(zl)-.005,a.y+a.portal+.075+Math.min(.10,a.susp.up*.6)),T_=this.W/37.9/IN,out=-24*IN*T_,end=this.zT+.135,yt=this.yr+.012,rail=railOf(this),low=Math.min(yt,this.ry(zl-.75)+rail.up-rail.h/2-.036),M=m.exh;
+    R.exhaust=function(e,y0){if(!mine(this))return exhaust.apply(this,arguments);const{K,m,zl,rx,P}=this,y=this.rb,mid=(this.zf+zl)/2,a=P.axles.at(-1),x=-(rx-.125),z1=mid-.20,z2=Math.max(z1-.55,zl+.52),over=Math.max(this.ry(zl)-.005,a.y+a.portal+.075+Math.min(.10,a.susp.up*.6)),T_=this.W/37.9/IN,out=-24*IN*T_,end=this.zT+.135,yt=this.yr+.012,rail=railOf(this),low=Math.min(yt,this.ry(zl-.75)+rail.up-rail.h/2-.036),M=m.exh;
       K.add(M,pipe([[-.17,y0+.10,e-.05],[-.23,y0,e-.16],[x,y-.005,e-.40],[x,y-.005,z1+.01]],.026,6));if(z1-z2>.12){K.add(M,put(cyl(.085,z1-z2,12),0,0,0,PI/2,0,0,[1.25,1,.72]),x,y-.002,(z1+z2)/2);for(const z of[z1-.03,z2+.03])K.add(m.frame,chunk(.19,.12,.016,.03),x,y-.002,z)}
       K.add(M,pipe([[x,y-.005,z2+.02],[x,lerp(y,over,.3),Math.max(zl+.36,z2-.06)],[x+.016,over,zl+.16],[x+.016,over,zl-.14],[x+.004,over,zl-.54],[x-.05,low,zl-.68],[lerp(x,out,.62),low,lerp(zl-.68,end,.55)],[out,yt,end]],.028,7));
       const d=[-.16,-.10,-1],l=Math.hypot(...d),q=k=>[out+d[0]/l*k,yt+d[1]/l*k,end+d[2]/l*k];this.tip_=this.tail_={p:q(.055),d:d.map(k=>k/l),r:.030};K.add(m.chrome??=weather(std('#d3d7d8',.28,{metalness:.35}),{hold:.4,fade:.15}),pipe([q(-.10),q(.05)],.036,10));K.add(m.black,pipe([q(.045),q(.0512)],.030,10));K.add(m.frame,bar([out,yt+.02,end+.10],[-rx,this.ry(end+.12)-.03,end+.12],.02,.012))};
     // Bilstein 5100s are bare zinc with a blue label, and Old Man Emu's coils are black
-    const tools=R.tools;R.tools=function(){tools.call(this);if(!mine(this))return;const{m}=this,q=this.proto,make=f=>{const K=new Kit(-1,2),g=new T.Group();f(K);K.fuse(g,this.fused);return g.userData.fused.geometry},ring=(M,r,y,h,n=10)=>K=>K.add(M,put(cyl(r,h,n),0,y,0)),W_=this.o.axles[0].suspension?.name||'';
+    const tools=R.tools;R.tools=function(){tools.apply(this,arguments);if(!mine(this))return;const{m}=this,q=this.proto,make=f=>{const K=new Kit(-1,2),g=new T.Group();f(K);K.fuse(g,this.fused);return g.userData.fused.geometry},ring=(M,r,y,h,n=10)=>K=>K.add(M,put(cyl(r,h,n),0,y,0)),W_=this.o.axles[0].suspension?.name||'';
       if(!/bilstein/i.test(W_))return;const blue=m.label??=weather(std('#1f4f9c',.5),{hold:.7,fade:.3}),gold=m.gold??=weather(std('#e8b92c',.5),{hold:.7,fade:.3});
       q.shU=this.strutG.shU=make(K=>{ring(m.accent,.0285,.5,1)(K);ring(blue,.0292,.52,.34)(K);for(const y of[.34,.70])ring(gold,.0294,y,.03)(K);ring(m.black,.0315,.975,.05)(K);ring(m.steel,.040,.045,.05)(K)});
       const p=[];for(let i=0;i<=56;i++){const k=i/56;p.push([Math.cos(k*TAU*8)*.056,k,Math.sin(k*TAU*8)*.056])}q.coil=this.strutG.coil=make(K=>K.add(m.trim,pipe(p,.0092,5)))};
     // yellow fog lights count as fog lights. For as long as it takes to read them off, they're in with the rest of the LEDs
-    const tag=R.tagLamps;R.tagLamps=function(){const{K,m}=this,F=m.fog&&K.b.get(m.fog);if(!F)return tag.call(this);const L=K.b.get(m.led),n=L?.length;if(L)L.push(...F);else K.b.set(m.led,[...F]);tag.call(this);if(L)L.length=n;else K.b.delete(m.led)};
+    const tag=R.tagLamps;R.tagLamps=function(){const{K,m}=this,F=m.fog&&K.b.get(m.fog);if(!F)return tag.apply(this,arguments);const L=K.b.get(m.led),n=L?.length;if(L)L.push(...F);else K.b.set(m.led,[...F]);tag.call(this);if(L)L.length=n;else K.b.delete(m.led)};
     // seven spokes, for any rig that wants them, and in the room where you pick tires
-    const rim=R.rimGeo;R.rimGeo=function(){return this.o.wheels?.style==='seven'?rimSeven(this):rim.call(this)};
-    if(typeof TireCut!=='undefined'){const C=TireCut.prototype,face=C.faceOn;C.faceOn=function(K,st,ra,xh,k,t){if(st!=='seven')return face.call(this,K,st,ra,xh,k,t);const{m}=this;
+    const rim=R.rimGeo;R.rimGeo=function(...a){return this.o.wheels?.style==='seven'?rimSeven(this,...a):rim.apply(this,a)};
+    if(typeof TireCut!=='undefined'){const C=TireCut.prototype,face=C.faceOn;C.faceOn=function(K,st,ra,xh,k,t){if(st!=='seven')return face.apply(this,arguments);const{m}=this;
       for(const g of seven(ra*1.106,j=>xh+t+[.004,.004,.012,.027,.043,.051,.053][j]*k,()=>.034*k))K.add(m.rim,g);K.add(m.rim,this.turned([[xh-.010*k,.030],[xh+t+.007*k,.030],[xh+t+.007*k,.40*ra],[xh+t*.6,.45*ra],[xh-.010*k,.45*ra]],40))}}
     return'runner'}}})();
