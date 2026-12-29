@@ -54,7 +54,7 @@ A test opens a real browser with no graphics chip, and that's slow. Three at onc
 | A truck's looks | `studio check`, `studio look`, `pipes check`, `stack`, `cab`, `driver`, and `joined`, which is every truck drawn in one piece against the same truck in all its pieces |
 | Trailers, loads, bolt-ons, tracks | `towed` |
 | A job, the radio, the campaign | `career` (plays every job by itself), `mends` (every repair button goes away once it’s done), `odd`, `keep` (closes the game halfway through each one), `which`, `voices`, `high` for chapter three |
-| Getting out, felling, campfires | `foot`, `getout`, `tree`, `camp` |
+| Getting out, felling, campfires | `foot`, `getout`, `reverse`, `tree`, `camp` |
 | Anything that draws | `fast`, which holds every quality level to a budget |
 | Music and sounds | `score`, `tape`, `grit`, `voices` |
 
