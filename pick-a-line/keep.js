@@ -42,7 +42,7 @@ Sim.prototype.lie=function(to){const m=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2
 
 /* every piece of it, exactly where it was: one wheel up on a rock, half on a bridge, nose down in a ditch. l is where each piece was and how it was turned, the body first.
    Says no if it's not the same truck anymore, or if the ground isn't where it used to be, and then place() has to do */
-Sim.prototype.as=function(l){const all=[this.ch,...this.cars],g=this.world,A=[0,0,0];if(l?.length!==all.length||!l.every(p=>p.length===7&&p.every(Number.isFinite)))return false;this.place(l[0][0],l[0][2],0,0);
+Sim.prototype.as=function(l){const all=[this.ch,...this.cars],g=this.world,A=[0,0,0];if(l?.length!==all.length||!l.every(p=>p.length===7&&p.every(Number.isFinite)))return false;this.place(l[0][0],l[0][2],0,0,1e9,true);/* true: it's only passing through, so it doesn't leave tracks here */
   all.forEach((b,i)=>{const p=l[i],n=Math.hypot(p[3],p[4],p[5],p[6])||1;b.x=p.slice(0,3);b.q=p.slice(3).map(v=>v/n);b.frame();b.v=[0,0,0];b.w=[0,0,0]});
   let low=1e9;g.eye=l[0][1];const gap=r=>low=Math.min(low,A[1]-r-g.ground(A[0],A[2]));for(const w of this.wheels){w.b.at(w.l,A);gap(w.ax.a.wheel.R)}for(const p of this.skid||[]){(p.b||this.ch).at(p.l,A);gap(0)}g.eye=1e9;return low>-.6&&low<.5};
 // parked, for a moment, without anybody hearing about it
@@ -51,11 +51,13 @@ Sim.prototype.sit=function(secs){for(let i=0;i<secs*HZ;i++)this.step({throttle:0
 Object.assign(Job.prototype,{
   /* ---------- coming back ----------
      say: how far along, for the loading bar. It hands back a promise, so the screen can draw */
-  async again(H,say){const real=Career.S,W=App.world,T=App.trail,S=App.sim,P=S.P,m0=T.L.mood,from=this.def.from?.(W)||[W.start.x,W.start.z,W.start.yaw];App.re=this.re=true;Career.ghost=true;
+  async again(H,say){const real=Career.S,W=App.world,T=App.trail,S=App.sim,P=S.P,m0=T.L.mood,from=this.def.from?.(W)||[W.start.x,W.start.z,W.start.yaw];App.re=this.re=true;Career.ghost=true;const dug=await Tracks.get('rut-job');
     try{Career.S=Keep.as(real,H.start);this.sim=S;this.W=W;this.pose(from[0],from[1],from[2]);this.ready();let t=performance.now();
       for(let i=0;i<H.log.length;i++){this.moment(H.log[i]);if(performance.now()-t>28){await say(i/H.log.length);t=performance.now()}}
       // new wording since then is fine. A different number of steps means the job itself got rewritten, and there's no going back into that
       if((this.now_||'')!==H.goal&&this.goals.length!==(H.goals?H.goals.split('|').length:0))throw Error(`came back to “${this.now_}” and not “${H.goal}”`);
+      // the ground goes back last, after every slide and washout has had its turn at it
+      if(dug?.id===H.run.id)W.ruts.back(dug);
       this.lay(H,P,m0)}
     finally{Career.S=real;Career.ghost=false;App.re=this.re=false}
     this.back=null;return this},

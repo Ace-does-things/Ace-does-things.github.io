@@ -32,7 +32,7 @@ After this list there's a studio pass, to make it feel like a well-designed phon
 ## Added Dec 28, in Corin's words
 
 - [ ] "Make sure there is a campaign reason for every technology to exist."
-- [ ] "Add deep realistic snow physics"
+- [x] "Add deep realistic snow physics". Under Step 5
 - [ ] "Add better water physics"
 - [ ] "Add better looking clouds"
 - [ ] "Also, add more realistic tire deformation at low pressures"
@@ -135,8 +135,8 @@ How it works: `suspend.js` is the parts language, how each part turns into physi
 
 ## Step 5. Tracks and the weird stuff
 
-- [x] Deep snow. How far you sink depends on how much weight sits on how much rubber, spinning digs you deeper, and it all has to be pushed out of the way. Any map, from the weather button
-- [ ] The same for deep mud and muskeg
+- [x] Deep snow. How far you sink depends on how much weight sits on how much rubber, spinning digs you deeper, and it all has to be pushed out of the way. How far it packs down and what that costs you come from the Army's cold lab. It's deeper in the hollows, the frame and the axles drag in it, and the second trip in the same tracks is easier. Any map, from the weather button
+- [x] Deep mud and muskeg. How far you go down, what it drags and what there is to pull against come from published formulas, for the weight, the tire and the air in it. Quit when it quits moving and you can back out. Keep your foot in it and it digs down until it's sitting on its frame, and then it takes about what the Army says it takes to pull it out. Muskeg's a mat of roots floating on peat soup. It sags and carries you, until you've been down the same track too many times or you spin. Mud season's on the weather button, there's a pit of each in the Test yard, and the mud holes on the old roads have some depth to them. `node dev/mud.mjs` checks all of it against people who measured the real thing
 - [x] Steering by slowing one side: skid steer, for anything
 - [ ] Steering by bending in the middle
 - [x] Track kits in place of tires on any rig: all four corners, extra wide, or a half-track. Each one rocks by itself to lie flat on whatever's under it
@@ -225,7 +225,7 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 
 - [ ] Friends
 - [ ] A real map from real elevation data around Coeur d'Alene
-- [ ] Ground that keeps your ruts
+- [x] Ground that keeps your ruts (`ruts.js` draws and saves them, `Ruts` in `terrain.js` is what the tires feel). They're still there when you come back, on the last eight maps you were on. A job keeps its own until it's done, and the Test yard gets raked every time. Snow covers the old ones, and its own go when it melts. Smooth out the ruts is on the pause screen
 
 ---
 
@@ -305,6 +305,7 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 
 - `node dev/world.mjs` the old mountains must come out exactly the same
 - `node dev/drive.mjs` physics: sits still, climbs, turns, tows, bends, burns. Then drawn suspensions, tied corners, cutting brakes, and the plain-words reader (`dev/drive2.mjs`)
+- `node dev/mud.mjs` mud, muskeg, deep snow and ruts, against people who measured the real ones. About 15 seconds. `node dev/mud.mjs snow` for just one part
 - `node dev/fuzz.mjs 60 1` sixty random rigs from seed 1. Slow, so run it when the physics or the build files change
 - `node dev/app.mjs` the phone app start to finish. `node dev/inclaude.mjs` the copy inside Claude
 - `node dev/cost.mjs` what a frame costs, piece by piece. Compare before and after, never as real speed
