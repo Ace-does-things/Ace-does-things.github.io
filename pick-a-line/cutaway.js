@@ -20,7 +20,7 @@ class Cutaway extends Cutout{
     const{mat:m,BRIGHT:bright}=Jig,coat=ENAMEL[d.coat]?.[0]||(d.block==='alloy'?'#a9adaa':ENAMEL.paint[0]);
     this.paints({block:m(coat,.62),head:m(d.head==='port'||d.head==='dohc'||d.head==='sohc'?'#b0b3ae':shadeHex(coat,.92),.55),cover:m(o.accent||'#26292b',.42,{envMapIntensity:.8}),bore:m('#c3c8c9',.3,{metalness:.3,envMapIntensity:.9}),water:m('#'+Jig.warmth(88,new T.Color()).getHexString(),.6),air:m('#6f93a6',.8),burnt:m('#59483f',.9),pan:m('#303437',.6),pist:m('#cdd0cc',.38,{metalness:.25,envMapIntensity:.9}),hose:m('#2b2e30',.8),wire:m('#1f2224',.7),pipe:m('#8f8a84',.45,bright)});
     this.build()}
-  free(){this.mark(null,0);super.free();this.fog?.dispose();this.dots?.material.dispose()}
+  free(){this.flag(null,0);super.free();this.fog?.dispose();this.dots?.material.dispose()}
 
   build(){const{d,W,m}=this,b=d.bore/1000,r=W.r,S=Slice,D=d.fuel==='diesel',h=Forge.head(d),K=this.K=new Kit(-.2,.5);this.b=b;
     const ch=.36*b,deck=this.deck=r+W.rod+ch,pitch=this.pitch=b*(D?1.22:1.17),V=d.layout!=='I',per=W.per,off=V?b*.24:0,len=per*pitch,zf=this.zf=len/2,za=zf+0;
@@ -143,17 +143,17 @@ class Cutaway extends Cutout{
   weather(){}
 
   /* light up whatever would let go first, and say where it is. lvl: 0 leave it alone, 1 it's close, 2 it breaks. The paint's a copy, because the shop's steel is on everything */
-  mark(what,lvl){const h=this.hot;if(h?.what===what&&h.lvl===lvl)return;if(h){for(const[o,m]of h.was)o.material=m;for(const m of h.mats)m.dispose();if(h.skin){this.root.remove(h.skin);h.skin.geometry.dispose()}}this.hot=null;if(!lvl)return;
+  flag(what,lvl){const h=this.hot;if(h?.what===what&&h.lvl===lvl)return;if(h){for(const[o,m]of h.was)o.material=m;for(const m of h.mats)m.dispose();if(h.skin){this.root.remove(h.skin);h.skin.geometry.dispose()}}this.hot=null;if(!lvl)return;
     const q=this.hot={what,lvl,was:[],mats:[],skin:null},seen=new Map(),paint=m=>{let c=seen.get(m);if(!c){c=m.clone();c.color.lerp(new T.Color(lvl>1?'#c4200c':'#d08a34'),lvl>1?.78:.5);c.emissive.set(lvl>1?'#ff2a08':'#d8842c');seen.set(m,c);q.mats.push(c)}return c},on=g=>g.traverse(o=>{if(o.isMesh){q.was.push([o,o.material]);o.material=paint(o.material)}});
     if(what==='the pistons')this.front.forEach(f=>on(f.p));else if(what==='the rods')this.front.forEach(f=>on(f.rod));else if(what==='the valves')this.banks.forEach(B=>B.v.forEach(x=>on(x.v)));else if(what==='the block')this.root.children.forEach(o=>o.isMesh&&o.material===this.m.block&&on(o));else if(this.rotors)this.rotors.g.forEach(on);
     else if(this.comps?.[0]){this.fans.forEach(on);// one on a belt is part of the same lump as every other alloy thing, so it gets a skin of its own: every triangle that's near enough
       const{c,R}=this.comps[0],p=[],r2=(1.5*R)**2;for(const o of this.root.children){if(!o.isMesh||o.isInstancedMesh||o.material!==this.m.alloy)continue;const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry,a=g.attributes.position.array;for(let i=0;i<a.length;i+=9){const x=(a[i]+a[i+3]+a[i+6])/3-c[0],y=(a[i+1]+a[i+4]+a[i+7])/3-c[1],z=(a[i+2]+a[i+5]+a[i+8])/3-c[2];if(x*x+y*y+z*z<r2)for(let j=0;j<9;j++)p.push(a[i+j])}if(g!==o.geometry)g.dispose()}
       if(p.length){const m=paint(this.m.alloy);m.polygonOffset=true;m.polygonOffsetFactor=m.polygonOffsetUnits=-2;q.skin=new T.Mesh(bare(tri3(p)),m);this.root.add(q.skin)}}
     this.glow(0)}
-  // it breathes, slowly
-  glow(t){const h=this.hot;if(h)for(const m of h.mats)m.emissiveIntensity=h.lvl>1?.42+.22*Math.sin(t*3.2):.18}
+  // its parts are small, so they get a little more
+  get loud(){return .42}
   // the middle of it, once for each bank. A piston's is where it is on average, so nothing pointing at it bounces
-  spots(what){const{b,W,deck}=this,at=(B,u,v,z)=>[...this.P(B,u,v),B.z+z];if(what==='the blower'){const q=this.rotors,c=this.comps?.[0]?.c;return q?[[q.cx,q.cy,q.z]]:c?[c]:[]}
+  aims(what){const{b,W,deck}=this,at=(B,u,v,z)=>[...this.P(B,u,v),B.z+z];if(what==='the blower'){const q=this.rotors,c=this.comps?.[0]?.c;return q?[[q.cx,q.cy,q.z]]:c?[c]:[]}
     return this.banks.map(B=>what==='the pistons'?at(B,0,W.rod+b*.12,b*.49):what==='the rods'?at(B,0,W.rod*.5,b*.06):what==='the valves'?at(B,B.v[0].s.u,deck+B.v[0].s.h+(B.flat?-.3*b:B.v[0].len*.55),.01):at(B,B.e*(this.hw-.03*b),deck*.72,.002))}
 
   /* put everything where it goes with the crank at this angle */

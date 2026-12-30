@@ -186,6 +186,8 @@ class CoolCut extends Cutout{
   step(dt){dt=Math.min(.05,dt);const s=this.is,n=this.now,e=1-Math.exp(-dt*5);for(const k of['t','out','rt','rout','open','V','rev','x'])s[k]+=((n[k]??s[k]??0)-(s[k]??0))*e;const F=FANS[this.d.fan],want=F.belt?(this.d.fan==='clutch'?lerp(.45,1,clamp((s.t-86)/7,0,1))*Math.min(1,.25+s.rev*1.4):s.rev)*17:n.on?15:0;s.spin=(s.spin||0)+(want-(s.spin||0))*(1-Math.exp(-dt*(want>(s.spin||0)?3:1.1)));s.fan=s.spin/15;this.fanA+=s.spin*dt;this.th+=(1.2+11*s.rev)*dt*(n.dead?0:1);this.pa=(this.pa||0)+9*dt;this.pose();this.tint();this.flow(dt);this.blow(dt);this.drift(dt)}
 
   /* ---------- where to look at it from ---------- */
+  // both tanks, and the neck the cap's on. That's where it comes out
+  part(){return{on:this.painted(this.root,this.m.tank,this.m.weld),at:[[this.xN,this.yN+.012,0]]}}
   see(id){const{xr:X,H,ht,W,bx,L,R,top,D,fx,yT,yC,ground:G}=this,back=this.back_,x0=Math.min(X-D/2,bx-.14),x1=Math.max(this.xj+.04,bx+L),cx=(x0+x1)/2,yt=Math.max(top,yT+.17),all={at:[cx,(yt+yC-.10)/2,-.05],r:(yt-Math.min(-H/2-ht,yC-.10))/2+.012,w:(x1-x0)/2+W*.10+.01,yaw:back?.30:-.44,pitch:.15};
     return({all,core:{at:[X+(back?-.01:.02),.012,-W*.16],r:H/2+ht+.045,w:W*.36+.09,yaw:-.66,pitch:.16},fan:back?{at:[X+fx*.6,0,-W*.16],r:H/2+ht+.02,w:W*.36+.07,yaw:.78,pitch:.14}:{at:[X+fx,.010,-.02],r:Math.max(R*.92,H*.42),w:Math.max(R,.2)+.02,yaw:-.86,pitch:.13},water:{at:[bx+.012,.050,-.02],r:.155,w:.185,yaw:-.22,pitch:.13},cap:{at:[this.xN+.02,this.yN+.004,0],r:.070,w:.10,yaw:-.30,pitch:.12}})[id]||all}
 }
