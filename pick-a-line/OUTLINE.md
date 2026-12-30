@@ -120,6 +120,8 @@ How it works: `land.js` makes the country (no drawing), `country.js` draws it, `
 
 His own ideas it builds: leafs shackled at both ends with the shackles tied so they swing opposite, a triangulated front traction bar on a drop link, a pitch lock on a floating plate with a Watts link, two stacked packs, shackles both ends with radius arms, cantilevered coilovers, hydraulic sway bars worked from the cab, a single main leaf with coilovers, cutting brakes, struts that level the body.
 
+Dec 30: he asked for a cantilever four link with more to set, enough to give the Willys about 50 inches of travel, just for kicks. It has sliders for the lower links, the upper links and the crank now, and travel goes to 20 up and 40 down if there's room for the links (`Canti` in `suspend.js`, `dev/reach.mjs`). At the very top of 20 inches the tires go through the fenders, the same as any truck that isn't lifted for its travel. Left for later: fenders that get in the way of a tire, and moving the mounts themselves with sliders.
+
 How it works: `suspend.js` is the parts language, how each part turns into physics, and the solver that cycles a design (`study`). It agrees with his own suspension lab from October: a 72 inch wishbone on a drop link fights about 280 lb in droop, both places. `words.js` is the reader, `parts.js` the catalog (weights, used prices and tiers, ready for the career), `sketch.js` the drawing, `bench.js` the screen. Stock suspensions still use their old code, so old rigs drive exactly the same.
 
 ## Step 5. Tracks and the weird stuff

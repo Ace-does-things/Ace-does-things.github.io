@@ -41,7 +41,7 @@ function cleanParts(list,t=66){
     else if(k==='track bar')out.push({part:k,frame:pt3(p.frame,[.36*t,5,-5],h),axle:pt3(p.axle,[-.36*t,2.5,-5],h)});
     else if(k==='watts')out.push({part:k,up:num(p.up,3,-10,24)});
     else if(k==='leaf')out.push({part:k,at:num(p.at,.32*t,6,h),length:num(p.length,50,20,80),shackle:pick(p.shackle,['in','out','both','none'],'out'),tied:!!p.tied,pack:pick(p.pack,Object.keys(PACKS),'full'),over:p.over!==false});
-    else if(k==='spring')out.push({part:k,kind:pick(p.kind,Object.keys(SPRINGS),'coilover'),frame:pt3(p.frame,[.36*t-4,20,4],h),axle:pt3(p.axle,[.36*t,1,1],h),lever:num(p.lever,1,1,2.5)});
+    else if(k==='spring')out.push({part:k,kind:pick(p.kind,Object.keys(SPRINGS),'coilover'),frame:pt3(p.frame,[.36*t-4,20,4],h),axle:pt3(p.axle,[.36*t,1,1],h),lever:num(p.lever,1,1,Canti.most),...(p.long&&p.lever>1?{long:true}:{})});
     else if(k==='radius arm')out.push({part:k,frame:pt3(p.frame,[.3*t,1,34],h),axle:pt3(p.axle,[.33*t,0,0],h),rubber:p.rubber!==false});
     else if(k==='traction bar')out.push({part:k,tip:pt3(p.tip,[0,3,46],h),mount:pick(p.mount,['drop link','shackle','rigid','slider'],'drop link'),pair:!!p.pair});
     else if(k==='sway bar')out.push({part:k,stiff:num(p.stiff,1,.1,3),valve:!!p.valve});
@@ -53,6 +53,32 @@ function cleanParts(list,t=66){
   if(!seen.leaf&&!seen.spring&&out.length)out.push(...cleanParts([{part:'spring'}],t));
   return out}
 const isSplit=parts=>!!parts&&parts.some(p=>p.part==='a-arms'||p.part==='swing arm');
+
+/* ---------- the long cantilever ----------
+   An arm as long as the lower links lies along the frame and hangs the axle off its tip. The other side of its pivot is short, and that's what works the shock.
+   So a shock you can really buy covers a lot of travel, and what's left to run out of is link. Links can't be longer than the room between them and the other axle's.
+   A cantilever nobody's stretched stays the little bellcrank it always was. `long` on the spring says it's been stretched. In inches */
+const Canti={most:5, /* to one. take: the shock it reaches for, short enough to tuck up by the frame */stroke:18,take:11.5,sag:.45,up:20,down:40,steep:.88, // the longest shock, and how far over a link can lean (the sine of it) before it's pulling and not holding
+  of:s=>{const p=s?.parts?.find(q=>q.part==='spring'&&q.lever>1);return p&&s.parts.some(q=>q.part==='link')?p:null},
+  links:(s,high)=>s.parts.filter(p=>p.part==='link'&&p.axle[1]>3===!!high),
+  len:p=>Math.abs(p.frame[2]-p.axle[2]),
+  span(s,high){return Math.max(0,...this.links(s,high).map(this.len))},
+  // how long a link can be before it meets the ones coming the other way
+  room(d,i){const n=d.axles.length,gap=Math.min(...d.axles.flatMap((a,j)=>j===i?[]:[Math.abs(a.position-d.axles[i].position)]),180);return clamp(Math.floor(n>1?gap/2-1:60),20,60)},
+  droop:p=>p.frame[1]-p.axle[1]>-30?Math.hypot(p.frame[2]-p.axle[2],p.frame[1]-p.axle[1])*Canti.steep-(p.frame[1]-p.axle[1]):0,
+  // the most droop there is with links that long
+  far(s,L){return Math.floor(2*Math.min(this.down,...s.parts.filter(p=>p.part==='link').map(p=>this.droop({...p,frame:[p.frame[0],p.frame[1],p.axle[2]+L]}))))/2},
+  reach(p,L){p.frame=[p.frame[0],p.frame[1],p.axle[2]+L]},
+  // more travel takes longer links and more crank, so they come along with it
+  travel(s,k,v,room){const p=this.of(s);s[k]=v;if(s.up+s.down<=34&&!p.long)return;p.long=true;
+    for(const q of s.parts)if(q.part==='link')while(this.droop(q)<s.down&&this.len(q)<room)this.reach(q,Math.min(room,Math.floor(this.len(q))+1));
+    p.lever=Math.max(p.lever,Math.min(this.most,Math.ceil((s.up+s.down)/this.take*20)/20));this.fit(s)},
+  // and less of either takes some away
+  fit(s){const p=this.of(s);p.long=true;s.down=Math.max(2,Math.min(s.down,...s.parts.filter(q=>q.part==='link').map(q=>Math.floor(this.droop(q)*2+.01)/2)));const over=s.up+s.down-p.lever*this.stroke;if(over>0){const k=1-over/(s.up+s.down);s.up=Math.max(1,Math.floor(s.up*k*2)/2);s.down=Math.max(1,Math.floor(s.down*k*2)/2)}},
+  /* where the arm and the crank are. B: the mount on the axle at rest, a: the arm, up and down: travel. All [up, in] */
+  lay(B,a,lever,up,down){const c=a/lever,st=(up+down)/lever,P=[12,B[1]+a],K=[P[0]-c,P[1]],y=12.5,l=Math.max(st*2+8-down/lever,12),dy=y-K[0],F=[y,K[1]-Math.sqrt(Math.max(9,l*l-dy*dy))];return{a,c,P,F,drop:P[0]-B[0]}},
+  // where it goes when the axle does. b: the mount now. Gives the arm's tip and the crank's
+  pose(g,b,o=[0,0,0,0]){const y=b[0]-g.P[0],z=b[1]-g.P[1],d=Math.hypot(y,z)||1,q=clamp((g.a*g.a+d*d-g.drop*g.drop)/(2*g.a*d),-1,1),h=Math.sqrt(1-q*q),uy=y/d,uz=z/d;const ty=uy*q-uz*h,tz=uz*q+uy*h;o[0]=g.P[0]+ty*g.a;o[1]=g.P[1]+tz*g.a;o[2]=g.P[0]+tz*g.c;o[3]=g.P[1]-ty*g.c;return o}};
 
 /* the arms' usual length on this rig, in inches */
 const armOf=(span,n)=>clamp(span/n*.62,21.5,45);
@@ -105,7 +131,7 @@ function tellPart(p,front){
   const y=q=>q.map(v=>Math.round(v*2)/2),len=(a,b)=>Math.round(Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]));
   switch(p.part){
     case'leaf':return`Leaf springs, ${PACKS[p.pack].name}, ${Math.round(p.length)} inches long. `+(p.shackle==='both'?p.tied?'Shackles on both ends, tied together so they swing opposite ways.':'Shackles on both ends, free to swing.':p.shackle==='none'?'Bolted down at both ends.':`One shackle, at the ${(p.shackle==='in')===front?'back':'front'}.`);
-    case'spring':return(p.lever>1?`A pair of ${SPRINGS[p.kind].name} laid over and worked by a bellcrank.`:`A pair of ${SPRINGS[p.kind].name}.`);
+    case'spring':return(p.lever>1?`A pair of ${SPRINGS[p.kind].name} laid over and worked by a bellcrank${p.long?`, ${+p.lever.toFixed(2)} to one`:''}.`:`A pair of ${SPRINGS[p.kind].name}.`);
     case'link':{const tri=Math.abs(p.frame[0]-p.axle[0])>7,high=p.axle[1]>3;return`${p.pair?'Two':'One'} ${high?'upper':'lower'} ${p.pair?'links':'link'}, ${len(p.frame,p.axle)} inches${p.pair&&tri?', angled in to hold it side to side':''}.`}
     case'track bar':return`A track bar across, ${len(p.frame,p.axle)} inches.`;
     case'watts':return'A Watts link, so it moves straight up and down.';
@@ -128,7 +154,7 @@ function nameDesign(parts){const has=k=>parts.find(p=>p.part===k),l=has('leaf'),
 /* ---------- from parts to physics ----------
    Everything in metres, from the axle's middle: [left, up, forward]. dir is which way the middle of the rig is.
    F is what this end carries, k the spring rate at each side, m half of F as a mass. */
-function drawnToPhysics(parts,{t,dir,F,k,m,up}){
+function drawnToPhysics(parts,{t,dir,F,k,m,up,down}){
   const I=IN,links=[],show=[],S={links,show,wrap:0,rub:0,sway:0,hinge:null,arms:null,rise:.6,bump:false,perch:.36*t*I,offset:0,lean:1},P=(q,s)=>[s*q[0]*I,q[1]*I,dir*q[2]*I],sides=[1,-1];
   const bar=(A,B,K,o={})=>links.push({A,B,k:K,...o}),see=(k,a,A,b,B,o={})=>show.push({k,a,A,b,B,...o});   // a, b: 0 the frame, 1 the axle
   parts.forEach((p,n)=>{const n0=show.length;switch(p.part){
@@ -142,7 +168,7 @@ function drawnToPhysics(parts,{t,dir,F,k,m,up}){
         // shackled both ends it moves straight up and down. Tied, nothing lets it wander. Untied, only the hang of the shackles does
         else bar([s*x,.06,dir*4],B,1.2e6,p.tied?{}:{slack:.085,soft:F/2/.13})}
       bar([2.4,.05,0],[0,.05,0],(both?3.4e5:8e5)*(p.pack==='main'?.6:1));show.push({k:'leaf',leaf:S.leaf});break}
-    case'spring':{const c=SPRINGS[p.kind],A=P(p.frame,1),B=P(p.axle,1),d=Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2])||1,cos=Math.abs(A[1]-B[1])/d;S.lean=p.lever>1?1:clamp(cos*cos,.12,1);S.rise=c.rise+(p.lever>1?.7:0);S.perch=B[0];S.offset=B[2];S.spring=c;S.lever=p.lever;show.push({k:'spring',kind:p.kind,A,B,lever:p.lever});break}
+    case'spring':{const c=SPRINGS[p.kind],A=P(p.frame,1),B=P(p.axle,1),d=Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2])||1,cos=Math.abs(A[1]-B[1])/d;S.lean=p.lever>1?1:clamp(cos*cos,.12,1);S.rise=c.rise+(p.lever>1?.7:0);S.perch=B[0];S.offset=B[2];S.spring=c;S.lever=p.lever;show.push({k:'spring',kind:p.kind,A,B,lever:p.lever,...(p.long?{long:Canti.lay([p.axle[1],p.axle[2]],Math.max(12,Canti.span({parts})),p.lever,up/I,down/I)}:{})});if(p.long)S.long=true;break}
     case'radius arm':for(const s of sides){const A=P(p.frame,s),B=P(p.axle,s);for(const h of[.09,-.09])bar(A,[B[0],B[1]+h,B[2]],p.rubber?1.2e6:3e6);see('link',0,A,1,[B[0],B[1]+.07,B[2]]);see('link',0,A,1,[B[0],B[1]-.07,B[2]])}break;
     case'traction bar':for(const s of p.pair?sides:[1]){const T0=P(p.tip,s),[x,y,z]=T0,g=.13;
       if(p.mount==='slider')S.wrap+=4e5;else{bar([x,y+(p.mount==='rigid'?1.2:g),z],T0,1.6e6);if(p.mount!=='drop link')bar([x+1.5,y,z],T0,8e5);if(p.mount==='rigid')bar([x,y,z+Math.sign(z||1)*1.2],T0,1.6e6)}
@@ -156,7 +182,9 @@ function drawnToPhysics(parts,{t,dir,F,k,m,up}){
     for(let j=n0;j<show.length;j++)show[j].i=n});
   if(S.leaf&&!parts.some(p=>p.part==='spring')){S.spring={hz:S.leaf.shackle==='both'?1.28:1.45,cb:.26,cr:.5};S.rise=.6}
   // nothing can go farther than this before it hits something, however little is holding it
-  if(!S.arms&&!S.hinge){bar([0,.02,dir*5],[0,.02,0],9e5,{slack:.13,soft:900});bar([5,.02,0],[0,.02,0],9e5,{slack:.13,soft:900})}
+  if(!S.arms&&!S.hinge){// a long link swings the axle in a long way under the truck at the bottom of its droop, and that's fine
+    let far=.13;if(S.long)for(const l of links){const y=l.B[1]-l.A[1],z=Math.abs(l.B[2]-l.A[2]),L=Math.hypot(y,z);if(z>.3)for(const h of[up,-down])far=Math.max(far,.12+Math.abs(z-Math.sqrt(Math.max(0,L*L-(y+h)**2))))}
+    bar([0,.02,dir*5],[0,.02,0],9e5,{slack:far,soft:900});bar([5,.02,0],[0,.02,0],9e5,{slack:.13,soft:900})}
   return S}
 
 /* ---------- cycling it on the bench ----------
@@ -208,4 +236,4 @@ function study(a,{R,M,h,wb,rear}){
 /* the same, straight from a build */
 function studyRig(o,i,P=toPhysics(o)){if(!P.axles[i].susp.drawn){o=structuredClone(o);const s=o.axles[i].suspension;s.parts=partsOf(s,o.axles[i].track,armOf(o.axles.at(-1).position,o.axles.length));P=toPhysics(normalize(o))}
   const a=P.axles[i],mid=(P.axles[0].z+P.axles.at(-1).z)/2;return study(a,{R:P.hub,M:P.total,h:P.cg,wb:P.span,rear:a.z<=mid})}
-if(typeof module!=='undefined')module.exports={KINDS,cleanParts,partsOf,compose,tellDesign,nameDesign,study,studyRig,Linkage};
+if(typeof module!=='undefined')module.exports={KINDS,Canti,cleanParts,partsOf,compose,tellDesign,nameDesign,study,studyRig,Linkage};
