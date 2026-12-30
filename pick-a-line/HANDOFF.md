@@ -58,7 +58,7 @@ A test opens a real browser with no graphics chip, and that's slow. Three at onc
 | Getting out, felling, campfires | `foot`, `getout`, `reverse`, `tree`, `camp` |
 | Anything that draws | `fast`, which holds every quality level to a budget |
 | The graphics menu, or what a quality level changes | `quality`, and `fast` |
-| Music and sounds | `score`, `tape`, `grit`, `voices` |
+| Music and sounds | `score`, `songs` (what gets downloaded and when), `tape`, `grit`, `voices` |
 
 Looking at things: `dev/shot.mjs` for any screen, `dev/studio.mjs` for a truck, `dev/prop.mjs` for one object by itself, `dev/land.mjs` for a camera anywhere out in the country.
 

@@ -20,6 +20,8 @@ HITS.update(sawbog=dict(top=2,out=.3,cut=60,loud=-15),sawstart=dict(top=2.2,out=
   limb1=dict(top=1,out=.15,cut=80,loud=-17),limb2=dict(top=1,out=.15,cut=80,loud=-17),round1=dict(top=1,out=.12,loud=-17),round2=dict(top=1,out=.12,loud=-17),
   match=dict(top=2,out=.6,cut=160,loud=-20),split=dict(top=1,out=.15,cut=50,loud=-12),axestuck=dict(top=.6,out=.1,cut=50,loud=-15),sticks=dict(top=1,out=.15,cut=130,loud=-21),stackwood=dict(top=1,out=.15,cut=80,loud=-18),woodon=dict(top=1,out=.25,cut=70,loud=-21),logsettle=dict(top=2,out=.5,cut=60,loud=-21),
   rockset=dict(top=.8,out=.1,cut=60,loud=-18),rockpop=dict(top=1,out=.2,cut=45,loud=-10),steam=dict(top=2.2,out=.8,cut=170,loud=-15),dirton=dict(top=1.8,out=.4,cut=60,loud=-17),stir=dict(top=2,out=.4,cut=110,loud=-20),blow=dict(top=1,out=.3,cut=120,loud=-21),gasup=dict(top=2.2,out=.8,cut=30,loud=-11),firegust=dict(top=2.2,out=.6,cut=40,loud=-17))
+# setting off on a free roam. No truck in particular, so the top's rolled off like it's heard through a wall, and it fades before you could name it
+HITS.update(carstart=dict(at=.27,top=3.6,out=1.6,cut=45,lid=2200,loud=-20))
 LOOPS.update(sawidle=dict(secs=3.6,cut=60,even=.3,loud=-22),sawrev=dict(secs=3.2,cut=70,even=.6,loud=-16),sawcut=dict(secs=3.6,cut=60,even=.5,loud=-15),logdrag=dict(secs=3.8,cut=50,lay=2,even=.7,loud=-23),
   greenwood=dict(secs=4,cut=250,lay=2,even=.6,loud=-36),twigfire=dict(secs=10.6,cut=90,even=.3,loud=-35),coals=dict(secs=10.6,cut=90,even=.2,loud=-42))
 def have(k):return (k in HITS or k in LOOPS) and os.path.exists(f'{SRC}/{k}.mp3')
@@ -37,7 +39,7 @@ def hold(x,ceil_=.94):
     e=np.abs(x).max(0);g=np.minimum(1,ceil_/np.maximum(e,1e-9));n=int(.004*SR);from_=np.lib.stride_tricks.sliding_window_view(np.pad(g,(n,n),constant_values=1),2*n+1).min(1);k=np.hanning(n);k/=k.sum();return (x*np.convolve(np.pad(from_,(n,n),mode='edge'),k,'same')[n:-n]).astype(np.float32)
 from band import _each,_bq
 def one(k,like):
-    q=HITS[k];x=read(k);x=hp(x,q.get('cut',38));e=follow(x,.004);p=e.max();a=int(np.argmax(e>p*.03)) if 'at' not in q else int(q['at']*SR);a=max(0,a-int(.003*SR));x=x[:,a:a+int(q.get('top',1.0)*SR)]
+    q=HITS[k];x=read(k);x=hp(x,q.get('cut',38));x=lp(x,q['lid']) if 'lid' in q else x;e=follow(x,.004);p=e.max();a=int(np.argmax(e>p*.03)) if 'at' not in q else int(q['at']*SR);a=max(0,a-int(.003*SR));x=x[:,a:a+int(q.get('top',1.0)*SR)]
     # where it's died away to almost nothing
     e=follow(x,.02);t=np.nonzero(e>max(p*.004,min(np.percentile(e,4)*1.6,p*.06)))[0];n=min(x.shape[1],(t[-1] if len(t) else 0)+int(.05*SR));x=x[:,:max(n,int(.08*SR))].copy();b=min(x.shape[1]//2,int(q.get('out',.05)*SR));x[:,-b:]*=np.cos(np.linspace(0,np.pi/2,b))**1.3;i=int(.0015*SR);x[:,:i]*=np.linspace(0,1,i)
     return hold((x*db(q.get('loud',0 if like is None else heard(like).max())-heard(x).max()+q.get('up',0))).astype(np.float32))
