@@ -4,7 +4,7 @@
    None of it changes how anything drives. The physics says how deep it is, how fast it's going and how much has got in (Sim.swim), and this draws that */
 "use strict";
 class Wake{
-  constructor(trail,n){const q=this.q=.25,M=n+1,N=n*n,F=k=>new Float32Array(k);this.T=trail;this.w=trail.w;this.n=n;this.i0=this.j0=0;this.ox=this.oz=0;this.par=0;this.fade=0;this.on=false;this.wait=0;this.U=[0,0];this.went=[0,0];this.lead=[0,0];this.o=[0,0,0,1];this.y=0;this.left=0;this.sa=[0,0,0];this.sb=[0,0,0];this.sc=[0,0,0];
+  constructor(trail,n){const q=this.q=.25,M=n+1,N=n*n,F=k=>new Float32Array(k);this.T=trail;this.w=trail.w;this.n=n;this.i0=this.j0=0;this.ox=this.oz=0;this.par=0;this.fade=0;this.on=false;this.wait=0;this.got=0;this.U=[0,0];this.went=[0,0];this.lead=[0,0];this.o=[0,0,0,1];this.y=0;this.left=0;this.sa=[0,0,0];this.sb=[0,0,0];this.sc=[0,0,0];
     // what's there, on squares that stay put: the ground, the top of the water, and how it's moving
     this.g=F(M*M);this.L=F(M*M).fill(-1e9);this.r=F(M*M*4);
     // what's going on in it, on squares that go with the water: how far up it's been pushed, how fast it's going up, foam, mud, and how deep it is there
@@ -20,7 +20,9 @@ class Wake{
     if(di>0)for(let j=0;j<n;j++){a.copyWithin(j*r,j*r+di*s,j*r+r);a.fill(0,j*r+r-di*s,j*r+r)}else if(di<0)for(let j=0;j<n;j++){a.copyWithin(j*r-di*s,j*r,j*r+r+di*s);a.fill(0,j*r,j*r-di*s)}}
   carry(di,dj){for(const a of[this.h,this.v,this.f,this.m])Wake.slide(a,this.n,di,dj);this.par^=(di^dj)&1;this.stale=true}
   look(i,j){const w=this.w,k=i+j*(this.n+1),x=(this.i0+i)*this.q,z=(this.j0+j)*this.q,g=w.ground(x,z);let l=w.level(x,z);if(!w.big&&l>-1e8&&g<l&&!w.isWater(x,z))l=-1e9;this.g[k]=g;this.L[k]=l;this.r.set(this.T.along(x,z,this.o),k*4)}
-  all(x,z){const M=this.n+1,c=(this.n-1)/2;this.i0=Math.round(x/this.q-c);this.j0=Math.round(z/this.q-c);for(let j=0;j<M;j++)for(let i=0;i<M;i++)this.look(i,j);for(const a of[this.h,this.v,this.f,this.m])a.fill(0);this.stale=true}
+  all(x,z){while(!this.start(x,z,1e9));}
+  // the same, some rows at a time: true when it's got them all. A whole look around takes longer than a frame, and it's on the way to the water, with nothing to show for it yet
+  start(x,z,rows){const M=this.n+1,c=(this.n-1)/2;if(!this.got){this.i0=Math.round(x/this.q-c);this.j0=Math.round(z/this.q-c)}for(const e=Math.min(M,this.got+rows);this.got<e;this.got++)for(let i=0;i<M;i++)this.look(i,this.got);if(this.got<M)return false;this.got=0;for(const a of[this.h,this.v,this.f,this.m])a.fill(0);return this.stale=true}
   follow(x,z){const M=this.n+1,c=(this.n-1)/2,t=(v,o)=>{const d=v/this.q-c-o;return Math.abs(d)<1.2?0:Math.trunc(d)},di=t(x,this.i0),dj=t(z,this.j0);if(!di&&!dj)return;if(Math.abs(di)>c||Math.abs(dj)>c)return this.all(x,z);
     this.i0+=di;this.j0+=dj;Wake.slide(this.g,M,di,dj);Wake.slide(this.L,M,di,dj);Wake.slide(this.r,M,di,dj,4);this.carry(di,dj);
     for(let j=0;j<M;j++)for(let i=0;i<M;i++)if(di>0&&i>=M-di||di<0&&i<-di||dj>0&&j>=M-dj||dj<0&&j<-dj)this.look(i,j)}
@@ -33,12 +35,12 @@ class Wake{
   any(x,z){const w=this.w;for(const r of[0,3,6.5])for(let i=0;i<(r?8:1);i++){const a=i*.7854,X=x+Math.cos(a)*r,Z=z+Math.sin(a)*r;if(w.isWater(X,Z))return true}return false}
 
   step(dt,sim){const w=this.w,x=sim.ch.x,q=this.q;if(dt<=0)return;if((this.wait-=dt)<0){this.wait=.2;this.on=this.any(x[0],x[2])}
-    if(!this.on&&!this.fade){if(this.mesh.visible){this.mesh.visible=false;this.T.poolV.value.w=0}this.after(dt,sim);return}
+    if(!this.on&&!this.fade){this.got=0;if(this.mesh.visible){this.mesh.visible=false;this.T.poolV.value.w=0}this.after(dt,sim);return}
     // how fast the water's going around the truck
     let u=0,v=0,n=0;const K=sim.hull;for(const l of[K.rows,K.tires])for(const t of l)if(t.L>-1e8){u+=t.u;v+=t.w;n++}if(!n){const o=this.T.along(x[0],x[2],this.o);const F=w.flow?.(x[0],x[2],.3,this.fl??=[0,0]);if(F){u=F[0];v=F[1];n=1}}const e=1-Math.exp(-dt*2.5);if(n){this.U[0]+=(u/n-this.U[0])*e;this.U[1]+=(v/n-this.U[1])*e}
     // it looks a little way back along where the wake's going
     const c=sim.ch.v,lx=clamp((this.U[0]-c[0])*1.1,-2.4,2.4),lz=clamp((this.U[1]-c[2])*1.1,-2.4,2.4),k=1-Math.exp(-dt*.8);this.lead[0]+=(lx-this.lead[0])*k;this.lead[1]+=(lz-this.lead[1])*k;
-    if(!this.fade)this.all(x[0],x[2]);else this.follow(x[0]+this.lead[0],x[2]+this.lead[1]);this.fade=clamp(this.fade+(this.on?dt/.7:-dt/1.6),0,1);
+    if(!this.fade){if(!this.start(x[0],x[2],6)){this.after(dt,sim);return}this.follow(x[0],x[2])}else this.follow(x[0]+this.lead[0],x[2]+this.lead[1]);this.fade=clamp(this.fade+(this.on?dt/.7:-dt/1.6),0,1);
     // carried along
     this.ox+=this.U[0]*dt;this.oz+=this.U[1]*dt;this.went[0]+=this.U[0]*dt;this.went[1]+=this.U[1]*dt;let di=Math.floor(this.ox/q),dj=Math.floor(this.oz/q);if(di||dj){this.ox-=di*q;this.oz-=dj*q;this.carry(-clamp(di,-8,8),-clamp(dj,-8,8))}
     // the tires are digging, and the creek can come up

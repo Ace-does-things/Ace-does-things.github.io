@@ -75,7 +75,7 @@ if(part('game')||part('cost')){
     console.log('       '+await p.evaluate('n_')+' trucks');
 
     console.log('driving');ok('off we go in a gas truck',await p.evaluate('go_("f150")'));
-    await ev('one that’s fine draws nothing and keeps nothing on the graphics chip',()=>{run_(3,{...GO_,throttle:.7});return!smoke_()?.cards&&!smoke_()?.live.length||[smoke_()?.live.length,App.sim.units[0].puff]});
+    await ev('one that’s fine draws nothing, and has its smoke ready for the day it does',()=>{run_(3,{...GO_,throttle:.7});return!!smoke_()?.cards&&!smoke_().cards.visible&&!smoke_().live.length||[smoke_()?.live.length,App.sim.units[0].puff]});
     await ev('blow the head gasket and it steams, the Fix button comes up, and it’s an hour and a half to fix',async()=>{$('toast').replaceChildren();App.sim.units[0].pop();run_(3,SIT_);const s=smoke_();if(!s?.cards?.visible||!s.live.length)return'no smoke';if(!/head gasket/.test(said_()))return said_();const S=App.sim;if(!(S.cool<.9))return'cool '+S.cool;const t=App.run.time;App.act.fix();const m=(App.run.time-t)/60;return!App.sim.units[0].blown&&m>=94||[m,App.sim.units[0].blown]});
     await ev('a different load doesn’t fix it, and neither does fixing the gearbox',()=>{const o=normalize(structuredClone(Shop.o)),u=App.sim.units[0];u.pop();App.reload({o,P:toPhysics(o)});const v=App.sim.units[0],kept=v!==u&&v.blown===1;v.lost={2:true};const t=App.run.time;App.act.fix();const m=Math.round((App.run.time-t)/60);return kept&&m>=95+190&&!v.blown||[kept,m,v.blown]});
     await ev('and once it’s fixed the air clears',()=>{run_(16,SIT_);const s=smoke_();return!s.live.length&&!s.cards.visible||s.live.length});

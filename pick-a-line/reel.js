@@ -234,12 +234,15 @@ const FILM=(cv,sent)=>{
 /* Starting and stopping it. The film's thread gets made when the game opens, so it's already sitting there when something needs to load */
 const Reel={cv:null,far:null,near:null,up:false,
   init(){const c=this.cv=$('reel');if(!c)return;const size=()=>{const r=this.cv.parentElement||document.body;return[r.clientWidth||innerWidth,r.clientHeight||innerHeight,Math.min(2,window.devicePixelRatio||1),/^Apple/.test(navigator.vendor)&&!matchMedia('(pointer:coarse)').matches]};this.size=size;
-    try{if(c.transferControlToOffscreen&&typeof Worker==='function'){const u=URL.createObjectURL(new Blob([`let R;const FILM=${FILM};onmessage=e=>{const d=e.data;if(d.cv){try{R=FILM(d.cv,()=>postMessage('sent'));postMessage('ok')}catch(x){postMessage('no')}return}R?.[d.f]?.(...d.a)}`],{type:'text/javascript'})),w=new Worker(u);
+    try{if(c.transferControlToOffscreen&&typeof Worker==='function'){const u=URL.createObjectURL(new Blob([`let R;const FILM=${FILM};onmessage=e=>{const d=e.data;if(d.cv){try{R=FILM(d.cv,()=>postMessage('sent'));postMessage('ok')}catch(x){postMessage('no')}return}R?.[d.f]?.(...d.a);if(d.f==='go'||d.f==='still')postMessage('drawn')}`],{type:'text/javascript'})),w=new Worker(u);
       // some places won't let a page have a second thread. Then it's drawn right here
-      w.onerror=()=>this.here();w.onmessage=e=>{if(e.data==='no')this.here();else if(e.data==='sent')this.tell('seen');else this.ok=true};const o=c.transferControlToOffscreen();w.postMessage({cv:o},[o]);this.far=w;this.tell('size',...size());setTimeout(()=>{if(!this.ok)this.here()},4e3)}else this.here()}catch(e){this.here()}
+      w.onerror=()=>this.here();w.onmessage=e=>{if(e.data==='no')this.here();else if(e.data==='sent')this.tell('seen');else if(e.data==='drawn')this.lit();else this.ok=true};const o=c.transferControlToOffscreen();w.postMessage({cv:o},[o]);this.far=w;this.tell('size',...size());setTimeout(()=>{if(!this.ok)this.here()},4e3)}else this.here()}catch(e){this.here()}
     addEventListener('resize',()=>{if(this.up)this.tell('size',...size())})},
-  here(){if(this.near)return;try{this.far?.terminate()}catch(e){}this.far=null;const a=this.cv,c=a.cloneNode();a.replaceWith(c);this.cv=c;try{this.near=FILM(c)}catch(e){this.near=null;return}this.tell('size',...this.size());if(this.up)this.tell('go')},
+  here(){if(this.near)return;try{this.far?.terminate()}catch(e){}this.far=null;const a=this.cv,c=a.cloneNode();a.replaceWith(c);this.cv=c;try{this.near=FILM(c)}catch(e){this.near=null;return}this.tell('size',...this.size());if(this.up){this.tell('go');this.lit()}},
   // it's only a picture. Whatever goes wrong with it, the loading carries on
   tell(f,...a){try{if(this.far)this.far.postMessage({f,a});else this.near?.[f]?.(...a)}catch(e){this.near=null}},
-  show(){if(this.up||!this.cv)return;this.up=true;this.tell('size',...this.size());if(document.body.classList.contains('still'))this.tell('still',3+Math.random()*40);else this.tell('go')},
-  hide(){if(!this.up)return;this.up=false;this.tell('stop')}};
+  show(){if(this.up||!this.cv)return;this.up=true;this.tell('size',...this.size());if(document.body.classList.contains('still'))this.tell('still',3+Math.random()*40);else this.tell('go');if(this.near)this.lit()},
+  /* Between films it's put away to one black dot, and painting the sky and the mountains again takes a phone a moment. So nobody sees it until there's a picture on it. Until then it's just the evening sky on the curtain.
+     This thread hears it's been drawn a little before it's there to see, and the fade covers that */
+  lit(){if(this.up)this.cv.classList.add('lit')},
+  hide(){if(!this.up)return;this.up=false;this.cv.classList.remove('lit');this.tell('stop')}};

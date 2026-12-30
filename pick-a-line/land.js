@@ -315,7 +315,9 @@ class Country{
      near: 25 cm cells out to 80 m. mid: 1 m out to 240 m. far: 4 m, the whole place, made once. fine: the 12.5 cm copy the tires feel, right around you */
   *open(x=this.start.x,z=this.start.z){this.near=new Win(this,.25,10,320);this.mid=new Win(this,1,9,240);this.far=new Win(this,4,9,256);this.fine=new Feel(this);let k=0;for(const[w,a,b]of[[this.far,0,0],[this.mid,x,z],[this.near,x,z]]){for(const p of w.move(a,b))yield .57+.1*k+.1*p;k++}this.feel(x,z);this.water=-1e9;for(const q of this.spots)q.y=this.height(q.x,q.z);let mx=0;for(const v of this.land.a)if(v>mx)mx=v;this.max=mx+4;this.route=this.roads[0].pts.filter((p,i)=>i%2===0).map(p=>[p.x,p.z]);yield .88}
   /* call every frame with where you are and how long it may take. Work left over waits for the next one */
-  follow(x,z,ms=2){if(!this.job){const m=this.near.due(x,z)?this.near:this.mid.due(x,z)?this.mid:null;if(m){this.job=m.move(x,z);this.jobOf=m}}const t=performance.now();this.feel(x,z);if(!this.job)return false;while(performance.now()-t<ms){if(this.job.next().done){const m=this.jobOf;this.job=null;this.feel(x,z);return m}}return false}
+  /* The new ground gets done well before you're near it, so there's no hurry, until you're going fast on a slow phone. The farther the sharp ground is behind where it ought to be, the more of a frame it gets */
+  pace(x,z,ms){if(!this.job)return ms;const N=this.near,b=N.box(x,z);return ms+7*smooth(9,28,N.q*Math.max(Math.abs(b[0]-N.i0),Math.abs(b[1]-N.j0),Math.abs(b[2]-N.i1),Math.abs(b[3]-N.j1)))}
+  follow(x,z,ms=2){if(!this.job){const m=this.near.due(x,z)?this.near:this.mid.due(x,z)?this.mid:null;if(m){this.job=m.move(x,z);this.jobOf=m}}ms=this.pace(x,z,ms);const t=performance.now();this.feel(x,z);if(!this.job)return false;while(performance.now()-t<ms){if(this.job.next().done){const m=this.jobOf;this.job=null;this.feel(x,z);return m}}return false}
   // the tires' own copy only gets made from ground that's really there
   feel(x,z){const N=this.near;if(N.has(x-29,z-29)&&N.has(x+29,z+29))for(const _ of this.fine.move(x,z)){}else if(!N.has(x,z)){const f=this.fine;f.i0=f.i1=f.j0=f.j1=0}}
   /* A bridge is over some things and under others, so the answer depends on who's asking. eye is how high up they are: a deck above that isn't their ground, the creek is.
@@ -359,14 +361,17 @@ class Win{constructor(C,q,bits,r){this.C=C;this.q=q;const n=this.n=1<<bits;this.
     // what's about to be written over stops counting first
     this.i0=Math.max(a,I0);this.j0=Math.max(b,J0);this.i1=Math.min(c,I1);this.j1=Math.min(d,J1);if(this.i1<=this.i0||this.j1<=this.j0)this.i0=this.i1=this.j0=this.j1=0;let n=0,tot=0;for(const r of L)tot+=(r[2]-r[0])*(r[3]-r[1]);for(const r of L){for(const p of this.fill(...r)){yield(n+p*(r[2]-r[0])*(r[3]-r[1]))/tot}n+=(r[2]-r[0])*(r[3]-r[1]);this.fresh.push(r)}this.i0=a;this.j0=b;this.i1=c;this.j1=d}
   *fill(i0,j0,i1,j1){ // a long strip goes in pieces, so a frame never waits on the whole thing
-    const P=64;for(let j=j0;j<j1;j+=P)for(let i=i0;i<i1;i+=P){this.patch(i,j,Math.min(i1,i+P),Math.min(j1,j+P));yield 0;this.after?.(i,j,Math.min(i1,i+P),Math.min(j1,j+P));yield((j-j0)+(i-i0)/(i1-i0)*P)/(j1-j0)}}
-  patch(i0,j0,i1,j1){const C=this.C,q=this.q,G=q<.5?7:4,w=i1-i0+2*G,h=j1-j0+2*G,T=Win.tmp??={h:new Float32Array(78*78),s:new Uint8Array(78*78),w:new Float32Array(78*78),t:new Uint8Array(78*78),r:new Uint8Array(78*78)},{land}=C,H=T.h,S=T.s,W=T.w,X=i0-G,Z=j0-G;
-    for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=i+j*w,x=(X+i)*q,z=(Z+j)*q;H[k]=C.shape(x,z,land.soft(x,z),q);S[k]=C.sf;W[k]=C.wl;T.t[k]=128;T.r[k]=C.on}
+    const P=64;for(let j=j0;j<j1;j+=P)for(let i=i0;i<i1;i+=P){for(const _ of this.patch(i,j,Math.min(i1,i+P),Math.min(j1,j+P)))yield 0;yield 0;this.after?.(i,j,Math.min(i1,i+P),Math.min(j1,j+P));yield((j-j0)+(i-i0)/(i1-i0)*P)/(j1-j0)}}
+  /* It stops for breath every row. One of these is thousands of spots of ground, longer than a frame gets, and it used to go all at once: a hitch every eight metres you drove.
+     So two of them can be halfway done at the same time (a washout being fixed while you drive), and each one needs its own scratch paper */
+  *patch(i0,j0,i1,j1,C=this.C){const q=this.q,G=q<.5?7:4,w=i1-i0+2*G,h=j1-j0+2*G,T=Win.spare.pop()||{h:new Float32Array(78*78),s:new Uint8Array(78*78),w:new Float32Array(78*78),t:new Uint8Array(78*78),r:new Uint8Array(78*78)},{land}=C,H=T.h,S=T.s,W=T.w,X=i0-G,Z=j0-G;
+    for(let j=0;j<h;j++){for(let i=0;i<w;i++){const k=i+j*w,x=(X+i)*q,z=(Z+j)*q;H[k]=C.shape(x,z,land.soft(x,z),q);S[k]=C.sf;W[k]=C.wl;T.t[k]=128;T.r[k]=C.on}yield}
     if(q<=1)for(const t of C.stones(X*q,Z*q,(X+w)*q,(Z+h)*q,q<.5)){const R=t.R,r=t.r,K=5+Math.floor(R()*3),a0=R()*6.28,str=.72+R()*.5,side=[],tops=[];for(let k=0;k<K;k++){const a=a0+(k+(R()-.5)*.5)/K*6.283,st=1.5+R()*2.4;side.push([Math.cos(a),Math.sin(a)*str,r*(.74+R()*.3),st])}for(let k=0;k<3;k++)tops.push([(R()-.5)*.6,(R()-.5)*.6,t.h*(.82+R()*.22)]);const base=t.y-r*.1,tone=60+Math.floor(R()*150),e=r*1.35;
       for(let j=Math.max(0,Math.floor((t.z-e)/q)-Z);j<=Math.min(h-1,Math.ceil((t.z+e)/q)-Z);j++)for(let i=Math.max(0,Math.floor((t.x-e)/q)-X);i<=Math.min(w-1,Math.ceil((t.x+e)/q)-X);i++){const dx=(X+i)*q-t.x,dz=(Z+j)*q-t.z;let v=1e9;for(const p of tops)v=Math.min(v,p[2]+p[0]*dx+p[1]*dz);for(const p of side)v=Math.min(v,(p[2]-dx*p[0]-dz*p[1])*p[3]);const k=i+j*w;if(v>0&&base+v>H[k]){H[k]=base+v;S[k]=ROCK;T.t[k]=tone}}}
     const n=this.bits,m=this.m;for(let j=G;j<h-G;j++)for(let i=G;i<w-G;i++){const k=i+j*w,o=(X+i&m)|((Z+j&m)<<n);this.h[o]=H[k];this.s[o]=S[k];this.w[o]=W[k];this.on[o]=T.r[k]}
-    C.tint?.(this,T,X,Z,w,h,G);C.dirtwork?.(this,T,X,Z,w,h,G)}
+    yield;if(C.tint)yield*C.tint(this,T,X,Z,w,h,G);yield;C.dirtwork?.(this,T,X,Z,w,h,G);Win.spare.push(T)}
 }
+Win.spare=[];
 /* where each corner of a 25 cm cell really sits. Nudged off the grid, so the land is loose triangles and not a sheet of graph paper */
 const nudge=(i,j)=>{let h=Math.imul(i,374761393)+Math.imul(j,668265263)|0;h=Math.imul(h^h>>>13,1274126177);h^=h>>>16;nudge.x=((h&1023)/1023-.5)*.62;nudge.z=((h>>>10&1023)/1023-.5)*.62};
 /* The copy physics uses: the same triangles you see, sampled every 12.5 cm, plus the things you can drive on that aren't ground: bridge decks and logs.
