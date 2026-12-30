@@ -57,6 +57,7 @@ A test opens a real browser with no graphics chip, and that's slow. Three at onc
 | A job, the radio, the campaign | `career` (plays every job by itself), `mends` (every repair button goes away once it’s done), `odd`, `keep` (closes the game halfway through each one), `which`, `voices`, `high` for chapter three |
 | Getting out, felling, campfires | `foot`, `getout`, `reverse`, `tree`, `camp` |
 | Anything that draws | `fast`, which holds every quality level to a budget |
+| The loading picture (`reel.js`) | `reel`, `start` |
 | The graphics menu, or what a quality level changes | `quality`, and `fast` |
 | Music and sounds | `score`, `songs` (what gets downloaded and when), `tape`, `grit`, `voices` |
 
