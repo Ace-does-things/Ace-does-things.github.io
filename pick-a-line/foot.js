@@ -9,6 +9,7 @@
    The function gets asked about ten times a second while you're out. It hands back one offer, a list of them, or nothing. The nearest one you're facing
    gets the button. at: where it is. near: how close your feet have to be, in metres. hold: seconds to keep the button down, 0 for a tap.
    say: one line over the button. Leave go out and the button shows but won't press, and say is why not.
+   Anything you have to hold says Hold on it by itself, and letting go too soon says so.
    For tools: during(dt) runs every frame the button's down, in place of hold and go, until it gives back false. up() runs when it's let go.
    slow: how much of your walking speed is left while it's down, for something you do as you go along.
    Foot.hands is what you're carrying: {kind,n,kg}, and down(at) if it wants telling when it's been put down. Heavy things slow you down.
@@ -43,7 +44,7 @@ const Foot={on:false,p:[0,0,0],yaw:0,pitch:0,hands:null,why:'',tall:1.66,r:.26,v
       const y=this.under(x,z,eye);if(Math.abs(y-y0)>1.9)continue;if(this.wet(x,z,y)>.75){wet=true;continue}const q=[x,z];this.shove(q,y,true);if(Math.hypot(q[0]-x,q[1]-z)>.04)continue;return[x,y,z]}
     this.why_=wet?'The water’s too deep to get out here.':'No room to open a door here.';return null},
   out(){if(!this.can()){Hands.say?.(this.why);return false}const S=App.sim,R=S.ch.R,[x,y,z]=this.spot,c=Hands.ctl;this.wire();Hands.release();Hands.held=true;
-    Object.assign(this,{on:true,yaw:Math.atan2(R[2],R[8]),pitch:0,v:[0,0],far:0,by:true,o:null,held:0,down:false,list:[],ask:0,calm:0,asleep:false,stride:0,sway:0,foot:1,gy:y,duck:0,low:0,reel:0,told:0,rolling:false});
+    Object.assign(this,{on:true,yaw:Math.atan2(R[2],R[8]),pitch:0,v:[0,0],far:0,by:true,o:null,held:0,hint:0,down:false,list:[],ask:0,calm:0,asleep:false,stride:0,sway:0,foot:1,gy:y,duck:0,low:0,reel:0,told:0,rolling:false});
     this.p[0]=x;this.p[1]=y+this.tall;this.p[2]=z;this.keys.clear();this.stick[0]=this.stick[1]=0;this.ptr.clear();this.thumb=null;
     // nobody's in it: out of gear, off the pedals, wheels where they were, brake set
     Object.assign(c,{throttle:0,brake:0,park:true,steer:clamp(S.steer/S.P.steerMax,-1,1),reel:0,cut:0,want:null,per:null});for(const u of S.units)u.neutral=true;
@@ -141,20 +142,20 @@ const Foot={on:false,p:[0,0,0],yaw:0,pitch:0,hands:null,why:'',tall:1.66,r:.26,v
 
   /* ---------- the button ---------- */
   // ask everybody what they've got, about ten times a second, and give the button to the nearest one you're facing
-  pick(dt){const o=this.o;if(o&&this.down){if(o.during){if(o.during(dt)===false)this.let()}else if(o.go&&o.hold>0&&!this.fired){this.held+=dt;if(this.held>=o.hold){this.fired=true;this.held=0;Hands.tick?.();o.go()}}}
+  pick(dt){const o=this.o;if(this.hint>0)this.hint-=dt;if(o&&this.down){if(o.during){if(o.during(dt)===false)this.let()}else if(o.go&&o.hold>0&&!this.fired){this.held+=dt;if(this.held>=o.hold){this.fired=true;this.held=0;Hands.tick?.();o.go()}}}
     if((this.ask-=dt)>0){this.draw();return}this.ask=.1;const p=this.p,sy=Math.sin(this.yaw),cy=Math.cos(this.yaw),l=[];for(const[id,f]of this.offers){let r;try{r=f()}catch(e){console.error(e)}if(!r)continue;for(const q of Array.isArray(r)?r:[r])if(q?.at){q.id=id;l.push(q)}}
     let best=null;for(const q of l){const dx=q.at[0]-p[0],dz=q.at[2]-p[2],d=Math.hypot(dx,dz),c=d>.01?(dx*sy+dz*cy)/d:1;if(d>(q.near??2)||Math.abs(q.at[1]-this.gy-.9)>2.6||!q.first&&c<.3&&d>.7)continue;q.s=q.first?-9:d+(1-c)*1.4-(this.o&&q.id===this.o.id&&(q.key??q.label)===(this.o.key??this.o.label)?.25:0);if(!best||q.s<best.s)best=q}
     this.list=l;if(this.down&&o){const same=l.find(q=>q.id===o.id&&(q.key??q.label)===(o.key??o.label));if(same){o.label=same.label;o.say=same.say}else if(!o.during)this.let()}else this.o=best;this.draw()},
   press(){const o=this.o;if(!this.on||this.down||!o)return;if(!o.go&&!o.during){Sound.tap('no');return}this.down=true;this.held=0;this.fired=false;Hands.tick?.();if(!o.during&&!(o.hold>0)){this.fired=true;o.go()}this.draw()},
-  let(){if(!this.down)return;this.down=false;this.held=0;const o=this.o;if(o?.during)o.up?.();this.draw()},
-  draw(){const U=this.ui;if(!U)return;const o=this.o,B=U.go,t=o?.label||'',s=o?typeof o.say==='function'?o.say():o.say||'':'',off=!!o&&!o.go&&!o.during,k=!o||!this.down||o.during||!(o.hold>0)?0:this.fired?1:clamp(this.held/o.hold,0,1),key=`${t}|${s}|${off}|${this.down}|${k.toFixed(2)}|${this.by}|${!!this.lead}`;if(key===this.drawn)return;this.drawn=key;
-    B.hidden=!o;U.label.textContent=t;U.say.textContent=s;U.say.hidden=!s;B.classList.toggle('off',off);B.classList.toggle('down',this.down&&!!o);B.style.setProperty('--p',k.toFixed(2));U.back.hidden=!this.by||!!this.lead},
+  let(){if(!this.down)return;const o=this.o;this.down=false;/* a tap on something that wants holding looks like a button that doesn't work */if(o?.go&&!o.during&&o.hold>0&&!this.fired)this.hint=1.6;this.held=0;if(o?.during)o.up?.();this.draw()},
+  draw(){const U=this.ui;if(!U)return;const o=this.o,B=U.go,t=o?.label||'',H=!!o&&!!(o.during||o.go&&o.hold>0),s=H&&this.hint>0?'Hold it down':o?typeof o.say==='function'?o.say():o.say||'':'',off=!!o&&!o.go&&!o.during,k=!o||!this.down||o.during||!(o.hold>0)?0:this.fired?1:clamp(this.held/o.hold,0,1),key=`${t}|${s}|${H}|${off}|${this.down}|${k.toFixed(2)}|${this.by}|${!!this.lead}`;if(key===this.drawn)return;this.drawn=key;
+    B.hidden=!o;U.label.textContent=t;U.hold.hidden=!H;U.say.textContent=s;U.say.hidden=!s;B.classList.toggle('off',off);B.classList.toggle('down',this.down&&!!o);B.style.setProperty('--p',k.toFixed(2));U.back.hidden=!this.by||!!this.lead},
 
   /* ---------- thumbs and keys ---------- */
   show(on){const U=this.ui;if(!U)return;U.box.hidden=!on;$('hud').classList.toggle('afoot',on);this.drawn=null;if(on){U.go.hidden=true;U.say.hidden=true;U.mark.hidden=true;U.back.hidden=false;this.pad()}},
   pad(){const U=this.ui,t=this.thumb;if(!U)return;U.pad.classList.toggle('on',!!t);if(t){U.pad.style.transform=`translate(${t.x0.toFixed(0)}px,${t.y0.toFixed(0)}px)`;U.knob.style.transform=`translate(${(this.stick[0]*t.R).toFixed(1)}px,${(this.stick[1]*t.R).toFixed(1)}px)`}else U.pad.style.transform=U.knob.style.transform=''},
-  wire(){if(this.ui)return;const knob=el('i'),pad=el('div',{id:'fpad'},knob),mark=el('b',{id:'fmark',hidden:true}),say=el('p',{id:'fsay',hidden:true}),label=el('span'),go=el('button',{id:'fdo',class:'act cta',type:'button',hidden:true},el('i'),label,el('kbd',{textContent:'E'})),back=el('button',{id:'fin',class:'act',type:'button','aria-label':'Get back in'},Hands.svg('cab'),el('span',{class:'s',textContent:'Get in'}),el('kbd',{textContent:'H'})),box=el('div',{id:'afoot',hidden:true},pad,mark,el('div',{id:'fhand'},back,say,go));
-    this.ui={box,pad,knob,mark,say,go,label,back};this.ptr=new Map();$('hud').prepend(box);
+  wire(){if(this.ui)return;const knob=el('i'),pad=el('div',{id:'fpad'},knob),mark=el('b',{id:'fmark',hidden:true}),say=el('p',{id:'fsay',hidden:true}),label=el('span'),hold_=el('small',{textContent:'Hold',hidden:true}),go=el('button',{id:'fdo',class:'act cta',type:'button',hidden:true},el('i'),hold_,label,el('kbd',{textContent:'E'})),back=el('button',{id:'fin',class:'act',type:'button','aria-label':'Get back in'},Hands.svg('cab'),el('span',{class:'s',textContent:'Get in'}),el('kbd',{textContent:'H'})),box=el('div',{id:'afoot',hidden:true},pad,mark,el('div',{id:'fhand'},back,say,go));
+    this.ui={box,pad,knob,mark,say,go,label,back,hold:hold_};this.ptr=new Map();$('hud').prepend(box);
     // the half your walking thumb's on is the stick, planted wherever the thumb comes down. Anywhere else is looking around
     const off=id=>{const q=this.ptr.get(id);if(!q)return;this.ptr.delete(id);if(q===this.thumb){this.thumb=null;this.stick[0]=this.stick[1]=0;this.pad()}};
     box.addEventListener('pointerdown',e=>{if(e.target!==box||e.button>0)return;e.preventDefault();try{box.setPointerCapture(e.pointerId)}catch{}const r=box.getBoundingClientRect(),u=(e.clientX-r.left)/r.width,left=e.pointerType!=='mouse'&&(Hands.opt.swap?u>.56:u<.44)&&e.clientY-r.top>r.height*.2,q={x:e.clientX,y:e.clientY};
