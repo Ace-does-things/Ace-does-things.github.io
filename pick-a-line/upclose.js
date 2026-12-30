@@ -10,7 +10,7 @@
 const Upclose=(()=>{
 /* By the Trees setting: how many metres off a bough starts turning into its first step, the same for the closest one, and the most boughs each will draw. SLOW: how much of that distance it takes to get there.
    Any more than that around you and the line gets pulled in closer until they fit. The closest step is only for when you're out of the rig, on foot or flying. Behind the wheel, whatever's that near has mostly been cleared out of your way anyhow */
-const WOOD=[{far:2.8,top:0,most:70,best:0,trees:5},{far:3.8,top:1.5,most:110,best:14,trees:8},{far:4.8,top:2.1,most:170,best:32,trees:12},{far:5.6,top:2.5,most:260,best:52,trees:20}],SOFT=.3,SLOW=.55,SPARE=1.5,SLACK=1.8;
+const WOOD=[{far:2.8,top:0,most:70,best:0,trees:4},{far:3.8,top:1.5,most:110,best:14,trees:8},{far:4.8,top:2.1,most:170,best:32,trees:12},{far:5.6,top:2.5,most:260,best:52,trees:20}],SOFT=.3,SLOW=.55,SPARE=1.5,SLACK=1.8;
 // the same for plants and stones, by the Grass setting: how far off grass turns, and the closest, and how many of each kind. Brush, ferns and stones are bigger, so theirs are WIDE times as far
 const LOW=[{far:2,top:0,most:[0,10,8],best:[0,0,0]},{far:2.5,top:.95,most:[36,16,12],best:[5,3,2]},{far:3.4,top:1.45,most:[80,36,24],best:[14,6,5]}],WIDE=[1,1.35,1.35];
 const HOLES='float holes(){vec2 q=mod(floor(gl_FragCoord.xy),4.);return fract((q.x*5.+q.y*3.+floor(q.x*.5)*2.+floor(q.y*.5)*7.)/16.)+.03;}\n';
@@ -103,13 +103,15 @@ const trunk=[
     for(const[y,a]of[[.205,.7],[.345,.95],[.41,3.4]]){const[ax,az]=axis(y),r=.0205-.011*y,o=[ax+Math.cos(a)*r*1.05,y,az+Math.sin(a)*r*1.05],l=[];for(let i=0;i<7;i++){const v=i/7*TAU;l.push([o[0]-Math.sin(a)*Math.cos(v)*.0042,o[1]+Math.sin(v)*.0062,o[2]+Math.cos(a)*Math.cos(v)*.0042])}C.o={made:1,at:o};for(let i=0;i<7;i++)C.tri([o[0]-Math.cos(a)*.001,o[1],o[2]-Math.sin(a)*.001],l[i],l[(i+1)%7],[-.1,.3],[-.05,.5],[-.05,.5],[ax,y,az])}}];
 // the seven clouds on a plain juniper (juniperGeo, art.js), triangle by triangle, from the middle of each
 let clouds_;const clouds=()=>clouds_??=[...Array(7)].map((_,i)=>{const g=blob(.17+.1*h2(i,1),1),P=g.attributes.position,l=[],c=Math.cos(i*2),s=Math.sin(i*2);for(let k=0;k<P.count;k++){const v=[P.getX(k),P.getY(k),P.getZ(k)],w=.76+.5*h2(Math.round(v[0]*90),Math.round(v[1]*90)+i,Math.round(v[2]*90)),X=v[0]*w,Z=v[2]*w;(k%3?l.at(-1):(l.push([]),l.at(-1))).push([X*c+Z*s,v[1]*w*.82,Z*c-X*s])}return l});
+// what's left of them once there are sprigs: smaller, and with the sharpest corners taken off, since a sprig by itself out on one of those looks like it's floating
+let cores_;const cores=()=>cores_??=clouds().map((l,i)=>l.map(t=>t.map(v=>{const q=Math.min(.80,.84*(.17+.1*h2(i,1))/Math.hypot(...v));return v.map(e=>e*q)})));
 /* desert juniper, the whole tree at once, since the whole tree's only as tall as a bough is long. The same seven clouds, made of sprigs that grow out of them. The clouds themselves stay with the tree in between.
    step: 0 the first one, 2 the closest, 3 the one in between */
 const juniper=(step,n,long,w)=>{const C=new Cut(),lump=[];for(let i=0;i<7;i++){const a=i*2.1,r=i?.2+.05*h2(i,3):.03;lump.push([Math.cos(a)*r,.45+.38*h2(i,2)*(i?.8:1.3),Math.sin(a)*r,.17+.1*h2(i,1)])}
   const few=step===3;if(step!==2){const X=[[-.06,0,0],[.16,.04,.02],[.34,-.03,.03],[.55,.02,0]],axis=y=>{let i=0;while(i<2&&y>X[i+1][0])i++;let q=clamp((y-X[i][0])/(X[i+1][0]-X[i][0]),0,1);q=q*q*(3-2*q);return[lerp(X[i][1],X[i+1][1],q),lerp(X[i][2],X[i+1][2],q)]};pole(C,{r:[[-.06,.058],[.16,.045],[.34,.034],[.55,.02]],ys:few?[-.06,0,.06,.13,.21,.30,.41,.55]:[-.06,-.02,.02,.06,.1,.14,.18,.22,.26,.3,.34,.39,.45,.55],S:few?10:14,deep:.22,cut:.22,crack:.05,wander:.5,twist:7,flare:.5,seed:7,axis,tone:[.05,.95]});
     const m=few?{forks:0,n:4}:{forks:2,n:5,thin:.72,split:0};limb(C,.13,.4,.24,.021,{at:[.03,.02],up:1.25,bend:.2,seed:3,...m});limb(C,.20,2.6,.22,.017,{at:axis(.2),up:1.0,seed:5,...m});limb(C,.26,4.4,.24,.015,{at:axis(.26),up:.9,seed:8,...m});if(!few)limb(C,.1,5.4,.2,.012,{at:axis(.1),up:.3,bend:.6,forks:2,n:4,seed:11,tone:1.15})}
-  lump.forEach(([x,y,z,R],i)=>{const skin=clouds()[i].map(t=>t.map(v=>[v[0]*.80,v[1]*.80,v[2]*.80]));
-    // how far out the plain one goes in some direction. What's left of it sits back in the dark, and the sprigs are the outside of the tree now
+  lump.forEach(([x,y,z,R],i)=>{const skin=cores()[i];
+    // how far out that goes in some direction. It sits back in the dark, and the sprigs are the outside of the tree now
     const over=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],out=d=>{for(const[a,b,c]of skin){const p=dot(d,over(a,b)),q=dot(d,over(b,c)),r=dot(d,over(c,a));if(p>=0&&q>=0&&r>=0||p<=0&&q<=0&&r<=0){const m=dot(a,over(b,c))/(p+q+r||1);if(m>0)return m}}return R*.7};
     for(let j=0;j<n;j++){const v=1-(j+.5)/n*1.99,r=Math.sqrt(Math.max(0,1-v*v)),a=j*2.39996+i,d=[Math.cos(a)*r,v,Math.sin(a)*r],m=out(d)*(.84+.16*h2(j,i,7)),b=[x+d[0]*m,y+d[1]*m,z+d[2]*m],s=[-Math.sin(a),0,Math.cos(a)],f=[-Math.cos(a)*v,r,-Math.sin(a)*v],k=(.76+.42*h2(j,i,5))*(.72+.36*smooth(-.7,.6,v)),sun=smooth(.3,.95,b[1]),spin=h2(j,i,6)*TAU;C.o={at:b,gone:!step};for(let q=0;q<w;q++){const u=spin+(q+.5*(h2(j,i,q+20)-.5))/w*TAU,c=Math.cos(u),o=Math.sin(u),g=long*(.65+.7*h2(j,i,q+30)),e=[0,1,2].map(e=>d[e]*.62+(s[e]*c+f[e]*o)*.85+(e===1?.30*smooth(-.55,.35,v)-.10*smooth(-.2,-.9,v):0)),l=Math.hypot(...e),h=[0,1,2].map(e=>(s[e]*-o+f[e]*c)*g*.34),p=(t,y=0)=>[b[0]+e[0]/l*g*t+h[0]*y,b[1]+e[1]/l*g*t+h[1]*y,b[2]+e[2]/l*g*t+h[2]*y],z0=(.88+.24*h2(j,q,i))*k;C.tri(p(-.05,1),p(-.05,-1),p(1.1),[.05+.25*sun,.72*z0],[.05+.25*sun,.72*z0],[.60+.62*sun,1.08*z0],[x,y,z])}}
     if(step===2)for(let j=0;j<11;j++){const v=.7-1.3*h2(j,i,11),r=Math.sqrt(1-v*v),a=h2(j,i,12)*TAU,d=[Math.cos(a)*r,v,Math.sin(a)*r],m=out(d)*.96+.012,o=[x+d[0]*m,y+d[1]*m,z+d[2]*m],q=.0052,p=[[q,0,0],[0,0,q],[-q,0,0],[0,0,-q]].map(e=>[o[0]+e[0],o[1],o[2]+e[2]]),u=[o[0],o[1]+q,o[2]],l=[o[0],o[1]-q,o[2]];C.o={at:o,made:2};for(let n=0;n<4;n++){C.tri(p[n],p[(n+1)%4],u,[.6,1],[.6,1],[1,1.1],o);C.tri(p[n],p[(n+1)%4],l,[.3,.8],[.3,.8],[.1,.7],o)}}});return few?C:C.shape()};
@@ -144,7 +146,9 @@ class Grown{
   at(a,b,c,d,s,w){const i=this.n*16;if(i+16>this.a.length){const o=this.a;this.a=new Float32Array(o.length*2);this.a.set(o)}const A=this.a;A[i]=a[0];A[i+1]=a[1];A[i+2]=a[2];A[i+3]=b[0];A[i+4]=b[1];A[i+5]=b[2];A[i+6]=c[0];A[i+7]=c[1];A[i+8]=c[2];A[i+9]=d[0];A[i+10]=d[1];A[i+11]=d[2];A[i+12]=s[0];A[i+13]=s[1];A[i+14]=s[2];A[i+15]=w;return this.n++}
   // triangles, by which corner. from: where counting starts
   face(l,from){for(const i of l)this.ix.push(from+i)}
-  shape(){const g=new T.BufferGeometry(),n=this.n,A=this.a;[['position',0,3],['grown',3,3],['color',6,3],['tone',9,3],['spot',12,4]].forEach(([k,o,m])=>{const q=new Float32Array(n*m);for(let i=0;i<n;i++)for(let e=0;e<m;e++)q[i*m+e]=A[i*16+o+e];g.setAttribute(k,new T.BufferAttribute(q,m))});g.setIndex(new T.BufferAttribute(n>65535?Uint32Array.from(this.ix):Uint16Array.from(this.ix),1));return g}
+  // a tree's one tall and its colors stop at one, so all but the spots go down to half the size, in steps of about a fortieth of an inch
+  shape(){const g=new T.BufferGeometry(),n=this.n,A=this.a,q=new Int16Array(n*16),s=new Float32Array(n*4),b=new T.InterleavedBuffer(q,16);for(let i=0,j=0;i<n*16;i+=16,j+=4)for(let e=0;e<4;e++){for(let k=0;k<3;k++)q[i+e*4+k]=Math.round(clamp(A[i+e*3+k],-1,1)*32767);s[j+e]=A[i+12+e]}
+    ['position','grown','color','tone'].forEach((k,e)=>g.setAttribute(k,new T.InterleavedBufferAttribute(b,3,e*4,true)));g.setAttribute('spot',new T.BufferAttribute(s,4));g.setIndex(new T.BufferAttribute(n>65535?Uint32Array.from(this.ix):Uint16Array.from(this.ix),1));return g}
 }
 const ZERO=[0,0,0],pick3=(a,i)=>[a[i*3],a[i*3+1],a[i*3+2]],
   // which corners of a cut are really the same one. at: the first of each, ix: which of those each corner is
@@ -171,7 +175,7 @@ const between=(kind,g,t,snow,kit)=>{const o=loosen(twin(g)),P=o.attributes.posit
     for(let i=0;i<9;i++){const a=i*2.4,y=.26+.55*i/9,l=.05+.07*h2(i,3),was=[[0,y,0],[Math.cos(a)*l*.6,y+.004,Math.sin(a)*l*.6],[Math.cos(a+.3)*l,y+.02-.03*h2(i,4),Math.sin(a+.3)*l]],[X,Z]=lean_(y),up=.1+.3*(h2(i,4)-.4),
         far=c=>{const q=clamp(Math.hypot(c[0]-X,c[2]-Z)/l,0,1),b=a+.3*q,o=q<.6?mixc(was[0],was[1],q/.6):mixc(was[1],was[2],(q-.6)/.4);return[X+Math.cos(b)*l*q-o[0],y+up*l*q+.10*l*Math.sin(q*3+i)*(h2(i,y*99)-.5)-o[1],Z+Math.sin(b)*l*q-o[2]]};
       leave(was,4,-10,far);come(C=>arm(C,i,3),-11.28,c=>far(c).map(v=>-v),0)}}
-  else{clouds().forEach((l,i)=>{const a=i*2.1,r=i?.2+.05*h2(i,3):.03,c=[Math.cos(a)*r,.45+.38*h2(i,2)*(i?.8:1.3),Math.sin(a)*r];l.forEach((_,j)=>{const d=G.tint([.24*smooth(.3,.9,v(P,k*3)[1]),0,.60+.2*h2(j,i)]);for(let e=k*3;e<k*3+3;e++){const p=v(P,e);G.ix.push(G.at(p,mixc(c,p,.80),v(K,e),d,c,-11.2))}k++})});
+  else{clouds().forEach((l,i)=>{const a=i*2.1,r=i?.2+.05*h2(i,3):.03,c=[Math.cos(a)*r,.45+.38*h2(i,2)*(i?.8:1.3),Math.sin(a)*r];l.forEach((_,j)=>{const d=G.tint([.24*smooth(.3,.9,v(P,k*3)[1]),0,.60+.2*h2(j,i)]);for(let e=0;e<3;e++)G.ix.push(G.at(v(P,k*3+e),plus(c,cores()[i][j][e]),v(K,k*3+e),d,c,-11.2));k++})});
     leave([[0,-.06,0],[.04,.16,.02],[-.03,.34,.03],[.02,.55,0]],6,-3);leave([[.03,.14,.02],[.14,.32,.06],[.18,.46,.05]],5,-3);
     const C=juniper(3,42,.092,3),{at,ix}=once(C),z=G.n;for(const i of at){const a=v(C.p,i),q=v(C.c,i),r=v(C.r,i),c=G.tint(q);G.at(q[1]?mixc(r,a,.75):r,a,c,c,r,q[1]?-1.28:-2)}G.face(ix,z)}
   return G.shape()};
@@ -277,7 +281,7 @@ void main() {
 {float e=offLine(vec3(0.),vec3(0.,1.,0.)),w=spot.w,near=max(reach.x,nigh.x+.2),k=1.-smoothstep(near,reach.y,e),in_=0.;bool gone=false;vec3 from=position,to=spot.xyz;
 if(w>0.){bool extra=w>2.;if(extra){w-=2.;from=vec3(0.,w,0.);to=position;}float d=offLine(vec3(0.,w,0.),spot.xyz),u=max(0.,d-near),v=max(0.,reach.y-e);k=smoothstep(0.,1.,v/max(u+v,1e-4));if(extra)in_=late(inside(d,nigh.xy));else gone=d<=nigh.x;}
 else if(w<-.5){bool even=w<-5.;if(even)w+=10.;bool go=w<-2.5;if(!even)k=go?late(k):early(k);if(go)gone=k>=1.;else if(w<-1.)in_=(-1.-w)*late(inside(off(spot.xyz),nigh.xy));}
-at_=gone?w>0.?vec3(0.):spot.xyz:mix(mix(from,grown,k),to,in_);tone_=mix(color,tone,k);if(w<-.5&&w>-2.5)bark(tone_);}
+at_=gone?w>0.?vec3(0.):spot.xyz:mix(mix(from,grown,k),to,in_);tone_=mix(color,tone,k)*(1.-1.2*min(in_,.25));if(w<-.5&&w>-2.5)bark(tone_);}
 #define position at_
 #define color tone_
 `)};m.customProgramCacheKey=function(){return key.call(this)+'nigh'};return m};
