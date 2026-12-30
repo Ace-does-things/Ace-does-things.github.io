@@ -62,9 +62,11 @@ if(want('game')||want('dry')||want('new')){
     window.seek=(test,far=90)=>{const F=Foot,x=F.p[0],z=F.p[2];for(let r=3;r<far;r+=4)for(let a=0;a<6.28;a+=.35){const q=Wood.near(x+Math.sin(a)*r,z+Math.cos(a)*r,3).find(test);if(q)return q}return null};
     window.rock=(i,r=.1)=>({k:'rock',r,rk:1+i%20,s:11+i,m:0,w:0});
     window.bedspot=()=>{const S=App.sim,A=[0,0,0],F=Wood.floor(S.P,App.view.o);S.ch.at([0,F.y,-S.P.tail-.8],A);const B=[0,0,0];S.ch.at([0,F.y,-S.P.tail],B);stand(A[0],A[2],Math.atan2(B[0]-A[0],B[2]-A[2]),-.4);return 1};`})};
+  // the game saves its camps on the way out of a page, so wipe them after it's open again or the last fire's still there
+  const bare=()=>E(`localStorage.removeItem('line-camps');Camp.all=null;1`);
   try{if(want('new')){const cdp=await ctx.newCDPSession(p),touch=(type,...l)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:l.map(([x,y])=>({x,y,id:1}))}),
       tap=async(q,s=.1)=>{const r=await p.locator(q).first().boundingBox();if(!r)return false;await touch('touchStart',[r.x+r.width/2,r.y+r.height/2]);await E(`run(${s})`);await touch('touchEnd');await E('run(.7);look()');return true};
-    const fresh=async()=>{await p.evaluate(()=>{try{for(const k of['line-camps','line-told'])localStorage.removeItem(k)}catch{}}).catch(()=>{});await open();await E(`Camp.all=null;Camp.stale=false;window.SAID=[];{const t=App.tip;App.tip=q=>{SAID.push(q);t(q)}}
+    const fresh=async()=>{await p.evaluate(()=>{try{for(const k of['line-camps','line-told'])localStorage.removeItem(k)}catch{}}).catch(()=>{});await open();await bare();await E(`Camp.stale=false;window.SAID=[];{const t=App.tip;App.tip=q=>{SAID.push(q);t(q)}}
         // what's on the glass, and that's all this one goes by
         window.look=()=>{const g=App.gl.render;App.gl.render=()=>{};App.draw(.001);App.gl.render=g;const U=Foot.ui,C=$('cfire');return{big:U.go.hidden?'':U.label.textContent,off:U.go.classList.contains('off'),say:U.say.hidden?'':U.say.textContent,hold:!U.hold.hidden,chips:[...document.querySelectorAll('#fchips:not([hidden]) button')].map(b=>b.textContent),card:C&&!C.hidden?C.querySelector('p span').textContent:'',list:C&&!C.hidden?[...C.querySelectorAll('ul:not([hidden]) li')].map(l=>l.textContent).join(' '):''}};
         // walk where the arrow says
@@ -85,7 +87,7 @@ if(want('game')||want('dry')||want('new')){
       const w=await E(`(()=>{const F=Foot,c=camp;Wood.lay(Wood.piece('twig',{s:9}),c.x+1.3,c.z-.9);face(c.x+1.3,c.z-.9,.8,-1.1);run(.4);return look()})()`);ok('you can pick up something lying beside the fire',w.big==='Pick up'&&w.say==='twigs',JSON.stringify(w));
       await E(`Camp.R.camps.length=0;Foot.hands=null;Wood.show();stand(Foot.p[0]+14,Foot.p[2],0);run(1);look()`);ok('the card’s gone when there’s nothing to say',await E(`$('cfire').hidden&&$('fneed').hidden`))}
     clean()}
-  if(want('game')||want('dry')){await p.evaluate(()=>{try{localStorage.clear()}catch{}});await open();
+  if(want('game')||want('dry')){await p.evaluate(()=>{try{localStorage.clear()}catch{}});await open();await bare();
   // an open bed, so it can fall out
   const rig=await E(`Store.list().find(r=>(r.versions.find(v=>v.v===r.cur)||r.versions[0])?.build?.body?.style==='pickup')?.id`);ok('there’s a pickup to take',!!rig,String(rig));
   if(want('game')){console.log('in the game, a small mountain at dusk');
