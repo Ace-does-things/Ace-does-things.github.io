@@ -38,6 +38,7 @@ After this list there's a studio pass, to make it feel like a well-designed phon
 - [x] "Make it controller compatible" (Dec 29). Under Step 8
 - [ ] "Also, add more realistic tire deformation at low pressures"
 - [x] "Add a very well modeled 2018 4Runner. Silver." Then: "Put it in the game as JT's 4Runner." An SR5, stock except for Bilstein 5100s, Old Man Emu springs and aftermarket upper arms for three inches, 31 inch KO2s on black Methods, a roof rack, plates over the back windows with gas on the passenger’s side and propane on the driver’s, ditch lights, yellow fog lights, a big rooftop tent, stickers, and TOYOTA in white across the windshield. It was measured off photos of the real truck and Toyota's own pictures of the same year, so where the list and the truck disagree, it's what the truck has: the wheels have eight windows, not seven spokes. All of what's bolted on is parts, so it comes off and goes back on in the shop. The body and the cab are both in `runner.js`, and its 4.0 has its own recording. The wheels fit any rig now
+- [x] JT, play testing (Dec 29): "The campfire controls are all wonky. Things are confusing and I couldn't get the fire to work." See What it tells you, under Firewood and campfires
 
 ## Rules for working on it
 
@@ -338,7 +339,9 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 
 ## Firewood and campfires
 
-A play tester asked to collect trees and brush as firewood, light fires and build fire pits out of rocks. All of it happens on foot: one big button for whatever you're looking at, up to three small ones beside it, and hold for anything that takes effort.
+A play tester asked to collect trees and brush as firewood, light fires and build fire pits out of rocks. All of it happens on foot: one big button for whatever you're looking at, up to three small ones beside it, and hold for anything that takes effort. A button you have to hold says Hold on it, and letting go early says so.
+
+**What it tells you.** Carry anything that burns, or stand by a fire, and a card at the bottom counts what a fire takes (`Camp.NEED`: one tinder, two twigs, three sticks, which lights every time in dry weather, in any wind) and points at the nearest piece you're missing. In rain and snow it counts wood and gas. Light it is one tap. Before it lights up, `Ember.ask` burns a copy of your fire ahead of time, 25 steps a frame, so if it wouldn't catch the button is gray and says what's missing. You can still light it anyway. Nothing about how a fire burns changed for this. If one goes out, `Camp.why` says what did it. A new kind of wood needs a place in `Camp.sort`, and a new button needs its own id so a controller stays on it.
 
 **The four files.** `ember.js` is the fire as numbers and nothing else, so it runs in plain node. `wood.js` is the shapes (`Grain`) and everything you handle (`Wood`): what lies on the ground, your arms, stacks, the axe, the truck bed. `flame.js` is what a fire looks like. `camp.js` (`Camp`) is rings, buttons, sitting, putting out, saving, the map mark and the grass fire.
 
