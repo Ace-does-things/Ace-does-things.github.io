@@ -46,11 +46,11 @@ const LOWS=[1.96,2.28,2.46,2.61,2.72,3.8,4,4.3,4.7],RINGS=[3.07,3.55,3.73,4.1,4.
 const AXLEMORE={'toyota 8':{cost:350,tier:0,re:/\b(toyota (axles?|8)|toy(ota)? eight|mini ?truck axles?)\b/},'dana 30':{cost:150,tier:0,re:/\b(dana ?30|d ?30)s?\b/},'dana 35':{cost:90,tier:0,re:/\b(dana ?35|d ?35)s?\b/},'chrysler 8.25':{cost:180,tier:0,re:/\b((chrysler )?8\.25|chrysler (axles?|rear))s?\b/},'dana 44':{cost:500,tier:0,re:/\b(dana ?44|d ?44)s?\b/},'ford 8.8':{cost:250,tier:0,re:/\b(ford )?8\.8s?\b/},'ford 9':{cost:450,tier:1,re:/\b(ford (9|nine)( ?-?inch)?|(9|nine)[- ]inch)\b/},'dana 60':{cost:1300,tier:1,re:/\b(dana ?60|d ?60)s?\b/},'14 bolt':{cost:350,tier:1,re:/\b(14|fourteen)[- ]?bolts?\b/},'dana 80':{cost:900,tier:2,re:/\b(dana ?80|d ?80)s?\b/},rockwell:{cost:1200,tier:2,re:/\b(rockwells?|(2\.5|2 1\/2|two and a half|deuce)[- ]?tons?)\b/},portal:{cost:6500,tier:2,re:/\bportals?( axles?)?\b/}};
 /* tires by size: [inches, usual width, cost of a set used, tier] */
 const RUBBER=[[27,7.5,180,0],[29,8.5,250,0],[31,10.5,400,0],[33,12.5,600,0],[35,12.5,900,1],[37,12.5,1300,1],[39.5,13.5,1600,1],[42,14.5,2300,2],[44,18.5,2800,2],[46,19.5,3300,2],[54,21,5200,3]];
-/* bolt-ons. part is the word the body looks for. front: 100 is over the front axle, 0 over the rear. up: inches off the ground, or from the roof when it's 'roof' */
+/* bolt-ons. part is the word the body looks for. front: 100 is over the front axle, 0 over the rear. up: inches off the ground, or from the roof when it's 'roof'. There's room for one bumper up front, so putting on either one takes the other one off */
 const EXTRAS=[
   {id:'winch',name:'Winch',part:'winch',lb:95,front:122,up:26,cost:450,tier:0,say:'Gets you home.',re:/\bwinch\b/,on:d=>d.winch=d.winch||9000,off:d=>d.winch=0},
-  {id:'stinger',name:'Stinger bumper',part:'stinger bumper',lb:85,front:122,up:27,cost:400,tier:1,say:'Keeps it from going over the nose.',re:/\bstinger\b/},
-  {id:'tube',name:'Tube bumper',part:'tube bumper',lb:80,front:120,up:27,cost:250,tier:0,say:'Round pipe. Slides off rocks.',re:/\btube bumpers?\b/},
+  {id:'stinger',name:'Stinger bumper',part:'stinger bumper',lb:85,front:122,up:27,cost:400,tier:1,say:'Keeps it from going over the nose.',re:/\bstinger\b/,on:d=>SWAP.extra(d,EXTRAS.find(e=>e.id==='tube'),false)},
+  {id:'tube',name:'Tube bumper',part:'tube bumper',lb:80,front:120,up:27,cost:250,tier:0,say:'Round pipe. Slides off rocks.',re:/\btube bumpers?\b/,on:d=>SWAP.extra(d,EXTRAS.find(e=>e.id==='stinger'),false)},
   {id:'sliders',name:'Rock sliders',part:'sliders',lb:110,front:50,up:19,cost:300,tier:0,say:'Doors that still open.',re:/\b(rock )?sliders?\b/},
   {id:'cage',name:'Cab cage',part:'cab cage',lb:165,front:45,up:52,cost:900,tier:1,say:'For when it goes over.',re:/\b(cab|interior|inside|roll) cage\b/},
   {id:'exo',name:'Exo cage',part:'exo cage',lb:330,front:52,up:50,cost:1500,tier:2,say:'Saves the whole body. Heavy, and up high.',re:/\bexo( ?-?cage| ?skeleton)?\b/},
