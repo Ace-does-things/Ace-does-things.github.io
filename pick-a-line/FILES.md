@@ -156,6 +156,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/boost.mjs` | turbos and blowers (wind.js and the end of mill.js): does every lift of the pedal get heard, right away and the same every time, does flutter swell and fade like the real thing, does anything go over the top,… |
 | `dev/box.mjs` | the gearbox bench: do the teeth make the ratios in the catalog, does anything already saved change, do the right things break, and does the bench work when you press things. node dev/box.mjs [DIR]. |
 | `dev/brake.mjs` | the brake bench: do the numbers add up, does anything already saved change, does the sim do what the bench says, and does the bench work when you press things. node dev/brake.mjs [DIR]. |
+| `dev/bumpers.mjs` | Every bumper you can bolt on, on everything you can bolt it to. Does it show up, is it different from the other one, is there ever more than one, and does a tire turned all the way hit it? No browser. |
 | `dev/bumps.mjs` | can you see it coming? The three bumps that roll trucks and are made of the same dirt as the road (waterbars, berms, washouts), from the chase camera on a phone, 14 m out, both ways. |
 | `dev/cab.mjs` | the cabs: does every rig get its own, is anything missing or sticking out, do the needles and levers move, can you see out, and does it come and go cleanly. node dev/cab.mjs [DIR] |
 | `dev/camp.mjs` | node dev/camp.mjs [only] firewood, rock rings and campfires. only: paper (no browser), new, game or dry The fire on paper first, in plain node. |
@@ -206,6 +207,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/pipes.mjs` | Go over the pipes on engines you build. node dev/pipes.mjs check every layout with every header, every way of boosting it, with and without a cooler, the rest picked at random, and every motor in the catalog. |
 | `dev/places.js` | The spots dev/fast.mjs measures, and the ones its pictures are taken from. Same seed, same hour, same place on the road every time, so two runs can be laid side by side. Needs dev/helpers.js. at(): go there. |
 | `dev/prop.mjs` | node dev/prop.mjs OUT.png "yaw pitch r w yorjs" ... anything that isn't a truck, by itself in the garage's light. |
+| `dev/quality.mjs` | The graphics menu: the lit piece slides the moment you touch it, nothing heavy happens until the menu's shut, and then the picture really is what you picked. node dev/quality.mjs [DIR], under a minute. |
 | `dev/quick.mjs` | Makes any of the tests here run faster without changing one: nothing gets painted on the screen until a test takes a picture. |
 | `dev/reverse.mjs` | when does the brake mean back up? Every way you'd press it: hung up, rocking, coming to a stop, coasting to one, stalled on a climb, easing down one, winching. |
 | `dev/revs.mjs` | what over-revving does. No picture: a stock Cherokee and a few you could build, on a flat place and a steep one. node dev/revs.mjs |
@@ -216,6 +218,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/sheets.mjs` | Reads the forty sheets the way a surveyor would and writes down what's on each one, so the job board can talk about a place without having to build it first. |
 | `dev/shop.mjs` | the benches as things you could build: is every piece touching something that's touching the floor, does anything go through the floor, and is it light enough for an old phone. No browser. |
 | `dev/shot.mjs` | node dev/shot.mjs OUT.png WxH "js step" "js step" ... |
+| `dev/sizes.mjs` | the four things that went wrong at certain window sizes: pause cut off at the bottom, a sliver of a truck by Details, tiny type on a big monitor, and the parts panel over the truck on an upright tablet. |
 | `dev/slide.js` | for the tests: put a slider that clicks between sizes on the one with this name, and let go of it. False if none of them has it |
 | `dev/smoke.mjs` | engines that breathe, stall and get hurt, and what that looks like out the tailpipe. node dev/smoke.mjs [DIR]. ONLY=paper or game does one part. ONLY=cost prints what the smoke costs to draw |
 | `dev/stack.mjs` | Follow every stack from the motor to the tip. |
@@ -235,6 +238,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/voices.mjs` | do people talk when they should? node dev/voices.mjs The website copy on a pretend iPhone: the opening scene, a job's radio, pausing, a missing clip and no signal |
 | `dev/wall.mjs` | node dev/wall.mjs draws all forty 1986 sheets small, the way they look before anybody's been out there, onto one picture for the wall in June's office: pics/wall.webp Eight across and five down, in order. |
 | `dev/water.mjs` | deep water, checked against people who put real trucks in it: what floats, what the current does, how long it takes to fill, what stops a motor. |
+| `dev/weak.mjs` | what gives out first, on every bench but the motor's (dev/room.mjs has that one): does the line say it, does the tag point at it, does the right part light up, does pressing it take you where it says, and does… |
 | `dev/which.mjs` | which truck you take on a job: the last one, another one, one you change first, or a new one. node dev/which.mjs [DIR] |
 | `dev/world.mjs` | fingerprints the land the physics feels, so a visual change can prove it moved nothing |
 

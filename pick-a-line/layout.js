@@ -11,11 +11,18 @@ const Lay={
   wear(){for(const k in this.now)document.documentElement.dataset[k]=this.now[k]},
   choices(again){return[el('p',{class:'say',textContent:'Flip these and go look. They stay how you leave them.'}),...Object.entries(this.PICKS).map(([k,[n,l,say]])=>el('div',{class:'pick'},el('div',{class:'ln'},el('span',{textContent:n}),el('div',{class:'seg',role:'group','aria-label':n},l.map(([v,t])=>el('button',{type:'button',textContent:t,'aria-pressed':this.now[k]===v,on:{click:()=>{this.now[k]=v;try{localStorage.setItem('line-layout',JSON.stringify(this.now))}catch{}this.wear();if(Bench.on)Bench.render();App.frameRig(true);again()}}})))),el('p',{class:'say',textContent:say})))]},
 
+  /* ---------- big monitors ----------
+     The type's sized for a phone in your hand and a laptop on your knees. On anything bigger than a 1080p window, every panel grows with the window (layout.css has the list).
+     The 3D picture stays as it is. z is how much, and it's 1 on every phone, tablet and laptop */
+  z:1,big(){this.z=Math.round(20*clamp(Math.min(innerWidth/1720,innerHeight/980),1,2))/20;document.documentElement.style.setProperty('--z',this.z)},
+  // where something is on the glass. Older Safaris answer in the panel's own units, so find out once which kind this is
+  box(q){const r=q.getBoundingClientRect();if(this.z===1)return r;if(this.own==null){const p=el('div',{style:'position:fixed;width:10px;height:10px;zoom:2'});document.body.append(p);this.own=p.getBoundingClientRect().width<15;p.remove()}if(!this.own)return r;const z=this.z;return{left:r.left*z,top:r.top*z,right:r.right*z,bottom:r.bottom*z,width:r.width*z,height:r.height*z}},
+
   /* ---------- the part of the window the truck gets ---------- */
-  rail(){const b=$('bslots');return !inRoom()&&this.now.parts==='rail'&&innerWidth>innerHeight&&b.offsetWidth?b.getBoundingClientRect().right:0},
-  free(W,H){const c=document.body.classList,box=q=>q.getBoundingClientRect(),top=52;
-    if(c.contains('trip')){const s=box($('where'));return s.left>40?[0,top,s.left,box($('taking')).top]:[0,top,W,s.top-60]}
-    if(c.contains('spec')){const q=$('sheet'),up=H>W;/* where it ends up, not where it is on the way */return up?[0,top,W,H-q.offsetHeight]:[0,top,W-q.offsetWidth,H-14]}
+  rail(){const b=$('bslots');return !inRoom()&&this.now.parts==='rail'&&innerWidth>innerHeight&&b.offsetWidth?this.box(b).right:0},
+  free(W,H){const c=document.body.classList,z=this.z,box=q=>this.box(q),top=52*z;
+    if(c.contains('trip')){const s=box($('where'));return s.left>40?[0,top,s.left,box($('taking')).top]:[0,top,W,s.top-60*z]}
+    if(c.contains('spec')){const q=$('sheet'),up=H>W;/* where it ends up, not where it is on the way */return up?[0,top,W,H-q.offsetHeight*z]:[0,top,W-q.offsetWidth*z,H-14]}
     const s=box($('shelf')),n=box($('nums'));return s.left>W*.4?[n.right*.7,top,s.left,H-12]:[W>H?n.right*.7:0,top,W,W>H?s.top-10:n.top]},
 
   /* ---------- where to ---------- */
@@ -61,7 +68,7 @@ const Lay={
   // the ways out have to be on the screen without scrolling. When there's a lot wrong with the truck, they go up above the weather
   tight(){const b=$('pside');b.classList.remove('crowd');const l=b.querySelector('.pg');b.classList.toggle('crowd',l.getBoundingClientRect().bottom>b.getBoundingClientRect().bottom+1)},
   // a long name next to a long price gets a row to itself under the buttons
-  title(){const t=$('btop'),over=e=>e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+9;t.classList.remove('low');if(over($('btitle'))||over($('bsub'))){t.classList.add('low');t.style.setProperty('--past',Math.max(0,this.rail()-parseFloat(getComputedStyle(t).paddingLeft)+8)+'px')}},
+  title(){const t=$('btop'),over=e=>e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+9;t.classList.remove('low');if(over($('btitle'))||over($('bsub'))){t.classList.add('low');t.style.setProperty('--past',Math.max(0,this.rail()/this.z-parseFloat(getComputedStyle(t).paddingLeft)+8)+'px')}},
   paused(J){$('elsewhere').hidden=!!J;const box=$('pcond');box.hidden=!!J;if(J)return;const[h,w]=App.hour().split('.'),to=f=>k=>{App.setHour(f(k));App.draw(.001);this.paused()};box.replaceChildren(this.skies('Hour',MOODS,h,to(k=>k+'.'+w)),this.skies('Weather',SKIES,w,to(k=>h+'.'+k)))},
 
   /* ---------- settings, one subject at a time ---------- */
@@ -79,4 +86,4 @@ const Lay={
   wire(){App.onmode=(was=>m=>{was?.(m);if(m!=='garage'||document.body.classList.contains('trip')){document.body.classList.remove('trip');$('trip').hidden=true}if(m!=='garage')document.body.classList.remove('spec')})(App.onmode);
     $('details').onclick=()=>this.spec(true);$('undetail').onclick=()=>this.spec(false);$('depart').onclick=()=>Shop.o.todo?Shop.onward():App.toWhere();$('tripset').onclick=e=>App.settings(true,e.currentTarget);$('tripback').onclick=()=>App.toTitle();$('taking').onclick=()=>{this.trip(false)};setInterval(()=>this.watch(),300)}
 };
-Lay.load();addEventListener('DOMContentLoaded',()=>Lay.wire());
+Lay.load();Lay.big();addEventListener('resize',()=>Lay.big());addEventListener('DOMContentLoaded',()=>Lay.wire());

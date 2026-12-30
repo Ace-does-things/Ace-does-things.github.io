@@ -52,10 +52,11 @@ A test opens a real browser with no graphics chip, and that's slow. Three at onc
 | A bench | its own test (`axle`, `frame`, `bare`, `box`, `tire`, `brake`, `cool`, `steer`, `room`), and `shop` for the models on it |
 | The land, roads, bridges | `world`, `country` for what moved and on which maps, `roads`, `under`, `open` for open country, `creeks` for where they meet and whether the picture's water is the tires' water, `bumps` for whether you can see what's in the road, `edge` for how it's drawn past the map, `upclose` for the plants and rocks around you |
 | A truck's looks | `studio check`, `studio look`, `pipes check`, `stack`, `cab`, `driver`, and `joined`, which is every truck drawn in one piece against the same truck in all its pieces |
-| Trailers, loads, bolt-ons, tracks | `towed` |
+| Trailers, loads, bolt-ons, tracks | `towed`, and `bumpers` for anything on the front of a truck |
 | A job, the radio, the campaign | `career` (plays every job by itself), `mends` (every repair button goes away once it’s done), `odd`, `keep` (closes the game halfway through each one), `which`, `voices`, `high` for chapter three |
 | Getting out, felling, campfires | `foot`, `getout`, `reverse`, `tree`, `camp` |
 | Anything that draws | `fast`, which holds every quality level to a budget |
+| The graphics menu, or what a quality level changes | `quality`, and `fast` |
 | Music and sounds | `score`, `tape`, `grit`, `voices` |
 
 Looking at things: `dev/shot.mjs` for any screen, `dev/studio.mjs` for a truck, `dev/prop.mjs` for one object by itself, `dev/land.mjs` for a camera anywhere out in the country.

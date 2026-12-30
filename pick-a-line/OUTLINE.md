@@ -294,6 +294,7 @@ How felling works, in three files:
 - Trees really lean now, in the picture too (`leant` in `trail.js`). What you see is what you cut for.
 - [x] Land that keeps going, for free roam. How it's put together: "Open country", further down
 - [x] Faster at every quality level, and a level above Max called Ultra. In thick woods with a trailer on, draws a frame went from 110 to 64 at Low, 148 to 83 at Medium, 159 to 98 at High, 167 to 103 at Max, and memory on the graphics chip from 117 to 52 MB at Low, 128 to 78 MB at Medium, 144 to 93 MB at High, 146 to 94 MB at Max. The pictures come out the same. How it works, and what not to undo, is under "Speed, and the level above Max"
+- [x] The graphics menu's buttons slide on a phone. The pick's saved right away, and the picture changes once the menu's shut, where a hitch doesn't land on the button (`App.pickGfx`, `App.settle`). Truck photos wait for the menu too
 - [ ] Ten minutes on a real iPhone SE 2, which nobody's done yet
 
 ## Two lists from Dec 26 and 27
@@ -317,6 +318,7 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 
 - [x] Engine math, checked against real engines. It isn't math, in the end. It's the same simulator the sounds came from, running on the phone
 - [x] An engine bench: pick everything, watch the air and fuel go through it, pull it on a dyno, hear it
+- [x] What gives out first, on every bench: a line under the numbers, a tag on the part and a light on it when it’s close. `Weak` in room.js draws it, each room's `tell()` says what it is, and each stand's `part()` says which pieces to light
 - [x] Building a motor, whatever would break first has a line of its own under the numbers that never scrolls away, with how close it is and why, and the part’s lit up on the stand with a tag on it (Dec 29, 2026)
 - [x] Turbos and blowers that sound like the size they are
 - [x] "Make superchargers and turbos sound better again with more consistent blow off and flutter." They came and went because they only counted a hard throttle, and the game holds a speed with a light one. So letting go of half a pedal did nothing. Now it watches your foot and the air packed in the pipe, and any lift with boost behind it gets heard, right away. Flutter is worked out one note at a time, and it stops when you get back on the gas. The first one was "a little clunky or mechanical", so now each note swells and sags, no two are alike, and they run together as the pipe empties. Corin picked it by ear out of four. The whistle has air around it, and a blower's lobes ring in a case. `wind.js` decides and the bottom of `mill.js` makes the sound. It isn't recordings: ElevenLabs was tried first, and its flutter came out as a steady hum. `node dev/boost.mjs`
@@ -333,6 +335,7 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - [x] Cooling: the radiator, fans, pump, thermostat, cap and what's in it, sawn in half so you can follow the water. See how hot it runs doing six things on any kind of day, or run it and watch
 - [x] Steering: the box, the rods, the pump, a ram, the wheel and how the front end's lined up, cut open on a stand with the tires on it. See what it can turn sitting on what, how fast, and how much road it takes
 - [x] Every model, side by side. Gone over: every truck's body, face, wheels and hubs, the people, the road grader, the cabins, buses, mines and tanks at the end of old roads, bridges, gates, culverts, the lookout, the power line, signs, flags, the test yard, the three trailers and how they hook up, everything they and the trucks haul, tracks, what you bolt on (winch, bumpers, sliders, racks, lights, snorkel, tent, cans, basket), every bench in the vehicle creator, and the camp on the opening screen. What they have to live up to is in `ART.md`
+- [x] "If you could make bumpers physically render thatd be great." You could buy a tube bumper or a stinger and see nothing change. Both Suburbans ignored them, JT's 4Runner had one plate for everything, and a tube bumper didn't show on anything that already had a winch or a steel bumper. Now either one goes on every truck and wins over whatever it came with, there's room for one at a time, and the chrome ones the '84 F-150 and '85 Suburban left the factory with show in the yard. `shelfBumper` in outfit.js puts them on, so a new body has to ask it before it draws its own
 - [ ] On the long snowcats: a rock light on the carrier hangs in the air, and the hut panels and the mast have no straps in a short bed. `node dev/towed.mjs` lists them
 - [ ] The models nobody's gone over yet: the inside of the snowcat, and flares, side steps, cages and the toolbox, which are still drawn by each body
 - [ ] Sound
@@ -486,6 +489,8 @@ Draws are what's on the screen plus the shadow of whatever moves, which is drawn
 - `node dev/axle.mjs` axles you build: the numbers, every button on the bench, and buying one in the campaign. `ONLY=paper` for just the numbers, which is quick
 - `node dev/box.mjs` the same for gearboxes, transfer cases and driveshafts
 - `node dev/tire.mjs` tires and wheels, the same way. `node dev/brake.mjs` brakes, and that the sim gets as hot as the bench says. `node dev/cool.mjs` cooling, the same way
+- `node dev/bumpers.mjs` every bumper on every truck, with no browser: it shows, you can tell which one it is, there's never two, and a tire turned all the way clears it. Three minutes, or `PART=1/3`, `2/3` and `3/3` at once for one
+- `node dev/weak.mjs` what gives out first on every bench: the line, the tag, the lit part, and that the light goes out (1 minute)
 - `node dev/shop.mjs` every bench with every kind of part on it, no browser needed, about ten minutes: nothing floats, nothing goes through the floor, nothing's too heavy for an old phone. `ONLY=axle` for one bench, `SAY=1` to name what's loose. The parts are in `jig.js`, and `ART.md` says how to use them
 - `node dev/frame.mjs` frames, the same way
 - `node dev/bare.mjs` building a truck from a bare frame, the same way: 1,500 random ones on paper, one built by pressing things, and one paid for a piece at a time
@@ -497,6 +502,7 @@ Draws are what's on the screen plus the shadow of whatever moves, which is drawn
 - `node dev/boost.mjs` turbos and blowers: every lift of the pedal is heard, right away and at the same strength, flutter swells and fades, it goes quiet, and an old phone still gets it. Run it when `wind.js` or the end of `mill.js` changes
 - `node dev/grit.mjs` tires on every kind of ground, and the truck: it's all there, it goes quiet when you stop, it never comes around in a loop, it lets go of memory, and an old phone still gets something. Run it after `python3 dev/sound/grit.py`, or when `grit.js` changes
 - `node dev/edge.mjs` the seam where a big map's real land stops: 480 views on six maps, and no sky through the land in any of them. Run it when `beyond()` or the ground tiles change
+- `node dev/quality.mjs` the graphics menu, under a minute: the lit piece slides, nothing heavy happens until the menu's shut, and then the picture is what you picked
 - `node dev/upclose.mjs` what's right next to the camera, about four minutes: not one dot goes empty as a plain one turns into a fine one, nothing's missing in the thickest trees there are at any graphics setting, a drive costs next to nothing, and every paint is mixed before the loading screen lifts. Run it when the trees, the plants or the ground's paint change. `ONLY=wood` or `ONLY=limits` does a part
 - `node dev/shot.mjs OUT.png 874x402 "go('monster','idaho','cedar')"` pictures
 - `node dev/prop.mjs OUT.png ".6 .14 2.1 3 1.5|B.leftovers('cabin',0,0,0)"` one thing by itself in the garage's light, and how many triangles it is. `node dev/land.mjs` the same out in the real country, from a camera that goes anywhere

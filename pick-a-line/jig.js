@@ -207,7 +207,19 @@ class Cutout{
   constructor(){this.root=new T.Group();this.own=[]}
   // the shop's stuff, and whatever paint only this one needs
   paints(more){this.own.push(...Object.values(more));return this.m=Object.assign(Object.create(Jig.stock()),more)}
-  free(){this.root.traverse(o=>{if(o.isMesh){o.geometry?.dispose();if(o.isInstancedMesh)o.dispose();if(o.userData.own)o.material.dispose()}});for(const m of this.own)m.dispose()}
+  free(){this.flag(null,0);this.root.traverse(o=>{if(o.isMesh){o.geometry?.dispose();if(o.isInstancedMesh)o.dispose();if(o.userData.own)o.material.dispose()}});for(const m of this.own)m.dispose()}
+  /* light up whatever would let go first, and say where it is. lvl: 0 leave it alone, 1 it's close, 2 it breaks. The paint's a copy, because the shop's steel is on everything.
+     Each stand's own part(what) says which pieces that is (on) and where to point (at). With no at, it's the middle of the first one */
+  flag(what,lvl){const h=this.hot;if(h?.what===what&&h.lvl===lvl)return;if(h){for(const[o,m]of h.was)o.material=m;for(const m of h.mats)m.dispose()}this.hot=null;if(!lvl)return;
+    const q=this.hot={what,lvl,was:new Map(),mats:[]},seen=new Map(),paint=m=>{let c=seen.get(m);if(!c){c=m.clone();c.color.lerp(new T.Color(lvl>1?'#c4200c':'#d08a34'),lvl>1?.78:.5);c.emissive?.set(lvl>1?'#ff2a08':'#d8842c');c.clippingPlanes=m.clippingPlanes;c.onBeforeCompile=m.onBeforeCompile;c.customProgramCacheKey=m.customProgramCacheKey;seen.set(m,c);q.mats.push(c)}return c};
+    for(const g of this.part(what)?.on||[])g?.traverse(o=>{if(o.isMesh&&!o.material.transparent&&!q.was.has(o)){q.was.set(o,o.material);o.material=paint(o.material)}});this.glow(0)}
+  // it breathes, slowly
+  glow(t){const h=this.hot;if(h)for(const m of h.mats)m.emissiveIntensity=h.lvl>1?this.loud*(1+.5*Math.sin(t*3.2)):.18}
+  aims(what){const p=this.part(what);if(!p)return[];if(p.at)return p.at;const g=p.on.find(Boolean);if(!g)return[];this.root.updateMatrixWorld(true);const c=new T.Box3().setFromObject(g).getCenter(V3());this.root.worldToLocal(c);return[c.toArray()]}
+  get loud(){return .26}
+  part(){return null}
+  // every piece of this that's painted one of these
+  painted(g,...m){const l=[];g?.traverse(o=>{if(o.isMesh&&m.includes(o.material))l.push(o)});return l}
   // a lump of parts that moves together. cell: how finely the shade in its corners is worked out
   bit(fn,into=this.root,cell=.03){const g=new T.Group(),K=new Kit(-.3,.35);fn(K,g);K.nooks(cell);K.into(g);into.add(g);return g}
   /* outlines are [along, out from the middle]. An outline spun part of the way around something that runs along x or z, sawn ends and all */
