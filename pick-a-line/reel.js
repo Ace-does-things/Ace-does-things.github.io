@@ -223,17 +223,18 @@ const FILM=(cv,sent)=>{
   const step=dt=>{t+=dt;for(let n=max(1,Math.ceil(dt/.012)),i=0;i<n;i++)drive(dt/n);shot(dt)};
   /* Every frame from this thread goes to the page as a copy, 31 MB of one on a MacBook, and Safari keeps them all till the page has a moment to take them. While something's loading it doesn't,
      and they piled up to 17 GB. So in Safari it only gets so far ahead: the page says when it's had one (seen), and past a quarter of a GB the film holds still till it does.
+     On an iPhone it's 40 MB. A frame's smaller there, but a few seconds of putting a big truck together was still over a GB of them, and a phone closes the game for that.
      It also draws later than it's asked to and never says it's behind. Asking for one dot back takes until the whole frame's been drawn, so there's never more than one of those waiting either */
-  let slow=0,safari=false,ahead=0;const loop=now=>{if(!on)return;id=next(loop);if(safari&&ahead*W*H>6e7)return;const gap=now-last;if(slow>24&&gap<29)return;if(slow<=24)slow=gap>21?slow+1:max(0,slow-.34);last=now;step(min(.05,max(.001,gap/1e3)));draw();if(safari){g.getImageData(0,0,1,1);ahead++;sent()}};
+  let slow=0,room=0,ahead=0;const loop=now=>{if(!on)return;id=next(loop);if(room&&ahead*W*H>room)return;const gap=now-last;if(slow>24&&gap<29)return;if(slow<=24)slow=gap>21?slow+1:max(0,slow-.34);last=now;step(min(.05,max(.001,gap/1e3)));draw();if(room){g.getImageData(0,0,1,1);ahead++;sent()}};
   const place=(at,x)=>{t=at;B.set=B.cam=0;B.x=x;B.vy=B.vp=B.vr=0;for(const w of wheels)w.set=0;for(let i=0;i<50;i++)step(1/60)};
-  return{seen(){ahead--},size(w,h,d,s){safari=s&&!!sent;const a=round(w*d),b=round(h*d);if(a===W&&b===H&&cv.width===a&&back)return;W=a;H=b;tall=h>w;Z=tall?W*2.08:min(H*2.24,W*1.32);cv.width=W;cv.height=H;D=d*min(1.15,max(.8,min(w,h)/400));ox=W*(tall?.5:.56);oy=H*(tall?.53:.64);backdrop()},
+  return{seen(){ahead--},/* most: how many dots' worth of frames can be waiting. Nothing for no limit */size(w,h,d,most){room=sent?most:0;const a=round(w*d),b=round(h*d);if(a===W&&b===H&&cv.width===a&&back)return;W=a;H=b;tall=h>w;Z=tall?W*2.08:min(H*2.24,W*1.32);cv.width=W;cv.height=H;D=d*min(1.15,max(.8,min(w,h)/400));ox=W*(tall?.5:.56);oy=H*(tall?.53:.64);backdrop()},
     // it opens a few seconds short of a camp, wherever that is this time
     go(){if(on)return;place(20+Math.random()*90,camp(1+floor(Math.random()*40))[0]-8-Math.random()*4);on=true;last=performance.now();draw();id=next(loop)},stop(){on=false;back=lake=bank=null;cv.width=cv.height=1},
     still(at){place(at,at*2.9);draw()},step(dt){step(dt);draw()}}};
 
 /* Starting and stopping it. The film's thread gets made when the game opens, so it's already sitting there when something needs to load */
 const Reel={cv:null,far:null,near:null,up:false,
-  init(){const c=this.cv=$('reel');if(!c)return;const size=()=>{const r=this.cv.parentElement||document.body;return[r.clientWidth||innerWidth,r.clientHeight||innerHeight,Math.min(2,window.devicePixelRatio||1),/^Apple/.test(navigator.vendor)&&!matchMedia('(pointer:coarse)').matches]};this.size=size;
+  init(){const c=this.cv=$('reel');if(!c)return;const size=()=>{const r=this.cv.parentElement||document.body;return[r.clientWidth||innerWidth,r.clientHeight||innerHeight,Math.min(2,window.devicePixelRatio||1),!/^Apple/.test(navigator.vendor)?0:matchMedia('(pointer:coarse)').matches?1e7:6e7]};this.size=size;
     try{if(c.transferControlToOffscreen&&typeof Worker==='function'){const u=URL.createObjectURL(new Blob([`let R;const FILM=${FILM};onmessage=e=>{const d=e.data;if(d.cv){try{R=FILM(d.cv,()=>postMessage('sent'));postMessage('ok')}catch(x){postMessage('no')}return}R?.[d.f]?.(...d.a)}`],{type:'text/javascript'})),w=new Worker(u);
       // some places won't let a page have a second thread. Then it's drawn right here
       w.onerror=()=>this.here();w.onmessage=e=>{if(e.data==='no')this.here();else if(e.data==='sent')this.tell('seen');else this.ok=true};const o=c.transferControlToOffscreen();w.postMessage({cv:o},[o]);this.far=w;this.tell('size',...size());setTimeout(()=>{if(!this.ok)this.here()},4e3)}else this.here()}catch(e){this.here()}
