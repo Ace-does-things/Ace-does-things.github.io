@@ -8,7 +8,7 @@ const open=async o=>{const c=await b.newContext({viewport:{width:844,height:390}
     // what the picture's really set to, whatever the menu says
     window.real_=()=>[App.gl.getPixelRatio(),SHADE.show,AIR[84],App.stage.light.sun.castShadow,App.trail?App.trail.q.grass+' '+App.trail.q.wood:''].join('|');
     window.work_=0;window.any_=0;const r=App.gl.render;App.gl.render=function(...a){{const open=!document.getElementById('gfx').hidden;if(open)any_++;if(a[1]===App.cam){work_++;window.shut_=!open}}return r.apply(this,a)};
-    window.menu_=()=>{Lay.tab='Graphics';App.settings(true);document.querySelector('#gfx details').open=true};window.done_=async()=>{[...document.querySelectorAll('#gfx button')].find(e=>e.textContent==='Done').click();const n=work_;await nap_(60);for(let i=0;i<200&&work_===n;i++)await nap_(20);await nap_(100)}});return{c,p}};
+    window.menu_=()=>{Lay.tab='Graphics';App.settings(true);document.querySelector('#gfx details').open=true};window.done_=async()=>{$('gfxback').click();const n=work_;await nap_(60);for(let i=0;i<200&&work_===n;i++)await nap_(20);await nap_(100)}});return{c,p}};
 const deep={hasTouch:true,isMobile:true,deviceScaleFactor:2};
 try{const{c,p}=await open(deep);
   for(const at of['the garage','the pause screen']){console.log(at);if(at!=='the garage')await p.evaluate(async()=>{App.setMap('burn','cedar');await App.drive();App.pause(true);App.setGfx({glow:0,...App.SETS.Medium});await nap_(200)});
@@ -18,7 +18,7 @@ try{const{c,p}=await open(deep);
       btn_('Grass','Off').click();o.mixed=lit_('Quality')===''&&getComputedStyle(i).visibility==='hidden';btn_('Quality','Ultra').click();o.back=lit_('Quality')==='Ultra'&&getComputedStyle(i).visibility==='visible';
       const n=work_;await done_();o.after=real_();o.want=[Math.min(devicePixelRatio,3),3072,3,true,App.trail?'2 3':''].join('|');o.first=shut_;o.once=work_-n;
       // there and back again owes nothing
-      menu_();btn_('Quality','Low').click();btn_('Quality','Ultra').click();const m=work_;[...document.querySelectorAll('#gfx button')].find(e=>e.textContent==='Done').click();await nap_(400);o.nothing=work_===m;
+      menu_();btn_('Quality','Low').click();btn_('Quality','Ultra').click();const m=work_;$('gfxback').click();await nap_(400);o.nothing=work_===m;
       menu_();btn_('Quality','Low').click();await done_();o.low=real_().startsWith('1|2048|0|false');menu_();btn_('Quality','Medium').click();await done_();return o});
     ok('a tap is over in a blink',r.took<80,r.took.toFixed(1)+' ms');ok('the lit piece slides, and lands on what you picked',r.between>=2&&r.lands,r.between+' frames on the way');ok('the buttons stay put under your finger',r.same);ok('only the one you picked is lit',r.lit==='Ultra',r.lit);ok('the rows under it follow',r.rows==='3x Long Thick All All Full',r.rows);
     ok('the picture’s left alone while the menu’s open',r.quiet);ok('it’s saved the moment you pick it',r.saved);ok('a mix of your own lights none of them',r.mixed&&r.back);ok('shut it, and the picture is what you picked',r.after===r.want,r.after);ok('the menu was gone before the work started, and it’s done once',r.first&&r.once===1,r.once+' time');ok('there and back again does nothing',r.nothing);ok('Low is Low',r.low)}

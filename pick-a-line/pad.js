@@ -108,9 +108,9 @@ const Pad={on:false,seen:false,kind:'xb',at:-1,was:[],going:0,t:0,idle:0,go:0,st
   /* ---------- menus ----------
      Which screen's on top, what B does there, what LB and RB flip through, and where the ring starts. Top one first */
   LAYERS:[{id:'veil',q:'body>.veil:not([id]):not([hidden])',back:e=>e.querySelector('.cta')},{id:'lab',back:()=>Lab.show(false),tabs:'.labtabs button'},{id:'book',back:()=>Book.at?Book.index():Book.shut(),flip:d=>Book.at&&Book.step(d),first:'.toc button,.words button'},{id:'gfx',back:()=>App.settings(false),tabs:'.snav button[aria-pressed]',first:'.snav [aria-pressed=true]'},
-    {id:'film'},{id:'chart'},{id:'talk'},{id:'says',back:'#sayclose',first:'.ideas button'},{id:'maker',back:'#closemaker',first:'#scratch'},{id:'bill'},{id:'brief',back:'.foot button',tabs:'.steps button',first:'.foot .cta'},{id:'pause',back:'#resume',first:'#resume'},
+    {id:'film'},{id:'chart'},{id:'talk'},{id:'says',back:'#sayclose',first:'.ideas button'},{id:'maker',back:'#closemaker',first:'#scratch'},{id:'bill'},{id:'brief',back:'.bk',tabs:'.steps button',first:'.foot .cta'},{id:'pause',back:'#resume',first:'#resume'},
     {id:'build',back:'#bdone',tabs:'#bslots button',first:()=>Pad.picked(),turn:1},{id:'camp',back:'#cback',tabs:'#ctabs button',first:'#cbody button'},{id:'trip',back:'#tripback',tabs:'#maps button',first:'#go',turn:1},
-    {id:'garage',back:()=>document.body.classList.contains('spec')?$('undetail'):$('back0'),tabs:()=>document.body.classList.contains('spec')?'.tabs button':'#rigs .rig',first:()=>document.body.classList.contains('spec')?'.tabs [aria-selected=true]':'#depart',turn:1},{id:'title',first:'#tmenu button'}],
+    {id:'garage',back:'#back0',tabs:()=>document.body.classList.contains('spec')?'.tabs button':'#rigs .rig',first:()=>document.body.classList.contains('spec')?'.tabs [aria-selected=true]':'#depart',turn:1},{id:'title',first:'#tmenu button'}],
   up_(e){return!!e&&!e.hidden&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden'},
   root(){for(const L of this.LAYERS){const e=L.q?document.querySelector(L.q):$(L.id);if(this.up_(e)){L.e=e;return L}}return null},
   can(e){return!e.disabled&&e.matches('button,input:not([type=hidden]),select,summary,textarea,canvas[tabindex="0"]')&&this.up_(e)},
