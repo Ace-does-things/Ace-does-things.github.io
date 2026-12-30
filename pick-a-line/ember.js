@@ -119,6 +119,10 @@ const Ember={
   // let it go for a while with nobody there. Big steps once it's only coals
   rest(H,secs,E={}){let t=0;while(t<secs){const quiet=H.Qf<5&&!H.P.some(p=>p.a>0),dt=Math.min(secs-t,quiet?H.T>60?20:120:1);this.step(H,dt,E);t+=dt;if(quiet&&H.T<(E.T??15)+1&&H.Tg<(E.T??15)+1)break}return H},
 
+  /* Would a match get this going? The same fire, run ahead of time on a copy, so whatever the game says about it is what's going to happen. It's a couple of minutes of burning,
+     so it's done a bit at a time: call go(steps) until it hands back {yes, caught, air}. air: how much of it the pile got when the match went in */
+  ask(H,E={}){const h={...H,ev:[],P:H.P.map(p=>({...p}))},e={...E,near:null};let air=1,caught=false,first=true;this.strike(h,e);return{go:(n=1e9)=>{while(n-->0){this.step(h,.25,e);h.ev.length=0;if(first){first=false;air=h.air}if(h.Qf>60)caught=true;const t=h.t-H.t;if(t>=110||t>16&&h.match<=0&&h.Qf<20&&!(h.Qg>0))return{yes:h.Qf>400,caught,air}}return null}}},
+
   /* A rock in the ring. A dry one only gets hot and black. One out of the creek has water in it, and when that boils the rock lets go */
   rock(H,r,dt,far=.45){if(H.Qf<500&&H.T<300)r.T=Math.max(15,(r.T||15)-dt*.02*((r.T||15)-15));else{const q=.3*(H.Qf+H.Qc)/(4*Math.PI*far*far);r.T=(r.T||15)+dt*(q-12*((r.T||15)-15))/(2.2e6*(r.r||.12));r.soot=Math.min(1,(r.soot||0)+dt*H.Qf/9e7)}
     if(r.wet>0&&r.T>100){r.wet-=dt/(260+900*(r.r||.12));if(r.T>(r.pop??(r.pop=118+70*(r.s%1||.5)))&&!r.broke){r.broke=1;r.wet=0;return true}if(r.wet<0)r.wet=0}return false},

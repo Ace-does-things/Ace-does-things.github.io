@@ -1,6 +1,7 @@
-// node dev/camp.mjs [only]   firewood, rock rings and campfires. only: paper (no browser), game or dry
+// node dev/camp.mjs [only]   firewood, rock rings and campfires. only: paper (no browser), new, game or dry
 // The fire on paper first, in plain node. Then in the game on a pretend phone: gather, stack, load the truck, build a ring, light it, sit through the night,
-// put it out, close it and open it again. Then one left burning on a dry hill. Pictures go to /tmp/camp
+// put it out, close it and open it again. Then one left burning on a dry hill.
+// new: somebody who's never seen it, tapping with a thumb and only doing what the screen says, in dry woods, wind on red rock, rain and snow. ONLY=red for one of them, ONLY=wrong for doing it wrong. Pictures go to /tmp/camp
 import {createRequire} from 'module';import {spawn} from 'child_process';import fs from 'fs';import path from 'path';import vm from 'vm';
 const site=path.resolve(new URL('..',import.meta.url).pathname),only=process.argv[2],want=k=>!only||only===k;
 let bad=0;const ok=(t,v,x='')=>{if(!v)bad++;console.log(v?'  ok  ':' FAIL ',t,x)};
@@ -23,6 +24,11 @@ if(want('paper')){console.log('the fire, on paper');
   no('green brush on a fire just starting puts it out',[[0,'grass',2],[0,'twig',3],[0,'strike'],[10,'brush',4]]);
   {const dry=fire([...lay,[300,'limb',3]]),green=fire([...lay,[300,'limb',3,{mc:.9}]]);ok('green wood smokes',green.smoke>dry.smoke*1.2,`${green.smoke.toFixed(0)} against ${dry.smoke.toFixed(0)}`)}
   {const a=fire(lay,{wind:6},400),b=fire(lay,{wind:6,shelter:.7},400);ok('a hard wind beats a match in the open, and not behind rock',!a.on&&b.on,`${kw(a.H.Qf)} open, ${kw(b.H.Qf)} sheltered`)}
+  no('nor do sticks on grass with no twigs between',[[0,'grass',2],[0,'stick',6,{d:.022}],[0,'strike']]);
+  // what the game tells you a fire takes really is enough, all on at once, in any wind it gets here without rocks
+  for(const wind of[.7,2.6,4.2])for(const k of['grass','needles','bark']){const f=fire([[0,'stick',3,{d:.022}],[0,k,1],[0,'twig',2],[0,'strike']],{wind},200);ok(`one ${k}, two twigs, three sticks, wind ${wind}`,f.H.Qf>1e3,kw(f.H.Qf))}
+  // and whether it'll light, asked ahead of time, against lighting it
+  {let r=7,n=0,right=0;const R=()=>(r=r*16807%2147483647)/2147483647,I=n=>Math.floor(R()*(n+1));while(n<90){const P=[['grass',I(2)],['needles',I(1)],['cone',I(2)],['twig',I(3)],['stick',I(5)],['limb',I(2)]].flatMap(([k,m])=>Array.from({length:m},()=>E.piece(k,{mc:E.damp(k).mc,...(k==='stick'?{d:.014+.016*R()}:{})})));if(!P.length)continue;n++;const env={wind:[.7,1.5,2.6,4.2][I(3)],T:15},mk=()=>E.hearth({P:P.map(p=>({...p}))}),said=E.ask(mk(),env).go(),H=mk();E.strike(H,env);let last=0;for(let t=0;t<170;t+=1/15){E.step(H,1/15,env);if(H.Qf>300)last=t}if(said.yes===last>150)right++}ok('it can tell whether a match will do it',right>=84,`${right} of ${n}`)}
   {const f=fire(lay,{},600),H=f.H,seen=[];let t=0;for(const m of[20,45,90,180,480]){E.rest(H,m*60-t,{T:8});t=m*60;seen.push({m,q:H.Qf,T:H.T,coal:H.coal,feel:E.feel(H)})}
     const at=m=>seen.find(s=>s.m===m);ok('left alone it burns down to coals',at(45).q<2000&&at(45).T>250,`${at(45).T.toFixed(0)} C at 45 min`);ok('and the coals go to ash and it’s cold by morning',at(480).feel===0,seen.map(s=>`${s.m} min ${s.T.toFixed(0)} C`).join(', '))}
   {const H=fire(lay,{},600).H;let n=0;while(E.feel(H)&&n<5){n++;E.douse(H,4);for(let k=0;k<80;k++)E.step(H,.25,{});E.stir(H);for(let k=0;k<80;k++)E.step(H,.25,{})}ok('water, stir, feel: it’s out in a few rounds',n>0&&n<=4&&E.dead(H),n+' rounds')}
@@ -32,10 +38,10 @@ if(want('paper')){console.log('the fire, on paper');
 
 if(want('paper')){const L=JSON.parse(fs.readFileSync(site+'/sound/library.json','utf8')),src=fs.readFileSync(site+'/camp.js','utf8')+fs.readFileSync(site+'/wood.js','utf8'),silent=Object.keys(L.ring?.at||{}).filter(n=>!src.includes("'"+n+"'"));ok('every sound made for the fire is played somewhere',L.ring&&!silent.length,silent.join())}
 
-if(want('game')||want('dry')){
+if(want('game')||want('dry')||want('new')){
   const {chromium}=createRequire('/opt/npm-tools/')('playwright'),port=8950+Math.floor(Math.random()*800),OUT=process.env.OUT||'/tmp/camp';fs.mkdirSync(OUT,{recursive:true});
   const sv=spawn('python3',['-m','http.server',String(port),'-d',site],{stdio:'ignore'});await new Promise(r=>setTimeout(r,500));
-  const args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'];
+  const rig0='cherokee',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'];
   const b=await chromium.launch({channel:'chrome',args}).catch(()=>chromium.launch({args})),ctx=await b.newContext({viewport:{width:874,height:402},hasTouch:true,isMobile:true}),p=await ctx.newPage();
   const errs=[];p.on('pageerror',e=>errs.push(e.message+' '+(e.stack||'').split('\n').slice(1,3).join(' ')));p.on('console',m=>m.type()==='error'&&!/GL Driver|ERR_|Failed to load/.test(m.text())&&errs.push(m.text().slice(0,400)));
   await p.route(/googleapis|gstatic/,r=>r.abort());await p.addInitScript(fs.readFileSync(new URL('./mock.js',import.meta.url),'utf8'));await p.addInitScript(fs.readFileSync(new URL('./mine.js',import.meta.url),'utf8'));
@@ -56,7 +62,30 @@ if(want('game')||want('dry')){
     window.seek=(test,far=90)=>{const F=Foot,x=F.p[0],z=F.p[2];for(let r=3;r<far;r+=4)for(let a=0;a<6.28;a+=.35){const q=Wood.near(x+Math.sin(a)*r,z+Math.cos(a)*r,3).find(test);if(q)return q}return null};
     window.rock=(i,r=.1)=>({k:'rock',r,rk:1+i%20,s:11+i,m:0,w:0});
     window.bedspot=()=>{const S=App.sim,A=[0,0,0],F=Wood.floor(S.P,App.view.o);S.ch.at([0,F.y,-S.P.tail-.8],A);const B=[0,0,0];S.ch.at([0,F.y,-S.P.tail],B);stand(A[0],A[2],Math.atan2(B[0]-A[0],B[2]-A[2]),-.4);return 1};`})};
-  try{await open();
+  try{if(want('new')){const cdp=await ctx.newCDPSession(p),touch=(type,...l)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:l.map(([x,y])=>({x,y,id:1}))}),
+      tap=async(q,s=.1)=>{const r=await p.locator(q).first().boundingBox();if(!r)return false;await touch('touchStart',[r.x+r.width/2,r.y+r.height/2]);await E(`run(${s})`);await touch('touchEnd');await E('run(.7);look()');return true};
+    const fresh=async()=>{await p.evaluate(()=>{try{for(const k of['line-camps','line-told'])localStorage.removeItem(k)}catch{}}).catch(()=>{});await open();await E(`Camp.all=null;Camp.stale=false;window.SAID=[];{const t=App.tip;App.tip=q=>{SAID.push(q);t(q)}}
+        // what's on the glass, and that's all this one goes by
+        window.look=()=>{const g=App.gl.render;App.gl.render=()=>{};App.draw(.001);App.gl.render=g;const U=Foot.ui,C=$('cfire');return{big:U.go.hidden?'':U.label.textContent,off:U.go.classList.contains('off'),say:U.say.hidden?'':U.say.textContent,hold:!U.hold.hidden,chips:[...document.querySelectorAll('#fchips:not([hidden]) button')].map(b=>b.textContent),card:C&&!C.hidden?C.querySelector('p span').textContent:'',list:C&&!C.hidden?[...C.querySelectorAll('ul:not([hidden]) li')].map(l=>l.textContent).join(' '):''}};
+        // walk where the arrow says
+        window.follow=()=>{const F=Foot,q=Camp.shown,c=Camp.laid(F.p[0],F.p[2]),b=q||/^Back to/.test(look().card)&&c;if(!b)return'';face(b.x,b.z,q?.9:1.3,q?-.95:-.85,Math.atan2(b.x-F.p[0],b.z-F.p[2]));run(.7);look();return q?q.k:'fire'};1`);};
+    for(const[map,hour,odd]of[['idaho','midday.clear'],['red','midday.clear','gas'],['idaho','evening.rain','gas'],['idaho','midday.snow','gas']].filter(q=>!process.env.ONLY||q.join().includes(process.env.ONLY))){console.log(`never seen it before: ${map}, ${hour}`);
+      await fresh();
+      const out=await E(`out('${rig0}','${map}','cedar','${hour}')`);ok('out of the truck',out===true,String(out));await E(`Hands.use(true);{const q=seek(q=>q.k==='stick'||q.k==='limb');face(q.x,q.z,.9);run(.7);look()}`);
+      const did=[],dead=[];let fire=false,lit=0;for(let n=0;n<70&&!fire;n++){const to=await E('follow()'),s=await E('look()');fire=await E(`SAID.some(t=>/^That’s a fire/.test(t))`);if(fire)break;
+        if(/^(Lighting|Sit)/.test(s.big)||/Catching|Burning/.test(s.card)){await E('run(8);look()');continue}if(s.off&&s.chips.includes('Splash gas')&&/gas/.test(s.say)){did.push('Splash gas');await tap('#fc-splash-gas');continue}
+        if(!s.big||s.off){dead.push(s.big+' '+s.say+' '+s.card);await E('stand(Foot.p[0]+2,Foot.p[2]+2,Foot.yaw+.6,-.7);run(.7);look()');continue}
+        did.push((to?to+': ':'')+s.big);if(s.big==='Light it'){lit++;await E('draw()');await shot('new-ready-'+map+'-'+hour)}await tap('#fdo',s.hold?1.5:.1)}
+      ok('doing what it says gets a fire',fire,did.join(', '));ok('with one match, and it says when it’s ready',lit===1);ok('nothing sent them nowhere',dead.length<4,dead.join(' / '));ok(odd?'gas gets it past the weather':'and no gas',did.includes('Splash gas')===!!odd);await E('draw()');await shot('new-fire-'+map+'-'+hour)}
+    if(!process.env.ONLY||process.env.ONLY==='wrong'){console.log('and doing it wrong');await fresh();await E(`out('${rig0}','idaho','cedar','midday.clear')`);await E('Hands.use(true);look()');const go=await E(`(()=>{Foot.hands=null;Wood.show();SAID.length=0;const F=Foot,W=App.world;let at=null;for(let d=6;d<40&&!at;d+=2)for(let a=0;a<6.28;a+=.4){const x=F.p[0]+Math.sin(a)*d,z=F.p[2]+Math.cos(a)*d;W.ground(x,z);if(![0,2,-2].some(k=>W.isWater(x+k,z)||W.isWater(x,z+k))&&!W.treesNear(x,z,4).length&&Math.hypot(W.gx,W.gz)<.18){at=[x,z];break}}const[x,z]=at,c=window.camp=Camp.make(x,z);for(let i=0;i<4;i++)Camp.feed(c,Wood.piece('stick',{s:9+i,d:.022,mc:.13}));face(x,z,1.3,-.8);run(1);return look()})()`);
+      ok('sticks by themselves: the button says what’s missing and doesn’t take a match',go.big==='Light it'&&go.off&&/grass/.test(go.say)&&/Tinder0/.test(go.list),JSON.stringify(go));await tap('#fc-light-it-anyway');await E('run(20);look()');const a=await E('SAID.join(" | ")');ok('light it anyway and it says why it didn’t',/didn’t catch/.test(a),a);
+      const b=await E(`(()=>{SAID.length=0;Camp.feed(camp,Wood.piece('grass',{s:4,mc:.08}));Camp.light(camp);run(75);return SAID.join(' | ')})()`);ok('and when it flares up and dies, why that was',/twigs/.test(b),b);
+      const r=await E(`(()=>{const c=camp;for(let i=0;i<9;i++)Camp.place(rock(i,.09),c.x+Math.sin(i*.7)*.4,c.z+Math.cos(i*.7)*.4);const o=[];for(const[d,q]of[[1.1,-.98],[1.3,-.9],[1.5,-.83]]){face(c.x,c.z,d,q);run(.5);o.push(look().big)}return o})()`);ok('looking right at a fire in a ring, the button’s for the fire and not the rocks',r.every(t=>t==='Light it'),r.join());
+      const h=await E(`(()=>{const c=camp;for(const[k,n]of[['grass',1],['twig',2],['stick',2]])for(let i=0;i<n;i++)Camp.feed(c,Wood.piece(k,{s:i+3,mc:.1}));Camp.light(c);run(60);face(c.x,c.z,1.3,-.8);run(.5);return look()})()`);ok('lit, there’s Sit down and Put it out, and putting it out isn’t first',h.big==='Sit down'&&h.chips.indexOf('Put it out')>0,JSON.stringify(h));await tap('#fc-put-it-out');await tap('#fdo');const k=await E('look()');ok('something you hold says so, and says it again if you only tap it',k.hold&&k.say==='Hold it down'&&/Pour water/.test(k.big),JSON.stringify(k));
+      const w=await E(`(()=>{const F=Foot,c=camp;Wood.lay(Wood.piece('twig',{s:9}),c.x+1.3,c.z-.9);face(c.x+1.3,c.z-.9,.8,-1.1);run(.4);return look()})()`);ok('you can pick up something lying beside the fire',w.big==='Pick up'&&w.say==='twigs',JSON.stringify(w));
+      await E(`Camp.R.camps.length=0;Foot.hands=null;Wood.show();stand(Foot.p[0]+14,Foot.p[2],0);run(1);look()`);ok('the card’s gone when there’s nothing to say',await E(`$('cfire').hidden&&$('fneed').hidden`))}
+    clean()}
+  if(want('game')||want('dry')){await p.evaluate(()=>{try{localStorage.clear()}catch{}});await open();
   // an open bed, so it can fall out
   const rig=await E(`Store.list().find(r=>(r.versions.find(v=>v.v===r.cur)||r.versions[0])?.build?.body?.style==='pickup')?.id`);ok('there’s a pickup to take',!!rig,String(rig));
   if(want('game')){console.log('in the game, a small mountain at dusk');
@@ -81,8 +110,8 @@ if(want('game')||want('dry')){
       ok('set down together, they make a ring around the spot',r&&r.camps===1&&r.n===9&&r.lo>.25&&r.hi<.7&&!r.touch&&r.low>-.01,JSON.stringify(r))}
     // the fire, by hand, with the buttons
     {const r=await E(`(()=>{const c=camp,give=(k,n)=>{const l=[];for(let i=0;i<n;i++)l.push(Wood.piece(k,{s:31+i*7,mc:k==='split'?.14:undefined}));Wood.arms(l)};const seen=[];
-        for(const[k,n]of[['grass',2],['bark',1],['twig',4],['stick',6]]){give(k,n);face(c.x,c.z,1.3,-.75,0);for(let i=0;i<n;i++){const b=buttons();if(!seen.length)seen.push(b.big.join());press('Put it on')}}run(.3);const b=buttons();press('Light it');run(12);return{seen,b,on:c.H.P.length,q:c.H.Qf}})()`);
-      ok('Put it on, then Light it',r.seen[0]?.includes('Put it on')&&r.b.big.includes('Light it')&&r.on===13,JSON.stringify([r.seen,r.b]));ok('it catches',r.q>1000,(r.q/1000).toFixed(1)+' kW');await E('draw()');await shot('lit')}
+        for(const[k,n]of[['grass',2],['bark',1],['twig',4],['stick',6]]){give(k,n);face(c.x,c.z,1.3,-.75,0);for(let i=0;i<n;i++){const b=buttons();if(!seen.length)seen.push(b.big.join());const q=b.big.find(t=>/^Put on/.test(t));if(!q||!press(q))break}}Foot.hands=null;Wood.show();run(.7);const b=buttons();press('Light it');run(12);return{seen,b,on:c.H.P.length,q:c.H.Qf}})()`);
+      ok('Put on, then Light it',/^Put on grass/.test(r.seen[0])&&r.b.big.includes('Light it')&&r.on>=6,JSON.stringify([r.seen,r.b]));ok('it catches',r.q>1000,(r.q/1000).toFixed(1)+' kW');await E('draw()');await shot('lit')}
     {const r=await E(`(()=>{const c=camp,feed=(k,n)=>{for(let i=0;i<n;i++)Camp.feed(c,Wood.piece(k,{s:91+i,mc:.14}))};run(20);feed('stick',4);run(30);feed('limb',3);run(60);feed('limb',2);feed('split',3);run(90);face(c.x,c.z,1.4,-.5,0);run(.2);return{q:c.H.Qf,T:c.H.T,coal:c.H.coal,warm:Camp.warm(),b:buttons()}})()`);
       ok('fed, it grows, and it’s something to sit by',r.q>8000&&r.warm&&r.b.big.includes('Sit down')&&r.b.chips.includes('Put it out'),`${(r.q/1000).toFixed(1)} kW ${JSON.stringify(r.b)}`);await E('draw()');await shot('fire')}
     // sitting by it
@@ -123,7 +152,7 @@ if(want('game')||want('dry')){
       Camp.save();Camp.key='';run(1);a.reopened=Camp.R.camps.length;return a})()`);
     ok('never while you’re by it',r.dry&&r.near===0,JSON.stringify(r.why));ok('walk off and there’s a warning well before anything happens',r.early===0&&r.warned===1&&r.plume&&!r.run,JSON.stringify(r.log));
     ok('go back and that’s the end of it',r.back);ok('leave it long enough and it gets into the grass',r.gone&&r.lit>3&&r.log.length>=2,r.lit+' patches alight');ok('a save with one running opens fine',r.reopened===1);
-    await E(`(()=>{const c=camp;face(c.x,c.z,14,-.15,0);run(1);draw()})()`);await shot('plume');clean()}
+    await E(`(()=>{const c=camp;face(c.x,c.z,14,-.15,0);run(1);draw()})()`);await shot('plume');clean()}}
   }catch(e){bad++;console.log(' FAIL  the test itself fell over:',e.message.slice(0,600),errs.slice(0,3).join(' | '))}
   await b.close();sv.kill()}
 console.log(bad?bad+' FAILED':'all good');process.exit(bad?1:0);

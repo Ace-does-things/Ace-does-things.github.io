@@ -190,7 +190,7 @@ const Wood={
   // pick something up, and whatever else like it is lying right there
   pick(p){if(p.k==='stump')return;const tier=q=>q.k==='rock'?q.r>.09?9:8:Ember.K[q.k].tier,l=[...(this.mine?.items||[])];if(!this.fits(p))return;this.take(p);l.push(p);
     let kg=l.reduce((s,q)=>s+this.kg(q),0);if(tier(p)<9)for(const q of this.near(p.x,p.z,p.k==='rock'?.4:.8)){if(q.k==='stump'||tier(q)!==tier(p)||l.length>=(p.k==='rock'?6:14)||kg+this.kg(q)>this.ARMS)continue;this.take(q);l.push(q);kg+=this.kg(q)}
-    this.arms(l);Camp.snd(p.k==='rock'?'rockset':'sticks',p.k==='rock'?.6:1,p.k==='rock'?1.15:1);Coach.once?.(p.k==='rock'?'rock':'wood',p.k==='rock'?'Set rocks down close together and they make a ring.':'Carry it where you want the fire. Tinder goes down first.')},
+    this.arms(l);Camp.snd(p.k==='rock'?'rockset':'sticks',p.k==='rock'?.6:1,p.k==='rock'?1.15:1);Coach.once?.(p.k==='rock'?'rock':'wood',p.k==='rock'?'Set rocks down close together and they make a ring.':'A fire takes grass or needles, then twigs, then sticks. Start it anywhere.')},
   // hand over one, off the top
   one(){const h=this.mine;if(!h)return null;const l=[...h.items],p=l.shift();this.arms(l);return p},
   all(){const h=this.mine;if(!h)return[];const l=h.items;Foot.hands=null;this.show();return l},
