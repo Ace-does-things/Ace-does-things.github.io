@@ -55,7 +55,7 @@ class Breath{
 
 /* the sound thread's half, from this side */
 class Blow{
-  constructor(S,A,to){const ac=this.ac=S.ac;this.out=ac.createGain();this.out.connect(to);this.n=new AudioWorkletNode(ac,'blow',{numberOfInputs:0,outputChannelCount:[1],processorOptions:{kind:A.kind,n:A.n,D:A.D,size:A.size,big:A.big,vent:A.vent}});this.n.connect(this.out);this.m=new Float32Array(5)}
+  constructor(S,A,to){const ac=this.ac=S.ac;this.out=ac.createGain();this.out.connect(to);this.n=new AudioWorkletNode(ac,'blow',{numberOfInputs:0,outputChannelCount:[1],processorOptions:{kind:A.kind,n:A.n,D:A.D,size:A.size,big:A.big,vent:A.vent,take:A.take}});this.n.connect(this.out);this.m=new Float32Array(5)}
   set(hz,tone,rush,at,push){const m=this.m;m[0]=hz;m[1]=tone;m[2]=rush;m[3]=at;m[4]=push;this.n.port.postMessage(m)}
   valve(p){this.n.port.postMessage(['valve',p])}flutter(p){this.n.port.postMessage(['flutter',p])}sigh(p){this.n.port.postMessage(['sigh',p])}take(){this.n.port.postMessage(['take',0])}
   stop(){const t=this.ac.currentTime;this.out.gain.setTargetAtTime(0,t,.14);setTimeout(()=>{this.n.port.postMessage('off');this.n.disconnect();this.out.disconnect()},1100)}
