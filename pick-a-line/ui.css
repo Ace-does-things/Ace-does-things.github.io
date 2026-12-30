@@ -32,7 +32,8 @@ body{margin:0;background:var(--strip,var(--bg));color:var(--ink);font:500 16px/1
 h1,h2,h3,p,ul{margin:0;padding:0}h1,h2,h3{font-family:var(--head);font-stretch:75%;font-weight:650;line-height:1.08;text-wrap:balance;letter-spacing:.005em}p{text-wrap:pretty}ul{list-style:none}
 button,select,input,textarea{font:inherit;color:inherit}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none}
-:is(button,select,input,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+/* the ring's for somebody getting around with Tab. A screen that picks out its main button for you doesn't draw a box on it (Pad has its own ring) */
+:is(button,select,input,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--ink);outline-offset:2px}:is(button,select,summary,[tabindex]):focus-visible:not(:where(.tabbing *)){outline:none}
 /* under 16px, iPhones zoom the whole page when you tap into a box */
 @media(pointer:coarse){input,select,textarea{font-size:16px!important}}
 /* on the home screen, iPhones report a window that stops short of the glass, more so after the keyboard has been up. 100vh is the real thing */
