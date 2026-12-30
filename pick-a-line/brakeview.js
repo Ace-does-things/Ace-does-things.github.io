@@ -219,6 +219,8 @@ class BrakeCut extends Cutout{
   step(dt){dt=Math.min(.05,dt);this.k+=(this.want-this.k)*(1-Math.exp(-dt*(this.want>this.k?11:7)));if(Math.abs(this.want-this.k)<.002)this.k=this.want;for(const k of['f','r']){const go=this.go[k];this.w[k]+=(go-this.w[k])*(1-Math.exp(-dt*(Math.abs(go)<Math.abs(this.w[k])?9:3)));this.th[k]+=this.w[k]*dt}this.pose();this.drift(dt)}
 
   /* ---------- where to look at it from ---------- */
+  // front: what's rubbing up there. rear: whatever's grabbing in back
+  part(what){const{m}=this,f=what==='front';return f?{on:this.painted(this.f.g,m.padf,m.facef),at:[this.see('pads').at]}:{on:this.painted(this.r.g,m.padr,m.calr,m.facer),at:[this.see('lining').at]}}
   see(id){const{xf,xr,Rm,R,yP,ground}=this,cor=k=>{const C=this[k],x=C.g.position.x,r=R[k],dr=C.e.kind==='drum';return{at:[x,dr?0:.012,-.035],r:r*.94,w:r*1.02,yaw:(dr?.22:.60)*C.way,pitch:dr?.09:.17}},close=k=>{const C=this[k],x=C.g.position.x,L=C.L;if(!L){const r=C.R;return{at:[x,r*.60,C.zc],r:r*.44,w:r*.64,yaw:.16*C.way,pitch:.12}}const a=PI/2-L.off,q=L.rm+.004;return{at:[x+C.way*Math.cos(a)*q,Math.sin(a)*q,C.zc-.010],r:.047+.007*(L.N-1),w:.060+.009*(L.N-1),yaw:.80*C.way,pitch:.66}},both={at:[(xf+xr)/2,.022,-.03],r:Rm*.92,w:((xr-xf)/2+Math.max(R.f,R.r))*.94,yaw:.05,pitch:.12},all={at:[(xf+xr)/2,(yP+.10-Rm)/2,-.03],r:(yP+.10+Rm)/2+.02,w:(xr-xf)/2+Math.max(R.f,R.r)+.02,yaw:.05,pitch:.11};
     return({front:cor('f'),rear:cor('r'),pads:close('f'),lining:close('r'),pedal:{at:[.020,yP-.030,0],r:.150,w:.205,yaw:.16,pitch:.13},line:{at:[.045,yP-.085,0],r:.15,w:.19,yaw:.12,pitch:.08},both,all})[id]||all}
 }
