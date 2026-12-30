@@ -3,15 +3,15 @@
    python3 dev/sound/songs.py NAME TAKE. It gets the file ready and adds the name to MADE. Moments in the story call Score.cue(name) */
 "use strict";
 // the ones that are in sound/. dev/sound/songs.py writes this line, and tools/ship.py reads it: a song comes down the first time it plays, not with the game
-const MADE=new Set('third-gear a-day-off unfinished-tape mile-0 forty-below the-float second-place two-track wet-road dash-lights stuck dyno-day long-draw friday'.split(' '));
+const MADE=new Set('third-gear a-day-off unfinished-tape mile-0 forty-below the-float second-place two-track wet-road dash-lights stuck dyno-day long-draw friday high-water overdue'.split(' '));
 // a flood, a fire, somebody missing, or racing Cole: these have a song of their own, so the easygoing ones stay out of it, made or not
-const OWN=/^(water|tank|seven|backburn|overdue|calls|second)$/;
+const OWN=/^(water|tank|seven|backburn|second)$/;
 // in order: when two fit, the one higher up goes first, and then they take turns
 const SONGS={
   // trouble
-  'high-water':{when:q=>q.id==='water'},
+  'high-water':{when:q=>q.id==='water'||q.clock},                                           // the flood, and any job with somebody waiting on the time
   'crown-fire':{when:q=>/^(tank|seven|backburn)$/.test(q.id)},
-  'overdue':{when:q=>/^(overdue|calls)$/.test(q.id)||q.fog},
+  'overdue':{when:q=>q.rescue||q.fog},
   'second-place':{when:q=>q.id==='second'},                                                 // racing Cole
   'long-draw':{when:q=>q.sit},                                                              // sitting by a fire, and at camp in the campaign. It comes on when you sit, whatever was playing
   // places
@@ -59,7 +59,7 @@ const Score={run:null,q:null,rest:0,last:'',low:false,was:'garage',since:0,vol:n
   tick(dt,run,sim,map,L,J){if(!Sound.ac||App.re)return;
     if(this.run!==run){this.run=run;this.q={t:0,quick:0,stuck:0,mat:0};this.rest=0}
     const q=this.q,v=Math.hypot(...sim.ch.v),road=sim.wheels.filter(w=>w.air<.05&&(w.surf===GRAVEL||w.surf===DIRT)).length>=sim.wheels.length/2;
-    q.t+=dt;q.quick=v>7&&road?q.quick+dt:Math.max(0,q.quick-dt*2);q.stuck=sim.winch?.on&&v<1.5||v<.7&&sim.wheels.filter(w=>w.z>.05&&Math.abs(w.om)*w.ax?.a.wheel.R>1.5).length>=2?q.stuck+dt:Math.max(0,q.stuck-dt*.5);q.mat=sim.wheels.filter(w=>w.air<.05&&w.on?.k===MAT).length>=sim.wheels.length/2?q.mat+dt:0;q.job=!!J;q.id=J?.id||'';q.own=OWN.test(q.id);q.map=map;q.woods=map==='idaho'||map==='forest'||map==='open';q.sit=!!Camp.sit;q.rain=(L.rain||0)>.1;q.flakes=(L.flakes||0)>.1;q.fog=L.sky==='fog';q.storm=q.rain||q.flakes;q.clear=!q.storm&&!q.fog;q.night=L.hour==='night';
+    q.t+=dt;q.quick=v>7&&road?q.quick+dt:Math.max(0,q.quick-dt*2);q.stuck=sim.winch?.on&&v<1.5||v<.7&&sim.wheels.filter(w=>w.z>.05&&Math.abs(w.om)*w.ax?.a.wheel.R>1.5).length>=2?q.stuck+dt:Math.max(0,q.stuck-dt*.5);q.mat=sim.wheels.filter(w=>w.air<.05&&w.on?.k===MAT).length>=sim.wheels.length/2?q.mat+dt:0;q.job=!!J;q.id=J?.id||'';q.rescue=J?.def?.firm==='rescue';q.clock=!!J?.late&&!J.late.done;q.own=q.rescue||q.clock||OWN.test(q.id);q.map=map;q.woods=map==='idaho'||map==='forest'||map==='open';q.sit=!!Camp.sit;q.rain=(L.rain||0)>.1;q.flakes=(L.flakes||0)>.1;q.fog=L.sky==='fog';q.storm=q.rain||q.flakes;q.clear=!q.storm&&!q.fog;q.night=L.hour==='night';
     if(!q.sit)q.sat=false;else if(!q.sat){q.sat=true;const n=Sound.tune?.n;if(MADE.has('long-draw')&&n!=='long-draw'&&(!n||!!SONGS[n]?.when)){this.start('long-draw',{rise:4,fade:4});return}}
     if(this.mired(q)){q.sank=q.t;this.start('stuck',{fade:2});return}
     // step back while somebody's on the radio
