@@ -39,7 +39,7 @@ const Sound={ac:null,lib:null,bufs:new Map(),loops:new Map(),vol:{music:.7,sound
   still(bus){if(!this.ac)return;const t=this.ac.currentTime;for(const[k,l]of this.loops)if(!bus||l.bus===bus){l.g.gain.cancelScheduledValues(t);l.g.gain.setTargetAtTime(0,t,.09);l.s.stop(t+.7);l.s.onended=()=>l.g.disconnect();this.loops.delete(k)}},
 
   /* ---------- buttons. Little pieces of wood, and every one plays a note from the same key as the music ---------- */
-  tap(kind='tap',i=0){if(!this.ac)return;if(kind==='note'){this.play('note',{rate:Math.pow(2,[-5,-3,0,2,4,7,9,12,14,16,19][clamp(Math.round(i),0,10)]/12),vol:.55,bus:'ui'});return}this.play(kind,{vol:{tap:.8,ok:1,back:.8,tick:.8,stamp:1,page:.9,no:1,carstart:.5,swish:.8}[kind]||1,rate:kind==='tick'?.94+.12*Math.random():1,bus:'ui'})},
+  tap(kind='tap',i=0){if(!this.ac)return;if(kind==='note'){this.play('note',{rate:Math.pow(2,[-5,-3,0,2,4,7,9,12,14,16,19][clamp(Math.round(i),0,10)]/12),vol:.55,bus:'ui'});return}this.play(kind,{vol:{tap:.8,ok:1,back:.8,tick:.8,stamp:1,page:.9,no:1,carstart:.4,swish:.8}[kind]||1,rate:kind==='tick'?.94+.12*Math.random():1,bus:'ui'})},
 
   /* ---------- music ---------- */
   async music(n,{fade=1.8,rise=.02,vol=1}={}){if(!this.ac||this.tune?.n===n)return;const old=this.tune,me=this.tune=n?{n}:null;if(old)this.hush(old,fade);if(!n)return;await this.library();const f=await this.open(n).catch(()=>null);if(this.tune!==me)return;if(!f){this.tune=null;return}
