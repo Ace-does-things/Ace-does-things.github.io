@@ -218,6 +218,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/sheets.mjs` | Reads the forty sheets the way a surveyor would and writes down what's on each one, so the job board can talk about a place without having to build it first. |
 | `dev/shop.mjs` | the benches as things you could build: is every piece touching something that's touching the floor, does anything go through the floor, and is it light enough for an old phone. No browser. |
 | `dev/shot.mjs` | node dev/shot.mjs OUT.png WxH "js step" "js step" ... |
+| `dev/sizes.mjs` | the four things that went wrong at certain window sizes: pause cut off at the bottom, a sliver of a truck by Details, tiny type on a big monitor, and the parts panel over the truck on an upright tablet. |
 | `dev/slide.js` | for the tests: put a slider that clicks between sizes on the one with this name, and let go of it. False if none of them has it |
 | `dev/smoke.mjs` | engines that breathe, stall and get hurt, and what that looks like out the tailpipe. node dev/smoke.mjs [DIR]. ONLY=paper or game does one part. ONLY=cost prints what the smoke costs to draw |
 | `dev/stack.mjs` | Follow every stack from the motor to the tip. |
