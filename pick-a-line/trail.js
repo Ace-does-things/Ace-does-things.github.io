@@ -154,9 +154,9 @@ class Trail{
   // what's on the screen and a little past the edges of it, so there's always a tree there by the time you've turned to look at it. r: how far past, in radians
   lens(cam,r){const P=cam.projectionMatrix.elements,M=(this.lm??=new T.Matrix4()).copy(cam.projectionMatrix),e=M.elements,kx=1/Math.tan(Math.atan(1/P[0])+r)/P[0],ky=1/Math.tan(Math.atan(1/P[5])+r)/P[5];e[0]*=kx;e[8]*=kx;e[5]*=ky;e[9]*=ky;return(this.lf??=new T.Frustum()).setFromProjectionMatrix(M.multiply(cam.matrixWorldInverse))}
   sortTrees(p,cam){const W=this.wood;if(!W)return;const now=this.stance(p,cam);if(!this.shifted(W.at,now,1.5,.9976))return;W.at=now;const c=cam.position,F=this.lens(cam,.08),S=W.s??=new T.Sphere();
-    const sx=p[0]-c.x,sz=p[2]-c.z,sl=sx*sx+sz*sz||1,far=[0,16,28,56][this.q.wood],rim=[24,42,64,300][this.q.wood];const tiny=W.dots?[W.dots]:[];for(const l of[W.close,W.near,W.mid,W.low,tiny])for(const o of l)o.count=0;
-    for(const t of W.all){S.center.set(t.x,t.y+t.h*.5,t.z);S.radius=t.h*.55+1.6;if(!F.intersectsSphere(S))continue;const u=clamp(((t.x-c.x)*sx+(t.z-c.z)*sz)/sl,0,1),d=Math.hypot(t.x-c.x-sx*u,t.z-c.z-sz*u),o=W.close[t.k],R=Math.hypot(t.x-p[0],t.z-p[2]);W.fill(d<10&&o.count<o.instanceMatrix.count?o:(R<far?W.near:R<rim?W.mid:W.dots&&R>170?tiny:W.low)[t.k],t)}
-    const at=t=>{S.center.set(t.x,t.y+t.h*.5,t.z);S.radius=t.h*.6+1.6;return F.intersectsSphere(S)?Math.hypot(t.x-c.x,t.z-c.z):-1},B=W.brush;for(const t of W.out){const d=at(t);if(d>=0)W.fill(d>170&&W.dots||W.low[t.k],t)}if(B){for(const o of B.at)o.count=0;for(const t of B.all){const d=at(t);if(d>=0)W.fill(B.at[d<17?0:d<48?1:2],t)}}
+    const N=this.nigh_,far=[0,16,28,56][this.q.wood],rim=[24,42,64,300][this.q.wood];const tiny=W.dots?[W.dots]:[];for(const l of[W.close,W.near,W.mid,W.low,tiny])for(const o of l)o.count=0;
+    N?.ask(p,cam);for(const t of W.all){S.center.set(t.x,t.y+t.h*.5,t.z);S.radius=t.h*.55+1.6;if(!F.intersectsSphere(S)||N?.takes(t))continue;const R=Math.hypot(t.x-p[0],t.z-p[2]);W.fill((R<far?W.near:R<rim?W.mid:W.dots&&R>170?tiny:W.low)[t.k],t)}
+    this.downed(F);N?.share();const at=t=>{S.center.set(t.x,t.y+t.h*.5,t.z);S.radius=t.h*.6+1.6;return F.intersectsSphere(S)?Math.hypot(t.x-c.x,t.z-c.z):-1},B=W.brush;for(const t of W.out){const d=at(t);if(d>=0)W.fill(d>170&&W.dots||W.low[t.k],t)}if(B){for(const o of B.at)o.count=0;for(const t of B.all){const d=at(t);if(d>=0)W.fill(B.at[d<17?0:d<48?1:2],t)}}
     for(const l of[W.close,W.near,W.mid,W.low,tiny,B?.at||[]])for(const o of l){touch(o.instanceMatrix,0,o.count*16);touch(o.instanceColor,0,o.count*3)}}
 
   /* ---------- shadows ----------
@@ -172,14 +172,16 @@ class Trail{
   over(t,p,r){const L=this.light,dx=t.x-p[0],dy=t.y-p[1],dz=t.z-p[2],by=dx*L.y.x+dy*L.y.y+dz*L.y.z,bz=dx*L.z.x+dy*L.z.y+dz*L.z.z;return Math.abs(dx*L.x.x+dz*L.x.z)<r+t.h*.2&&by<r&&by+t.h*L.y.y>-r&&bz>-70&&bz<79}
   /* ---------- trees you knocked down ----------
      The trunk breaks near the ground, the butt gets shoved along with the bumper, and the rest goes over away from the side you hit it on, so it lands beside you and not on you.
-     They stay down until you start another drive. The newest forty of each kind get drawn */
+     They stay down until you start another drive. The newest forty of each kind get drawn, sorted along with the ones still standing. at: which one of the pile it is right now, if it's in there */
   pull(t){const l=this.wood.all,i=l.findIndex(q=>q.x===t.x&&q.z===t.z);return l.splice(i,1)[0]}
   replant(l){this.wood.all.push(...l.map(f=>f.p))}
   fell(t,{v=[0,0],out=[1,0],gap=.5,lie}={}){t.down=true;const W=this.wood,p=this.pull(t),s=Math.hypot(v[0],v[1])||1,dx=v[0]/s*.6+out[0]*.8,dz=v[1]/s*.6+out[1]*.8,l=Math.hypot(dx,dz)||1;
-    const f={t,p,k:p.k,h:t.h,x:t.x,z:t.z,dx:dx/l,dz:dz/l,vx:v[0]*.5+out[0]*gap*3.2,vz:v[1]*.5+out[1]*gap*3.2,a:.06,w:clamp(.5+s*.12,.7,1.9),live:true,m:new Float32Array(16)};if(lie){[f.x,f.z,f.dx,f.dz]=lie;f.a=9;f.live=false}
-    (this.felled??=[]).push(f);const o=this.lying(f.k),i=o.n++%40;f.o=o;f.i=i;o.own[i]=f;o.count=Math.min(40,o.n);o.instanceColor.array.set(p.c,i*3);o.instanceColor.needsUpdate=true;this.tilt(f);
+    const f={t,p,k:p.k,c:p.c,at:-1,h:t.h,x:t.x,z:t.z,dx:dx/l,dz:dz/l,vx:v[0]*.5+out[0]*gap*3.2,vz:v[1]*.5+out[1]*gap*3.2,a:.06,w:clamp(.5+s*.12,.7,1.9),live:true,m:new Float32Array(16)};if(lie){[f.x,f.z,f.dx,f.dz]=lie;f.a=9;f.live=false}
+    (this.felled??=[]).push(f);const o=this.lying(f.k),i=o.n++%40;f.o=o;f.i=i;if(o.own[i])o.own[i].at=-1;o.own[i]=f;this.tilt(f);
     const S=this.stumps(),j=S.n++%120,q=t.h*(t.kind==='juniper'?.2:.1);S.count=Math.min(120,S.n);S.setMatrixAt(j,new T.Matrix4().compose(V3(t.x,t.y-.03,t.z),new T.Quaternion().setFromAxisAngle(V3(0,1,0),t.turn),V3(q,q*.7,q)));S.setColorAt(j,new T.Color(1,1,1));S.instanceMatrix.needsUpdate=S.instanceColor.needsUpdate=true;
     W.at=null;SHADE.stale=Math.max(SHADE.stale,1);if(!lie)this.needles(t.x,t.y+t.h*.35,t.z,t.h*.14,16,v);return f}
+  // still on its way over, or lying close by, it keeps the shape a standing one that close has. Farther off it's a plain one like the rest
+  downed(F){const W=this.wood,S=W.s;for(const o of W.down||[]){if(!o)continue;o.count=0;o.instanceMatrix.needsUpdate=o.instanceColor.needsUpdate=true;for(const f of o.own){if(!f)continue;const m=f.m;f.at=-1;S.center.set(m[12]+m[4]*.5,m[13]+m[5]*.5,m[14]+m[6]*.5);S.radius=f.h*.55+1.6;if((f.live||F.intersectsSphere(S))&&!this.nigh_?.takes(f))W.fill(W.near[f.k],f)}}}
   stumps(){return this.wood.stumps??=this.pile(stumpGeo(),matte('#ffffff',{vertexColors:true,side:T.DoubleSide,envMapIntensity:.5}),120)}
   lying(k){const W=this.wood,D=W.down??=[];return D[k]??=this.pile(W.close[k].geometry,W.close[k].material,40)}
   /* A stump, a tree on the ground, a bit of bark, a puff of dust and a splash, all too small to see, get drawn while the loading screen's still up. Otherwise their paint gets mixed the moment you hit your first tree, and the picture stops for it.
@@ -189,7 +191,7 @@ class Trail{
   pile(g,m,n){const o=new T.InstancedMesh(g,m,n);o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(n*3).fill(1),3);o.frustumCulled=false;o.receiveShadow=true;o.count=0;o.n=0;o.own=[];o.instanceMatrix.setUsage(T.DynamicDrawUsage);this.scene.add(o);return o}
   // how far over it can go before the ground stops it. The limbs hold the trunk up a little
   rest_(f){const w=this.w,y=w.ground(f.x,f.z),L=f.h*.8;return clamp(PI/2-Math.atan2(w.ground(f.x+f.dx*L,f.z+f.dz*L)-y,L)-.06,.5,2.5)}
-  tilt(f){const e=this.rest_(f);if(f.a>e)f.a=e;const M=this.tm??=new T.Matrix4(),N=this.tn??=new T.Matrix4();N.fromArray(f.p.m).setPosition(0,0,0);M.makeRotationAxis(V3(f.dz,0,-f.dx),f.a).multiply(N).setPosition(f.x,this.w.ground(f.x,f.z)+.012*f.h*Math.sin(f.a),f.z);f.m.set(M.elements);if(f.o.own[f.i]===f){f.o.instanceMatrix.array.set(f.m,f.i*16);f.o.instanceMatrix.needsUpdate=true}return e}
+  tilt(f){const e=this.rest_(f);if(f.a>e)f.a=e;const M=this.tm??=new T.Matrix4(),N=this.tn??=new T.Matrix4();N.fromArray(f.p.m).setPosition(0,0,0);M.makeRotationAxis(V3(f.dz,0,-f.dx),f.a).multiply(N).setPosition(f.x,this.w.ground(f.x,f.z)+.012*f.h*Math.sin(f.a),f.z);f.m.set(M.elements);if(f.at>=0){f.o.instanceMatrix.array.set(f.m,f.at*16);f.o.instanceMatrix.needsUpdate=true}return e}
   falling(dt){let any=false;for(const f of this.felled||[]){if(!f.live)continue;any=true;const k=Math.exp(-3.2*dt);f.x+=f.vx*dt;f.z+=f.vz*dt;f.vx*=k;f.vz*=k;f.w+=14.7/f.h*Math.sin(f.a)*dt;f.a+=f.w*dt;const down=f.a,e=this.tilt(f);
       if(down>=e){const hard=f.w;f.w*=-.2;if(!f.hit){f.hit=true;for(const u of[.35,.7])this.needles(f.x+f.dx*f.h*u,this.w.ground(f.x+f.dx*f.h*u,f.z+f.dz*f.h*u)+.2,f.z+f.dz*f.h*u,.7,6);App.quake=Math.max(App.quake||0,.012*f.h)}if(hard<.5&&Math.hypot(f.vx,f.vz)<.08)f.live=false}}
     if(any)SHADE.stale=Math.max(SHADE.stale,1)}
