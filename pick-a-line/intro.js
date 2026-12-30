@@ -27,7 +27,7 @@ const Intro={on:false,job:null,got:null,
     // let the last chord ring out over the lake. If you left early, it leaves with you
     if(snd){const q=ac.currentTime,ring=how==='end'?Math.max(.3,snd[0].long-(q-t0)):.5;for(const{s,g}of snd){if(how!=='end'){g.gain.setValueAtTime(1,q);g.gain.linearRampToValueAtTime(0,q+ring)}s.stop(q+ring+.05);s.onended=()=>g.disconnect()}setTimeout(()=>this.after(),ring*1e3-200)}else this.after();
     if(how==='skip')await nap(380);off.forEach(f=>f());this.job=this.got=this.lamps=null;App.cover=false;this.on=false;return true},
-  after(){if(Sound.ac&&!Sound.tune&&['title','garage'].includes(App.mode))Sound.music('garage',{rise:3})},
+  after(){if(Sound.ac&&!Sound.tune&&['title','garage'].includes(App.mode))Score.play({rise:3})},
   lift(){const V=$('film');V.classList.remove('in');setTimeout(()=>{if(!this.on)V.hidden=true},900)},
   // from Settings: play it, then put you back where you were
   async again(){if(await this.play())this.lift()}
