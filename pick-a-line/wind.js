@@ -79,8 +79,10 @@ class Reed{
     // it chatters shut
     if(p>.35){let s=t+len*1.35,z=v*.16;for(let i=0;i<3;i++){g.gain.setTargetAtTime(z,s,.006);g.gain.setTargetAtTime(0,s+.022,.010);s+=.055+.012*i;z*=.62}}
     n.connect(b);b.connect(h);h.connect(g);g.connect(this.out);n.start(t,Math.random());n.stop(t+len*3+.6);n.onended=()=>g.disconnect()}
-  flutter(p){const ac=this.ac,t=ac.currentTime,A=this.A,N=Math.round(3+7*p*(.5+.8*A.size)),n=ac.createBufferSource(),g=ac.createGain(),b=ac.createBiquadFilter(),l=ac.createBiquadFilter();n.buffer=this.S.noise;n.loop=true;b.type='bandpass';b.Q.value=.8;b.frequency.setValueAtTime(1500-600*A.size,t);b.frequency.linearRampToValueAtTime(820-300*A.size,t+N*.07);l.type='lowpass';l.frequency.value=3600;
-    let s=t+.03,rate=(25-9*A.size)*(.95+.1*Math.random()),v=.17*Math.pow(p,.8);g.gain.setValueAtTime(0,t);for(let i=0;i<N;i++){g.gain.setTargetAtTime(v,s,.005);g.gain.setTargetAtTime(v*.06,s+.34/rate,.16/rate);for(const q of this.tones){q.v.gain.setTargetAtTime(.012*p,s,.006);q.v.gain.setTargetAtTime(.05*p*Math.pow(.86,i),s+.5/rate,.10/rate)}s+=1/rate;rate*=.955;v*=.84}g.gain.setTargetAtTime(0,s,.03);
-    this.hold=s;n.connect(b);b.connect(l);l.connect(g);g.connect(this.out);n.start(t,Math.random());n.stop(s+.3);n.onended=()=>g.disconnect()}
+  // the same notes as the sound thread's (FLUTTER in mill.js): each one swells, sags and runs into the next
+  flutter(p){const ac=this.ac,t=ac.currentTime,A=this.A,n=ac.createBufferSource(),g=ac.createGain(),b=ac.createBiquadFilter(),l=ac.createBiquadFilter();n.buffer=this.S.noise;n.loop=true;b.type='bandpass';b.Q.value=3;l.type='lowpass';l.frequency.value=3200;
+    let s=t+.03,rate=10.5*(1.18-.42*A.size),hz=1350*(1.25-.6*A.size),P=p;g.gain.setValueAtTime(0,t);b.frequency.setValueAtTime(hz,t);for(let i=0;P>.03&&i<16;i++){const T=(.92+.16*Math.random())/rate,v=.34*Math.pow(P,.62)*(i&&Math.random()<.2?.5:1),f=hz*(.94+.12*Math.random());b.frequency.setTargetAtTime(f*1.1,s,.012);b.frequency.setTargetAtTime(f*.88,s+.03,T*.4);g.gain.setTargetAtTime(v,s,.013);g.gain.setTargetAtTime(v*.18,s+.04,T*.28);
+      for(const q of this.tones){q.v.gain.setTargetAtTime(.022*p,s,.015);q.v.gain.setTargetAtTime(.045*p*Math.pow(.86,i),s+.5*T,.3*T)}s+=T;rate*=1.022;hz*=.965;P*=.80}g.gain.setTargetAtTime(0,s,.05);
+    this.hold=s;n.connect(b);b.connect(l);l.connect(g);g.connect(this.out);n.start(t,Math.random());n.stop(s+.4);n.onended=()=>g.disconnect()}
   stop(){const t=this.ac.currentTime;this.out.gain.setTargetAtTime(0,t,.14);for(const q of this.tones)q.o.frequency.setTargetAtTime(20,t,.5);for(const n of this.live)n.stop(t+1);this.live[0].onended=()=>this.out.disconnect()}
 }
