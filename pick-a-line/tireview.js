@@ -215,6 +215,8 @@ class TireCut extends Cutout{
   puff(dt){const I=this.smoke;if(!this.puffs.length&&!I.count)return;const{M,Q,P,Z}=TireCut;Q.identity();for(const p of this.puffs){p.t+=dt;p.p[1]+=dt*(.20+.06*p.s)}this.puffs=this.puffs.filter(p=>p.t<2);this.puffs.forEach((p,i)=>{const u=clamp(p.t/2,0,1);I.setMatrixAt(i,M.compose(P.set(...p.p),Q,Z.setScalar(p.s*(.25+1.7*u)*(1-u)*1.7+.001)))});I.count=this.puffs.length;I.instanceMatrix.needsUpdate=true}
 
   /* where to stand for each page */
+  // whatever's got hold of the bead
+  part(){return{on:this.ring?[this.ring]:this.painted(this.turn,this.m.rim),at:[this.see('bead').at]}}
   see(id){const{R,w,S,C,h,rb,xh}=this,mid=(C.fl+C.Rb)/2;return({size:{at:[-.02*S,R*.93,0],r:R*.94+.03*S,w:R*.95,yaw:.62,pitch:.15},tread:{at:[0,R*1.02,R*.58],r:R*.60,w:w*.9,yaw:.36,pitch:.13},rubber:{at:[0,R*.60,R*.72],r:R*.36,w:w*.7,yaw:.42,pitch:.14},wall:{at:[w*.12,h-mid*.99,0],r:C.h*.60,w:w*.64,yaw:.30,pitch:.10},wheel:{at:[0,R*.99,0],r:R*.93,w:R*1.02,yaw:1.10,pitch:.10},bead:{at:[C.rw/2-.004,h-rb-.010,0],r:.060*C.k,w:.075*C.k,yaw:.46,pitch:.14},air:{at:[-.02*S,h*.56,0],r:R*.62,w:w*.95,yaw:.40,pitch:.14},spin:{at:[0,R*.50,0],r:R*.56,w:R*.9,yaw:.66,pitch:.16},drop:{at:[.02*S,h*.50,0],r:R*.50,w:w*.95,yaw:.40,pitch:.13},off:{at:[C.rw/2-.020*C.k,this.h-rb-.035*C.k,0],r:.125*C.k,w:.16*C.k,yaw:.42,pitch:.10},hit:{at:[.01,Math.max(.10,this.h-rb)*.62,0],r:R*.30,w:w*.75,yaw:.40,pitch:.12}})[id]}
 }
 Object.assign(TireCut,{AN:81,AM:100*DEG,AK:1/(2.5*DEG),E:new Float32Array(9*81),M:new T.Matrix4(),Q:new T.Quaternion(),E3:new T.Euler(),P:V3(),Z:V3()});

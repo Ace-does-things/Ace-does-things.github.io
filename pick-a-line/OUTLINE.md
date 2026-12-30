@@ -317,6 +317,7 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 
 - [x] Engine math, checked against real engines. It isn't math, in the end. It's the same simulator the sounds came from, running on the phone
 - [x] An engine bench: pick everything, watch the air and fuel go through it, pull it on a dyno, hear it
+- [x] What gives out first, on every bench: a line under the numbers, a tag on the part and a light on it when it’s close. `Weak` in room.js draws it, each room's `tell()` says what it is, and each stand's `part()` says which pieces to light
 - [x] Building a motor, whatever would break first has a line of its own under the numbers that never scrolls away, with how close it is and why, and the part’s lit up on the stand with a tag on it (Dec 29, 2026)
 - [x] Turbos and blowers that sound like the size they are
 - [x] "Make superchargers and turbos sound better again with more consistent blow off and flutter." They came and went because they only counted a hard throttle, and the game holds a speed with a light one. So letting go of half a pedal did nothing. Now it watches your foot and the air packed in the pipe, and any lift with boost behind it gets heard, right away. Flutter is worked out one note at a time, and it stops when you get back on the gas. The first one was "a little clunky or mechanical", so now each note swells and sags, no two are alike, and they run together as the pipe empties. Corin picked it by ear out of four. The whistle has air around it, and a blower's lobes ring in a case. `wind.js` decides and the bottom of `mill.js` makes the sound. It isn't recordings: ElevenLabs was tried first, and its flutter came out as a steady hum. `node dev/boost.mjs`
@@ -486,6 +487,7 @@ Draws are what's on the screen plus the shadow of whatever moves, which is drawn
 - `node dev/axle.mjs` axles you build: the numbers, every button on the bench, and buying one in the campaign. `ONLY=paper` for just the numbers, which is quick
 - `node dev/box.mjs` the same for gearboxes, transfer cases and driveshafts
 - `node dev/tire.mjs` tires and wheels, the same way. `node dev/brake.mjs` brakes, and that the sim gets as hot as the bench says. `node dev/cool.mjs` cooling, the same way
+- `node dev/weak.mjs` what gives out first on every bench: the line, the tag, the lit part, and that the light goes out (1 minute)
 - `node dev/shop.mjs` every bench with every kind of part on it, no browser needed, about ten minutes: nothing floats, nothing goes through the floor, nothing's too heavy for an old phone. `ONLY=axle` for one bench, `SAY=1` to name what's loose. The parts are in `jig.js`, and `ART.md` says how to use them
 - `node dev/frame.mjs` frames, the same way
 - `node dev/bare.mjs` building a truck from a bare frame, the same way: 1,500 random ones on paper, one built by pressing things, and one paid for a piece at a time

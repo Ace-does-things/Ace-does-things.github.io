@@ -204,6 +204,8 @@ class AxleCut extends Cutout{
   ears(q){q.in_.scale.set(1,1.10,1);q.out.scale.set(1,1.10,1)}
 
   /* where to stand for each page: [what to look at, how tall and how wide a piece, which way from, how high] */
+  // the pieces that go by each name in Axle.chain
+  part(what){const{dx,R,t,xk}=this,far=this.steers||this.box?xk:t/2-.1,near=dx>0?-1:1,J=this.joints||[];return what==='shaft'?{on:this.half.flatMap((g,j)=>g.children.filter(c=>!c.userData.keep&&c!==J[j]?.star)),at:[[dx+near*(this.hw+far*.16),.01,0]]}:what==='joint'?{on:J.flatMap(q=>[q.star,q.cross,q.cage,q.out]),at:J.length?J.map(q=>[q.X,0,.02]):[[near*xk,.02,.02]]}:what==='ring'?{on:[this.car,this.pin],at:[[dx+R*.12,R*.30,-R*.30]]}:{on:this.spiders||[this.slide||this.car],at:[[dx,.01,0]]}}
   see(id){const{dx,R,t,xk}=this,far=(this.steers||this.box?xk:t/2-.1),near=dx>0?-1:1;return({
     house:{at:[0,-.02,0],r:.30,w:t/2+.13,yaw:.42,pitch:.36},tubes:{at:[dx*.4+near*far*.42,.03,0],r:.22,w:.44,yaw:.34*near,pitch:.36},gears:{at:[dx+R*.10,0,-R*.50],r:R*1.10,w:R*1.55,yaw:-1.16,pitch:.88},strip:{at:[dx+R*.16,R*.12,-R*.52],r:R*.66,w:R*.98,yaw:-1.04,pitch:.70},wind:{at:[dx+near*(this.hw+far*.16),0,0],r:.095,w:.33,yaw:.22*near,pitch:.50},diff:{at:[dx,0,0],r:R*1.12,w:R*1.75,yaw:.30,pitch:.50},shafts:{at:[0,-.01,0],r:.24,w:t/2+.10,yaw:.20,pitch:.36},joint:{at:[near*far,.0,0],r:.135,w:.175,yaw:-.62*near,pitch:.26},steer:{at:[0,-.02,-.03],r:.30,w:t/2+.14,yaw:PI-.40,pitch:.40},paint:{at:[0,-.02,0],r:.30,w:t/2+.13,yaw:-.42,pitch:.24}})[id]}
 }
