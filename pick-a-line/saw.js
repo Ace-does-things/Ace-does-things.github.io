@@ -227,7 +227,7 @@ const Saw={trees:[],logs:[],across:[],out:false,pose:null,tow:null,chunks:[],set
 
   /* ---------- trees that were already down ---------- */
   // one the truck knocked over
-  adopt(f){const W=Timber.weigh({x:f.t.x,z:f.t.z,y:f.t.y,h:f.h},f.t.kind==='juniper'?'juniper':f.p.c[0]>3?'larch':['fir','hemlock','pine','alpine','snag'][f.k]),yaw=Math.atan2(f.dx,f.dz),T_=this.T;const r={t:f.t,p:f.p,k:f.k,W,C:Timber.cuts(W,yaw,{yf:Math.max(.12,f.h*.028),flat:0,back:9,depth:0}),st:'down',wm:[],o_:{broke:true}};T_.felled=T_.felled.filter(q=>q!==f);f.o.own[f.i]=null;f.o.setMatrixAt(f.i,new T.Matrix4().makeScale(0,0,0));f.o.instanceMatrix.needsUpdate=true;f.t.held=true;this.trees.push(r);this.build(r);
+  adopt(f){const W=Timber.weigh({x:f.t.x,z:f.t.z,y:f.t.y,h:f.h},f.t.kind==='juniper'?'juniper':f.p.c[0]>3?'larch':['fir','hemlock','pine','alpine','snag'][f.k]),yaw=Math.atan2(f.dx,f.dz),T_=this.T;const r={t:f.t,p:f.p,k:f.k,W,C:Timber.cuts(W,yaw,{yf:Math.max(.12,f.h*.028),flat:0,back:9,depth:0}),st:'down',wm:[],o_:{broke:true}};T_.felled=T_.felled.filter(q=>q!==f);f.o.own[f.i]=null;f.at=-1;T_.wood.at=null;f.t.held=true;this.trees.push(r);this.build(r);
     this.logs.push({W,k:f.k,p:f.p,a:r.C.yf,b:W.h*.97,bits:W.W.limb<.05?4095:0,x:f.x,z:f.z,yaw,src:[f.t.x,f.t.z],r});this.lay();this.settle(this.logs.at(-1));this.lay();this.save()},
   // one across a road. g: the log, or which road and how far along it
   cross(k){if(!this.across.some(q=>q[0]===k[0]&&Math.abs(q[1]-k[1])<.6))this.across.push(k);return k},

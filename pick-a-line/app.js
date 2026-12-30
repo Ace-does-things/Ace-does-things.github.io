@@ -51,6 +51,13 @@ let healing=false,told=false,due=0;const heal=async()=>{if(healing||!missing())r
   match=()=>{const m=missing();if(!m){if(root.style.getPropertyValue('--strip')){root.style.removeProperty('--strip');if(edge)edge.content='#252b2d'}due=performance.now()+3000;return}due=performance.now()+(App.mode==='drive'?2500:900);try{const g=App.gl.getContext(),w=g.drawingBufferWidth,p=new Uint8Array(4),c=[0,0,0],n=9;for(let i=0;i<n;i++){g.readPixels(Math.floor(w*(i+.5)/n),1,1,1,g.RGBA,g.UNSIGNED_BYTE,p);for(let k=0;k<3;k++)c[k]+=p[k]/n}const h='#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');root.style.setProperty('--strip',h);if(edge)edge.content=h}catch{}};
 if(ios&&alone()){const draw=App.draw;App.draw=dt=>{draw(dt);if(performance.now()>due)match()};setTimeout(heal,300);document.addEventListener('visibilitychange',()=>{if(!document.hidden){told=true;setTimeout(heal,500)}});addEventListener('resize',()=>due=0)}
 
+/* ---------- in the Dock on a Mac ----------
+   Safari's web apps can run the page right up under the red, yellow and green buttons, and don't say so (the safe area stays at nothing). So work it out: it's Safari on a Mac,
+   it's its own window, and the page is as tall as the window, which leaves no title bar for them to sit in. Everything along the top moves down past them (--tb in ui.css).
+   Full screen puts the buttons away, so then it moves back */
+const mac=!ios&&/^Mac/.test(navigator.platform)&&/Apple/.test(navigator.vendor)&&!navigator.maxTouchPoints,lights=()=>{const was=root.classList.contains('lights'),on=mac&&alone()&&outerHeight-innerHeight<20&&innerHeight<screen.height-4;if(was!==on){root.classList.toggle('lights',on);dispatchEvent(new Event('resize'))}};
+if(mac){lights();addEventListener('resize',lights)}
+
 /* ---------- the screen stays on while you drive ---------- */
 let lock=null;const awake=async on=>{try{if(on&&!lock){lock=await navigator.wakeLock?.request('screen');lock?.addEventListener('release',()=>lock=null)}else if(!on&&lock){const l=lock;lock=null;await l.release()}}catch{lock=null}};
 App.onmode=m=>awake(m==='drive'||Pad.on);App.awake=awake; // nobody's touching the glass with a controller, so it'd go dark in the garage
