@@ -1,6 +1,6 @@
 /* The new layout. ui.css still has the colors, the type and the pieces. This is only where things go.
    One frame for every screen: back and title top left, the scene filling the window, one panel on the right (or underneath, upright). */
-:root{--pw:min(400px,46vw);--it:max(12px,env(safe-area-inset-top))}
+:root{--pw:min(400px,46vw);--it:max(12px,var(--st))}
 .bar{position:absolute;left:0;top:0;right:0;display:flex;align-items:center;gap:8px;padding:var(--it) max(12px,var(--sr)) 26px max(12px,var(--sl));background:var(--dusk);pointer-events:none;z-index:1}.bar>*{pointer-events:auto}
 .bk{display:flex;align-items:center;gap:5px;padding:0 14px 0 8px;--surf:#2c3437;flex:none}.bk svg{width:21px;height:21px;fill:none;stroke:var(--amber);stroke-width:2.6}
 .ttl{flex:1;color:#fff;text-shadow:0 1px 2px #14181a,0 2px 12px #14181ab3;padding-left:6px;line-height:1.15;pointer-events:none}.ttl h1{font-size:23px;font-weight:700;font-stretch:77%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ttl p{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -126,8 +126,8 @@ body:not(.atbench) #bslots{display:grid;grid-template-columns:repeat(7,1fr);gap:
 @media(orientation:portrait) and (max-width:480px){.pg{grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}.pg button{padding-inline:4px;font-size:14.5px;font-stretch:76%;text-wrap:balance}}
 
 /* ---------- big monitors: every panel grows by --z (Lay.big). Things placed on the 3D picture by the pixel don't, only what's written on them ---------- */
-:is(#garage,#trip,#camp,#toast,#donebox,#chartbar,#labn,#filmx),.veil>*,#talk>.panel,#title>:not(#cover),#loading>:is(h2,#loads,#loadb),#build>:is(#btray,#dyno),#btop>*,#hud>:not(#ways,#helm,#feet,#lacts,#racts,#quick,#afoot),#afoot>:is(#fhand,#fin),.way>*{zoom:var(--z,1)}
-#btop{padding:calc(max(12px,env(safe-area-inset-top))*var(--z,1)) calc(max(12px,var(--sr))*var(--z,1)) calc(20px*var(--z,1)) calc(max(12px,var(--sl))*var(--z,1));gap:calc(8px*var(--z,1))}
+:is(#garage,#trip,#camp,#book,#toast,#donebox,#chartbar,#labn,#filmx),.veil>*,#talk>.panel,#title>:not(#cover),#loading>:is(h2,#loads,#loadb),#build>:is(#btray,#dyno),#btop>*,#hud>:not(#ways,#helm,#feet,#lacts,#racts,#quick,#afoot),#afoot>:is(#fhand,#fin),.way>*{zoom:var(--z,1)}
+#btop{padding:calc(max(12px,var(--st))*var(--z,1)) calc(max(12px,var(--sr))*var(--z,1)) calc(20px*var(--z,1)) calc(max(12px,var(--sl))*var(--z,1));gap:calc(8px*var(--z,1))}
 @media(orientation:landscape) and (min-width:600px){#btop{right:calc(min(400px,46vw)*var(--z,1))}}.running #btop{right:0}
 #btag b{left:calc(max(12px,var(--sl))*var(--z,1));padding:calc(5px*var(--z,1)) calc(10px*var(--z,1));font-size:calc(16px*var(--z,1))}#btag b small{font-size:calc(13px*var(--z,1))}
 body:not(.touch) #pside{max-height:calc(100vh/var(--z,1) - 66px)}
