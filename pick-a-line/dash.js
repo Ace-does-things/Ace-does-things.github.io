@@ -8,7 +8,7 @@ const Dash={
   // a gauge that would come out looking the same doesn't get painted again. key: everything on it that could have changed, rounded to what you could see
   same(c,key){const r=this.fits.get(c);if(r&&r.key===key)return true;this.key=key;return false},
   // work in the gauge's own units, however big it is on the glass. back is the part that never changes, painted once
-  fit(c,w,h,back){let r=this.fits.get(c);if(!r){const d=Math.min(3,window.devicePixelRatio||1),W=Math.max(1,Math.round((c.clientWidth||w)*d));c.width=W;c.height=Math.round(W*h/w);r={g:c.getContext('2d'),k:W/w};if(back){r.back=document.createElement('canvas');r.back.width=c.width;r.back.height=c.height;const b=r.back.getContext('2d');b.scale(r.k,r.k);back(b)}this.fits.set(c,r)}
+  fit(c,w,h,back){let r=this.fits.get(c);if(!r){const d=Math.min(3,(window.devicePixelRatio||1)*Lay.z),W=Math.max(1,Math.round((c.clientWidth||w)*d));c.width=W;c.height=Math.round(W*h/w);r={g:c.getContext('2d'),k:W/w};if(back){r.back=document.createElement('canvas');r.back.width=c.width;r.back.height=c.height;const b=r.back.getContext('2d');b.scale(r.k,r.k);back(b)}this.fits.set(c,r)}
     r.key=this.key;this.key=null;const g=r.g;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);if(r.back)g.drawImage(r.back,0,0);g.setTransform(r.k,0,0,r.k,0,0);return g},
 
   /* seven little bars. Unit height, leaning a touch, the way they did */
