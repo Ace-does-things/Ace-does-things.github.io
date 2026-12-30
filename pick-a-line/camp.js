@@ -208,7 +208,7 @@ const Camp={
   frame(dt){if(!App.sim||!App.world||!App.trail)return;if(App.trail!==this.trail||App.map+'|'+App.seed!==this.key||(App.job||null)!==this.job){this.open();const h=App.trail.L.hour;this.hours={dawn:5.7,morning:9,midday:13,evening:19,night:23}[h]??13;this.sim=null}
     if(App.sim!==this.sim)this.truck();const R=this.R,F=Foot,S=App.sim,cam=App.cam,speed=this.rate,secs=dt*speed;
     // you got up, one way or another
-    if(this.sit&&(!F.on||Math.hypot(F.stick[0],F.stick[1])>.3||['KeyW','KeyA','KeyS','KeyD'].some(k=>F.keys.has(k))))this.up();
+    if(this.sit&&(!F.on||Math.hypot(F.stick[0],F.stick[1])>.3||Math.hypot(Pad.x,Pad.y)>.3||['KeyW','KeyA','KeyS','KeyD'].some(k=>F.keys.has(k))))this.up();
     if(this.sit){F.duck=.78;this.time(secs);if(this.sit){this.ui.clock.textContent=this.clock(this.hours);this.ui.rate.textContent=speed<2?'Real time':speed.toLocaleString('en-US')+' times'}}else this.time(dt);
     this.swing(dt);
     // your hands were emptied some other way, so there's nothing to show in them

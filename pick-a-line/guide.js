@@ -11,11 +11,11 @@ Object.assign(Job.prototype,{
      what this spot's for, or the tree you're looking at. Only what you've got the gear to do */
   hands(){if(!this.on||this.over||this.busy||App.walking||App.flight||!this.still)return[];const l=this.options().filter(o=>!o.off),m=l.filter(o=>o.main);return m.length?m:l.filter(o=>o.key?.[0]==='cut').slice(0,1)},
   // one line, for whatever matters most
-  hint(h=[]){if(!this.on||this.over||this.busy)return'';const say=typeof this.how==='function'?this.how():this.how,tap=Hands.touch?'Tap':'Press',out=Hands.touch?'Tap Get out':'Press H',low=t=>/^(Ed|Dell|Roy|Rey|Tom|Walt|June)\b/.test(t)?t:t[0].toLowerCase()+t.slice(1),can=w=>(w.need||[]).every(k=>this.has(k));
+  hint(h=[]){if(!this.on||this.over||this.busy)return'';const say=typeof this.how==='function'?this.how():this.how,tap=Pad.how('Tap ','Press Enter: ',`Press ${Pad.name(0)}: `),out=Pad.how('Tap Get out','Press H','Press '+Pad.name(3)),low=t=>/^(Ed|Dell|Roy|Rey|Tom|Walt|June)\b/.test(t)?t:t[0].toLowerCase()+t.slice(1),can=w=>(w.need||[]).every(k=>this.has(k));
     // something's broken, and there's something you could do about it
     const b=this.bad.find(b=>b.T.ways.some(w=>!w.done&&!w.keep&&(!w.if||w.if(this))&&can(w)));if(b)return`${b.name}. ${this.still?`${out} to fix it`:'Stop and fix it'}.`;
     const near=this.tasks.filter(t=>t.main&&t.near());if(near.length){const t=near.find(can),tip=t?.tip;if(tip)return tip;if(!t){const k=near[0].need.find(k=>!this.has(k)),n=GEAR[k].name.toLowerCase();return`You didn’t bring ${/s$/.test(n)?'':/^[aeiou]/.test(n)?'an ':'a '}${n}. ${out} to see what else you can do.`}
-      if(!this.still)return`Stop here to ${low(t.name)}.`;return near.filter(can).length>1?`${out} and pick one.`:`${tap} ${Hands.touch?'':'Enter: '}${t.short||t.name}.`}
+      if(!this.still)return`Stop here to ${low(t.name)}.`;return near.filter(can).length>1?`${out} and pick one.`:`${tap}${t.short||t.name}.`}
     // a tree over the road, close enough to see
     const W=this.W,f=this.sim.ch.R,log=W.logs?.find(l=>l.road!=null&&l.r>this.sim.P.R*.32&&Math.hypot(l.x-this.x[0],l.z-this.x[2])<17&&(l.x-this.x[0])*f[2]+(l.z-this.x[2])*f[8]>-2);if(log)return this.has('saw')||this.has('bow')?this.still?h.length?'Cut the tree, or find a way around it.':'Pull up a little closer to cut it.':'Tree across the road. Stop in front of it to cut it.':`Tree across the road, and you didn’t bring a saw. ${out} to see what else you can do.`;
     const g=App.goal;if(g&&this.r_){const d=this.far(g);if(d<this.r_&&!this.still)return'Stop here.';if(d<this.r_*1.6&&this.still&&d>this.r_)return'A little closer.'}
