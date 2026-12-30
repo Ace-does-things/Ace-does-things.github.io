@@ -2,6 +2,7 @@
    and it's still a truck: close by, all of it gets worked out the same as when you're driving, so if the hill's too slick for the brake, it goes.
    Left thumb walks from wherever it lands, right thumb looks, one big button does whatever's in front of you, and a small one gets you back in once
    you're beside it. On a keyboard: W A S D, drag or the arrow keys to look, Shift to run, E for the button, H to get in.
+   A controller has a stick for each, A for the button and Y to get in (pad.js).
 
    Anything out there you can do something with makes an offer:
      Foot.offer('ring',()=>stones>5?{label:'Light it',at:[x,y,z],near:1.8,hold:1.5,go(){...},say:'Dry enough to catch'}:null)
@@ -42,12 +43,12 @@ const Foot={on:false,p:[0,0,0],yaw:0,pitch:0,hands:null,why:'',tall:1.66,r:.26,v
       const y=this.under(x,z,eye);if(Math.abs(y-y0)>1.9)continue;if(this.wet(x,z,y)>.75){wet=true;continue}const q=[x,z];this.shove(q,y,true);if(Math.hypot(q[0]-x,q[1]-z)>.04)continue;return[x,y,z]}
     this.why_=wet?'The water’s too deep to get out here.':'No room to open a door here.';return null},
   out(){if(!this.can()){Hands.say?.(this.why);return false}const S=App.sim,R=S.ch.R,[x,y,z]=this.spot,c=Hands.ctl;this.wire();Hands.release();Hands.held=true;
-    Object.assign(this,{on:true,yaw:Math.atan2(R[2],R[8]),pitch:0,v:[0,0],far:0,by:true,o:null,held:0,down:false,list:[],ask:0,calm:0,asleep:false,stride:0,sway:0,foot:1,gy:y,duck:0,low:0,reel:0,told:0,pads:{},rolling:false});
+    Object.assign(this,{on:true,yaw:Math.atan2(R[2],R[8]),pitch:0,v:[0,0],far:0,by:true,o:null,held:0,down:false,list:[],ask:0,calm:0,asleep:false,stride:0,sway:0,foot:1,gy:y,duck:0,low:0,reel:0,told:0,rolling:false});
     this.p[0]=x;this.p[1]=y+this.tall;this.p[2]=z;this.keys.clear();this.stick[0]=this.stick[1]=0;this.ptr.clear();this.thumb=null;
     // nobody's in it: out of gear, off the pedals, wheels where they were, brake set
     Object.assign(c,{throttle:0,brake:0,park:true,steer:clamp(S.steer/S.P.steerMax,-1,1),reel:0,cut:0,want:null,per:null});for(const u of S.units)u.neutral=true;
     App.walking=this;App.eyes=[x,y,z];(this.rig??=new T.Group()).visible=true;App.trail.scene.add(this.rig);this.show(true);Hands.sync();Sound.play('door',{vol:.5,bus:'ui'});
-    Coach.once?.('afoot',Hands.touch?'Left thumb walks. Right thumb looks around.':'W A S D walks. Drag to look around.');return true},
+    Coach.once?.('afoot',Pad.how('Left thumb walks. Right thumb looks around.','W A S D walks. Drag to look around.','Left stick walks. Right stick looks around.'));return true},
   // back in, when you're beside it. any: from wherever you are
   in_(any){if(!this.on)return false;if(!any&&!this.by){Hands.say?.('Walk back to the truck first.');return false}const S=App.sim,C=App.C;this.let();this.empty();if(App.roam===this.p){App.roam=null;App.homing?.()}this.end();
     if(S){for(const u of S.units)u.neutral=false;C.tx=null;C.arm.on=false;Hands.held=true;Hands.sync();Sound.play('door',{vol:.5,bus:'ui'})}return true},
@@ -83,11 +84,10 @@ const Foot={on:false,p:[0,0,0],yaw:0,pitch:0,hands:null,why:'',tall:1.66,r:.26,v
 
   /* ---------- every frame ---------- */
   walk(dt){if(!this.on)return;const S=App.sim,W=App.world,p=this.p;
-    // thumbs, keys and a gamepad all come to the same thing: how hard ahead, how hard to the left, and where you're looking
-    const k=q=>this.keys.has(q),run=k('ShiftLeft')||k('ShiftRight'),g=Hands.thepad?.(),ax=i=>g&&Math.abs(g.axes[i]||0)>.14?g.axes[i]:0,sw=Hands.opt.swap?-1:1;
-    let mz=((k('KeyW')||k('ArrowUp')?1:0)-(k('KeyS')||k('ArrowDown')?1:0))*(run?1:.66)-this.stick[1]+(Hands.feet.go-Hands.feet.stop)-ax(1),mx=((k('KeyA')?1:0)-(k('KeyD')?1:0))*(run?1:.66)-this.stick[0]-ax(0);
-    this.yaw+=((k('ArrowLeft')?1:0)-(k('ArrowRight')?1:0)-ax(2))*1.9*dt;this.pitch=clamp(this.pitch-ax(3)*1.5*dt,-1.45,1.45);
-    if(g){const hit=i=>{const d=(g.buttons[i]?.value||0)>.5,w=this.pads[i];this.pads[i]=d;return d!==!!w?d?1:-1:0},a=hit(0);if(a>0)this.press();else if(a<0)this.let();if(hit(1)>0)this.in_();if(hit(9)>0)App.act.menu()}
+    // thumbs, keys and a controller all come to the same thing: how hard ahead, how hard to the left, and where you're looking
+    const k=q=>this.keys.has(q),run=k('ShiftLeft')||k('ShiftRight'),sw=Hands.opt.swap?-1:1;
+    let mz=((k('KeyW')||k('ArrowUp')?1:0)-(k('KeyS')||k('ArrowDown')?1:0))*(run?1:.66)-this.stick[1]+(Hands.feet.go-Hands.feet.stop)-Pad.y,mx=((k('KeyA')?1:0)-(k('KeyD')?1:0))*(run?1:.66)-this.stick[0]-Pad.x;
+    this.yaw+=((k('ArrowLeft')?1:0)-(k('ArrowRight')?1:0)-Pad.rx*1.25)*1.9*dt;this.pitch=clamp(this.pitch-Pad.ry*(Pad.opt.flip?-1:1)*1.7*dt,-1.45,1.45);
     {const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}}
     if(this.lead){if(this.lead(dt,mz,mx)===false)this.lead=null;else{mx=mz=0;this.v[0]=this.v[1]=0}}
     // how fast: an easy jog flat out. Slower backing up, loaded, climbing, wading, or in snow

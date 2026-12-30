@@ -35,6 +35,7 @@ After this list there's a studio pass, to make it feel like a well-designed phon
 - [x] "Add deep realistic snow physics". Under Step 5
 - [x] "Add better water physics". Under Step 5
 - [ ] "Add better looking clouds"
+- [x] "Make it controller compatible" (Dec 29). Under Step 8
 - [ ] "Also, add more realistic tire deformation at low pressures"
 - [x] "Add a very well modeled 2018 4Runner. Silver." Then: "Put it in the game as JT's 4Runner." An SR5, stock except for Bilstein 5100s, Old Man Emu springs and aftermarket upper arms for three inches, 31 inch KO2s on black Methods, a roof rack, plates over the back windows with gas on the passenger’s side and propane on the driver’s, ditch lights, yellow fog lights, a big rooftop tent, stickers, and TOYOTA in white across the windshield. It was measured off photos of the real truck and Toyota's own pictures of the same year, so where the list and the truck disagree, it's what the truck has: the wheels have eight windows, not seven spokes. All of what's bolted on is parts, so it comes off and goes back on in the shop. The body and the cab are both in `runner.js`, and its 4.0 has its own recording. The wheels fit any rig now
 
@@ -248,6 +249,7 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 - [x] Close the game in the middle of a job and it's waiting where you left it: same spot, same minute, everything you'd done still done
 - [x] New sound for everything but the engines, made with ElevenLabs and mixed here. `dev/sound/real.py` has every take and what it became. Engines wait for a better idea
 - [x] "Generate a lot more gravel and other driving noise in general so it doesn't sound quite so repetitive." The tires were ten loops, about four seconds each, and you could hear them come around. Nothing under a tire is a loop anymore. There are nine and a half minutes of it, on twelve kinds of ground, and each side of the truck picks its own pieces to play. On top of that there are about 1,400 single sounds, dealt off a shuffled pile: stones, sticks, splats, springs, knocks and whatever's loose in the back. Go slow and you hear each stone. `grit.js` says what each tire is doing, and the bottom of `mill.js` plays it. A kind of ground opens when a tire's about to touch it and closes when memory gets tight. The recordings are ElevenLabs, in `dev/sound/in/grit`, with what was asked for in `prompts.json`. `dev/sound/grit.py` cuts them up and packs them. `node dev/grit.mjs`
+- [x] Play all of it with a controller: Xbox, PlayStation, Switch or the kind that clips onto a phone, in a browser or off the home screen. `pad.js`. The right trigger's gas, the left's the brake and then reverse, by the same rules as the pedals. Right along the bottom it shows what each button does right now, and one press down on the d-pad has the rest. In a menu there's a ring you move around, and it works out what's next to what from where things are, so a new screen works without anybody telling it. The thumb controls don't change unless you press something on a controller, and they're back the moment you touch the glass. On an iPhone it can't buzz, sound needs one real tap on the screen first, and in a browser's full screen iOS 26 stops hearing the triggers (Apple's bug, 311151). Not tried with a real one yet
 
 ## From the play testers
 
@@ -468,6 +470,7 @@ Draws are what's on the screen plus the shadow of whatever moves, which is drawn
 - `node dev/cost.mjs` what a frame costs, piece by piece. Compare before and after, never as real speed
 - `node dev/fast.mjs` what a frame asks for, against a budget: draws, triangles, memory. The woods, night rain, the garage and the opening screen at Low and High. `all all` for every place at every level. It also opens the opening screen the way a phone does, and checks that no quality level changed what it means
 - `node dev/joined.mjs` every truck and every trailer, as one shape and in pieces, has to be the same picture. Two minutes. Run it on every merge
+- `node dev/dents.mjs` nine hits on a truck, against the plain slow way of doing them: every triangle has to match, and so does the picture. 40 seconds. Run it after touching `dent` or `smash` (towview.js) or `joined.js`
 - `node dev/same.mjs origin/main` the physics as it is now against any commit you name. The same drives have to end up in the same place to the last digit. No browser
 - `node --import ./dev/quick.mjs dev/start.mjs` any browser test without painting the screen. Two or three times faster when it's mostly driving, no faster when it's mostly menus. Not for `dev/cost.mjs` or anything that reads the screen itself
 - `node dev/lab.mjs` the dev screen, the repair button and every page of the manual. `node dev/roads.mjs` every bridge and fallen tree on every sheet. `node dev/under.mjs` over, off and under the bridges. `node dev/keep.mjs` closing the game partway through a job (`FROM=` an older copy of the game starts the jobs in that one and opens them in this one)
@@ -475,6 +478,7 @@ Draws are what's on the screen plus the shadow of whatever moves, which is drawn
 - `node dev/start.mjs` somebody new: one rig, what's locked, what opens it, the reset button, and a phone that already had his rigs on it. The other tests load `dev/mine.js`, which puts the dev password in
 - `node dev/garage.mjs` somebody who's just started, pressing everything in the garage: nothing they can press leaves them with a rig they can't keep, and every page can be put back
 - `node dev/fingers.mjs` fingers on the garage, Where to, driving and the map when the phone never says one of them lifted: one still looks around, two still zoom
+- `node dev/pad.mjs` the whole game with a pretend controller: Xbox on a phone, PlayStation on an SE 2, Switch on a computer. Menus, driving, reverse, the winch, the saw, the map, the drone, unplugging it halfway, and the thumb controls being just how they were
 - `node dev/revs.mjs` over-revving: what's safe, what isn't, and what it costs you
 - `node dev/axle.mjs` axles you build: the numbers, every button on the bench, and buying one in the campaign. `ONLY=paper` for just the numbers, which is quick
 - `node dev/box.mjs` the same for gearboxes, transfer cases and driveshafts

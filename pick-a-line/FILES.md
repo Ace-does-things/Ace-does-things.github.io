@@ -103,7 +103,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `coolroom.js` | The cooling bench. The radiator, the fan, the pump, the thermostat and the cap, on one stand with the near half sawn off. You pick each piece. |
 | `steerview.js` | The steering, on a stand. A front axle with both tires on it, the rods, the box with its top sawn off, the pump with its front off, the ram with its near side gone, and the wheel you'd be holding. |
 | `steerroom.js` | The steering bench. The box, the rods, the pump, the ram and the wheel, all hooked up to the front axle on a stand. You pick each piece. One chart shows what it can turn sitting on what. |
-| `controls.js` | Hands and feet. Touch, keys and gamepad come in; steering, gas, brake and buttons go out. Two rules shape it: a thumb never has to look for anything, and nothing needs a third hand. |
+| `controls.js` | Hands and feet. Touch, keys and a controller (pad.js) come in; steering, gas, brake and buttons go out. Two rules shape it: a thumb never has to look for anything, and nothing needs a third hand. |
 | `foot.js` | On foot. Stop, get out, and walk around seeing what you'd see from there. |
 | `sawview.js` | What cutting down a tree looks like, from a foot away: the trunk with your cuts in it, the stump, logs with their rings, boughs, the saw with its chain going, gloves, an axe, wedges and the lines on the… |
 | `saw.js` | The chainsaw. Get it out of the truck, walk up to a tree, and drop it where you want it. Then limb it, cut it to length, or drag it off with the winch. timber.js knows what the wood does. |
@@ -140,6 +140,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `longview.js` | Rigs on two long tracks, drawn: the belts, the wheels they run on, the sprockets that turn them, and what holds it all up. |
 | `longcats.js` | The bodies that go on two long tracks: a two-track snowcat with a deck behind the cab, and a carrier in two pieces with a joint between them. What's under them is in longview.js. |
 | `longshop.js` | The garage's side of anything that runs on two long tracks (rigs.js has the rest of it). |
+| `pad.js` | A controller. Xbox, PlayStation, Switch, or the kind that clips onto a phone. Until one's plugged in and somebody presses something on it, none of this does anything. |
 | `game.js` | The loop, cameras, controls, gauges and screens. The physics doesn't know any of this exists. |
 | `app.js` | What makes the page an app. It keeps itself on the phone so it opens with no signal, offers to sit on the home screen, keeps the screen awake while you drive, and swaps in a new version when you aren't in the… |
 | `mill.js` | Runs an engine. Each one was recorded at a handful of speeds, with your foot off, part way in, and down, and every recording is a whole number of turns of the crank. |
@@ -166,6 +167,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/cost.mjs` | What a frame costs, piece by piece. node dev/cost.mjs [rig map seed hour k] (env: WH=874x402 SCALE=2 SITE=dir N=6 PARTS=0) There's no graphics chip here, so the milliseconds are a stand-in: only compare them… |
 | `dev/country.mjs` | fingerprints the big country, so a change can prove it moved nothing: every campaign sheet, the free roam maps, burned and granite, a few jobs' own land. |
 | `dev/creeks.mjs` | creeks: every side creek gets all the way into the one it runs to, the roads still cross them where they were built to, and the water in the picture is the water the tires find. |
+| `dev/dents.mjs` | Hits on the body, done the quick way (towview.js) and done the plain way it used to be done, by pulling the whole body apart. Every triangle has to come out the same, down to the last digit. |
 | `dev/dirt.mjs` | loose ground, checked against people who measured it: sand, gravel and dirt, what a sliding tire does to it, and what it does back. |
 | `dev/drive.mjs` | physics with no picture: does it sit still, move, tow, bend and burn the way it should? node dev/drive.mjs |
 | `dev/drive2.mjs` | part two of drive.mjs: suspensions somebody drew or said, tied corners, cutting brakes |
@@ -199,6 +201,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/mud.mjs` | soft ground, checked against people who measured it: mud, muskeg, deep snow, and the ruts that get left. |
 | `dev/odd.mjs` | sends the robot out on odd jobs, the way they'd come up on the board. |
 | `dev/open.mjs` | Open country: does it all fit together, and does it hold up when you drive it? Only the last part needs a browser. For the rest, a page and a graphics chip that aren't there stand in (fake.mjs). |
+| `dev/pad.mjs` | can you play the whole game with a controller? Xbox on a phone, PlayStation on an SE 2, Switch on a computer, all pretend. About a minute. node dev/pad.mjs [DIR] |
 | `dev/pipes.js` | The page's half of dev/pipes.mjs. Builds an engine, remembers what drew every piece of it, and goes over the pipes: does one run through something solid or through another pipe, does it kink, does it stop… |
 | `dev/pipes.mjs` | Go over the pipes on engines you build. node dev/pipes.mjs check every layout with every header, every way of boosting it, with and without a cooler, the rest picked at random, and every motor in the catalog. |
 | `dev/places.js` | The spots dev/fast.mjs measures, and the ones its pictures are taken from. Same seed, same hour, same place on the road every time, so two runs can be laid side by side. Needs dev/helpers.js. at(): go there. |
