@@ -35,9 +35,15 @@ Tract.wake=function*(o,atlas){const t=new Tract(atlas,o.I,o.J),n=257+2*RIM,x0=t.
   const bins=(s,d)=>{const B=new Array(s.length-1).fill(null);for(let i=0;i<B.length;i++)if(s[i+1]>s[i])B[i]=d.subarray(s[i],s[i+1]);return B};t.bin=bins(o.b0,o.b1);yield;t.wbin=bins(o.w0,o.w1);yield;
   t.dbin=new Map();for(const d of t.decks)for(let j=Math.floor((d.z-d.l-5)/16);j<=Math.floor((d.z+d.l+5)/16);j++)for(let i=Math.floor((d.x-d.l-5)/16);i<=Math.floor((d.x+d.l+5)/16);i++){const k=i*4096+j;t.dbin.has(k)||t.dbin.set(k,[]);t.dbin.get(k).push(d)}t.pbin=new Map();for(const p of t.pads)for(let j=Math.floor((p.z-p.r-14)/32);j<=Math.floor((p.z+p.r+14)/32);j++)for(let i=Math.floor((p.x-p.r-14)/32);i<=Math.floor((p.x+p.r+14)/32);i++){const k=i*4096+j;t.pbin.has(k)||t.pbin.set(k,[]);t.pbin.get(k).push(p)}for(const l of t.logs)l.tract=t;return t};
 
+// the places the crew's keeping, to work out ground from. Only the ones on a second thread bother
+const HELD=new Map();
 const WORKS={
   // one whole sheet
-  *sheet(A,{I,J}){A.tidy();const t=new Tract(A,I,J);yield*t.make();const o=yield*t.pack();return{o,move:t.flatOnes(o)}},
+  *sheet(A,{I,J}){A.tidy();const t=new Tract(A,I,J);yield*t.make();const o=yield*t.pack();HELD.on&&HELD.set(aKey(I,J),structuredClone(o));return{o,move:t.flatOnes(o)}},
+  // a whole Country, the same one the game has, to work out ground from
+  *country(A,{map,seed,told}){const w=new Country(map,seed,told);yield*w.build_();w.g=w.cut=null;HELD.set('all',w);return{o:1,move:[]}},
+  // one square of exact ground, out of a place the crew already knows. K: which sheet
+  *ground(A,{K='all',X,Z,w,h,q}){let L=HELD.get(K);if(L&&!L.dig){const g=Tract.wake(L,A);let r;while(!(r=g.next()).done);HELD.set(K,L=r.value)}if(!L)return{o:null,move:[]};const n=w*h,o={h:new Float32Array(n),s:new Uint8Array(n),w:new Float32Array(n),t:new Uint8Array(n),r:new Uint8Array(n)};for(const _ of L.dig(X,Z,w,h,q,o));return{o,move:Object.values(o).map(a=>a.buffer)}},
   /* a piece of the view, for land too far off to need a sheet: cells i0 to i1 by j0 to j1, q metres apart. For each one how high (h), which way it leans (n), and four bytes about it (b): what kind of country, how thick the trees are, rock, and whether it's water */
   *strip(A,{i0,j0,i1,j1,q,l}){A.tidy();const w=i1-i0,d=j1-j0,W=w+2,h=new Float32Array(W*(d+2)),k=new Float32Array(6),H=new Float32Array(w*d),n=new Uint8Array(w*d*4),b=new Uint8Array(w*d*4),wet=new Uint8Array(W*(d+2)),far=q>40?6:0;A.rough=q>40;
     for(let j=0;j<d+2;j++){for(let i=0;i<W;i++){const o=i+j*W;h[o]=A.coarse((i0+i-1)*q,(j0+j-1)*q,l)-(A.wet?0:far);wet[o]=A.wet?1:0;if(q>40&&i%12===11){A.rough=false;yield j/(d+2);A.rough=true}}A.rough=false;yield j/(d+2);A.rough=q>40}A.rough=false;
@@ -54,18 +60,23 @@ const canopy=(A,x,z,y,st,m)=>{const n1=A.n(x*.0068+5,z*.0068+3)+.3*A.n(x*.02,z*.
 /* Whoever's doing the work: a second thread, when there is one. Until it shows up, or if it never does, the work gets done here a little at a time, in whatever tick gives it.
    ask gives back a slip: {ready, o, err}. Sheets and the view get done in the order they were asked for, and the map gets what's left */
 class Crew{
-  constructor(word,atlas){this.word=word;this.atlas=atlas;this.slips=[];this.no=0;this.now_=null;this.boot()}
-  static FILES=['physics.js','terrain.js','land.js','happen.js','atlas.js','tract.js','survey.js'];
+  constructor(word,atlas){this.word=word;this.atlas=atlas;this.slips=[];this.digs=new Map();this.no=0;this.now_=null;this.boot()}
+  static FILES=['physics.js','terrain.js','land.js','bore.js','happen.js','atlas.js','tract.js','survey.js'];
   async boot(){try{if(typeof Worker!=='function')throw 0;const src=f=>document.querySelector(`script[src^="${f}"]`)?.src||f,text=await Promise.all(Crew.FILES.map(f=>fetch(src(f)).then(r=>{if(!r.ok)throw Error(f);return r.text()})));if(this.gone)return;
-      const u=URL.createObjectURL(new Blob(['class Backcountry{}\n',...text.map(t=>t+'\n;\n'),`let atlas_=null;onmessage=e=>{const m=e.data;try{if(!atlas_||atlas_.word!==m.word)atlas_=new Atlas(m.word);const g=WORKS[m.do](atlas_,m);let r;while(!(r=g.next()).done);postMessage({no:m.no,o:r.value.o},r.value.move)}catch(x){postMessage({no:m.no,err:String(x&&x.stack||x)})}};postMessage({up:1})`],{type:'text/javascript'})),w=new Worker(u);
-      w.onmessage=e=>{const d=e.data;if(d.up){this.w=w;URL.revokeObjectURL(u);if(this.now_){this.now_.run=null;this.now_=null}this.next();return}const s=this.slips.find(s=>s.no===d.no);this.busy=null;if(s){this.slips.splice(this.slips.indexOf(s),1);s.o=d.o;s.err=d.err;s.ready=true;if(d.err)console.error(d.err)}this.next()};w.onerror=e=>{e.preventDefault?.();console.warn('No second thread: '+(e.message||'it stopped'));this.here()};this.maybe=w}catch{this.here()}}
+      const u=URL.createObjectURL(new Blob(['class Backcountry{}\n',...text.map(t=>t+'\n;\n'),`let atlas_=null;HELD.on=1;const Q=[],go=new MessageChannel(),turn=()=>{let k=Q.findIndex(j=>j.m.do==='ground');if(k<0)k=0;const j=Q[k];if(!j)return;const m=j.m,t=performance.now();let r;try{if(m.word&&(!atlas_||atlas_.word!==m.word))atlas_=new Atlas(m.word);j.g??=WORKS[m.do](atlas_,m);do r=j.g.next();while(!r.done&&performance.now()-t<6);if(r.done)postMessage({no:m.no,o:r.value.o},r.value.move)}catch(x){r={done:true};postMessage({no:m.no,err:String(x&&x.stack||x)})}if(r.done)Q.splice(k,1);if(Q.length)go.port2.postMessage(0)};go.port1.onmessage=turn;onmessage=e=>{const m=e.data;if(m.do==='forget'){HELD.delete(m.K);return}Q.push({m});if(Q.length===1)go.port2.postMessage(0)};postMessage({up:1})`],{type:'text/javascript'})),w=new Worker(u);
+      w.onmessage=e=>{const d=e.data;if(d.up){this.w=w;URL.revokeObjectURL(u);if(this.now_){this.now_.run=null;this.now_=null}this.next();return}const D=this.digs.get(d.no);if(D){this.digs.delete(d.no);D.o=d.o;D.ready=true;if(d.err)console.error(d.err);return}const s=this.slips.find(s=>s.no===d.no);this.busy=null;if(s){this.slips.splice(this.slips.indexOf(s),1);s.o=d.o;s.err=d.err;s.ready=true;if(d.err)console.error(d.err)}this.next()};w.onerror=e=>{e.preventDefault?.();console.warn('No second thread: '+(e.message||'it stopped'));this.here()};this.maybe=w}catch{this.here()}}
   // it's not coming, or it quit. Whatever it had goes back in the pile
   here(){this.maybe?.terminate();this.w=this.maybe=this.busy=null}
   ask(job){const s={...job,word:this.word,no:++this.no,ready:false};this.slips.push(s);this.next();return s}
+  // ground to drive on goes ahead of whatever they're in the middle of
+  dig(job){const s={ready:false,o:null},no=++this.no;this.digs.set(no,s);this.w.postMessage({do:'ground',word:this.word,no,...job});return s}
+  forget(K){this.w?.postMessage({do:'forget',K})}
   drop(s){if(s!==this.busy)this.slips=this.slips.filter(q=>q!==s)}
   first(){return this.slips.find(s=>s.do!=='page')||this.slips[0]}
   next(){if(!this.w||this.busy||!this.slips.length)return;const s=this.busy=this.first();const{ready,run,...m}=s;this.w.postMessage(m)}
   tick(ms){if(this.w||this.gone)return;const t=performance.now();while(this.slips.length&&performance.now()-t<ms){const s=this.now_&&this.slips.includes(this.now_)?this.now_:this.now_=this.first(),out=()=>{this.slips.splice(this.slips.indexOf(s),1);this.now_=null;s.run=null;s.ready=true};s.run??=WORKS[s.do](this.atlas,s);try{const r=s.run.next();if(r.done){s.o=r.value.o;out()}}catch(e){console.error(e);s.err=String(e);out()}}}
   free(){this.gone=true;this.w?.terminate();this.maybe?.terminate();this.w=null;this.slips=[]}
 }
+/* a Country's all made before you drive it, so its crew only has the one job: make the same place over again on their side, and from then on work out the ground ahead of you */
+Country.prototype.hire=function(){if(this.hands)return;try{const told=this.told&&structuredClone(this.told),c=this.hands=new Crew(null,null);this.help=c.ask({do:'country',map:this.map,seed:this.seed,told})}catch{this.help=null}};
 if(typeof module!=='undefined')module.exports={WORKS,Crew};

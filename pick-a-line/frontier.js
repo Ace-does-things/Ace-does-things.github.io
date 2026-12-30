@@ -101,7 +101,7 @@ class Frontier extends Backcountry{
       let mask=0;if(L)for(let q=0;q<4;q++){const a=i*2+(q&1),b=j*2+(q>>1);if(!(gap((a+.5)*S/2,(b+.5)*S/2,S/4)<R[L]&&visit(L-1,a,b)))mask|=1<<q}else mask=15;for(let q=0;q<4;q++){const b=t.part[q];if(mask&1<<q&&(!F.intersectsBox(b)||L&&this.hid((b.min.x+b.max.x)/2,(b.min.z+b.max.z)/2,(b.max.x-b.min.x)*.708,b.max.y)))mask&=~(1<<q)}if(mask){t.m.visible=true;const ix=(L<FINE[this.q.land??2]||L>5?this.quarter:this.half)[mask];if(t.g.index!==ix)t.g.setIndex(ix);out.push(t)}return true};
     // from the top. Where the biggest squares aren't in yet, the next size down does what it can. Anywhere close enough to see, it gets made whether there's time or not, because there's nothing behind it but sky
     const go=(L,i,j,must)=>{if(visit(L,i,j,must)||L<6)return;for(let q=0;q<4;q++)go(L-1,i*2+(q&1),j*2+(q>>1),true)},S=8192;for(let j=Math.floor((c.z-15e3)/S);j<=Math.floor((c.z+15e3)/S);j++)for(let i=Math.floor((c.x-15e3)/S);i<=Math.floor((c.x+15e3)/S);i++)go(9,i,j);
-    let all=true;if(live)this.around(p,live+5,(i,j)=>{if(!this.tile(0,i,j,performance.now()-t0<2.5))all=false});if(this.owed&&all){this.owed=false;SHADE.stale=Math.max(SHADE.stale,1)}}
+    let all=true;if(live)this.around(p,live+5,(i,j)=>{if(!this.tile(0,i,j,performance.now()-t0<2.5))all=false});if(this.owed&&all){this.owed=false;SHADE.stale=Math.max(SHADE.stale,1)}if(performance.now()-t0<1.5)this.early(p,R)}
 
   /* ---------- the woods ----------
      The same crowds a Backcountry has. Stand-ins across the valley get planted a square at a time as you come within a mile of it */
