@@ -2,7 +2,7 @@
    shelf are the parts you can bolt on in the garage. The rigs in garage.js are Corin's own, and they only come out with the dev password. */
 "use strict";
 const plainLeaf=(up=3.5,down=5)=>({type:'leaf',up,down});
-/* a truck off the campaign's lot, the way it was when it was new */
+/* a truck off the campaign's lot, the way it was when it was new. The company's steel bumper comes off, so it's wearing the one it was built with */
 const asNew=(id,note,more={})=>{const b=structuredClone(TRUCKS.find(t=>t.id===id).build);delete b.body.patina;delete b.body.door;if(b.body.finish==='flat')delete b.body.finish;return{...b,...more,body:{...b.body,...more.body},story:note}};
 /* after: the job that opens it. line: what you get, in a few words */
 const PLATFORMS=[
@@ -11,9 +11,9 @@ const PLATFORMS=[
     engine:{name:'Jeep 4.0',kind:'gas',hp:190,hpRpm:4750,torque:225,torqueRpm:4000,idle:750,redline:5300,cylinders:6},transmission:{name:'AX-15',kind:'manual',gears:[3.83,2.33,1.44,1,.79],reverse:4.22},transferCases:[{name:'NP231',low:2.72}]}},
   {id:'toyota',after:'first',line:'22R, straight axle, a bed',build:()=>asNew('c-toy','22R, five-speed, straight axle up front. Slow, light, and it’ll outlive you.',{name:'’85 Toyota pickup',body:{color:'#cfc3a4',parts:['mirrors']}})},
   {id:'samurai',after:'first',line:'Tiny. Fits where nothing else does',build:()=>asNew('c-sam','Thirteen hundred cc and a soft top. It weighs about what a big block does.',{name:'’87 Samurai',body:{color:'#8a9aa0'}})},
-  {id:'f150',after:'plugged',price:2100,flaw:'Long. It takes a county road to turn it around.',line:'300 six and a granny gear',build:()=>asNew('unit4','Long bed, bench seat, the 300 six, and a first gear you only use on purpose.',{name:'’84 F-150',body:{color:'#7a4a38',accent:'#d8cbb0'}})},
+  {id:'f150',after:'plugged',price:2100,flaw:'Long. It takes a county road to turn it around.',line:'300 six and a granny gear',build:()=>asNew('unit4','Long bed, bench seat, the 300 six, and a first gear you only use on purpose.',{name:'’84 F-150',body:{color:'#7a4a38',accent:'#d8cbb0',parts:['mirrors']}})},
   {id:'willys',after:'posted',line:'Flat fenders, 60 horsepower',build:()=>asNew('c-willys','Flat fenders, a windshield that folds, and nothing on it you can’t fix with a crescent wrench.',{name:'’51 Willys'})},
-  {id:'suburban',after:'lights',line:'Three-quarter ton, 350',build:()=>asNew('c-sub','Three-quarter ton, 350, four-speed. Seats nine and tows whatever broke.',{name:'’85 Suburban',body:{color:'#54677a',accent:'#d9cdb0'}})},
+  {id:'suburban',after:'lights',line:'Three-quarter ton, 350',build:()=>asNew('c-sub','Three-quarter ton, 350, four-speed. Seats nine and tows whatever broke.',{name:'’85 Suburban',body:{color:'#54677a',accent:'#d9cdb0',parts:['mirrors']}})},
   {id:'carry',after:'overdue',price:4600,flaw:'Forty-two horsepower. You’ll use all of it.',line:'660 cc, 1,565 pounds',build:{name:'’92 Suzuki Carry',story:'A Japanese kei truck. Three cylinders under the seat, a low range, and tires off a wheelbarrow. Less than sixteen hundred pounds.',body:{style:'kei',color:'#dfe0d8',trim:'#2b2d2e',accent:'#6d8a96',nose:20,tail:28,parts:['mirrors']},weight:1565,frontWeight:55,belly:9.5,cgHeight:23,tires:{size:21.5,width:5.7,wheel:12,psi:26,tread:'all',beadlock:false},steerAngle:34,steering:'manual',winch:0,tank:9.5,
     axles:[{name:'Suzuki front',position:0,track:47.4,gear:6.83,diff:'open',steer:1,shaft:1500,weight:110,suspension:{type:'independent',up:3,down:3,spring:'coilover'}},{name:'Suzuki rear',position:73,track:47.2,gear:6.83,diff:'open',shaft:1700,weight:105,suspension:plainLeaf(3,3.5)}],
     engine:{name:'Suzuki 660 three',kind:'gas',hp:42,hpRpm:5500,torque:42,torqueRpm:4500,idle:900,redline:6500,cylinders:3},transmission:{name:'Suzuki four-speed',kind:'manual',gears:[3.82,2.32,1.58,1],reverse:4.85},transferCases:[{name:'Suzuki case',low:1.9}]}},

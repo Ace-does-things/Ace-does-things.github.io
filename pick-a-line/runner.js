@@ -566,7 +566,7 @@ function make(v){const{K,m,W,yr,zf,zl,tall,o,P}=v,TX=W/37.9,TY=tall/50.7,kN=(v.z
   /* ---------- and whatever else the shop has ----------
      The rack, the tent and the fog lights are this truck's own, so nobody else gets to draw them over the top */
   {const o_=v.o.body,name=o_.door,own=['rack','roof tent','fog lights'],has=v.has,bars=rack||tent;
-    if(has.call(v,'bumper')||has.call(v,'winch'))v.plateBumper(Y(24.6),v.zN-.005);
+    if(!v.shelfBumper(Y(22.6),v.zN+.045)&&(has.call(v,'bumper')||has.call(v,'winch')))v.plateBumper(Y(24.6),v.zN-.005);
     const f1=Z(rim('front')[0][0]),d0=Z(rim('door')[0][0]);if(v.has('slider')){const y=v.yr;v.yr=Y(15.4);v.slider(f1-.03,d0+.03);v.yr=y}
     // black flares go over the painted ones, all the way around, and far enough in that no paint shows behind them
     if(v.has('flare'))for(const l of[[...fl.front,...fl.frontLow],[...fl.door,...fl.rear,...fl.rearLow]])add(m.trim,skin([[-.18,.02],[-.12,1.2],[.1,2.1],[.5,2.75],[.95,3.0],[1.04,2.5],[1.07,-1.5]].map(([t,d])=>l.map(([a,b])=>S.at(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,d)))));
