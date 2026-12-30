@@ -41,7 +41,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `land.js` | Big country from a word: two kilometres of drainage, wall to wall. No drawing in here. Rain cuts the hills first, so every draw runs downhill to one creek and the creek runs out the bottom. |
 | `atlas.js` | The lay of a whole world, from one word. No drawing in here. Nothing is stored and nothing has an edge. |
 | `tract.js` | One sheet of open country: two kilometres of it, built from what the atlas says, so it fits the sheets around it on every side. No drawing in here. It's a Country that can sit anywhere. |
-| `survey.js` | The survey crew. Open country gets worked out while you drive, on a second thread, so the game never waits for it. On every big map it works out the exact ground ahead of you too. |
+| `survey.js` | The survey crew. Open country gets worked out while you drive, on a second thread, so the game never waits for it. |
 | `wilds.js` | Open country the way the game sees it: one place, as far as you want to go. No drawing in here. It's a Country with no edge. |
 | `art.js` | The look. A hand-built miniature of a real place: matte paint, soft low sun, earthy colour, and haze that stacks the ridgelines. Shared by rigs, worlds and the garage. Uses the global T (three.js). |
 | `rigview.js` | Draws any build file. Bodies are cut to fit the rig's own wheelbase and tires; everything under them follows the physics. |
@@ -150,6 +150,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | File | What it is |
 |---|---|
 | `dev/above.mjs` | node dev/above.mjs OUT.png word x z span [pixels] [level] open country from straight up, before any roads get built: hills, water, what kind of country, and where roads cross from one sheet to the next. |
+| `dev/ahead.mjs` | node dev/ahead.mjs does the ground get there before you do? |
 | `dev/app.mjs` | node dev/app.mjs end to end check of the website copy on a pretend iPhone, with real touches. Works on a throwaway copy, pictures land in /tmp/app |
 | `dev/axle.mjs` | axles you build: do the numbers match what people have measured, does anything already saved change, do they break and bend when they should, and does the bench work when you press things. |
 | `dev/bare.mjs` | building a truck from a bare frame: do the pieces add up to what real trucks weigh, does it cost what it says, and can you get from two rails to driving it by pressing things. node dev/bare.mjs [DIR]. |
@@ -188,6 +189,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/hand.js` | a careful driver for the campaign. It only knows what the game tells a player: where the goal is, what's on the map, and what it can do when it gets out. |
 | `dev/helpers.js` | things the test pictures need: park the rig part way up the line, let it settle, draw a frame |
 | `dev/high.mjs` | chapter three. node dev/high.mjs the story of all six jobs, both ways through each choice. The truck gets put down where it's headed, so nothing's driven node dev/high.mjs cache,board just those. |
+| `dev/hitch.mjs` | Which frames of a drive take too long, and what they were doing. It drives a road by itself and lists the slow ones, longest first, with what each part took and what ran the most. |
 | `dev/inclaude.mjs` | node dev/inclaude.mjs the same files the way they run inside Claude: saved data, asking Claude for a rig, keys on a desktop |
 | `dev/joined.mjs` | Every truck and every trailer, drawn as one shape (joined.js) and drawn in pieces, laid on top of each other. They have to come out the same. |
 | `dev/keep.mjs` | close the game in the middle of a job, open it again, and see if anything's different. The robot plays each job once and keeps copies of the save along the way. |
@@ -197,6 +199,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/lines.js` | lines across open ground for the test robot. Nobody playing ever sees one. The first spot on each is on a road |
 | `dev/listen.mjs` | node dev/listen.mjs OUT.wav SECONDS "setup js" "js run every frame, t is seconds" what the game actually plays, recorded without speakers. SOLO=worldorskyormusorui to hear one part. Prints loudness as it goes |
 | `dev/mends.mjs` | does a repair's button go away once you've done it? Breaks everything that can break in a job, presses each button in the Get out menu, and looks again. node dev/mends.mjs [DIR] |
+| `dev/menus.mjs` | the menus: Back, settings and Drive are in the same place on every screen, Back goes where you came from, and going in and out of the shop doesn't put the truck together again. |
 | `dev/meter.js` | What a frame asks the graphics chip for, counted at the chip's own door. dev/fast.mjs loads this before the page, so it's there when the game opens its 3D. |
 | `dev/mine.js` | how the game looks to somebody who's put the dev password in: all eleven of Corin's rigs in the garage. It only sets what lab.js already checks against |
 | `dev/mock.js` | tips out of the way so pictures are clean |
@@ -210,6 +213,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/prop.mjs` | node dev/prop.mjs OUT.png "yaw pitch r w yorjs" ... anything that isn't a truck, by itself in the garage's light. |
 | `dev/quality.mjs` | The graphics menu: the lit piece slides the moment you touch it, nothing heavy happens until the menu's shut, and then the picture really is what you picked. node dev/quality.mjs [DIR], under a minute. |
 | `dev/quick.mjs` | Makes any of the tests here run faster without changing one: nothing gets painted on the screen until a test takes a picture. |
+| `dev/reach.mjs` | the long cantilever: a Willys with fifty inches of travel. Does it get there, hold together and drive, and does every cantilever nobody's stretched stay put? node dev/reach.mjs |
 | `dev/reel.mjs` | the loading picture stops drawing ahead of a page that's too busy to take its frames, on an iPhone and on a Mac, and carries on after. node dev/reel.mjs [DIR] In Safari every frame waiting is a copy in memory. |
 | `dev/reverse.mjs` | when does the brake mean back up? Every way you'd press it: hung up, rocking, coming to a stop, coasting to one, stalled on a climb, easing down one, winching. |
 | `dev/revs.mjs` | what over-revving does. No picture: a stock Cherokee and a few you could build, on a flat place and a steep one. node dev/revs.mjs |
@@ -221,8 +225,6 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/shop.mjs` | the benches as things you could build: is every piece touching something that's touching the floor, does anything go through the floor, and is it light enough for an old phone. No browser. |
 | `dev/shot.mjs` | node dev/shot.mjs OUT.png WxH "js step" "js step" ... |
 | `dev/sizes.mjs` | the four things that went wrong at certain window sizes: pause cut off at the bottom, a sliver of a truck by Details, tiny type on a big monitor, and the parts panel over the truck on an upright tablet. |
-| `dev/ahead.mjs` | does the ground get there before you do? Drives a road at any speed and frame rate and says how far ahead the sharp ground is. SAME=forest,open checks the second thread's ground against the game's own. |
-| `dev/hitch.mjs` | which frames of a drive take too long, and what they were doing. PAINT=1 looks for dark ones. |
 | `dev/slid.mjs` | Out in open country the whole picture gets slid back toward zero before it's drawn. Does a truck look the same however far that was? |
 | `dev/slide.js` | for the tests: put a slider that clicks between sizes on the one with this name, and let go of it. False if none of them has it |
 | `dev/smoke.mjs` | engines that breathe, stall and get hurt, and what that looks like out the tailpipe. node dev/smoke.mjs [DIR]. ONLY=paper or game does one part. ONLY=cost prints what the smoke costs to draw |
