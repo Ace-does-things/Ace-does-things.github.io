@@ -34,12 +34,12 @@ class Free extends Win{
     for(;I0<I&&!on(I0,J);)I0++;for(;I1>I&&!on(I1,J);)I1--;const row=l=>{for(let k=I0;k<=I1;k++)if(!on(k,l))return false;return true};while(J0<J&&!row(J0))J0++;while(J1>J&&!row(J1))J1--;a=Math.max(a,edge(I0,1));e=Math.min(e,edge(I1+1,0)+1);b=Math.max(b,edge(J0,1));d=Math.min(d,edge(J1+1,0)+1);return[a,b,e,d]}
   due(x,z){const[a,b,c,d]=this.box(x,z);return a!==this.i0||b!==this.j0||c!==this.i1||d!==this.j1}
   // most squares of ground are all on one sheet. Then they can ask it straight, and it goes a good deal quicker
-  patch(i0,j0,i1,j1){const W=this.C,q=this.q,g=8*q+3,t=W.tract((i0+i1)/2*q,(j0+j1)/2*q);if(t&&i0*q-g>=t.lx-34&&j0*q-g>=t.lz-34&&i1*q+g<=t.lx+ASPAN+34&&j1*q+g<=t.lz+ASPAN+34)this.C=t;try{super.patch(i0,j0,i1,j1)}finally{this.C=W}}
+  who(i0,j0,i1,j1){const W=this.C,q=this.q,g=8*q+3,t=W.tract((i0+i1)/2*q,(j0+j1)/2*q);return t&&i0*q-g>=t.lx-34&&j0*q-g>=t.lz-34&&i1*q+g<=t.lx+ASPAN+34&&j1*q+g<=t.lz+ASPAN+34?t:W}
 }
 
 class Wilds extends Country{
   constructor(word,was){super('open',word);const A=this.atlas=new Atlas(word);this.open_=true;this.p=A.p;this.seedN=hash(A.word+'|open|stones');this.half=Infinity;this.size=ASPAN;this.name=nameOf('open',rng(hash(this.seed+'|open')));this.sheets=new Map();this.waiting=new Map();/* some of it's burned over, and nothing's burning */this.burn=[];this.max=1e5;this.was=was||null;
-    this.crew=new Crew(A.word,A);this.wide=new Vista(16,9,3);this.vast=new Vista(128,8,1);
+    this.crew=this.hands=new Crew(A.word,A);this.wide=new Vista(16,9,3);this.vast=new Vista(128,8,1);
     const via=(k,none)=>({at:(x,z)=>{const t=this.tract(x,z);return t?t[k].at(x,z):none}});for(const[k,v]of[['steep',.4],['flat',0],['hollow',0],['woods',.5],['stand',1],['stony',0]])this[k]=via(k,v);
     // blocks of trees are kept on the sheet they stand on. A block's number says which
     const of=K=>{for(const t of this.sheets.values()){const j0=t.lz/32,i0=t.lx/32,i=Math.floor((K-j0)/4096);if(K-i*4096<j0+64&&i>=i0&&i<i0+64)return t.blocks}};this.blocks={get:K=>of(K)?.get(K),has:K=>!!of(K)?.has(K),set:(K,v)=>of(K)?.set(K,v),delete:K=>of(K)?.delete(K)};
@@ -71,7 +71,7 @@ class Wilds extends Country{
   reach(x,z,r){const o=[];for(let J=Math.round((z-r)/ASPAN);J<=Math.round((z+r)/ASPAN);J++)for(let I=Math.round((x-r)/ASPAN);I<=Math.round((x+r)/ASPAN);I++)o.push([I,J,Math.hypot(Math.max(0,Math.abs(I*ASPAN-x)-AHALF),Math.max(0,Math.abs(J*ASPAN-z)-AHALF))]);return o.sort((a,b)=>a[2]-b[2])}
   want(x,z,vx=0,vz=0){// look a little farther the way you're headed
     const lead=Math.hypot(vx,vz)>2?14:0;for(const[I,J]of this.reach(x+vx*lead,z+vz*lead,AHEAD)){const K=aKey(I,J);if(this.sheets.has(K)||this.waiting.has(K))continue;if(this.sheets.size+this.waiting.size>=MOST)break;this.waiting.set(K,{slip:this.crew.ask({do:'sheet',I,J}),I,J})}
-    let gone=false;const far=(I,J)=>Math.max(Math.abs(I*ASPAN-x),Math.abs(J*ASPAN-z))-AHALF;for(const[K,t]of this.sheets)if(far(t.I,t.J)>KEEP-AHALF){this.sheets.delete(K);if(this.last_===t)this.last_=null;this.onleave?.(t);gone=true}for(const[K,w]of this.waiting)if(far(w.I,w.J)>KEEP-AHALF){this.crew.drop(w.slip);this.waiting.delete(K)}if(gone)this.gather()}
+    let gone=false;const far=(I,J)=>Math.max(Math.abs(I*ASPAN-x),Math.abs(J*ASPAN-z))-AHALF;for(const[K,t]of this.sheets)if(far(t.I,t.J)>KEEP-AHALF){this.sheets.delete(K);this.crew.forget(K);if(this.last_===t)this.last_=null;this.onleave?.(t);gone=true}for(const[K,w]of this.waiting)if(far(w.I,w.J)>KEEP-AHALF){this.crew.drop(w.slip);this.waiting.delete(K)}if(gone)this.gather()}
   // one that's back from the crew gets put together over a few frames
   settle(ms){const t0=performance.now();for(const[K,w]of this.waiting){if(!w.slip.ready)continue;if(w.slip.err){this.waiting.delete(K);continue}w.wake??=Tract.wake(w.slip.o,this.atlas);for(;;){const r=w.wake.next();if(r.done){this.waiting.delete(K);this.sheets.set(K,r.value);this.gather();this.onarrive?.(r.value);return true}if(performance.now()-t0>ms)return true}}return false}
   // the lists other code goes through. Whatever somebody else put in one stays in it
@@ -91,8 +91,8 @@ class Wilds extends Country{
 
   /* call every frame with where you are and how long it may take */
   follow(x,z,ms=2){const t=performance.now(),v=this.pace_??={x,z,t,vx:0,vz:0},dt=(t-v.t)/1e3;if(dt>.4){const k=Math.min(1,dt);v.vx+=((x-v.x)/dt-v.vx)*k;v.vz+=((z-v.z)/dt-v.vz)*k;if(Math.hypot(v.vx,v.vz)>45)v.vx=v.vz=0;v.x=x;v.z=z;v.t=t;this.want(x,z,v.vx,v.vz);this.vast.ask(x,z,this.crew);if(!this.waiting.size){this.wide.ask(x,z,this.crew,this.wide.i1>this.wide.i0?0:128);if(!this.wide.slips&&!this.vast.slips)this.vast.polish(x,z,this.crew)}}
-    this.crew.tick(ms*1.6);if(!this.job){/* a sheet that's come back goes first. It only takes a few milliseconds, and nothing else can go past its edge until it's in */if(this.settle(ms)){this.feel(x,z);return false}const w=this.near.due(x,z)?this.near:this.mid.due(x,z)?this.mid:this.far.due(x,z)?this.far:null;if(w){this.job=w.move(x,z);this.jobOf=w}}
-    const t1=performance.now();this.feel(x,z);if(!this.job)return false;while(performance.now()-t1<ms){if(this.job.next().done){const m=this.jobOf;this.job=null;this.feel(x,z);return m}}return false}
+    this.crew.tick(ms*1.6);if(!this.job){/* a sheet that's come back goes first. It only takes a few milliseconds, and nothing else can go past its edge until it's in */if(this.settle(ms)){this.feel(x,z);return false}const w=this.next_(x,z);if(w)this.start_(w,x,z)}
+    return this.work_(x,z,ms)}
   // is the ground here ready to be driven on?
   ready(x,z,r=60){return this.reach(x,z,r).every(([I,J])=>this.sheets.has(aKey(I,J)))}
   free(){this.crew.free();this.sheets.clear();this.waiting.clear()}

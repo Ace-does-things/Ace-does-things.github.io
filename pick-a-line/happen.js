@@ -27,8 +27,8 @@ Object.assign(Country.prototype,{
   hitsOf(t,f){const o=[];for(const r of this.roads)for(const h of r.hits)if(h.t===t&&(!f||f(h,r)))o.push(h);return o},
 
   /* ---------- new trouble ---------- */
-  harm(r,h){stir();if(typeof r==='number')r=this.roads[r];const p=this.on_(r,h.s);Object.assign(h,{x:h.x??p.x,z:h.z??p.z,ux:p.ux,uz:p.uz,h:p.y,r:r.id,fresh:1});r.hits.push(h);const g=(h.b||1)*2.4+3;for(let i=Math.max(0,Math.floor((h.s-g)/8));i<=Math.min(r.near.length-1,Math.floor((h.s+g)/8));i++)(r.near[i]??=[]).push(h);if(h.t==='scar')this.scars++;if(h.t!=='log'&&h.t!=='bridge')this.ruts.wipe(h.x,h.z,(h.b||1)*1.6+3);return h},
-  heal(h){const r=this.roads[h.r];r.hits=r.hits.filter(x=>x!==h);for(let i=0;i<r.near.length;i++)if(r.near[i]?.includes(h))r.near[i]=r.near[i].filter(x=>x!==h);if(h.t==='scar')this.scars--;if(h.t!=='log'&&h.t!=='bridge'&&h.x!=null)this.ruts.wipe(h.x,h.z,(h.b||1)*1.6+3)},
+  harm(r,h){stir();if(typeof r==='number')r=this.roads[r];const p=this.on_(r,h.s);this.touched.push([p.x,p.z,(h.b||1)*2.4+30]);Object.assign(h,{x:h.x??p.x,z:h.z??p.z,ux:p.ux,uz:p.uz,h:p.y,r:r.id,fresh:1});r.hits.push(h);const g=(h.b||1)*2.4+3;for(let i=Math.max(0,Math.floor((h.s-g)/8));i<=Math.min(r.near.length-1,Math.floor((h.s+g)/8));i++)(r.near[i]??=[]).push(h);if(h.t==='scar')this.scars++;if(h.t!=='log'&&h.t!=='bridge')this.ruts.wipe(h.x,h.z,(h.b||1)*1.6+3);return h},
+  heal(h){const r=this.roads[h.r];{const p=this.on_(r,h.s);this.touched.push([p.x,p.z,(h.b||1)*2.4+30])}r.hits=r.hits.filter(x=>x!==h);for(let i=0;i<r.near.length;i++)if(r.near[i]?.includes(h))r.near[i]=r.near[i].filter(x=>x!==h);if(h.t==='scar')this.scars--;if(h.t!=='log'&&h.t!=='bridge'&&h.x!=null)this.ruts.wipe(h.x,h.z,(h.b||1)*1.6+3)},
   // a tree across a road. r is how fat it is, k how crooked it fell, off how far the middle of it lies to one side
   fell(r,s,{fat=.24,k=0,long=9,off=0}={}){if(typeof r==='number')r=this.roads[r];const p=this.on_(r,s),c=Math.cos(k+1.57),n=Math.sin(k+1.57),ax=p.ux*c-p.uz*n,az=p.uz*c+p.ux*n,l={x:p.x+ax*off,z:p.z+az*off,ax,az,l:long/2,r:fat,road:r.id,s,big:1};this.logs.push(l);const h=this.harm(r,{t:'log',s,a:fat,k,b:1.5});h.log=l;l.hit=h;return h},
   clearLog(h){this.heal(h);this.logs=this.logs.filter(l=>l!==h.log)},
@@ -40,7 +40,7 @@ Object.assign(Backcountry.prototype,{
   *mend_(x,z,r){const w=this.w;for(const W of[w.near,w.mid,w.far]){const q=W.q,a=Math.max(W.i0,Math.floor((x-r)/q)),b=Math.max(W.j0,Math.floor((z-r)/q)),c=Math.min(W.i1,Math.ceil((x+r)/q)+1),d=Math.min(W.j1,Math.ceil((z+r)/q)+1);if(c<=a||d<=b)continue;for(const _ of W.fill(a,b,c,d))yield;if(W!==w.far)this.slid(W)}
     for(const[K,t]of[...this.tiles]){const c=t.ball.center,R=t.ball.radius;if(Math.abs(c.x-x)<r+R&&Math.abs(c.z-z)<r+R){this.tiles.delete(K);t.m.visible=false;this.spare.push(t)}}this.shown=[];this.owed=true;SHADE.stale=Math.max(SHADE.stale,1);w.fine.i0=w.fine.i1=w.fine.j0=w.fine.j1=0;const p=App.sim?.ch.x||[x,0,z];w.feel(p[0],p[2]);this.cuts?.redo(x,z,r);this.at=null;this.sowing=null},
   // ask for a patch to be redone. now: all at once, for when nobody's looking
-  redo(x,z,r,now){stir();const g=this.mend_(x,z,r);if(now||App.re){for(const _ of g){}return}(this.jobs??=[]).push(g)},
+  redo(x,z,r,now){stir();this.w.touched.push([x,z,r+12]);const g=this.mend_(x,z,r);if(now||App.re){for(const _ of g){}return}(this.jobs??=[]).push(g)},
   // trees that aren't there any more
   bareTrees(f,x,z,r){const w=this.w;for(let i=Math.floor((x-r)/32);i<=Math.floor((x+r)/32);i++)for(let j=Math.floor((z-r)/32);j<=Math.floor((z+r)/32);j++){const K=i*4096+j,b=w.blocks.get(K);if(!b)w.block(i,j);const l=w.blocks.get(K),n=l.filter(t=>!f(t));if(n.length===l.length)continue;w.blocks.set(K,n);const L=Math.floor(i/4)*4096+Math.floor(j/4);this.wood.lots.delete(L)}this.wood.at=null;SHADE.stale=Math.max(SHADE.stale,1)},
   // a fir on its side, limbs and all

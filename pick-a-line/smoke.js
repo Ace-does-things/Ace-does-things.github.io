@@ -3,7 +3,7 @@
    lit where the sun gets to it and dark where the rest of the smoke is in the way.
    Soot is black and hangs around. Oil burns blue. Coolant's thick and white. Breath on a cold morning is white too, but it's gone in a second, longer the colder it is.
 
-   It has to stay cheap. A truck that isn't smoking draws nothing, keeps nothing on the graphics chip and is asked about once a frame. When there is smoke, it's one draw. Puffs that have drifted into each other
+   It has to stay cheap. A truck that isn't smoking draws nothing and is asked about once a frame, and one with no motor to burn anything keeps nothing on the graphics chip. When there is smoke, it's one draw. Puffs that have drifted into each other
    become one puff, thin ones get fewer steps, and REACH is the most it's ever allowed: how many looks into the fluff there can be for every dot on the screen, however much smoke there is or where you're standing in it. */
 "use strict";
 // Low, Medium, High and Max: looks for every dot, the most steps through one puff, and the most puffs
@@ -61,14 +61,16 @@ const WIDEN=.25,STREAM=[1,1,.85,.7],FAINT=.022;
 class Smoke{
   constructor(tr){this.tr=tr;this.wx=this.wz=0;this.live=[];this.spare=[];this.pipes=[];this.shown=[];this.cards=null;this.thin=FAINT;this.beat=0;this.v=[0,0,0];this.lamps=[[0,0,0],[0,0,0]];this.quality(tr.q||{})}
   quality(q){[this.reach,this.steps,this.most]=REACH[clamp(q.shade??2,0,3)]}
-  // what goes on the graphics chip. None of it's there until there's something to draw, or a truck that's likely to need it
+  // what goes on the graphics chip. None of it's there until there's something to draw, or a truck with a tailpipe
   ready(){if(this.cards)return this.cards;const N=this.N=64,g=this.g=new T.InstancedBufferGeometry(),b=this.b=new T.InstancedInterleavedBuffer(new Float32Array(N*20),20);b.setUsage(T.DynamicDrawUsage);this.sent={start:0,count:0};
     g.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);['a','b','c','d','e'].forEach((k,i)=>g.setAttribute(k,new T.InterleavedBufferAttribute(b,4,i*4)));g.instanceCount=0;const v=()=>({value:new T.Vector3()});
     this.u={fluff:{value:Smoke.fluff??=fluff()},haze:v(),sun:v(),sky:v(),dirt:v(),lamp:{value:new T.Vector3(1,.10,.045)},air:{value:AIR},dot1:{value:.002}};
     const c=this.cards=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,premultipliedAlpha:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,uniforms:this.u,vertexShader:SMOKE_V,fragmentShader:SMOKE_F}));
     c.frustumCulled=false;c.renderOrder=6;c.visible=false;c.matrixAutoUpdate=false;this.tr.scene.add(c);this.light();App.gl.initTexture(Smoke.fluff);App.gl.compile(c,App.cam,this.tr.scene);return c}
-  // while the map's still loading: a truck that's likely to smoke gets it all put together now, so the first puff isn't the one that waits. That's a diesel, one that's already hurt, or any of them when it's cold out
-  static warm(tr,sim){if(Math.min(sim.amb,mercury(tr.L,App.map))<12||sim.oily>0||sim.units.some(e=>e.u.lungs&&(e.u.lungs.D||e.bent||e.blown)))(tr.smoke??=new Smoke(tr)).ready()}
+  // while the map's still loading: anything with a tailpipe gets it all put together now, so the first puff isn't the one that waits. It takes a tenth of a second, which is six frames, and sooner or later they all smoke
+  static warm(tr,sim){if(sim.units.some(e=>e.u.lungs))(tr.smoke??=new Smoke(tr)).ready()}
+  // one speck of it, too small to see, for the loading screen to draw (Trail.rehearse)
+  speck(on){if(this.cards){this.cards.visible=on;this.g.instanceCount=on?1:0}}
   // the same sun and sky everything else is standing in
   light(){const L=this.L=this.tr.L,k=1/Math.PI,on=(u,h,s)=>u.value.set(...lin(h).map(v=>v*s));on(this.u.haze,L.haze,1);on(this.u.sun,L.sun,L.key*k*1.15);on(this.u.sky,L.over,L.fill*k*1.5);on(this.u.dirt,L.under,L.fill*k*1.1);sunny(Smoke.fluff,SUN)}
   // every number a puff needs, there from the start. Nothing gets made while you're driving

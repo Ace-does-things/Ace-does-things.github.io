@@ -41,7 +41,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `land.js` | Big country from a word: two kilometres of drainage, wall to wall. No drawing in here. Rain cuts the hills first, so every draw runs downhill to one creek and the creek runs out the bottom. |
 | `atlas.js` | The lay of a whole world, from one word. No drawing in here. Nothing is stored and nothing has an edge. |
 | `tract.js` | One sheet of open country: two kilometres of it, built from what the atlas says, so it fits the sheets around it on every side. No drawing in here. It's a Country that can sit anywhere. |
-| `survey.js` | The survey crew. Open country gets worked out while you drive, on a second thread, so the game never waits for it. |
+| `survey.js` | The survey crew. Open country gets worked out while you drive, on a second thread, so the game never waits for it. On every big map it works out the exact ground ahead of you too. |
 | `wilds.js` | Open country the way the game sees it: one place, as far as you want to go. No drawing in here. It's a Country with no edge. |
 | `art.js` | The look. A hand-built miniature of a real place: matte paint, soft low sun, earthy colour, and haze that stacks the ridgelines. Shared by rigs, worlds and the garage. Uses the global T (three.js). |
 | `rigview.js` | Draws any build file. Bodies are cut to fit the rig's own wheelbase and tires; everything under them follows the physics. |
@@ -221,6 +221,8 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/shop.mjs` | the benches as things you could build: is every piece touching something that's touching the floor, does anything go through the floor, and is it light enough for an old phone. No browser. |
 | `dev/shot.mjs` | node dev/shot.mjs OUT.png WxH "js step" "js step" ... |
 | `dev/sizes.mjs` | the four things that went wrong at certain window sizes: pause cut off at the bottom, a sliver of a truck by Details, tiny type on a big monitor, and the parts panel over the truck on an upright tablet. |
+| `dev/ahead.mjs` | does the ground get there before you do? Drives a road at any speed and frame rate and says how far ahead the sharp ground is. SAME=forest,open checks the second thread's ground against the game's own. |
+| `dev/hitch.mjs` | which frames of a drive take too long, and what they were doing. PAINT=1 looks for dark ones. |
 | `dev/slid.mjs` | Out in open country the whole picture gets slid back toward zero before it's drawn. Does a truck look the same however far that was? |
 | `dev/slide.js` | for the tests: put a slider that clicks between sizes on the one with this name, and let go of it. False if none of them has it |
 | `dev/smoke.mjs` | engines that breathe, stall and get hurt, and what that looks like out the tailpipe. node dev/smoke.mjs [DIR]. ONLY=paper or game does one part. ONLY=cost prints what the smoke costs to draw |
