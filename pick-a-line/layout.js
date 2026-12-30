@@ -25,8 +25,23 @@ const Lay={
     if(c.contains('spec')){const q=$('sheet'),up=H>W;/* where it ends up, not where it is on the way */return up?[0,top,W,H-q.offsetHeight*z]:[0,top,W-q.offsetWidth*z,H-14]}
     const s=box($('shelf')),n=box($('nums'));return s.left>W*.4?[n.right*.7,top,s.left,H-12]:[W>H?n.right*.7:0,top,W,W>H?s.top-10:n.top]},
 
+  /* ---------- the way back ----------
+     Back's the same button in the same corner of every screen (.bk), and it takes you to the screen you were just on.
+     up is where the garage and Where to were opened from, when that wasn't the opening screen */
+  up:{garage:'',trip:''},
+  signs(){const B=document.body.classList;$('back0').lastElementChild.textContent=B.contains('spec')?'Garage':this.up.garage?'Back':'Home';$('tripback').lastElementChild.textContent=this.up.trip?'Garage':'Home'},
+  bk(t,go){const b=el('button',{type:'button',class:'bk',on:{click:go}},document.createElementNS('http://www.w3.org/2000/svg','svg'),el('span',{textContent:t})),s=b.firstChild;s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.innerHTML='<path d="M14.5 5.5L8 12l6.5 6.5"/>';return b},
+  // out of the garage: off the details, back to Where to if that's what sent you here for another truck, or home
+  out(){if(document.body.classList.contains('spec'))this.spec(false);else if(this.up.garage){this.up.garage='';this.trip(true)}else App.toTitle()},
+  // The garage and Where to are the same place with different panels up, so there's no curtain between them
+  toTrip(){if(this.up.garage)this.up.garage='';else this.up.trip='garage';this.trip(true)},
+  offTrip(){if(this.up.trip){this.up.trip='';this.trip(false)}else App.toTitle()},
+  toRigs(){if(this.up.trip)this.up.trip='';else this.up.garage='trip';this.trip(false)},
+  // what's on a page comes up softly when you turn to it
+  soft(e){if(e.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)e.animate([{opacity:.25},{opacity:1}],{duration:150,easing:'ease-out'})},
+
   /* ---------- where to ---------- */
-  trip(on){document.body.classList.toggle('trip',on);$('trip').hidden=!on;if(on){this.spec(false);this.places()}App.frameRig()},
+  trip(on){this.signs();document.body.classList.toggle('trip',on);$('trip').hidden=!on;if(on){this.spec(false);this.places()}App.frameRig()},
   // the list gets redrawn whenever the place or the hour changes, so the pictures get put back after it
   later(){cancelAnimationFrame(this.q);this.q=requestAnimationFrame(()=>this.places())},
   // A phone's tiles are short and wide, so those get a view that was taken that way. The same few pictures go back up every time, so nothing blinks when you pick one
@@ -48,7 +63,7 @@ const Lay={
     if(!/red|yard/.test(k))for(let i=0;i<{forest:17,open:11,burn:15,granite:5,idaho:8,snow:8}[k];i++){const x=R()*W,h=H*(.2+.24*R()),y=H*(.8+.16*R());g.fillStyle=k==='burn'?'#231f1d':k==='granite'?'#b98f3e':blend('#2c4038',land,.25*R());if(k==='burn')g.fillRect(x,y-h*1.2,2.4,h*1.2);else{g.beginPath();g.moveTo(x-h*.24,y);g.lineTo(x,y-h);g.lineTo(x+h*.24,y);g.fill()}}},
 
   /* ---------- the garage ---------- */
-  spec(on){document.body.classList.toggle('spec',on);App.frameRig(true);if(on)Photo.soon(420)},
+  spec(on){document.body.classList.toggle('spec',on);this.signs();App.frameRig(true);if(on)Photo.soon(420)},
   nums(){const S=Shop.S,o=Shop.o,h=Shop.hurt(),raw=!!o.todo;$('depart').lastElementChild.textContent=!raw?'Drive':Bare.left(o).join()==='name'?'Name it':'Keep building';$('tobuild').hidden=raw;$('nums').replaceChildren(...(raw?[[n0(Bare.sofar(o)),'Pounds so far'],Bare.tally(o)]:[[n0(S.crawl)+':1','Crawl ratio'],[n1(Math.min(S.clear,S.clearRear))+' in',underOf(o)],[n0(o.weight),'Pounds'],[n0(built(o.engine).hp),'Horsepower']]).map(([b,s])=>el('div',{},el('b',{class:'num',textContent:b}),el('span',{textContent:s}))));$('details').classList.toggle('hurt',!!h);$('details').lastElementChild.textContent=h?'Damaged':'Details'},
 
   /* ---------- changing a truck ----------
@@ -57,7 +72,7 @@ const Lay={
   SHORT:{frame:'Frame',tires:'Tires',stance:'Stance','axle-f':'Front','axle-r':'Rear','susp-f':'Front','susp-r':'Rear',engine:'Motor',gears:'Gearing',bolts:'Bolt-ons',body:'Paint and body'},
   parts(s){const o=Shop.o,G=groupsOf(o),raw=!!o.todo,mark=l=>raw&&l.some(k=>k==='frame'||k in Bare.STEPS)?{'data-need':l.some(k=>Bare.needs(o,k))?'y':'n'}:{};$('bslots').replaceChildren(...G.map(([id,n,l,d])=>{const v=document.createElementNS('http://www.w3.org/2000/svg','svg'),on=!!s&&l.includes(s.id);v.setAttribute('viewBox','0 0 24 24');v.setAttribute('aria-hidden','true');v.innerHTML=d;return el('button',{type:'button','aria-pressed':on,...mark(l),on:{click:()=>Bench.pick(on?null:raw&&l.find(k=>Bare.needs(o,k))||l.find(k=>k===this.last?.[id])||l[0])}},v,el('span',{textContent:n}))}));
     const g=s&&G.find(g=>g[2].includes(s.id)),two=$('bpair');two.hidden=!g||g[2].length<2||!!Bench.draw;if(g)(this.last??={})[g[0]]=s.id;if(!two.hidden)two.replaceChildren(...g[2].map(id=>el('button',{type:'button',textContent:this.SHORT[id],'aria-pressed':id===s.id,...mark([id]),on:{click:()=>id!==s.id&&Bench.pick(id)}})))},
-  back(t){$('bdone').lastElementChild.textContent=t||(Bench.slot?Shop.o.todo?'The list':'Whole truck':Career.on?'Camp':'Garage')},
+  back(t){$('bdone').lastElementChild.textContent=t||(Bench.slot?Shop.o.todo?'The list':'Truck':Career.on?'Camp':'Garage')},
   // up one step: out of the motor, off the part, then out of the shop
   step(){if(!inRoom()&&Bench.slot)Bench.pick(null);else Bench.close()},
 
@@ -73,8 +88,8 @@ const Lay={
 
   /* ---------- settings, one subject at a time ---------- */
   tab:'Sound',SIGNS:{Sound:'horn',Graphics:'eye',Controls:'wheel',Progress:'steps',Layout:'panes'},
-  settings(S,shut){const names=Object.keys(S);if(!S[this.tab])this.tab=names[0];const at=$('gfxbox').querySelector('.sbody')?.scrollTop,same=this.shown===this.tab;this.shown=this.tab;
-    $('gfxbox').replaceChildren(el('div',{class:'shead'},el('h2',{id:'gfxh',textContent:'Settings'}),el('button',{type:'button',textContent:'Done',on:{click:shut}})),el('nav',{class:'snav','aria-label':'Settings'},names.map(n=>el('button',{type:'button','aria-pressed':n===this.tab,on:{click:()=>{this.tab=n;App.settings(true)}}},Hands.svg(this.SIGNS[n]),n)),el('button',{type:'button',class:'out_',on:{click:e=>Book.open(null,e.currentTarget)}},Hands.svg('book'),'Manual')),el('div',{class:'sbody'},S[this.tab]().filter(Boolean)));if(same)$('gfxbox').querySelector('.sbody').scrollTop=at},
+  settings(S,shut){const names=Object.keys(S);if(!S[this.tab])this.tab=names[0];const at=$('gfxbox').querySelector('.sbody')?.scrollTop,same=this.shown===this.tab;this.shown=this.tab;$('gfxback').onclick=shut;
+    $('gfxbox').replaceChildren(el('nav',{class:'snav','aria-label':'Settings'},names.map(n=>el('button',{type:'button','aria-pressed':n===this.tab,on:{click:()=>{this.tab=n;App.settings(true)}}},Hands.svg(this.SIGNS[n]),n)),el('button',{type:'button',class:'out_',on:{click:e=>Book.open(null,e.currentTarget)}},Hands.svg('book'),'Manual')),el('div',{class:'sbody'},S[this.tab]().filter(Boolean)));const b=$('gfxbox').querySelector('.sbody');if(same)b.scrollTop=at;else this.soft(b)},
 
   /* ---------- gauges that wait until they're needed ---------- */
   // One bump isn't leaning. It has to add up to Dash.WAIT seconds before they come out, and then they stay 4 seconds past the last of it.
@@ -83,7 +98,7 @@ const Lay={
     const p=D.pitch||0,r=D.roll||0,lean=Math.abs(p)>9||Math.abs(r)>7,now=s.axles.some(a=>a.locked)||Dash.steeps(p,r,Shop.S.back,Shop.S.tip).some(l=>l>0);
     this.sum=clamp((this.sum||0)+(lean?dt:-dt),0,Dash.WAIT);const out=t-this.t<4000;if(now||lean&&(out||this.sum>=Dash.WAIT))this.t=t;document.body.classList.toggle('lean',t-this.t<4000)},
 
-  wire(){App.onmode=(was=>m=>{was?.(m);if(m!=='garage'||document.body.classList.contains('trip')){document.body.classList.remove('trip');$('trip').hidden=true}if(m!=='garage')document.body.classList.remove('spec')})(App.onmode);
-    $('details').onclick=()=>this.spec(true);$('undetail').onclick=()=>this.spec(false);$('depart').onclick=()=>Shop.o.todo?Shop.onward():App.toWhere();$('tripset').onclick=e=>App.settings(true,e.currentTarget);$('tripback').onclick=()=>App.toTitle();$('taking').onclick=()=>{this.trip(false)};setInterval(()=>this.watch(),300)}
+  wire(){App.onmode=(was=>m=>{was?.(m);if(m!=='garage'||document.body.classList.contains('trip')){document.body.classList.remove('trip');$('trip').hidden=true}if(m!=='garage'){document.body.classList.remove('spec');this.up.garage=this.up.trip='';this.signs()}})(App.onmode);
+    $('details').onclick=()=>this.spec(true);$('back0').onclick=()=>this.out();$('depart').onclick=()=>Shop.o.todo?Shop.onward():this.toTrip();$('tripset').onclick=e=>App.settings(true,e.currentTarget);$('tripback').onclick=()=>this.offTrip();$('taking').onclick=()=>this.toRigs();setInterval(()=>this.watch(),300)}
 };
 Lay.load();Lay.big();addEventListener('resize',()=>Lay.big());addEventListener('DOMContentLoaded',()=>Lay.wire());
