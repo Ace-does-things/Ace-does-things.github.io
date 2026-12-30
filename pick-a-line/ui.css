@@ -22,7 +22,7 @@
  --sl:env(safe-area-inset-left);--sr:env(safe-area-inset-right); /* controls.js trims whichever end of the phone has no island */
  --it:max(12px,var(--st));--ir:max(12px,var(--sr));--ib:max(12px,env(safe-area-inset-bottom));--il:max(12px,var(--sl));
  --dusk:linear-gradient(#14181ad1,#14181a94 52%,#14181a00)} /* behind a title that sits on the 3D picture */
-:root.lights{--tb:calc(38px/var(--z,1))}
+:root.lights{--tb:calc(30px/var(--z,1))}
 @font-face{font-family:Overpass;src:url(fonts/overpass.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:Saira;src:url(fonts/saira.woff2) format("woff2");font-weight:400 800;font-stretch:62% 100%;font-display:swap}
 @font-face{font-family:"Permanent Marker";src:url(fonts/permanent-marker.woff2) format("woff2");font-display:swap}
