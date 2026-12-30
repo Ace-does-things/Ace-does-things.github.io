@@ -149,7 +149,6 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 
 | File | What it is |
 |---|---|
-| `dev/_g.mjs` | somebody who's just started, in the garage, pressing everything: nothing that can be pressed should leave you with a rig you can't keep, and every page can be put back. node dev/garage.mjs [DIR] |
 | `dev/above.mjs` | node dev/above.mjs OUT.png word x z span [pixels] [level] open country from straight up, before any roads get built: hills, water, what kind of country, and where roads cross from one sheet to the next. |
 | `dev/app.mjs` | node dev/app.mjs end to end check of the website copy on a pretend iPhone, with real touches. Works on a throwaway copy, pictures land in /tmp/app |
 | `dev/axle.mjs` | axles you build: do the numbers match what people have measured, does anything already saved change, do they break and bend when they should, and does the bench work when you press things. |
