@@ -309,8 +309,8 @@ The Panhandle goes under snow and the company needs money, so you follow it.
 
 Twenty-nine hundred miles, starting where Walt did. No jobs now. Legs. You choose the machine, the crew, the fuel and what gets left on the dock.
 
-1. **Mile 0** · Load for nine days. You'll be wrong about something.
-2. **The float** · It looks like a field. It's a lake with grass on it.
+1. **Mile 0** · Load for nine days. You'll be wrong about something. *(Its song is in: `Score.cue('mile-0')` as you pull out of the yard.)*
+2. **The float** · It looks like a field. It's a lake with grass on it. *(Its song comes on by itself once there's muskeg under you.)*
 3. **Barge** · The river's a quarter mile wide and the barge is on the other side.
 4. **Bug season** · A crew member's sick. The clinic's back the way you came. Cole's a day behind you.
 5. **Burned country** · Forty miles of standing dead trees in a rising wind.
@@ -318,7 +318,7 @@ Twenty-nine hundred miles, starting where Walt did. No jobs now. Legs. You choos
 
 #### Chapter 7. Ice (January, the Mackenzie delta)
 
-1. **Four inches** · Holds a person. Eight holds a car. You weigh what you weigh.
+1. **Four inches** · Holds a person. Eight holds a car. You weigh what you weigh. *(The ice road's song is in: `Score.cue('forty-below')`.)*
 2. **Overflow** · Water on top of the ice, under the snow, at forty below. Don't stop. Really don't.
 3. **Nuvik** · The ice road is two weeks shorter than last year. The store's empty. Agnes needs nine tons and you can carry one.
 4. **Dark** · The sun went down in November. Everything you know about reading ground, with none of the light.
