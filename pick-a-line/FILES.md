@@ -214,13 +214,14 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/roads.mjs` | does every bridge meet its road, every road the one it runs into, and is there a wall across any of them, on all forty sheets, June's six up high and a handful of other words? |
 | `dev/room.mjs` | the engine room, on a pretend phone: open it, change things, dyno it for real, hear it, save it, drive it, and buy one in the campaign. node dev/room.mjs [DIR]. ONLY=room, none or camp does one part |
 | `dev/same.mjs` | Drives the same drives with the physics as it is now and the physics as it was, and wants the same numbers to the last digit. No browser. node dev/same.mjs [what to compare with, a commit or a branch. |
-| `dev/score.mjs` | node dev/score.mjs which song plays when: gravel, a day off, the survey cap, night, rain, June on the radio, and the quiet after a song ends |
+| `dev/score.mjs` | node dev/score.mjs which song plays when: gravel, a day off, the survey cap, night, rain, June on the radio, the quiet after a song ends, no signal, and where every song that isn't made yet will go |
 | `dev/sheets.mjs` | Reads the forty sheets the way a surveyor would and writes down what's on each one, so the job board can talk about a place without having to build it first. |
 | `dev/shop.mjs` | the benches as things you could build: is every piece touching something that's touching the floor, does anything go through the floor, and is it light enough for an old phone. No browser. |
 | `dev/shot.mjs` | node dev/shot.mjs OUT.png WxH "js step" "js step" ... |
 | `dev/sizes.mjs` | the four things that went wrong at certain window sizes: pause cut off at the bottom, a sliver of a truck by Details, tiny type on a big monitor, and the parts panel over the truck on an upright tablet. |
 | `dev/slide.js` | for the tests: put a slider that clicks between sizes on the one with this name, and let go of it. False if none of them has it |
 | `dev/smoke.mjs` | engines that breathe, stall and get hurt, and what that looks like out the tailpipe. node dev/smoke.mjs [DIR]. ONLY=paper or game does one part. ONLY=cost prints what the smoke costs to draw |
+| `dev/songs.mjs` | node dev/songs.mjs do songs stay out of the first download? The website copy: a new phone, a song's first play, the same song with no signal, and a phone that had the last version. |
 | `dev/stack.mjs` | Follow every stack from the motor to the tip. |
 | `dev/start.mjs` | a brand new player: one stock Cherokee, everything else earned, and starting over. Then an old phone that already has versions of Corin's rigs on it. node dev/start.mjs [DIR] |
 | `dev/stays.mjs` | what's gone stays gone: gear you used up, a gearbox you broke, the land from a job you finished, and the words painted on a truck. And hitting your first tree doesn't stop the picture. node dev/stays.mjs [DIR] |
@@ -259,7 +260,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/sound/northline.py` | THE NORTH LINE. The campaign's theme, written to picture: python3 dev/sound/northline.py -> /tmp/northline.npy and /tmp/northline.m4a C sharp minor, 80 to the minute, so a bar is three seconds and every cut in… |
 | `dev/sound/northline_fx.py` | The sounds under the opening film, laid to picture from the game's own library: python3 dev/sound/northline_fx.py -> /tmp/northline-fx.npy Kept apart from the music, so a new take of the theme can go in… |
 | `dev/sound/real.py` | Recorded-sounding pieces made with ElevenLabs, cleaned up and set to sit where the old ones sat. sounds.py asks here first and only makes a sound from scratch if there's nothing here. |
-| `dev/sound/songs.py` | Corin's Suno takes of the driving score, made ready for the game: python3 dev/sound/songs.py -> sound/<name>.mp4 Only level, rumble and the ends are touched. When each one plays is in score.js. |
+| `dev/sound/songs.py` | Corin's Suno takes of the score, made ready for the game: python3 dev/sound/songs.py NAME TAKE -> sound/NAME.mp4, and score.js knows it's there Only level, rumble and the ends are touched. |
 | `dev/sound/sounds.py` | The sound library, everything that isn't music: python3 dev/sound/sounds.py -> sound/*.mp4 and sound/library.json Engines and buttons are made from scratch here. |
 | `dev/sound/theme.py` | LOW RANGE. The main theme for Pick a line. E major, 84 to the minute, with a lope. The guitar part is real: E shapes slid up the neck with the top two strings left open, so a person could play it. |
 | `dev/film/cut.py` | Cut the opening film together: python3 dev/film/cut.py SHOTS_DIR [WATCH.mp4] SHOTS_DIR is where film.mjs roll put the shots. Run dev/sound/northline_fx.py first for the sounds. |
