@@ -294,6 +294,7 @@ How felling works, in three files:
 - Trees really lean now, in the picture too (`leant` in `trail.js`). What you see is what you cut for.
 - [x] Land that keeps going, for free roam. How it's put together: "Open country", further down
 - [x] Faster at every quality level, and a level above Max called Ultra. In thick woods with a trailer on, draws a frame went from 110 to 64 at Low, 148 to 83 at Medium, 159 to 98 at High, 167 to 103 at Max, and memory on the graphics chip from 117 to 52 MB at Low, 128 to 78 MB at Medium, 144 to 93 MB at High, 146 to 94 MB at Max. The pictures come out the same. How it works, and what not to undo, is under "Speed, and the level above Max"
+- [x] The graphics menu's buttons slide on a phone. The pick's saved right away, and the picture changes once the menu's shut, where a hitch doesn't land on the button (`App.pickGfx`, `App.settle`). Truck photos wait for the menu too
 - [ ] Ten minutes on a real iPhone SE 2, which nobody's done yet
 
 ## Two lists from Dec 26 and 27
@@ -499,6 +500,7 @@ Draws are what's on the screen plus the shadow of whatever moves, which is drawn
 - `node dev/boost.mjs` turbos and blowers: every lift of the pedal is heard, right away and at the same strength, flutter swells and fades, it goes quiet, and an old phone still gets it. Run it when `wind.js` or the end of `mill.js` changes
 - `node dev/grit.mjs` tires on every kind of ground, and the truck: it's all there, it goes quiet when you stop, it never comes around in a loop, it lets go of memory, and an old phone still gets something. Run it after `python3 dev/sound/grit.py`, or when `grit.js` changes
 - `node dev/edge.mjs` the seam where a big map's real land stops: 480 views on six maps, and no sky through the land in any of them. Run it when `beyond()` or the ground tiles change
+- `node dev/quality.mjs` the graphics menu, under a minute: the lit piece slides, nothing heavy happens until the menu's shut, and then the picture is what you picked
 - `node dev/upclose.mjs` what's right next to the camera, about four minutes: not one dot goes empty as a plain one turns into a fine one, nothing's missing in the thickest trees there are at any graphics setting, a drive costs next to nothing, and every paint is mixed before the loading screen lifts. Run it when the trees, the plants or the ground's paint change. `ONLY=wood` or `ONLY=limits` does a part
 - `node dev/shot.mjs OUT.png 874x402 "go('monster','idaho','cedar')"` pictures
 - `node dev/prop.mjs OUT.png ".6 .14 2.1 3 1.5|B.leftovers('cabin',0,0,0)"` one thing by itself in the garage's light, and how many triangles it is. `node dev/land.mjs` the same out in the real country, from a camera that goes anywhere
