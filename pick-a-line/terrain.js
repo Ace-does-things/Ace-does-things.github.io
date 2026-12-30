@@ -1,7 +1,9 @@
 /* Worlds from a seed. Same map and seed, same mountain, every time. No drawing in here either.
    The land is a mesh of loose triangles 25 cm across. Physics feels a 12.5 cm copy of those same triangles, so what you see is what the tire touches. */
 "use strict";
-const MAP=256,CELL=.25,GN=MAP/CELL,GW=GN+1,FN=GN*2,FW=FN+1,FC=CELL/2,HALF=MAP/2;
+/* The |0 matters more than anything else in here. Divide by .25 and the answer's a whole number, but it's kept the way a decimal is, and so is everything worked out from it. Safari sees that used to look something up in a list and gives up on running the code at full speed,
+   and the truck asks for the ground under it thousands of times a second. Without the |0 the physics takes four times as long and so does the land */
+const MAP=256,CELL=.25,GN=MAP/CELL|0,GW=GN+1,FN=GN*2,FW=FN+1,FC=CELL/2,HALF=MAP/2;
 const ROCK=0,DIRT=1,SAND=2,DUFF=3,MUD=4,SNOW=5,WOODS=6,GRAVEL=7,CONCRETE=8,ICE=9,GRASS=10; // GRASS drives like dirt with a little less bite
 SURF[GRASS]={name:'grass',mu:.64,rr:.045};for(const k in TREAD)TREAD[k][GRASS]=TREAD[k][DUFF];BELT.mu[GRASS]=1.2;BELT.rr[GRASS]=.047; // and the same for a track, or it locks up solid on the first green spot
 const MAPS={
@@ -13,6 +15,8 @@ const MAPS={
   red:{name:'Red rock',tag:'Ledges, slickrock and sand',peak:44},
   snow:{name:'Snow pass',tag:'Low grip, deep drifts',peak:27},
   yard:{name:'Test yard',tag:'Ramp, ledges, twister and hills',peak:0}};
+// how often building the land stops to let the page do something else. A computer has a big loading picture to keep moving, so there it's four times as often
+const BREATHS=typeof matchMedia==='function'&&!matchMedia('(pointer:coarse)').matches?4:1;
 const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.codePointAt(0);h=Math.imul(h,16777619)}return h>>>0},rng=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const smooth=(a,b,x)=>{x=x<=a?0:x>=b?1:(x-a)/(b-a);return x*x*(3-2*x)};
 const WORDS=['Cedar','Tamarack','Granite','Lookout','Copper','Hemlock','Badger','Larkspur','Kettle','Juniper','Saddle','Thunder','Miner','Cutthroat','Ponderosa','Blackwell','Elkhorn','Sagebrush','Hoodoo','Whiskey'],ENDS=['Ridge','Knob','Point','Butte','Mountain','Hump','Peak','Dome'];
@@ -214,7 +218,7 @@ class World{
         // a gentle pad to start on, and room to park at the top
         if(near<1){const f=this.padH??=this.macro(this.start.x,this.start.z);y=f+(y-f)*near;if(near<.6&&m!=='red'&&m!=='snow')s=this.n(x*.3,z*.3)>0?DIRT:GRASS}
         if(pk<9){const f=this.sumH??=Math.max(this.macro(this.sum.x,this.sum.z),MAPS[m].peak*.93),q=smooth(3.5,9,pk);y=f+(y-f)*q}
-        h[k]=y;S[k]=s}if(j%64===0)yield .02+.33*j/GW}}
+        h[k]=y;S[k]=s}if(j%(64/BREATHS)===0)yield .02+.33*j/GW}}
 
   /* boulders: chunky blocks cut by flat planes, dropped on the hill */
   stamp(cx,cz,r,ht,flat=.3,surf=ROCK){const R=this.R,h=this.h,ci=(cx+HALF)/CELL,cj=(cz+HALF)/CELL,q=Math.ceil(r*1.35/CELL),i0=Math.max(1,Math.floor(ci-q)),i1=Math.min(GN-1,Math.ceil(ci+q)),j0=Math.max(1,Math.floor(cj-q)),j1=Math.min(GN-1,Math.ceil(cj+q));if(i0>=i1||j0>=j1)return;
@@ -255,11 +259,11 @@ class World{
     this.rate={steep,ledge:ledge*39.37,length:len,score:clamp(Math.round((steep-13)*.24+(ledge*39.37-7)*.26+(this.map==='snow'?2:0)),1,10)}}
 
   /* soft shadow in the creases */
-  growAO(){const h=this.h,b=new Float32Array(GW*GW),t=new Float32Array(GW*GW),q=5,w=2*q+1;for(let j=0;j<GW;j++){let s=0;for(let i=-q;i<=q;i++)s+=h[clamp(i,0,GN)+j*GW];for(let i=0;i<GW;i++){t[i+j*GW]=s/w;s+=h[Math.min(GN,i+q+1)+j*GW]-h[Math.max(0,i-q)+j*GW]}}for(let i=0;i<GW;i++){let s=0;for(let j=-q;j<=q;j++)s+=t[i+clamp(j,0,GN)*GW];for(let j=0;j<GW;j++){b[i+j*GW]=s/w;s+=t[i+Math.min(GN,j+q+1)*GW]-t[i+Math.max(0,j-q)*GW]}}
+  growAO(){const h=this.h,b=new Float32Array(GW*GW),t=new Float32Array(GW*GW),q=5,w=2*q+1;for(let j=0;j<GW;j++){let s=0;for(let i=-q;i<=q;i++)s+=h[clamp(i,0,GN)+j*GW];for(let i=0;i<GW;i++){t[i+j*GW]=s/w;s+=h[Math.min(GN,i+q+1)+j*GW]-h[Math.max(0,i-q)+j*GW]}}/* up and down gets done a row at a time, with a running total for every column. The same sums in the same order, and the computer doesn't have to go looking for every number */const S=new Float64Array(GW);for(let j=-q;j<=q;j++)for(let i=0,o=clamp(j,0,GN)*GW;i<GW;i++)S[i]+=t[i+o];for(let j=0;j<GW;j++)for(let i=0,o=j*GW,a=Math.min(GN,j+q+1)*GW,z=Math.max(0,j-q)*GW;i<GW;i++){b[i+o]=S[i]/w;S[i]+=t[i+a]-t[i+z]}
     this.ao=new Uint8Array(GW*GW);let mx=-1e9;for(let k=0;k<b.length;k++){this.ao[k]=255*clamp(.92+(h[k]-b[k])*1.05,.5,1.12)/1.12;if(h[k]>mx)mx=h[k]}this.max=mx}
   /* copy the triangles onto the fine grid physics uses */
   *fine(){const f=this.f,h=this.h,jx=this.jx,jz=this.jz,I=1/FC;const tri=(ax,az,ah,bx,bz,bh,cx,cz,ch)=>{const d=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);if(Math.abs(d)<1e-9)return;const x0=Math.max(0,Math.ceil(Math.min(ax,bx,cx)-1e-4)),x1=Math.min(FN,Math.floor(Math.max(ax,bx,cx)+1e-4)),z0=Math.max(0,Math.ceil(Math.min(az,bz,cz)-1e-4)),z1=Math.min(FN,Math.floor(Math.max(az,bz,cz)+1e-4)),e=-1e-3;for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){const u=((bz-cz)*(x-cx)+(cx-bx)*(z-cz))/d,v=((cz-az)*(x-cx)+(ax-cx)*(z-cz))/d,w=1-u-v;if(u>=e&&v>=e&&w>=e)f[x+z*FW]=u*ah+v*bh+w*ch}};
-    for(let j=0;j<GN;j++){for(let i=0;i<GN;i++){const a=i+j*GW,b=a+1,c=a+GW+1,d=a+GW,ax=2*i+jx[a]*I,az=2*j+jz[a]*I,bx=2*i+2+jx[b]*I,bz=2*j+jz[b]*I,cx=2*i+2+jx[c]*I,cz=2*j+2+jz[c]*I,dx=2*i+jx[d]*I,dz=2*j+2+jz[d]*I;if(i+j&1){tri(ax,az,h[a],bx,bz,h[b],cx,cz,h[c]);tri(ax,az,h[a],cx,cz,h[c],dx,dz,h[d])}else{tri(ax,az,h[a],bx,bz,h[b],dx,dz,h[d]);tri(bx,bz,h[b],cx,cz,h[c],dx,dz,h[d])}}if(j%96===0)yield .78+.14*j/GN}}
+    for(let j=0;j<GN;j++){for(let i=0;i<GN;i++){const a=i+j*GW,b=a+1,c=a+GW+1,d=a+GW,ax=2*i+jx[a]*I,az=2*j+jz[a]*I,bx=2*i+2+jx[b]*I,bz=2*j+jz[b]*I,cx=2*i+2+jx[c]*I,cz=2*j+2+jz[c]*I,dx=2*i+jx[d]*I,dz=2*j+2+jz[d]*I;if(i+j&1){tri(ax,az,h[a],bx,bz,h[b],cx,cz,h[c]);tri(ax,az,h[a],cx,cz,h[c],dx,dz,h[d])}else{tri(ax,az,h[a],bx,bz,h[b],dx,dz,h[d]);tri(bx,bz,h[b],cx,cz,h[c],dx,dz,h[d])}}if(j%(96/BREATHS)===0)yield .78+.14*j/GN}}
 
   /* ---------- trees and brush ---------- */
   life(){const R=this.R,m=this.map,near=(x,z)=>{for(const p of this.route)if(Math.abs(p[0]-x)<2.9&&Math.abs(p[1]-z)<2.9)return true;return false},steep=(x,z)=>{this.ground(x,z);return Math.hypot(this.gx,this.gz)},add=t=>{this.trees.push(t);const k=Math.floor(t.x/8)+','+Math.floor(t.z/8);this.grid.has(k)||this.grid.set(k,[]);this.grid.get(k).push(t)};
