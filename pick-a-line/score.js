@@ -41,16 +41,16 @@ const Score={run:null,q:null,rest:0,last:'',low:false,was:'garage',since:0,vol:n
   enter(){if(!this.on()||Sound.tune.n==='long-draw'&&!Camp.sit)Sound.music(null,{fade:7})},
   start(n,o={}){this.last=n;this.low=false;
     // no signal and it's never been played here: try again in a while, not every frame
-    Sound.music(n,{rise:2.5,fade:3,vol:this.vol(n),...o}).then(()=>{if(!Sound.tune)this.rest=60})},
+    Sound.music(n,{rise:2.5,fade:3,vol:this.vol(n),...o}).then(got=>{if(got===false)this.rest=60})},
   cue(n){if(App.re||!MADE.has(n))return;this.start(n,{rise:4})},
   // a song got to its end: leave it quiet for a minute and a half, give or take
   // getting paid. It takes over from whatever you drove home to. No signal and never heard here: two seconds of guitar, the way it used to be
-  paid(){if(!MADE.has('friday')){Sound.bell?.('paid');return}Sound.music('friday',{fade:1.2,vol:.95}).then(()=>{if(!Sound.tune)Sound.bell?.('paid')})},
+  paid(){if(!MADE.has('friday')){Sound.bell?.('paid');return}Sound.music('friday',{fade:1.2,vol:.95}).then(got=>{if(got===false)Sound.bell?.('paid')})},
   over(n){if(n==='friday'||Object.hasOwn(SONGS,n))this.rest=75+45*Math.random()},
   // what plays when you're not driving: the bench has a song, so does camp in the campaign, and so does the garage. Without one, it's the quiet part of the theme
   gone:new Set(),room(){const has=n=>MADE.has(n)&&!this.gone.has(n);return Bench.on&&has('dyno-day')?'dyno-day':Career.on&&has('long-draw')?'long-draw':has('bench-light')?'bench-light':'garage'},inside:n=>/^(garage|bench-light|dyno-day|long-draw)$/.test(n||''),
   // they pick up where they left off, so going out for a test drive and back isn't the same first minute every time. No signal and never heard here: the quiet one's always on the phone
-  play(o={}){const n=this.was=this.room();return Sound.music(n,{resume:true,...o}).then(()=>{if(!Sound.tune&&n!=='garage'&&Sound.ac){this.gone.add(n);this.play(o)}})},
+  play(o={}){const n=this.was=this.room();return Sound.music(n,{resume:true,...o}).then(got=>{if(got===false&&n!=='garage'){this.gone.add(n);this.play(o)}})},
   // change over once you've been there a moment. The theme plays on into the garage, but the bench and camp are places of their own
   indoors(){const n=this.room(),on=Sound.tune?.n,t=performance.now(),move=on!==n&&(on==='theme'?n==='dyno-day'||n==='long-draw':on?this.inside(on):n!==this.was);if(!move){this.since=0;return}if(!this.since){this.since=t;return}if(t-this.since<700)return;this.since=0;this.play({rise:2,fade:2})},
   pick(q){const l=Object.keys(SONGS).filter(n=>MADE.has(n)&&SONGS[n].when?.(q));return l.find(n=>n!==this.last)||l[0]},
