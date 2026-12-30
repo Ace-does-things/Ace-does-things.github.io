@@ -391,6 +391,7 @@ LIB={ # each entry is one file. Files hold what gets used together, so a phone n
  'ring':dict(rate='112k',loops=dict.fromkeys('twigfire coals greenwood'.split()),hits=dict.fromkeys('match split axestuck sticks stackwood woodon logsettle rockset rockpop steam dirton stir blow gasup firegust'.split())),
  'blaze':dict(rate='112k',loops=dict(blaze=blaze),hits=dict(torch=torch_,hose=hose,meow=meow)),
  'ui':dict(rate='96k',mono=True,hits=dict(tap=tap,ok=lambda:two(620,930),back=lambda:two(780,520),tick=tick,stamp=stamp,page=page,no=buzz,door=door,note=note,swish=swish)),
+ 'carstart':dict(rate='96k',mono=True,hits=dict(carstart=None)),
  'air':dict(rate='112k',loops=dict(creek=creek,wind=gust,cab=cab_wind)),
  'rain':dict(rate='112k',loops=dict(rain=rain,roof=rain_roof),hits=dict(thunder1=lambda:thunder(1),thunder2=lambda:thunder(2),thunder3=lambda:thunder(3))),
  'camp':dict(rate='112k',loops=dict(fire=fire)),

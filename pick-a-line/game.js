@@ -79,7 +79,7 @@ Sound.over=n=>{Score.over(n);if(n==='theme')setTimeout(()=>{if(['title','garage'
 {const first=e=>{Sound.start();if(!Sound.tune&&!Intro.on)tunes(App.mode);if(App.ready)begin(e);else T0.early=true};for(const n of['pointerdown','pointerup','touchend','click','keydown'])addEventListener(n,first,{capture:true,passive:true})}
 /* every button makes a sound. Choices in a row climb a scale, so picking through them plays a little tune */
 document.addEventListener('click',e=>{const b=e.target.closest?.('button,summary,input[type=checkbox]');if(!b||b.closest('#lacts,#racts,#quick,#tools'))return;const i=b.parentElement?[...b.parentElement.children].filter(q=>q.matches('button')).indexOf(b):0;
-  if(b.matches('#go,#tgo'))Sound.tap('door');else if(b.matches('.cta'))Sound.tap('ok');else if(b.matches('.rig,[role=tab],.seg button,#maps button'))Sound.tap('note',i+(b.matches('.rig')?0:2));else if(b.matches('#home,#home2,#restart,#back0')||/^(close|done|stop)/i.test(b.textContent.trim()))Sound.tap('back');else Sound.tap('tap')},true);
+  if(b.matches('#go,#campgo'))Sound.tap('carstart');else if(b.matches('.cta'))Sound.tap('ok');else if(b.matches('.rig,[role=tab],.seg button,#maps button'))Sound.tap('note',i+(b.matches('.rig')?0:2));else if(b.matches('#home,#home2,#restart,#back0')||/^(close|done|stop)/i.test(b.textContent.trim()))Sound.tap('back');else Sound.tap('tap')},true);
 document.addEventListener('input',e=>{const r=e.target;if(r.type!=='range')return;const n=Math.round((r.value-r.min)/(r.max-r.min||1)*10),t=performance.now();if(n!==r._n){r._n=n;Sound.tap('note',n)}else if(!(t-r._t<45))Sound.tap('tick');r._t=t},true);
 
 /* ---------- where to ---------- */
@@ -402,7 +402,7 @@ Upclose.hook();
   // the name finishes arriving before the cover comes off, however fast the lake was built
   if(!skip&&!still)await nap(Math.max(120,1850-(performance.now()-t0)));requestAnimationFrame(t=>{now=t;requestAnimationFrame(tick)});load(null);$('loading').hidden=true;T0.age=0;document.body.classList.remove('first');App.ready=true;if(T0.early)setTimeout(()=>begin(),700);if(Intro.due&&!skip&&!navigator.connection?.saveData)setTimeout(()=>{if(App.mode==='title'&&Intro.due)Intro.load()},2600);
   // get the music open before the first touch, so it starts the moment you do
-  $('begin').lastChild.textContent=Hands.touch?'Tap anywhere to begin':'Press anything to begin';if(!skip)setTimeout(()=>{Sound.start();Sound.stock('theme','evening','camp','ui')},350);
+  $('begin').lastChild.textContent=Hands.touch?'Tap anywhere to begin':'Press anything to begin';if(!skip)setTimeout(()=>{Sound.start();Sound.stock('theme','evening','camp','ui','carstart')},350);
   const s=await window.claude?.use?.('sample').catch(()=>null);App.sample=s||null;if(!s){$('ask').hidden=true;$('pastebox').firstElementChild.textContent='Paste a build file'}
   if(back){App.setMap(back.map,back.seed);await App.drive(back.at);App.pause(true);headOn()}else if(hot?.at)await App.drive(hot.at)})().catch(e=>{console.error(e);document.body.classList.remove('first');$('title').hidden=true;load('That didn’t load','Refresh the page to try again.',0)});
 }}
