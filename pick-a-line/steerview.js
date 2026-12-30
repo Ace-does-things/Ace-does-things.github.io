@@ -202,6 +202,7 @@ class SteerCut extends Cutout{
   on_(k){for(const q in this.under)this.under[q].visible=q===k}
 
   /* ---------- where to look at it from ---------- */
+  part(what){return what==='pump'?{on:[this.pg],at:[this.see('pump').at]}:{on:[this.bx],at:[this.see('box').at]}}
   see(id){const{t,R,ground:G,B,d,arm}=this,all={at:[0,(.86+G)/2+.01,-.10],r:(.98-G)/2-.05,w:t/2+.16,yaw:-.42,pitch:.22};const b=this.bx?.position||V3();
     return({all,box:B.full?{at:[b.x,b.y,b.z+.01],r:.085,w:.10,yaw:-.22,pitch:.12}:B.rack?{at:[.13,this.yq+.02,this.zq],r:.085,w:.15,yaw:-.12,pitch:.10}:this.push?{at:[b.x,b.y+.012,b.z],r:.105,w:.14,yaw:1.86,pitch:.20}:{at:[b.x-.034,b.y-.02,b.z-.004],r:.105,w:.14,yaw:-.30,pitch:.98},rods:{at:[0,this.yT+.09,arm*.6],r:.24,w:.60,yaw:-.34,pitch:.42},pump:{at:[-.150,.525,.03],r:.125,w:.150,yaw:-.22,pitch:.10},ram:this.ram?{at:[B.full?0:this.ram.position.x-this.Lr*.62,this.yT+.01,this.ram.position.z],r:.105,w:B.full?.27:.23,yaw:-.12,pitch:.16}:{at:[0,this.yT+.02,arm],r:.13,w:.30,yaw:-.16,pitch:.22},caster:{at:[this.xk,(.32-R)/2,0],r:(R+.32)/2+.02,w:R+.03,yaw:1.40,pitch:.05},wheel:{at:[this.cw[0],this.cw[1]-.06,this.cw[2]+.03],r:.24,w:.25,yaw:2.50,pitch:.42}})[id]||all}
 }

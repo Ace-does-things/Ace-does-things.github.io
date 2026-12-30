@@ -14,9 +14,9 @@ const Photo={W:324,H:196,shots:new Map(),line:[],
   at:k=>new URL(`shot/${hash(k).toString(36)}-${hash(k.length+k).toString(36)}`,document.baseURI).href,
   async kept(k){try{const r=await(await this.box)?.match(this.at(k));if(!r)return null;const p=await createImageBitmap(await r.blob()),c=this.copy(p);p.close?.();return c}catch{return null}},
   keep(k,c){this.box.then(x=>x&&c.toBlob(b=>b&&x.put(this.at(k),new Response(b)).catch(()=>{}),'image/webp',.92))},
-  // not while there's a finger down, a curtain up, a film on, or you're out driving or in the middle of building something
+  // not while there's a finger down, a curtain up, a film on, settings open, or you're out driving or in the middle of building something
   held:false,
-  free(){return App.ready&&App.stage&&!this.held&&!Intro.on&&!Bench.on&&/garage|title/.test(App.mode)&&$('loading').classList.contains('gone')},
+  free(){return App.ready&&App.stage&&!this.held&&$('gfx').hidden&&!Intro.on&&!Bench.on&&/garage|title/.test(App.mode)&&$('loading').classList.contains('gone')},
   // and never two in a row without a breath
   soon(ms=260){clearTimeout(this.t);this.t=setTimeout(()=>{this.line=this.line.filter(q=>q.f.isConnected);if(!this.line.length)return this.ahead();if(!this.free())return this.soon(700);
     // whatever's on the screen goes first. The ones off the edge can wait
