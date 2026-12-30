@@ -42,7 +42,11 @@ def main():
     page = one(page, '<claude-share></claude-share>', '<button id="appb" hidden></button>')
     page, n = re.subn(r'<meta name="claude:search"[^>]*>\n?', '', page); assert n == 1
     page = one(page, '<script src="game.js"></script>', '<script src="game.js"></script><script src="app.js"></script>')
-    files, h = served(), hashlib.sha256()
+    # songs you hear out driving come down the first time each one plays, and stay
+    made = {f'sound/{n}.mp4' for n in re.search(r"MADE=new Set\('([^']*)'", (HERE/'score.js').read_text())[1].split()}
+    lost = [f for f in made if not (HERE/f).exists()]; assert not lost, f'score.js says these are made, but they are not here: {lost}'
+    song = {f: hashlib.sha256((HERE/f).read_bytes()).hexdigest()[:10] for f in sorted(made)}
+    files, h = [f for f in served() if f not in made], hashlib.sha256(json.dumps(song).encode())
     for f in files: h.update(f.encode() + (HERE/f).read_bytes())
     big = {f: hashlib.sha256((HERE/f).read_bytes()).hexdigest()[:10] for f in files if f.startswith(BIG)}
     h.update(page.encode() + sw.encode()); v = h.hexdigest()[:10]
@@ -57,7 +61,7 @@ def main():
     voice = hashlib.sha256(b''.join(p.name.encode() + p.read_bytes() for p in sorted((HERE/'voice').glob('*.mp3')))).hexdigest()[:10]
     keep = ['index.html'] + [f + ('?v=' + v if f in scripts else '') for f in files if f not in big]
     (HERE/'index.html').write_text(page)
-    (HERE/'sw.js').write_text(sw.replace('__V__', v).replace('__FILES__', json.dumps(keep)).replace('__BIG__', json.dumps(big)).replace('__SIM__', sim).replace('__VOICE__', voice))
-    print('version', v, '|', len(keep), 'files and', len(big), 'big ones,', round(sum((HERE/f).stat().st_size for f in files)/1024), 'KB kept on the phone')
+    (HERE/'sw.js').write_text(sw.replace('__V__', v).replace('__FILES__', json.dumps(keep)).replace('__BIG__', json.dumps(big)).replace('__SONG__', json.dumps(song)).replace('__SIM__', sim).replace('__VOICE__', voice))
+    print('version', v, '|', len(keep), 'files and', len(big), 'big ones,', round(sum((HERE/f).stat().st_size for f in files)/1024), 'KB kept on the phone, and', len(song), 'songs that come down when they play')
 
 if __name__ == '__main__': sys.exit(main())
