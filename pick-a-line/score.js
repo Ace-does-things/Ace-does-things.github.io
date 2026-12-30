@@ -3,7 +3,7 @@
    python3 dev/sound/songs.py NAME TAKE. It gets the file ready and adds the name to MADE. Moments in the story call Score.cue(name) */
 "use strict";
 // the ones that are in sound/. dev/sound/songs.py writes this line, and tools/ship.py reads it: a song comes down the first time it plays, not with the game
-const MADE=new Set('third-gear a-day-off unfinished-tape mile-0 forty-below the-float'.split(' '));
+const MADE=new Set('third-gear a-day-off unfinished-tape mile-0 forty-below the-float second-place two-track'.split(' '));
 // in order: when two fit, the one higher up goes first, and then they take turns
 const SONGS={
   // trouble
