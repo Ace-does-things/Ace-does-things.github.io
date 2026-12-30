@@ -33,6 +33,7 @@ A new script goes in `page.html`, on its own line so it doesn't fight with anybo
 - **The repository is public.** No personal information in code, notes or commit messages. The dev screen's password isn't written down anywhere in here, only what it scrambles to (`lab.js`).
 - **When the land goes, everything lets go of it.** One forgotten list that still points at a truck keeps the truck, the land it was on, and 50 MB of a small phone. `letGo()` in `game.js` is where that happens, and `dev/stays.mjs` weighs it.
 - **A truck on screen (`RigView`) is one object that twenty scripts hang things on**, and so are `Foot`, `Career` and the land. `clash.mjs` can't see two of them picking the same name in there. The snowcat lost its tracks that way, to the brake pedal.
+- **A whole number that comes from dividing by a fraction needs `|0`** (see `GN` in `terrain.js`). Without it Safari keeps it the way it keeps a decimal, and runs the land and the physics in its slow mode, three to five times slower.
 - **No logos, no brand names on the models**, and nothing that looks like somebody else's game. JT's 4Runner is the one exception, because he asked for that exact truck. `ART.md` says how far that goes.
 
 ## Testing on a small machine
