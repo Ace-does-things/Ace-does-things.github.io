@@ -74,8 +74,8 @@ App.toWhere=()=>swap(App.map,hourOf(App.map),async()=>{lit(false);App.stage.dres
 App.toGarage=()=>swap(App.map,hourOf(App.map),async()=>{lit(false);App.stage.dress(App.map,hourOf(App.map),env);quality();screen('garage');App.plain=false;Shop.show();App.frameRig()});
 $('tgar').onclick=()=>App.toGarage();$('tgo').onclick=()=>App.toWhere();$('tset').onclick=e=>gfxUi(true,e.currentTarget);$('back0').onclick=()=>swap('title','dusk.clear',async()=>toTitle());
 // the theme plays out wherever you are, then the quieter one takes over in the garage
-const tunes=m=>{if(m==='title')Sound.music('theme',{rise:1.4});else if(m==='garage'){if(Sound.tune?.n==='theme')Sound.lean(.62,1.5);else Sound.music(Score.room(),{rise:2.4})}else if(m==='drive')Score.enter()};
-Sound.over=n=>{Score.over(n);if(n==='theme'||Score.inside(n))setTimeout(()=>{if(['title','garage'].includes(App.mode)&&!Sound.tune)Sound.music(Score.room(),{rise:3})},n==='theme'?2600:20000)};
+const tunes=m=>{if(m==='title')Sound.music('theme',{rise:1.4});else if(m==='garage'){if(Sound.tune?.n==='theme')Sound.lean(.62,1.5);else if(Sound.tune?.n==='friday');/* it's half a minute. Let it finish */else Score.play({rise:2.4})}else if(m==='drive')Score.enter()};
+Sound.over=n=>{Score.over(n);if(n==='theme'||n==='friday'||Score.inside(n))setTimeout(()=>{if(['title','garage'].includes(App.mode)&&!Sound.tune)Score.play({rise:3})},Score.inside(n)?45000:2600)};
 {const first=e=>{Sound.start();if(!Sound.tune&&!Intro.on)tunes(App.mode);if(App.ready)begin(e);else T0.early=true};for(const n of['pointerdown','pointerup','touchend','click','keydown'])addEventListener(n,first,{capture:true,passive:true})}
 /* every button makes a sound. Choices in a row climb a scale, so picking through them plays a little tune */
 document.addEventListener('click',e=>{const b=e.target.closest?.('button,summary,input[type=checkbox]');if(!b||b.closest('#lacts,#racts,#quick,#tools'))return;const i=b.parentElement?[...b.parentElement.children].filter(q=>q.matches('button')).indexOf(b):0;
