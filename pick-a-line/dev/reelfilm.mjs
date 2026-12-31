@@ -1,0 +1,9 @@
+// Films the loading picture (reel.js) into pics/loading-wide.mp4 and pics/loading-tall.mp4. Run it again after changing how the picture looks:  node dev/reelfilm.mjs [wide|tall]     needs ffmpeg, takes a few minutes
+import {createRequire} from 'module';import {spawn} from 'child_process';import fs from 'fs';
+const {chromium}=createRequire('/opt/npm-tools/')('playwright'),site=new URL('..',import.meta.url).pathname,FPS=60,SECS=+(process.env.SECS||36);
+const one=async(name,W,H,D,at)=>{const b=await chromium.launch(),p=await b.newPage();await p.setContent('<canvas id=c></canvas>');await p.addScriptTag({content:fs.readFileSync(site+'reel.js','utf8')+';window.FILM_=FILM'});
+  await p.evaluate(([W,H,D,at])=>{window.F=FILM_(document.getElementById('c'));F.size(W,H,D);F.still(at)},[W,H,D,at]);
+  const ff=spawn('ffmpeg',['-y','-loglevel','error','-f','image2pipe','-framerate',FPS,'-c:v','mjpeg','-i','-','-an','-c:v','libx264','-preset','slow','-crf',process.env.CRF||'31','-pix_fmt','yuv420p','-profile:v','high','-g',FPS*2,'-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-vf','scale=out_color_matrix=bt709:out_range=tv','-movflags','+faststart',`${site}pics/loading-${name}.mp4`],{stdio:['pipe','inherit','inherit']});
+  for(let n=0,N=SECS*FPS;n<N;n+=20){const l=await p.evaluate(async([k,f])=>{const c=document.getElementById('c'),o=[];for(let i=0;i<k;i++){o.push(c.toDataURL('image/jpeg',.96).split(',')[1]);F.step(1/f)}return o},[Math.min(20,N-n),FPS]);for(const j of l)if(!ff.stdin.write(Buffer.from(j,'base64')))await new Promise(r=>ff.stdin.once('drain',r))}
+  ff.stdin.end();await new Promise(r=>ff.on('close',r));await b.close();console.log(name,(fs.statSync(`${site}pics/loading-${name}.mp4`).size/1e6).toFixed(1)+' MB')};
+const jobs={wide:()=>one('wide',960,540,2,34),tall:()=>one('tall',390,844,2,34)},k=process.argv[2];await Promise.all((k?[k]:['wide','tall']).map(q=>jobs[q]()));
