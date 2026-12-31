@@ -51,7 +51,7 @@ const Overlook={
     const G=tri3(p);G.setAttribute('color',new T.Float32BufferAttribute(c,3));const pts=new T.Mesh(G,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));pts.frustumCulled=false;s.add(pts);
     /* The water, in three passes: the sky it reflects, then every shore again upside down, then the surface itself laid over both */
     const hc=h=>({value:new T.Vector3(...hexy(h))}),disc=(mat,o)=>{const m=new T.Mesh(new T.CircleGeometry(1450,40).rotateX(-PI/2),mat);m.position.y=LAKE;m.frustumCulled=false;m.renderOrder=o;s.add(m)},vs='varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
-      lib=`uniform vec4 air[31];varying vec3 w;${T.ShaderChunk.haze}
+      lib=`uniform vec4 air[33];varying vec3 w;${T.ShaderChunk.haze}
 float h(vec2 p){p=fract(p*vec2(.1031,.1137));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 `;
@@ -92,7 +92,7 @@ void main(){float t=air[7].x,a=n(vec2(q.x*9.+t*.03,q.y*1.6+w.x*.01))*.62+n(vec2(
 
   /* ---------- a few geese, a long way out ---------- */
   birds(s,L){const n=9,g=new T.BufferGeometry(),p=[],k=[];for(let i=0;i<n;i++){const r=Math.ceil(i/2),q=i%2?1:-1,ox=-r*7-2*h2(i,1),oz=q*r*4.6;for(const d of[1,-1]){p.push(0,0,1.3, 0,0,-1.0, d*3.1,0,-.2);k.push(ox,oz,i, ox,oz,i, ox,oz,i+100)}}g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('k',new T.Float32BufferAttribute(k,3));const[ax,az]=this.xz(250,210),[bx,bz]=this.xz(330,-260),d=V3(bx-ax,0,bz-az),l=d.length();d.normalize();
-    const m=new T.Mesh(g,new T.ShaderMaterial({side:T.DoubleSide,fog:false,uniforms:{air:{value:AIR},a:{value:V3(ax,34,az)},d:{value:d},l:{value:l},c:{value:new T.Vector3(...hexy(blend(HUE.navy,L.haze,.35)))}},vertexShader:'attribute vec3 k;uniform vec4 air[31];uniform vec3 a,d;uniform float l;void main(){float t=air[7].x,i=mod(k.z,100.),tip=step(99.,k.z),s=mod(t*11.+60.,l*1.7);vec3 side=vec3(-d.z,0.,d.x),o=a+d*(s+k.x)+side*k.y;o.y+=3.*sin(t*.21)+.8*sin(t*.5+i);float f=sin(t*5.2+i*1.7)*.85*(.6+.4*sin(t*.33+i));vec3 w=o+d*position.z+side*position.x*(1.-.25*abs(f)*tip)+vec3(0.,1.,0.)*tip*f*2.1;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',fragmentShader:'uniform vec3 c;void main(){gl_FragColor=vec4(c,1.);}'}));m.frustumCulled=false;s.add(m)},
+    const m=new T.Mesh(g,new T.ShaderMaterial({side:T.DoubleSide,fog:false,uniforms:{air:{value:AIR},a:{value:V3(ax,34,az)},d:{value:d},l:{value:l},c:{value:new T.Vector3(...hexy(blend(HUE.navy,L.haze,.35)))}},vertexShader:'attribute vec3 k;uniform vec4 air[33];uniform vec3 a,d;uniform float l;void main(){float t=air[7].x,i=mod(k.z,100.),tip=step(99.,k.z),s=mod(t*11.+60.,l*1.7);vec3 side=vec3(-d.z,0.,d.x),o=a+d*(s+k.x)+side*k.y;o.y+=3.*sin(t*.21)+.8*sin(t*.5+i);float f=sin(t*5.2+i*1.7)*.85*(.6+.4*sin(t*.33+i));vec3 w=o+d*position.z+side*position.x*(1.-.25*abs(f)*tip)+vec3(0.,1.,0.)*tip*f*2.1;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',fragmentShader:'uniform vec3 c;void main(){gl_FragColor=vec4(c,1.);}'}));m.frustumCulled=false;s.add(m)},
 
   /* the rig's own lamps, wherever they are: find the bright bits of the body and put a soft glow over each group */
   glows(view){this.unglow();const o=this.glow=this.halos(view);if(o&&view.hind)o.back=this.halos(view.hind)},

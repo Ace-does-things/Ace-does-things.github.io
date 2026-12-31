@@ -11,7 +11,7 @@ class Fire{
     this.plumes=[];const N=this.N=236,g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);this.a=new T.InstancedBufferAttribute(new Float32Array(N*4),4);this.b=new T.InstancedBufferAttribute(new Float32Array(N*4),4);for(const q of[this.a,this.b])q.setUsage(T.DynamicDrawUsage);g.setAttribute('a',this.a);g.setAttribute('b',this.b);g.instanceCount=0;this.g=g;const L=tr.L;
     this.m=new T.ShaderMaterial({transparent:true,depthWrite:false,premultipliedAlpha:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,uniforms:{haze:{value:new T.Vector3(...lin(L.haze))},dark:{value:new T.Vector3(...lin(L.hour==='night'?'#241c18':'#4a413b'))},air:{value:AIR}},
       vertexShader:'attribute vec4 a,b;varying vec2 q;varying vec4 v;varying float far;void main(){q=position.xy;v=b;vec4 c=viewMatrix*vec4(a.xyz,1.);far=-c.z;float s=sin(b.w),k=cos(b.w);c.xy+=mat2(k,s,-s,k)*position.xy*a.w;gl_Position=projectionMatrix*c;}',
-      fragmentShader:`varying vec2 q;varying vec4 v;varying float far;uniform vec3 haze,dark;uniform vec4 air[31];void main(){float d=length(q);if(d>1.)discard;float f=1.-exp(-far*air[0].w*1.2);
+      fragmentShader:`varying vec2 q;varying vec4 v;varying float far;uniform vec3 haze,dark;uniform vec4 air[33];void main(){float d=length(q);if(d>1.)discard;float f=1.-exp(-far*air[0].w*1.2);
 float a,o;vec3 c;
 if(v.x>.2&&v.x<.4){a=o=smoothstep(1.,.15,d)*v.y*(1.-.6*f);c=mix(mix(dark,vec3(.44,.42,.39),v.z),haze,.08+.45*f);}
 else if(v.x<.5){a=o=smoothstep(1.,.25,d)*v.y*(1.-.75*f);c=mix(mix(dark,haze,.22+.55*f),vec3(.95,.36,.09),v.z);}
