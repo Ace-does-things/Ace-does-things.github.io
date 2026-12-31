@@ -159,6 +159,15 @@ body:not(.touch) #pside{max-height:calc(100vh/var(--z,1) - 116px)}
 @keyframes soft{from{opacity:0}}
 .veil,#book{animation:soft .16s ease-out}:is(#where,#btray,#shelf,#nums,#taking){animation:soft .18s ease-out}
 @supports (transition-behavior:allow-discrete){:is(.veil,#book,#chart){transition:opacity .13s ease-in,display .13s allow-discrete}:is(.veil,#book,#chart)[hidden]{opacity:0;pointer-events:none}}
+/* taking a picture. The picture's the screen, so there's a strip along the bottom and nothing else */
+#snap{position:fixed;inset:0;z-index:5}#snapglass{position:absolute;inset:0;touch-action:none;cursor:grab}#snapglass:active{cursor:grabbing}#snap .bk{position:absolute;left:var(--il);top:var(--it);z-index:2}
+#snapdot{position:absolute;width:54px;height:54px;margin:-27px;border:2px solid #f3c68a;border-radius:3px;opacity:0;pointer-events:none}#snapdot.go{animation:snapdot 1.1s ease-out}@keyframes snapdot{0%{opacity:0;transform:scale(1.5)}18%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0}}
+#snap>section{position:absolute;left:50%;transform:translateX(-50%);bottom:var(--ib);width:min(780px,calc(100% - var(--il) - var(--ir)));padding:10px 14px;display:grid;gap:4px 18px;align-items:center}#snaptools{grid-template-columns:repeat(3,minmax(0,1fr)) auto}#snaptools .f{margin:0;gap:0 8px;font-size:14.5px}#snapgo{min-height:52px;padding-inline:24px;font-size:18px}
+#snap #snapwait,#snap #snapdone,#snap.making #snaptools,#snap.made :is(#snaptools,#snapglass),#snapimg{display:none}#snap.making #snapwait{display:grid;grid-template-columns:auto minmax(0,1fr) auto;width:min(560px,calc(100% - var(--il) - var(--ir)))}#snap.made #snapdone{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;width:min(420px,calc(100% - var(--il) - var(--ir)))}#snapdone button{min-height:50px;font-size:17px}
+#snapsay{font:650 16px/1.2 var(--head);min-width:8.6em;font-variant-numeric:tabular-nums}#snapbar{--n:0;height:10px;border-radius:2px;background:linear-gradient(90deg,var(--amber) calc(var(--n)*100%),#11171a 0);box-shadow:var(--in)}
+#snap.made{background:#14181a}#snap.made #snapimg{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+@media(max-width:620px){#snaptools{grid-template-columns:repeat(2,minmax(0,1fr))}#snaptools .f:nth-child(1){grid-column:1/-1}#snapgo{grid-column:1/-1}}
+@media(orientation:landscape) and (max-height:480px){#snap>section{padding:6px 12px}#snaptools input{height:30px}}
 /* achievements (feats.js): the page, the card that comes up when you get one, and the stickers on the paint page */
 .stk{display:block;filter:drop-shadow(0 1px 1px #0008)}.stk.dull{filter:grayscale(1) brightness(.62);opacity:.42}
 #feats>.panel{width:min(760px,100%);padding:14px 16px 16px}#feats>.vbar>.num{margin-left:auto;padding-right:6px;color:var(--soft)}

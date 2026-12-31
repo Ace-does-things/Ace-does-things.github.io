@@ -147,6 +147,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `lens.js` | The camera you're looking through. Everything else in the game is the place. |
 | `sunup.js` | Light worth stopping for: the sun coming up through fog, rays off the ridges and down through the trees, a rainbow when it rains with the sun out. Every bit of it's faked, and none of it's a filter. |
 | `wild.js` | What's going on out there besides you: a real night sky, cloud shadows crossing the valleys, gusts of wind with leaves in them, fireflies, birds and elk, and peaks that go pink. Same rule as sunup.js. |
+| `snap.js` | Taking a picture. The drive stops where it is, you walk the camera around it, and then it draws that one moment again, slowly. A frame out driving gets a sixtieth of a second. |
 | `feats.js` | Achievements, and the stickers that come with them. Eight of them, one a secret. Each one's a thing you did out there, and it's a sticker you can put on any truck. |
 | `game.js` | The loop, cameras, controls, gauges and screens. The physics doesn't know any of this exists. |
 | `app.js` | What makes the page an app. It keeps itself on the phone so it opens with no signal, offers to sit on the home screen, keeps the screen awake while you drive, and swaps in a new version when you aren't in the… |
@@ -244,6 +245,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/slid.mjs` | Out in open country the whole picture gets slid back toward zero before it's drawn. Does a truck look the same however far that was? |
 | `dev/slide.js` | for the tests: put a slider that clicks between sizes on the one with this name, and let go of it. False if none of them has it |
 | `dev/smoke.mjs` | engines that breathe, stall and get hurt, and what that looks like out the tailpipe. node dev/smoke.mjs [DIR]. ONLY=paper or game does one part. ONLY=cost prints what the smoke costs to draw |
+| `dev/snap.mjs` | taking a picture (snap.js): the drive is exactly where you left it, everything it used is let go, the picture's the right size and not just the ordinary frame again, and it works on Low, on a phone, with a… |
 | `dev/songs.mjs` | node dev/songs.mjs do songs stay out of the first download? The website copy: a new phone, a song's first play, the same song with no signal, and a phone that had the last version. |
 | `dev/stack.mjs` | Follow every stack from the motor to the tip. |
 | `dev/start.mjs` | a brand new player: one stock Cherokee, everything else earned, and starting over. Then an old phone that already has versions of Corin's rigs on it. node dev/start.mjs [DIR] |

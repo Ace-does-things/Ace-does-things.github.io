@@ -63,13 +63,17 @@
 </div>
 
 <div id="pause" class="veil topped" hidden><header id="phead" class="vbar"><button id="pback" class="bk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg><span>Drive</span></button><div class="ttl"><h2 id="pauseh"></h2></div><button id="fullb" class="setb" aria-label="Full screen" title="Full screen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4.500h4.500M15.500 4.500H20V9M20 15v4.500h-4.500M8.500 19.500H4V15"/></svg></button><button id="bookp" class="setb" aria-label="Manual" title="Manual"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.4C10 4.9 7.2 4.4 4 4.6v13.6c3.2-.2 6 .3 8 1.8 2-1.5 4.8-2 8-1.8V4.6c-3.2-.2-6 .3-8 1.8zM12 6.4V20"/></svg></button><button id="gfxb2" class="setb" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 3.500v17M12 3.500v17M18.500 3.500v17"/><rect x="2.500" y="13" width="6" height="4.200"/><rect class="hot_" x="9" y="6" width="6" height="4.200"/><rect x="15.500" y="14.500" width="6" height="4.200"/></svg></button></header><section id="pausebox" class="panel" role="dialog" aria-labelledby="pauseh"><canvas id="bigmap" width="720" height="720" role="button" tabindex="0" aria-label="Open the map"></canvas>
-<div id="pside"><p id="pausehurt" class="say"></p><section id="pausejob"></section><div id="onward"><button id="resume" class="cta">Keep driving</button><button id="tidy" hidden>Repair cosmetic damage</button><button id="smooth" hidden>Smooth out the ruts</button></div>
+<div id="pside"><p id="pausehurt" class="say"></p><section id="pausejob"></section><div id="onward"><button id="resume" class="cta">Keep driving</button><button id="snapb">Take a picture</button><button id="tidy" hidden>Repair cosmetic damage</button><button id="smooth" hidden>Smooth out the ruts</button></div>
 <div id="pcond" hidden></div>
 <button id="headb" hidden></button>
 <h3 class="lbl">Stop here</h3><div class="pg"><button id="later" hidden>Save and quit</button><button id="elsewhere">Somewhere else</button><button id="home">Garage</button><button id="restart">Back to the start</button></div>
 <section id="pausesaid"></section><p id="pausesay" class="say"></p><dl id="keys"></dl><p id="headsay" class="say" role="status"></p></div></section></div>
 <div id="chart" role="dialog" aria-label="Map" hidden><canvas id="chartc" tabindex="0" aria-label="The map. Arrow keys move it, plus and minus zoom, Enter puts a pin in the middle"></canvas><button id="chartshut" class="bk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg><span>Back</span></button><div id="chartbar"><p id="chartsay" class="panel" role="status"></p><div class="row"><button id="chartpen" aria-pressed="false">Pencil</button><button id="chartwipe" hidden>Rub out</button><button id="chartpull" hidden>Pull the pin</button><button id="chartme">Find me</button></div></div></div>
 <div id="gfx" class="veil topped" style="z-index:8" hidden><header class="vbar"><button id="gfxback" class="bk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg><span>Back</span></button><div class="ttl"><h2 id="gfxh">Settings</h2></div></header><section id="gfxbox" class="panel" role="dialog" aria-labelledby="gfxh"></section></div>
+<div id="snap" hidden><div id="snapglass"><i id="snapdot"></i></div><img id="snapimg" alt="The picture you took"><button id="snapback" class="bk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg><span>Back</span></button>
+<section id="snaptools" class="panel"><div class="f"><label for="snapmm">Zoom</label><output id="snapmmo"></output><input type="range" id="snapmm" min="2.89" max="4.91" step=".01"></div><div class="f"><label for="snapblur">Blur</label><output id="snapbluro"></output><input type="range" id="snapblur" min="0" max="100" step="1"></div><div class="f"><label for="snaptip">Tilt</label><output id="snaptipo"></output><input type="range" id="snaptip" min="-20" max="20" step="1"></div><button id="snapgo" class="cta">Take it</button></section>
+<section id="snapwait" class="panel" role="status"><span id="snapsay"></span><i id="snapbar"></i><button id="snapquit">Never mind</button></section>
+<section id="snapdone" class="panel"><button id="snapmore">Take another</button><button id="snapsave" class="cta">Save it</button></section></div>
 <div id="toast" role="status"></div>
 <section id="donebox" class="panel" hidden><h2 id="donet"></h2><div id="donev" class="num"></div><p id="dones"></p><div class="row" style="justify-content:center"><button id="keep" class="cta">Keep driving</button><button id="home2">Garage</button></div></section>
 <div id="pv" hidden><video id="cam" muted playsinline></video></div>
@@ -91,6 +95,7 @@
 <script src="lens.js"></script>
 <script src="sunup.js"></script>
 <script src="wild.js"></script>
+<script src="snap.js"></script>
 <script src="feats.js"></script>
 <script src="game.js"></script>
 </body></html>
