@@ -41,6 +41,10 @@ t "which gets written down" "player|playtester" "$(q -c 'select was,now_ from pr
 t "but not of a role that isn't one" "*no such role*" "$(as $A "select public.set_role('$P','king')")"
 t "and can't change their own, or delete themselves" "*own role*hand that over*" "$(as $A "select public.set_role('$A','player')")$(as $A 'select public.delete_me()')"
 t "a playtester still can't hand out roles" "*not allowed*" "$(as $P "select public.set_role('$O','admin')")"
+t "a device with the dev password makes a player a playtester" playtester "$(as $O 'select public.join_playtest()')"
+t "but not again after an admin puts them back" player "$(as $A "select public.set_role('$O','player')" >/dev/null; as $O 'select public.join_playtest()')"
+t "and an admin stays an admin" admin "$(as $A 'select public.join_playtest()')"
+t "nobody signed in can't" "*permission denied*" "$(as none 'select public.join_playtest()')"
 t "deleting your account takes everything, and only yours" "Boss Ola" "$(as $P 'select public.delete_me()' >/dev/null; q -c 'select p.name from auth.users u join public.profiles p using(id) order by 1' | tr '\n' ' ' | sed 's/ $//')"
-t "and the log goes with it" 0 "$(q -c 'select count(*) from private.role_log')"
+t "and their part of the log" 0 "$(q -c "select count(*) from private.role_log where who='$P'")"
 exit $bad

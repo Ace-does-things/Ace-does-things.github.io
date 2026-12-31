@@ -76,6 +76,23 @@ begin
   insert into private.role_log(who,by_,was,now_) values (who,auth.uid(),old,to_role);
 end $$;
 
+-- the playtesters from before there were accounts all have the dev password, so a device that has it asks for this when somebody signs in.
+-- Anybody could ask, and that's fine: it only turns a plain player into a playtester, and never somebody whose role has been changed before
+create or replace function public.join_playtest() returns text language plpgsql security definer set search_path = '' as $$
+declare r text;
+begin
+  if auth.uid() is null then raise exception 'not allowed' using errcode = '42501'; end if;
+  select p.role into r from public.profiles p where p.id = auth.uid() for update;
+  if r = 'player' and not exists(select 1 from private.role_log l where l.who = auth.uid()) then
+    update public.profiles set role = 'playtester' where id = auth.uid();
+    insert into private.role_log(who,by_,was,now_) values (auth.uid(),auth.uid(),'player','playtester');
+    r := 'playtester';
+  end if;
+  return r;
+end $$;
+revoke all on function public.join_playtest() from public, anon, authenticated;
+grant execute on function public.join_playtest() to authenticated;
+
 -- takes the email, the password, the name and the role with it
 create or replace function public.delete_me() returns void language plpgsql security definer set search_path = '' as $$
 begin
