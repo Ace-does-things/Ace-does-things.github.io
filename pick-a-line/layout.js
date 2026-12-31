@@ -87,7 +87,7 @@ const Lay={
   paused(J){$('elsewhere').hidden=!!J||!!Career.trying;const box=$('pcond');box.hidden=!!J;if(J)return;const[h,w]=App.hour().split('.'),to=f=>k=>{App.setHour(f(k));App.draw(.001);this.paused()};box.replaceChildren(this.skies('Hour',MOODS,h,to(k=>k+'.'+w)),this.skies('Weather',SKIES,w,to(k=>h+'.'+k)))},
 
   /* ---------- settings, one subject at a time ---------- */
-  tab:'Sound',SIGNS:{Sound:'horn',Graphics:'eye',Controls:'wheel',Progress:'steps',Layout:'panes'},
+  tab:'Sound',SIGNS:{Sound:'horn',Graphics:'eye',Controls:'wheel',Progress:'steps',Layout:'panes',Account:'who'},
   settings(S,shut){const names=Object.keys(S);if(!S[this.tab])this.tab=names[0];const at=$('gfxbox').querySelector('.sbody')?.scrollTop,same=this.shown===this.tab;this.shown=this.tab;$('gfxback').onclick=shut;
     $('gfxbox').replaceChildren(el('nav',{class:'snav','aria-label':'Settings'},names.map(n=>el('button',{type:'button','aria-pressed':n===this.tab,on:{click:()=>{this.tab=n;App.settings(true)}}},Hands.svg(this.SIGNS[n]),n)),el('button',{type:'button',class:'out_',on:{click:e=>Book.open(null,e.currentTarget)}},Hands.svg('book'),'Manual')),el('div',{class:'sbody'},S[this.tab]().filter(Boolean)));const b=$('gfxbox').querySelector('.sbody');if(same)b.scrollTop=at;else this.soft(b)},
 

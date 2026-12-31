@@ -6,8 +6,8 @@
 // true in the copy that lives on the website, false inside Claude. tools/ship.py turns it on
 const SITE=!!window.LINE_APP;
 const Store={db:null,rigs:new Map(),shut:new Map(),docs:null,runs:[],changed:()=>{},q:new Map(),
-  // somebody who's put the dev password in, and isn't looking at it the way a player would
-  dev(){return Lab.on&&!this.local('lab-plain')},hid(id){return GARAGE.some(g=>g.id===id)&&!this.dev()},lay(r){(this.hid(r.id)?this.shut:this.rigs).set(r.id,r)},got(id){return this.rigs.get(id)||this.shut.get(id)},
+  // somebody who's put the dev password in, or signed in as a playtester or more, and isn't looking at it the way a player would
+  dev(){return(Lab.on||Acct.trucks)&&!this.local('lab-plain')},hid(id){return GARAGE.some(g=>g.id===id)&&!this.dev()},lay(r){(this.hid(r.id)?this.shut:this.rigs).set(r.id,r)},got(id){return this.rigs.get(id)||this.shut.get(id)},
   // the one to open with when nothing else is picked
   first(){return this.rigs.has('monster')?'monster':this.rigs.has('cherokee')?'cherokee':this.list()[0]?.id},
   local(k,v){if(v!==undefined&&Open.busy)return true;try{if(v===undefined)return JSON.parse(localStorage.getItem('line-'+k));localStorage.setItem('line-'+k,JSON.stringify(v));return true}catch{return null}},

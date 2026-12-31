@@ -134,6 +134,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `camp.js` | Camp: rings of rock, the fire, sitting by it, and putting it out. Everything you do out there is one big button (foot.js) plus a few small ones beside it for whatever else makes sense right then. |
 | `manual.js` | The manual. Everything in the game, explained, with a drawing that moves for the parts that are easier to see than to read about (figures.js). |
 | `lab.js` | The dev screen. It's behind a password in Settings, so play testers don't wander into it. None of it is in the way until it's unlocked. The password isn't written down here, only what it scrambles to. |
+| `account.js` | Player accounts: signing up, signing in, roles, and the page where an admin hands them out. The game never needs one, and nothing here runs while you drive. The rules aren't in this file. |
 | `reel.js` | What you watch while something loads: an electric XJ, as few flat pieces as it takes, driving along a lake at the end of the day with a drone alongside. |
 | `roam.js` | Open country, for the rest of the game: starting where you left off, what's worth stopping for, filling the tank, and what the map says about a spot. |
 | `layout.js` | The layout: which screen does what, how you get from one to the next, and the few choices that are still open. One screen, one job. Home, then where to, or the garage, or camp. |
@@ -150,6 +151,8 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | File | What it is |
 |---|---|
 | `dev/above.mjs` | node dev/above.mjs OUT.png word x z span [pixels] [level] open country from straight up, before any roads get built: hills, water, what kind of country, and where roads cross from one sheet to the next. |
+| `dev/account.mjs` | accounts, from making one to handing out roles, against a pretend server. SHOTS=DIR saves pictures. ONLY=sizes just looks at the small screens. node dev/account.mjs [DIR] |
+| `dev/accounts-db.sh` | Tries to get at things it shouldn't in the accounts database: other people's rows, emails, a better role. Runs on a throwaway Postgres here, never the real one. sh dev/accounts-db.sh |
 | `dev/ahead.mjs` | node dev/ahead.mjs does the ground get there before you do? |
 | `dev/app.mjs` | node dev/app.mjs end to end check of the website copy on a pretend iPhone, with real touches. Works on a throwaway copy, pictures land in /tmp/app |
 | `dev/axle.mjs` | axles you build: do the numbers match what people have measured, does anything already saved change, do they break and bend when they should, and does the bench work when you press things. |

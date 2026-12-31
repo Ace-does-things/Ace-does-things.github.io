@@ -78,7 +78,7 @@ body:not(.atbench) #bslots{display:grid;grid-template-columns:repeat(7,1fr);gap:
  #shelf{flex-direction:column}#acts button{flex:1}#rigs{flex:none}
  #sheet,#where{left:0;top:auto;width:auto;height:58%;box-shadow:inset 0 1px 0 #ffffff1f,0 -1px 0 var(--lo),0 -12px 34px -10px #0a0d0e80;padding-right:0}#sheet{transform:translateY(102%)}#bench{padding:12px 0 0}#where{height:auto;max-height:62%}.spec #garage .bar,#trip .bar{right:0}#wmid{padding-top:12px}#taking{bottom:auto;top:calc(var(--it) + 54px)}
  #pausebox{grid-template-columns:minmax(0,1fr);overflow:auto}#pausebox #bigmap{width:100%;height:auto;max-width:none}#pside{max-height:none;overflow:visible}
- #gfxbox{height:min(620px,100%);grid-template:auto minmax(0,1fr)/minmax(0,1fr)}.snav{display:flex;box-shadow:inset 0 -1px 0 var(--lo)}.snav svg{display:none}.snav button{padding:0 10px}.snav button[aria-pressed=true]{background:var(--spill),var(--sheen),var(--surf);box-shadow:inset 0 3px 0 #efb568,0 0 0 1px var(--lo)}
+ #gfxbox{height:min(620px,100%);grid-template:auto minmax(0,1fr)/minmax(0,1fr)}.snav{display:flex;flex-wrap:wrap;box-shadow:inset 0 -1px 0 var(--lo)}.snav svg{display:none}.snav button{padding:0 10px;flex:1 0 auto}.snav button[aria-pressed=true]{background:var(--spill),var(--sheen),var(--surf);box-shadow:inset 0 3px 0 #efb568,0 0 0 1px var(--lo)}
 }
 
 /* ---------- fits ---------- */
