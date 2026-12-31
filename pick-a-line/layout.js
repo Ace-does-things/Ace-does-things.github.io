@@ -53,7 +53,7 @@ const Lay={
   shot(j){const[h,w]=j.hour.split('.'),sky={deep:'snow',clear:''}[w]??w,g='g-'+(h==='night'||!sky?{dawn:'morning',dusk:'evening'}[h]||h:sky),own=!j.odd&&!j.survey,T=this.turn??={};if(!own)T[j.id]??=T[g]=((T[g]??-1)+1)%(/morning|midday|overcast/.test(g)?3:1);
     return this.pic([...(own?['j-'+j.id]:T[j.id]?[`${g}-${T[j.id]+1}`]:[]),g],c=>requestAnimationFrame(()=>paintScene(c,j)))},
   // the hour and the weather, each with its little sign
-  skies(n,l,now,set){return el('div',{class:'seg',role:'group','aria-label':n},Object.entries(l).map(([k,v])=>el('button',{type:'button','aria-pressed':now===k,on:{click:()=>set(k)}},Hands.svg(k==='clear'?'midday':k),el('span',{textContent:v.name}))))},
+  skies(n,l,now,set){return el('div',{class:'seg',role:'group','aria-label':n},Object.entries(l).sort((a,b)=>(b[0]==='dawn')-(a[0]==='dawn')).map(([k,v])=>el('button',{type:'button','aria-pressed':now===k,on:{click:()=>set(k)}},Hands.svg(k==='clear'?'midday':k),el('span',{textContent:v.name}))))},
   // what stands in for a place's picture, out of the same colors the game lights it with
   scene(c,k){const g=c.getContext('2d'),W=c.width,H=c.height,L=lookOf(k),R=rng(hash(k)+5),sky=g.createLinearGradient(0,0,0,H*.75);sky.addColorStop(0,L.top);sky.addColorStop(.6,L.mid);sky.addColorStop(1,L.glow);g.fillStyle=sky;g.fillRect(0,0,W,H);
     const land={forest:'#4d6148',open:'#5b6b4c',burn:'#4a4038',granite:'#8d9290',idaho:'#6f7f4f',red:'#a9603c',snow:'#dfe5e6',yard:'#98805c'}[k],rough={granite:15,snow:14,red:8,yard:2}[k]||9,ridge=(y,a,col,step)=>{g.fillStyle=col;g.beginPath();g.moveTo(0,H);for(let x=0;x<=W+step;x+=step)g.lineTo(x,y+(R()-.5)*2*a);g.lineTo(W,H);g.fill()};

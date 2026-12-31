@@ -144,7 +144,8 @@ const Snap={on:false,mm:35,soft:.45,tip:0,
   sharp(){const c=App.cam,D=c.getWorldDirection(V3()),q=this.at||this.mid,d=(q[0]-c.position.x)*D.x+(q[1]-c.position.y)*D.y+(q[2]-c.position.z)*D.z;return Math.max(.4,this.at?d:d-Math.min(this.size*.45,d*.3))},
   blur(){return .05*this.soft*this.soft},
   // the world around the camera, caught up to where it is. No time goes by
-  settle(){const t=App.trail;t.update(1e-5,App.sim,App.view,App.cam);Camp.frame(1e-5);Lens.tick(t,App.cam,App.gl)},
+  settle(dt=1e-5){const t=App.trail;t.update(1e-5,App.sim,App.view,App.cam);Camp.frame(1e-5);Lens.tick(t,App.cam,App.gl);/* the sun only climbs while you're driving. This is the rays, finding the skyline from over here */Sunup.tick(t,App.cam,dt)},
+  rays(){const t=App.trail;Sunup.survey(t,App.cam.position,65);Sunup.fresh=1;for(let i=0;i<2;i++)Sunup.tick(t,App.cam,1e-5)},
   reach(){return clamp(this.dist+9,App.trail.lit||15,38)},
   aim(o){const c=App.cam,D=c.getWorldDirection(V3()),k=this.dist*.72,m={x:c.position.x+D.x*k,y:this.mid[1],z:c.position.z+D.z*k},p=new Dark.Pile(App.gl,App.trail,c,{focus:this.sharp(),blur:this.blur(),mid:m,...o});return p},
   focus(px,py){const v=$('view'),r=v.getBoundingClientRect(),x=(px-r.left)/r.width,y=(py-r.top)/r.height;if(x<0||y<0||x>1||y>1)return;this.stir();const c=App.cam,d=Dark.far(App.gl,App.trail.scene,c,1000,1000/c.aspect,x*1000,y*1000/c.aspect),q=V3(x*2-1,1-y*2,.5).unproject(c).sub(c.position),D=c.getWorldDirection(V3());q.multiplyScalar(d/q.dot(D)).add(c.position);this.at=[q.x,q.y,q.z];
@@ -153,7 +154,7 @@ const Snap={on:false,mm:35,soft:.45,tip:0,
   /* ---------- drawing it ----------
      While you're moving it's an ordinary frame. Hold still and a small pile starts, so the blur you're looking at is the blur you'll get. The real one's bigger, with a lot more looks in it */
   frame(dt){const gl=App.gl,cv=gl.domElement,key=cv.width+'x'+cv.height;if(key!==this.key){this.key=key;if(!this.busy&&!this.url)this.stir();else this.redo=true}if(this.url)return;if(this.busy)return this.work();
-    if(!this.pile){this.place(App.cam);this.settle();gl.toneMappingExposure=App.trail.L.ev;gl.render(App.trail.scene,App.cam);if(this.fingers?.size||App.trail.sowing)this.still=0;if((this.still+=dt)<.35||this.plain)return;
+    if(!this.pile){this.place(App.cam);this.settle(dt);gl.toneMappingExposure=App.trail.L.ev;gl.render(App.trail.scene,App.cam);if(this.fingers?.size||App.trail.sowing)this.still=0;if((this.still+=dt)<.35||this.plain)return;
       const s=Math.min(1,Math.sqrt((Hands.touch?1.3e6:2.4e6)/(cv.width*cv.height)));this.pile=this.aim({w:Math.round(cv.width*s),h:Math.round(cv.height*s),n:24});this.pile.spread(App.trail.lit||15);return}
     const p=this.pile;if(p.at>=p.n||p.behind()>1)return;p.one();p.mark();if(p.at>5||p.at===p.n){if(!(p.at%4)||p.at===p.n)p.bloom();p.show(null,cv.width,cv.height)}},
   // how big, how many looks and how much of it at a time. A phone's screen is small, and so is its memory
@@ -161,7 +162,7 @@ const Snap={on:false,mm:35,soft:.45,tip:0,
   async take(){if(this.busy||this.url)return;this.stir();const me=this.busy=(this.nth=(this.nth||0)+1);$('snap').classList.add('making');this.say(0);Sound.tap('clunk');const go=()=>this.busy===me,rest=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
     try{await rest();if(!go())return;
       // more of everything that's cheap to have more of, for as long as this takes. Then wait for it all to come up
-      const t=App.trail,g=App.gfx;this.rich=true;t.quality({...g,wood:3,land:3,grass:Hands.touch?g.grass:Math.max(g.grass,g.grass?3:0)});const f=App.cam.fov;this.place(App.cam);App.cam.fov=f*1.06;App.cam.updateProjectionMatrix();for(let i=0;i<240&&go()&&(i<4||t.sowing);i++){this.settle();if(!(i%12))await rest()}if(!go())return;App.cam.fov=f;App.cam.updateProjectionMatrix();App.cam.updateMatrixWorld();Lens.tick(t,App.cam,App.gl);
+      const t=App.trail,g=App.gfx;this.rich=true;t.quality({...g,wood:3,land:3,grass:Hands.touch?g.grass:Math.max(g.grass,g.grass?3:0)});const f=App.cam.fov;this.place(App.cam);App.cam.fov=f*1.06;App.cam.updateProjectionMatrix();for(let i=0;i<240&&go()&&(i<4||t.sowing);i++){this.settle();if(!(i%12))await rest()}if(!go())return;App.cam.fov=f;App.cam.updateProjectionMatrix();App.cam.updateMatrixWorld();Lens.tick(t,App.cam,App.gl);this.rays();
       this.pile=this.aim(this.plan());this.pile.spread(this.reach());this.batch=1;this.t0=performance.now();this.from=0}
     catch(e){this.lost(e)}},
   work(){const p=this.pile;if(!p||this.saving)return;try{if(p.behind()>1)return;const now=performance.now();

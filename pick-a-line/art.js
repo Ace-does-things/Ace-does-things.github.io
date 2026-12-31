@@ -263,7 +263,7 @@ const logGeo=(len=4,r=.2)=>{const e=lin(_k),b=lin(X(_u,_e,.35)),m=lin(_m),l=[-.5
 const stumpGeo=()=>T.mergeGeometries([barkOn(pipe([[0,-.1,0],[0,.06,0],[.01,.42,0]],[.36,.26,.225],9),X(_u,_e,.35),5),withColor(put(cyl(.215,.02,9),.01,.42,0),(x,y,z,i)=>scalec(lin(_k),.85+.3*h2(i,1)))]);
 
 /* leaves and needles: darker underneath, and they move a little in the wind */
-const leafMat=(o={},sway=.011)=>{const m=matte('#ffffff',{vertexColors:true,roughness:.96,side:T.DoubleSide,envMapIntensity:.35,...o});m.userData.sway=sway;const own=m.onBeforeCompile;m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
+const leafMat=(o={},sway=.011)=>{const m=matte('#ffffff',{vertexColors:true,roughness:.96,side:T.DoubleSide,envMapIntensity:.35,...o});m.userData.sway=sway;const own=m.onBeforeCompile;m.onBeforeCompile=s=>{s.uniforms.dew=DEW;s.vertexShader=s.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
 #ifdef USE_INSTANCING_COLOR
 // a larch turns gold. Its trunk doesn't
 if(instanceColor.r>3.&&color.r>color.g)vColor.xyz=color.xyz*.9;
@@ -279,9 +279,12 @@ if(instanceColor.r>3.&&color.r>color.g)vColor.xyz=color.xyz*.9;
 /* grass is lit like the ground it grows from, and grows in and out with distance so patches never pop.
    A meadow isn't all one green, so it drifts from deep to pale over ten steps or so. Gusts cross it in long slow waves, and the tips catch the light as they lay over.
    spare: a blade it can do without. Those have all drawn in by the distance where the plainer tuft takes over (THIN), so nobody sees it happen */
-const THIN=15,grassMat=(reach=1e4,green=1)=>{const m=plain(new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide,envMapIntensity:.3}));m.defines.TUFT='';m.customProgramCacheKey=()=>'grass'+reach+green;m.onBeforeCompile=s=>{s.vertexShader='attribute float spare;\n'+s.vertexShader.replace('#include <begin_vertex>',`vec3 transformed=position;{vec4 g=modelMatrix*vec4(instanceMatrix[3].xyz,1.);float k=1.-smoothstep(${(reach*.66).toFixed(1)},${reach.toFixed(1)},distance(g.xz,air[3].xz)),a=air[7].x*1.9+g.x*.55+g.z*.41;if(spare>.5)k*=1.-smoothstep(${(THIN*.5).toFixed(1)},${(THIN-.8).toFixed(1)},length((viewMatrix*g).xyz));transformed*=k;
+// how much dew there is to glint (sunup.js)
+const DEW={value:0};
+const THIN=15,grassMat=(reach=1e4,green=1)=>{const m=plain(new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide,envMapIntensity:.3}));m.defines.TUFT='';m.customProgramCacheKey=()=>'grass'+reach+green;m.onBeforeCompile=s=>{s.vertexShader='attribute float spare;uniform float dew;\n'+s.vertexShader.replace('#include <begin_vertex>',`vec3 transformed=position;{vec4 g=modelMatrix*vec4(instanceMatrix[3].xyz,1.);float k=1.-smoothstep(${(reach*.66).toFixed(1)},${reach.toFixed(1)},distance(g.xz,air[3].xz)),a=air[7].x*1.9+g.x*.55+g.z*.41;if(spare>.5)k*=1.-smoothstep(${(THIN*.5).toFixed(1)},${(THIN-.8).toFixed(1)},length((viewMatrix*g).xyz));transformed*=k;
 float m=.5+.3*sin(g.x*.19+1.8*sin(g.z*.13))+.2*sin(g.z*.31+g.x*.11),b=sin(g.x*.17+g.z*.09-air[7].x*1.25+1.3*sin(g.z*.05)),h=position.y*k;b*=b*b*step(0.,b);
 vColor.rgb*=${green?'mix(vec3(.80,.94,.76),vec3(1.16,1.08,.98),m)':'(.90+.2*m)'}*(1.+.9*b*air[7].y*position.y);
+if(dew>.01){vec3 q=vec3(mod(g.xz,61.),position.x*31.+position.z*17.);float r=fract(sin(dot(q,vec3(12.9898,78.233,37.719)))*43758.5453),c=fract(r*13.+dot(cameraPosition.xz-g.xz,vec2(.31,.23))*(.4+r)+air[7].x*.05);vColor.rgb+=dew*vec3(7.,6.2,4.6)*step(.72,r)*step(.45*k,h)*smoothstep(.10,0.,abs(c-.5));}
 transformed.xz+=(vec2(sin(a)+.4*sin(a*2.3),cos(a*.8))*.05+vec2(.34,.18)*b)*air[7].y*h;}`);s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')};return m};
 /* small things that shrink away at the edge of the patch around you */
 /* leaves that dissolve when they get between the camera and the rig. hole: where on the screen, how deep, how wide.

@@ -93,6 +93,16 @@ It should not look like *Over the Hill*: no bright cyan skies, no oversized blac
 - It uses the paint that's already mixed. Anything that makes three.js mix new paint would stop a phone for ten seconds.
 - Memory's the limit. About 80 MB on a phone and 185 on a computer, only while it's being made. `node dev/snap.mjs` checks that it all gets let go.
 
+## Light in the air
+
+- The reason to be out there at six in the morning. Pick Sunrise and the sun really comes up: it starts behind the ridge, gets over it in a minute or two, and it's full morning about seven minutes later. The fog lies in the low ground and burns off as it goes (`sunup.js`).
+- Low fog sits at the bottom of whatever valley you're in, so climb and you come out on top of it. Some clear mornings have it and most don't, and nothing tells you ahead of time.
+- Rays follow the real skyline, shafts come down where the real shadows leave a gap, and a sun shower puts a rainbow across from the sun. Dust, exhaust and campfire smoke light up where the sun gets to them, and dust hangs around longer when the sun's low.
+- All of it's strongest with the sun low and there's next to nothing at noon. If it's there all the time it's not worth stopping for.
+- On a camping trip about every other clear morning has the fog, burned off by noon (`Trek.misty`).
+- A job keeps the hour it was written for. Only free roam gets the moving sun.
+- It has to stay cheap: two or three draws, nothing marched through, nothing read back. On Low there are no shadows, so no shafts either. Settings, Graphics, Sun rays turns it off. `node dev/sunup.mjs` checks it.
+
 ## Up close
 
 - From the road a tree is folded slabs on a plain pole, and that's all it needs to be. From about 35 feet on in it grows. The slabs part into twigs and draw back until there's just a dark underside, the dark middle shrinks down to a trunk, and the trunk raises its bark: orange plates on a ponderosa, long furrows on a fir, a split silver pole on a dead one. From 16 feet or so each twig frays into a spray with a crease down it. Right up against it, the sprays grow needles. Grass, ferns, brush, sage, stones, boulders, ledges and dirt have finer cuts too, a few steps from the camera.
