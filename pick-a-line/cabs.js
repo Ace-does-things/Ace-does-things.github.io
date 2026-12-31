@@ -3,7 +3,7 @@
 "use strict";
 Object.assign(Cabin,{
   // the one this build would have. body.cab says so, or else it goes by what kind of truck it is
-kind(o){const b=o.body,e=o.engine.kind;return CABS[b.cab]?b.cab:CUTS[b.style]?b.cut||cutOf(o):b.style==='cabover'?e==='hydraulic'?'midnight':e==='electric'?'expedition':'army':{flatfender:'willys',kei:'carry',buggy:'rail',tub:'tub',cat:'snocat',bare:'bare'}[b.style]||'cherokee'},
+kind(o){const b=o.body,e=o.engine.kind;return CABS[b.cab]?b.cab:CUTS[b.style]?b.cut||cutOf(o):b.style==='cabover'?e==='hydraulic'?'midnight':e==='electric'||o.axles.length>2?'expedition':'army':{flatfender:'willys',kei:'carry',buggy:'rail',tub:'tub',cat:'snocat',bare:'bare'}[b.style]||'cherokee'},
   // built to go places a stock one can't
   wild:o=>o.tires.size>=33||o.winch>0&&o.body.parts.some(p=>/winch|bumper|cage/.test(p))
 });
