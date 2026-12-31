@@ -29,6 +29,7 @@ const look=(n,up,f)=>{if(!n)return;const has=k=>{for(let s=up;s;s=s.up)if(s.set.
     case'MemberExpression':go(n.object);if(n.computed)go(n.property);return;
     case'Property':case'MethodDefinition':case'PropertyDefinition':if(n.computed)go(n.key);go(n.value);return;
     case'UnaryExpression':/* typeof is how you ask if something's there */if(n.operator==='typeof'&&n.argument.type==='Identifier')return;go(n.argument);return;
+    case'LogicalExpression':{/* and once you've asked, you can use it */const q=n.left;if(n.operator==='&&'&&q.type==='BinaryExpression'&&q.left.operator==='typeof'&&q.left.argument.type==='Identifier'){go(n.right,{set:new Set([q.left.argument.name]),up});return}go(n.left);go(n.right);return}
     case'LabeledStatement':go(n.body);return;case'BreakStatement':case'ContinueStatement':case'MetaProperty':return}
   for(const q of kids(n))go(q)};
 trees.forEach((t,i)=>{for(const n of t.body)look(n,null,L[i])});
