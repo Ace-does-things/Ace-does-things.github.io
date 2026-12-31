@@ -267,6 +267,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/water.mjs` | deep water, checked against people who put real trucks in it: what floats, what the current does, how long it takes to fill, what stops a motor. |
 | `dev/weak.mjs` | what gives out first, on every bench but the motor's (dev/room.mjs has that one): does the line say it, does the tag point at it, does the right part light up, does pressing it take you where it says, and does… |
 | `dev/which.mjs` | which truck you take on a job: the last one, another one, one you change first, or a new one. node dev/which.mjs [DIR] |
+| `dev/wipe.mjs` | Does anything wipe the 3D picture while you drive? Setting a canvas's size wipes it even when the size is the same, and that shows as a flash. |
 | `dev/world.mjs` | fingerprints the land the physics feels, so a visual change can prove it moved nothing |
 
 | File | What it is |
