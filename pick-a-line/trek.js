@@ -13,7 +13,8 @@ const Trek={
   state(){if(!this.read_){this.read_=true;this.s=this.fit(Store.local('trek'))}return this.s},
   fit(s){const n=Number.isFinite,t=s?.to;return s&&typeof s==='object'&&typeof s.word==='string'&&n(s.T)&&s.T>=0&&s.T<2400&&t&&n(t.x)&&n(t.z)?{nights:1,warm:100,slept:0,fires:0,cab:0,cold:0,miles:0,from:[t.x,t.z],...s,sky:SKIES[s.sky]?s.sky:'clear',said:s.said&&typeof s.said==='object'?s.said:{},to:{r:12,...t,name:String(t.name||'Camp').slice(0,60)}}:null},
   save(){const s=this.s;this.t.save=0;Store.local('trek',s&&!s.over?s:null)},
-  drop(){this.s=null;this.asleep=null;if(App.trail)App.trail.L.mood='';this.save()},
+  forget(){this.trail=this.L=this.wood_=null},
+  drop(){this.s=null;this.rouse();if(App.trail)App.trail.L.mood='';this.save()},
   get h(){return this.s.T%24},get day(){return Math.floor(this.s.T/24)+1},
   mood(){return Camp.hourName(this.h)+'.'+this.s.sky},
   // the weather's yours to change on a trip. The hour isn't
@@ -67,7 +68,9 @@ const Trek={
   sleep(c){if(this.asleep||!this.going())return;const s=this.s;if(c){Camp.down(c);if(!Camp.sit)return}else if(Foot.on)return;this.asleep={c:c||null,till:c?6:9,from:s.T,cold:s.cold};
     if(!this.zz){const t=el('b',{class:'num'}),p=el('span'),b=el('button',{type:'button',id:'zzup',textContent:'Get up',on:{click:()=>this.wake(false)}}),box=el('div',{id:'zz',hidden:true},t,p,b);for(const n of['pointerdown','touchstart'])box.addEventListener(n,e=>e.stopPropagation(),{passive:true});$('hud').append(box);this.zz={box,t,p}}
     this.zz.p.textContent=c?'Asleep by the fire':'Asleep in the truck';this.zz.t.textContent=Camp.clock(this.h);this.zz.box.hidden=false;$('hud').classList.add('asleep');$('toast').replaceChildren();Hands.release()},
-  wake(slept,say){const z=this.asleep,s=this.s;if(!z)return;this.asleep=null;this.zz.box.hidden=true;$('hud').classList.remove('asleep');if(Camp.sit)Camp.up();Object.assign(this.t,{put:9,turn:9});
+  // awake, as far as the screen goes. You can leave in the middle of the night too, from the pause menu
+  rouse(){this.asleep=null;if(this.zz)this.zz.box.hidden=true;$('hud').classList.remove('asleep')},
+  wake(slept,say){const z=this.asleep,s=this.s;if(!z)return;this.rouse();if(Camp.sit)Camp.up();Object.assign(this.t,{put:9,turn:9});
     if(slept){s.slept++;if(z.c)s.fires++;else s.cab++;s.warm=z.c?Math.max(s.warm,60):55;const n=this.near();
       if(n){this.finish();return}App.toast(z.c?`Day ${this.day}. You slept warm and you’re up with the sun. ${this.far()} to ${s.to.name}.`:`Day ${this.day}. You were cold and slept badly, and half the morning’s gone. ${this.far()} to ${s.to.name}.`,z.c?'good':'',8)}
     else if(say)App.toast(say,'hot',8);this.save()},
@@ -96,9 +99,9 @@ const Trek={
     const p=good.find(p=>(p.what||p.kind)===t.kind)||good.sort((a,b)=>from(a)-from(b))[0]||L.sort((a,b)=>from(a)-from(b))[0],same=p&&(p.what||p.kind)===t.kind;t.sure=1;
     if(p)Object.assign(t,{x:p.x,z:p.z,r:p.r||12});else{const r=q.roads[0],o=r&&q.on_(r,r.len/2);if(o)Object.assign(t,{x:o.x,z:o.z,r:16})}
     if(!same){const was=t.name;t.name=p?.name||q.name;App.toast(`There’s no ${was.replace(/^The /,'')} out here anymore. ${t.name} is close by, so head there.`,'',7)}this.save()},
-  finish(){const s=this.s,n=s.slept,one=(k,t)=>k===n?n>1?`Every night ${t}`:`Slept ${t}`:k?`${plural(k,'night')} ${t}`:'';s.over=1;App.goal=null;this.save();if(n)Feats.win('slept');Sound.bell('summit');$('toast').replaceChildren();$('donet').textContent=`Made it to ${s.to.name}`;$('donev').textContent=`Day ${this.day}, ${Camp.clock(this.h)}`;
-    $('dones').textContent=[`${plural(n,'night')} out, ${n1(s.miles)} miles driven`,one(s.fires,'by the fire'),one(s.cab,'in the truck'),s.cold?`Woke up cold ${s.cold>1?s.cold+' times':'once'}`:''].filter(Boolean).join('. ')+'.';$('donebox').hidden=false;$('keep').focus({preventScroll:true})},
-  off(){this.s.over=1;App.goal=null;this.save()},
+  finish(){const s=this.s,n=s.slept,one=(k,t)=>k&&k===n?n>1?`Every night ${t}`:`Slept ${t}`:k?`${plural(k,'night')} ${t}`:'';s.over=1;App.goal=null;this.save();if(n)Feats.win('slept');Sound.bell('summit');$('toast').replaceChildren();$('donet').textContent=`Made it to ${s.to.name}`;$('donev').textContent=`Day ${this.day}, ${Camp.clock(this.h)}`;
+    $('dones').textContent=[`${n?plural(n,'night')+' out':'Up all night'}, ${n1(s.miles)} miles driven`,one(s.fires,'by the fire'),one(s.cab,'in the truck'),s.cold?`Woke up cold ${s.cold>1?s.cold+' times':'once'}`:''].filter(Boolean).join('. ')+'.';$('donebox').hidden=false;$('keep').focus({preventScroll:true})},
+  off(){this.rouse();this.s.over=1;App.goal=null;this.save()},
 
   /* ---------- what it says ---------- */
   title(){return`Day ${this.day}, ${Camp.clock(this.h)}`},
@@ -132,7 +135,7 @@ const Trek={
         list=()=>{const l=this.picks(w,this.nights);P.replaceChildren(...l.map((p,i)=>el('button',{type:'button',id:'trekto'+i,'aria-pressed':i===(this.pick||0),on:{click:()=>{this.pick=i;list();$('trekto'+i).focus({preventScroll:true})}}},el('b',{textContent:p.name}),el('small',{textContent:p.say}))))};paint();list();kids.push(el('div',{class:'f'},el('label',{for:'treknights',textContent:'How long'}),out,r),P)}}
     B.replaceChildren(...kids)},
   // Drive got pressed. If a trip was picked, this is when it starts
-  head(){const s=this.state();if(s?.over)this.s=null;if(this.open&&App.map==='open'&&!App.job&&!Career.trying){const w=this.word(),p=this.picks(w,this.nights)[this.pick||0];if(p){const{v,a,say,...to}=p;this.s=this.fit({word:w,to,from:this.start(w),nights:this.nights,T:10,sky:conds(App.hour())[1]});this.save();this.new_=true}this.open=false}this.trail=null;this.asleep=null;this.t={}},
+  head(){const s=this.state();if(s?.over)this.s=null;if(this.open&&App.map==='open'&&!App.job&&!Career.trying){const w=this.word(),p=this.picks(w,this.nights)[this.pick||0];if(p){const{v,a,say,...to}=p;this.s=this.fit({word:w,to,from:this.start(w),nights:this.nights,T:10,sky:conds(App.hour())[1]});this.save();this.new_=true}this.open=false}this.trail=null;this.rouse();this.t={}},
   // the truck's on the ground
   off_(){if(!this.going())return false;const s=this.s;App.goal={x:s.to.x,z:s.to.z};if(!this.new_){App.toast(`Day ${this.day}, ${Camp.clock(this.h)}. ${this.far()} to ${s.to.name}.`,'',5);return true}this.new_=false;App.toast(`${s.to.name} is ${this.far()} ${this.way(s.to.x-App.sim.ch.x[0],s.to.z-App.sim.ch.x[2])}. It gets dark a little after 8, and you’ll need a fire by then.`,'',8);return true},
   wire(){addEventListener('pagehide',()=>this.s&&this.save());document.addEventListener('visibilitychange',()=>{if(document.hidden&&this.s)this.save()});const map=App.setMap,trip=Lay.trip,up=Camp.up;App.setMap=(m,w)=>{const r=map(m,w);this.box();return r};Lay.trip=function(on){trip.call(this,on);if(on)Trek.box()};

@@ -4,7 +4,7 @@
 import vm from 'vm';import fs from 'fs';import v8 from 'v8';import {game,lens,app,pass} from './fake.mjs';
 const E=process.env,word=E.WORD||'cedar',want=k=>!E.ONLY||E.ONLY.split(',').includes(k),c=game(),App=app(c),{T,ASPAN,aKey}=c,/* what this has worked, in ms. Not what the machine did for it on the side, which on a crowded one can be seconds */cpu=()=>process.cpuUsage().user/1e3;
 let bad=0;const ok=(n,v,x='')=>{if(v!==true)bad++;console.log(v===true?'  ok  ':' FAIL ',n,x)},run=g=>{let r;while(!(r=g.next()).done);return r.value},mid=(l,p)=>l.length?l.slice().sort((a,b)=>a-b)[Math.min(l.length-1,Math.floor(l.length*p))]:0;
-v8.setFlagsFromString('--expose_gc');const gc=vm.runInNewContext('gc'),MB=()=>{gc();const m=process.memoryUsage();return(m.heapUsed+m.arrayBuffers)/1048576};
+v8.setFlagsFromString('--expose_gc');const gc=vm.runInNewContext('gc'),MB=()=>{gc();gc();gc();/* once leaves most of it behind some of the time */const m=process.memoryUsage();return(m.heapUsed+m.arrayBuffers)/1048576};
 
 /* ---------- the land ---------- */
 if(want('land')){console.log('the land');const A=new c.Atlas(word),at=(I,J)=>{const o=run(c.WORKS.sheet(A,{I,J})).o;return run(c.Tract.wake(o,A))},S=new Map(),sheet=(I,J)=>{const k=I+','+J;if(!S.has(k))S.set(k,at(I,J));return S.get(k)};
