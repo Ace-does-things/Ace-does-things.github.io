@@ -76,7 +76,7 @@ const Open={
 
   /* ---------- starting over ----------
      How the game's set up stays: sound, picture, controls, the dev password. Everything you've done goes, but a copy goes in the vault first */
-  STAYS:['gfx','sound','hands','view','way','mute','auto','lab','lab-plain','pal-hail'],
+  STAYS:['gfx','sound','hands','view','way','mute','auto','lab','lab-plain','pal-hail','pad','layout'],
   keys(){const l=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k?.startsWith('line-')&&!this.STAYS.includes(k.slice(5)))l.push(k)}return l},
   async pack(){const o={at:Date.now(),v:1,drawer:{}};for(const k of this.keys())o.drawer[k]=localStorage.getItem(k);if(Store.db)o.docs={rigs:Store.docs||[],runs:Store.runs.filter(r=>r.id)};return structuredClone(o)},
   // nothing gets to write itself back in on the way out the door

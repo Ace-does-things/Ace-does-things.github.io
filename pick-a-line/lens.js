@@ -55,6 +55,8 @@ const O={on:true,trail:null,sun:null,
   // everything goes in one drive's scene and gets handed on to the next one, so the paint's only mixed once
   move(tr){this.trail=tr;this.sun??=make();this.dust??=specks();for(const m of[this.sun,this.dust]){m.removeFromParent();tr.scene.add(m);m.visible=true}this.fresh=3;
     const near=tr.tsun.near;for(const m of[this.sun,this.dust]){const u=m.material.uniforms;u.sunAt.value=tr.light.sun.shadow.matrix;u.gsun=tr.tsun;u.gtree=near||tr.tsun;u.big.value=near?1:0}},
+  // the land's gone. These hang on to it from three places: its scene, its light and its shade
+  forget(){this.trail=null;for(const m of[this.sun,this.dust])if(m){m.removeFromParent();const u=m.material.uniforms;u.sunAt.value=null;u.gsun=u.gtree={value:null}}},
   // the corners. Off anywhere but out driving
   corners(gl,on){const g=gl.domElement;AIR[91]=1/(g.width||1);AIR[95]=1/(g.height||1);AIR[99]=on&&this.on?.42:0},
   tick(tr,cam,gl){this.corners(gl,true);if(!this.on){if(this.trail)for(const m of[this.sun,this.dust])m.visible=false;return}if(this.trail!==tr)this.move(tr);
