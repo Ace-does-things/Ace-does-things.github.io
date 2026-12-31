@@ -197,6 +197,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/fuzz.mjs` | node dev/fuzz.mjs [how many] [first seed] builds rigs nobody would build and makes sure none of them blows up: parked, flat out, over bumps, dropped, reversed |
 | `dev/garage.mjs` | somebody who's just started, in the garage, pressing everything: nothing that can be pressed should leave you with a rig you can't keep, and every page can be put back. node dev/garage.mjs [DIR] |
 | `dev/getout.mjs` | is Get out there every time you stop, whatever you pressed on the way? At the size of an iPhone 16 Pro and an SE 2, touch and keys. node dev/getout.mjs [DIR] |
+| `dev/grass.mjs` | what grows on the ground: High plants it twice over, tires flatten all of it, a picture plants more and then puts it back, and headlights don't turn it white. node dev/grass.mjs [DIR] under a minute |
 | `dev/grit.mjs` | tires on every kind of ground, and the truck (grit.js and the end of mill.js): is it all there, does it go quiet when you stop, does it ever repeat, do knocks and splashes come through, does it let go of… |
 | `dev/hand.js` | a careful driver for the campaign. It only knows what the game tells a player: where the goal is, what's on the map, and what it can do when it gets out. |
 | `dev/heave.mjs` | does the ground coming up under a parked truck throw it? Parks one in washouts, on berms and on logs, does the digging the way you would from the Get out menu, and drops a tree and a slide on it too. |

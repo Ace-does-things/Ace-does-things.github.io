@@ -77,6 +77,8 @@ It should not look like *Over the Hill*: no bright cyan skies, no oversized blac
 - Green country is a carpet. A tuft is 27 or so flat blades, wide enough to run into the tuft next to it, darker at the bottom and pale at the tips. Desert, snow and dry pine country keep thin, scattered grass (`LUSH` in `art.js` says which is which).
 - It drifts from deep green to pale over ten steps, and gusts cross it in slow waves with the tips catching light as they lay over. Green, olive and a little gold. Never bright yellow.
 - From 15 metres out a tuft is just its 11 biggest blades. The rest have shrunk away by then, so nobody sees it change (`THIN`).
+- Green places get planted twice over at Full grass and up: once as always, then again underneath, lower, with ferns in it (`lay` in `trail.js`). Taking a picture plants it three or four times over and keeps every blade out to 48 meters. The trail itself stays clean.
+- Headlights top out (`DAZE` in `art.js`). Past that, more light hardly shows, so nothing in front of the bumper goes white, and far down the trail it's as bright as it ever was.
 - It covers the ground, and the ground is the most work of anything on the screen, so thicker grass costs about nothing to paint.
 
 ## The camera

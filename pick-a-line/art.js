@@ -17,7 +17,7 @@ const CLOUD=[[.0128,.0061],[-.0047,.0139],[.0231,-.0108],[.0092,.0203]];
    25 to 27 a trailer: where and is there one, its left and half width, its nose and half length
    28 where the rig is on the land's shadow picture, and how much bigger that is than what shows   29, 30 how to get from that picture to the rig's own small one
    31 where the clouds' shadows have gotten to   32 how dark they are, how hard it's gusting, how pink the peaks are */
-const AIR=new Float32Array(132),air=(i,...v)=>AIR.set(v,i*4);air(0,0,1,0,.002);air(6,.2,.15,.1,.25);air(7,0,1,1,.5);
+const DAZE=8,AIR=new Float32Array(132),air=(i,...v)=>AIR.set(v,i*4);air(0,0,1,0,.002);air(6,.2,.15,.1,.25);air(7,0,1,1,.5);
 /* Two shadow pictures. One is of the land and everything standing on it. It takes in more ground than shadows show on, so it's still good after you've driven
    a few metres, and it only gets drawn again when it isn't. The other's small and holds whatever moves, and it's the one that's drawn every frame.
    show: dots across the part that shows. size: dots across all of it. only: shapes that exist just to throw a shadow. whole: rigs that are all one shape, and only part of it throws one. stale: 0 fine, 1 soon, 2 now */
@@ -112,6 +112,10 @@ if(air[20].x>.01){float f=1.-saturate(dot(geometryNormal,geometryViewDir));f*=f*
 `;
   C.lights_fragment_maps='#if defined(PLAIN)&&defined(USE_ENVMAP)\niblIrradiance+=PI*envMapIntensity*(air[22].rgb+air[23].rgb*dot(geometryNormal,viewMatrix[1].xyz)+air[24].rgb*saturate(dot(geometryNormal,(viewMatrix*vec4(air[0].xyz,0.)).xyz)));\n#else\n'+C.lights_fragment_maps+'\n#endif\n';
   // the grade: a gentle shoulder, colour held back a little, cool in the shade and warm in the light
+  /* Headlights. A real one throws its light down the road and spills only a little at its own feet. Ours is one lamp that gets four times brighter from ten meters in to three, so whatever was in front of the bumper went pure white.
+     So it tops out: past DAZE more light hardly shows, and far down the trail it's what it always was. Blades of grass face up, and a lamp at bumper height comes in flat, so half of them went black. They let some through */
+  swap('lights_pars_begin','light.color *= getDistanceAttenuation( lightDistance, spotLight.distance, spotLight.decay );','{float a=getDistanceAttenuation(lightDistance,spotLight.distance,spotLight.decay),e=a*spotLight.color.r/'+DAZE.toFixed(1)+';light.color*=a/sqrt(1.+e*e);}');
+  swap('lights_fragment_begin','getSpotLightInfo( spotLight, geometryPosition, directLight );','getSpotLightInfo( spotLight, geometryPosition, directLight );\n#ifdef TUFT\ndirectLight.direction=normalize(directLight.direction+geometryNormal*.7);\n#endif');
   swap('tonemapping_pars_fragment','vec3 CustomToneMapping( vec3 color ) { return color; }',`vec3 CustomToneMapping(vec3 c){c*=toneMappingExposure;c=c*(2.05*c+.30)/(c*(1.95*c+.92)+.40);float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,.93);c*=mix(vec3(.975,.995,1.03),vec3(1.02,1.,.97),smoothstep(0.,.5,l));return clamp(c,0.,1.);}`);
 }
 // everything in a scene, up to the top level of light or back down
@@ -289,7 +293,7 @@ if(instanceColor.r>3.&&color.r>color.g)vColor.xyz=color.xyz*.9;
    spare: a blade it can do without. Those have all drawn in by the distance where the plainer tuft takes over (THIN), so nobody sees it happen */
 // how much dew there is to glint (sunup.js)
 const DEW={value:0};
-const THIN=15,grassMat=(reach=1e4,green=1)=>{const m=plain(new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide,envMapIntensity:.3}));m.defines.TUFT='';m.customProgramCacheKey=()=>'grass'+reach+green;m.onBeforeCompile=s=>{s.vertexShader='attribute float spare;uniform float dew;\n'+s.vertexShader.replace('#include <begin_vertex>',`vec3 transformed=position;{vec4 g=modelMatrix*vec4(instanceMatrix[3].xyz,1.);float k=1.-smoothstep(${(reach*.66).toFixed(1)},${reach.toFixed(1)},distance(g.xz,air[3].xz)),a=air[7].x*1.9+g.x*.55+g.z*.41;if(spare>.5)k*=1.-smoothstep(${(THIN*.5).toFixed(1)},${(THIN-.8).toFixed(1)},length((viewMatrix*g).xyz));transformed*=k;
+const THIN={value:15},grassMat=(reach=1e4,green=1)=>{const m=plain(new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide,envMapIntensity:.3}));m.defines.TUFT='';m.customProgramCacheKey=()=>'grass'+reach+green;m.onBeforeCompile=s=>{s.uniforms.thin=THIN;s.vertexShader='attribute float spare;uniform float dew,thin;\n'+s.vertexShader.replace('#include <begin_vertex>',`vec3 transformed=position;{vec4 g=modelMatrix*vec4(instanceMatrix[3].xyz,1.);float k=1.-smoothstep(${(reach*.66).toFixed(1)},${reach.toFixed(1)},distance(g.xz,air[3].xz)),a=air[7].x*1.9+g.x*.55+g.z*.41;if(spare>.5)k*=1.-smoothstep(thin*.5,thin-.8,length((viewMatrix*g).xyz));transformed*=k;
 float m=.5+.3*sin(g.x*.19+1.8*sin(g.z*.13))+.2*sin(g.z*.31+g.x*.11),b=sin(g.x*.17+g.z*.09-air[7].x*1.25+1.3*sin(g.z*.05)),h=position.y*k;b*=b*b*step(0.,b)*(1.+.9*air[32].y);
 vColor.rgb*=${green?'mix(vec3(.80,.94,.76),vec3(1.16,1.08,.98),m)':'(.90+.2*m)'}*(1.+.9*b*air[7].y*position.y);
 if(dew>.01){vec3 q=vec3(mod(g.xz,61.),position.x*31.+position.z*17.);float r=fract(sin(dot(q,vec3(12.9898,78.233,37.719)))*43758.5453),c=fract(r*13.+dot(cameraPosition.xz-g.xz,vec2(.31,.23))*(.4+r)+air[7].x*.05);vColor.rgb+=dew*vec3(7.,6.2,4.6)*step(.72,r)*step(.45*k,h)*(1.-smoothstep(0.,.10,abs(c-.5)));}
