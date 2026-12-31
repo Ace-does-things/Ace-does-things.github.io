@@ -63,7 +63,7 @@ class Pile{
     this.pile=new T.WebGLRenderTarget(w,h,{type:whole?T.FloatType:T.HalfFloatType,minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthBuffer:false});
     // cut across, so every piece is as wide as the picture
     const c=Math.max(1,Math.ceil(w*h/piece)),t=this.th=Math.ceil(h/c);this.cuts=Array.from({length:c},(_,i)=>i*t);this.look=film(w+P*2,t+P*2,true);
-    const s=Math.max(8,Math.round(Math.max(w,h)/480)),a=Math.ceil(w/s),b=Math.ceil(h/s);this.glow=[half(a,b),half(a,b)];this.lens=film(a*2,b*2);
+    const s=Math.max(8,Math.round(Math.max(w,h)/480)),a=Math.ceil(w/s),b=Math.ceil(h/s);this.glow=[half(a,b),half(a,b)];this.lens=film(Math.ceil(w/2),Math.ceil(h/2));this.lens.texture.minFilter=this.lens.texture.magFilter=T.LinearFilter;
     if(this.shade&&sky){const D=new T.DepthTexture(sky,sky,T.UnsignedShortType);D.compareFunction=T.LessEqualCompare;D.minFilter=D.magFilter=T.LinearFilter;this.sky=new T.WebGLRenderTarget(sky,sky,{format:T.RedFormat,depthTexture:D,minFilter:T.NearestFilter,magFilter:T.NearestFilter});this.dot=film(1,1)}
     const O=this.light=trail.light;this.was={x:O.x.clone(),y:O.y.clone(),z:O.z.clone(),q:O.q/O.wide};this.mid=mid;this.deal();this.wipe();this.sun(null);this.flare()}
   deal(){const n=this.n;this.dots=many(n,(u,a)=>[u-.5,(a*.2628)%1-.5],3);/* those two together are spread out in a square */this.dots=mix_(Array.from({length:n},(_,i)=>[(.5+i*.7548777)%1-.5,(.5+i*.5698403)%1-.5]),1);this.glass=many(n,disc,2);this.suns=many(n,disc,4);this.domes=many(n,dome,5)}
@@ -122,12 +122,12 @@ return{Pile,far}})();
 /* ---------- the screen ---------- */
 const Snap={on:false,mm:35,soft:.45,tip:0,
   // it's on the page already, or it goes on the first time you ask
-  open(){if(this.on||App.mode!=='pause'||!App.sim)return;const c=App.cam,x=App.sim.ch.x,P=App.sim.P,V=App.view;this.on=true;this.held={eyes:App.eyes,seated:V.seated,glass:V.m.glass.opacity,rig:Foot.rig?.visible};
+  open(){if(this.on||App.mode!=='pause'||!App.sim)return;const c=App.cam,x=App.sim.ch.x,P=App.sim.P,V=App.view;this.on=true;this.held={eyes:App.eyes,seated:V.seated,glass:V.m.glass.opacity,rig:Foot.rig?.visible,cam:c.clone(false),hole:App.trail.hole.value.clone()};
     const near=Math.hypot(c.position.x-x[0],c.position.z-x[2])<30,d=c.getWorldDirection(V3());/* on foot and a long way off, it's about whatever you were looking at */
     this.mid=near?[x[0],x[1]+.15,x[2]]:[c.position.x+d.x*7,c.position.y+d.y*7-.3,c.position.z+d.z*7];this.home=[...this.mid];this.size=near?Math.hypot(P.nose+P.tail,P.half*2)/2:3;
     const q=[c.position.x-this.mid[0],c.position.y-this.mid[1],c.position.z-this.mid[2]],r=Math.hypot(...q);this.dist=clamp(r,V.seated?this.size*2.6:1.5,40);this.yaw=V.seated?Math.atan2(q[0],q[2])+.6+Math.atan2(App.sim.ch.R[2],App.sim.ch.R[8]):Math.atan2(q[0],q[2]);this.pitch=V.seated?.16:clamp(Math.asin(clamp(q[1]/r,-1,1)),-.1,1.4);
     this.mm=35;this.soft=.45;this.tip=0;this.at=null;this.up=near?0:null;V.sit(false);V.m.glass.opacity=V.clear||.3;if(Foot.rig)Foot.rig.visible=false;App.screen('photo');this.ui();this.stir();$('snapgo').focus({preventScroll:true})},
-  shut(){if(!this.on)return;this.stop();const H=this.held;this.on=false;App.eyes=H.eyes;App.view.sit(H.seated);App.view.m.glass.opacity=H.glass;if(Foot.rig)Foot.rig.visible=H.rig;SHADE.stale=2;App.screen('pause');App.draw(.001);$('snapb').focus({preventScroll:true})},
+  shut(){if(!this.on)return;this.stop();const H=this.held;this.on=false;App.eyes=H.eyes;App.view.sit(H.seated);App.view.m.glass.opacity=H.glass;if(Foot.rig)Foot.rig.visible=H.rig;{const c=App.cam,o=H.cam;c.copy(o,false);c.updateMatrixWorld();App.trail.hole.value.copy(H.hole)}this.settle();SHADE.stale=2;App.screen('pause');App.draw(.001);$('snapb').focus({preventScroll:true})},
   // anything half made gets let go
   stop(){this.busy=0;this.pile?.free();this.pile=null;if(this.rich){this.rich=false;App.trail.quality(App.gfx)}if(this.url){URL.revokeObjectURL(this.url);this.url=this.file=null}const b=$('snap');b.classList.remove('making','made');$('snapimg').removeAttribute('src')},
   back(){if(this.busy||this.url){this.stop();this.stir();this.ui();$('snapgo').focus({preventScroll:true})}else this.shut()},
@@ -139,7 +139,7 @@ const Snap={on:false,mm:35,soft:.45,tip:0,
   place(cam){const[x,y,z]=this.mid,d=this.dist,p=this.pitch,W=App.world,c=cam.position,up=App.cam.aspect<1;c.set(x+Math.sin(this.yaw)*Math.cos(p)*d,y+Math.sin(p)*d,z+Math.cos(this.yaw)*Math.cos(p)*d);const g=W.ground(c.x,c.z)+.22;if(c.y<g)c.y=g;
     cam.up.set(0,1,0);cam.lookAt(x,y,z);cam.rotateZ(this.tip*DEG);cam.fov=2*Math.atan((up?18:12)/this.mm)/DEG;cam.near=.2;cam.clearViewOffset();cam.updateProjectionMatrix();cam.updateMatrixWorld();
     // what the land, the trees and the grass get worked out around: a little way out in front of you
-    const D=cam.getWorldDirection(V3()),k=Math.min(d*.6,10);App.eyes=[c.x+D.x*k,c.y,c.z+D.z*k]},
+    const D=cam.getWorldDirection(V3()),k=Math.min(d*.6,10);App.eyes=[c.x+D.x*k,c.y,c.z+D.z*k];/* a tree steps aside for you when you're driving. Not for a picture */App.trail.see(cam,App.sim.ch.x,-2)},
   // how far out it's sharp: the near side of the truck till you touch something
   sharp(){const c=App.cam,D=c.getWorldDirection(V3()),q=this.at||this.mid,d=(q[0]-c.position.x)*D.x+(q[1]-c.position.y)*D.y+(q[2]-c.position.z)*D.z;return Math.max(.4,this.at?d:d-Math.min(this.size*.45,d*.3))},
   blur(){return .05*this.soft*this.soft},
@@ -190,6 +190,6 @@ const Snap={on:false,mm:35,soft:.45,tip:0,
     L.addEventListener('pointermove',e=>{const p=F.get(e.pointerId);if(!p||!free())return;const x=e.clientX-p[0],y=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;moved+=Math.hypot(x,y);if(moved<5)return;const k=this.dist*24/(this.mm*innerHeight)*(App.cam.aspect<1?1.5:1);if(F.size===2){const m=mid();if(two){this.slide((m[0]-two[0])*k,(m[1]-two[1])*k);if(m[2]>9&&two[2]>9)this.near(two[2]/m[2])}two=m}else if(F.size===1){if(e.buttons===2||e.shiftKey)this.slide(x*k,y*k);else this.turn(x*.0055,y*.0045)}});
     for(const n of['pointerup','pointercancel','lostpointercapture'])L.addEventListener(n,e=>{const had=F.delete(e.pointerId);two=null;if(n==='pointerup'&&had&&!F.size&&moved<8&&free())this.focus(e.clientX,e.clientY)});
     L.addEventListener('wheel',e=>{e.preventDefault();if(free())this.near(Math.exp(clamp(e.deltaY,-120,120)*.0012))},{passive:false});L.addEventListener('contextmenu',e=>e.preventDefault());
-    addEventListener('keydown',e=>{if(!this.on||!$('gfx').hidden||e.metaKey||e.ctrlKey||e.altKey)return;if(e.code==='Escape'){e.preventDefault();if(!e.repeat)this.back();return}if(!free()||e.target.matches?.('input'))return;const d=this.dist*.03,K={ArrowLeft:()=>this.turn(-.05,0),ArrowRight:()=>this.turn(.05,0),ArrowUp:()=>this.turn(0,.04),ArrowDown:()=>this.turn(0,-.04),KeyA:()=>this.slide(d,0),KeyD:()=>this.slide(-d,0),KeyW:()=>this.slide(0,d),KeyS:()=>this.slide(0,-d),Equal:()=>this.near(.94),Minus:()=>this.near(1.06)}[e.code];if(K){e.preventDefault();K()}});
+    addEventListener('keydown',e=>{if(!this.on||!$('gfx').hidden||e.metaKey||e.ctrlKey||e.altKey)return;if(e.code==='Escape'){e.preventDefault();/* or the pause menu hears it too, and drives off */e.stopImmediatePropagation();if(!e.repeat)this.back();return}if(!free()||e.target.matches?.('input'))return;const d=this.dist*.03,K={ArrowLeft:()=>this.turn(-.05,0),ArrowRight:()=>this.turn(.05,0),ArrowUp:()=>this.turn(0,.04),ArrowDown:()=>this.turn(0,-.04),KeyA:()=>this.slide(d,0),KeyD:()=>this.slide(-d,0),KeyW:()=>this.slide(0,d),KeyS:()=>this.slide(0,-d),Equal:()=>this.near(.94),Minus:()=>this.near(1.06)}[e.code];if(K){e.preventDefault();K()}});
     // a phone that ran out drops everything. Let go of the picture and go back to the drive, which knows how to pick itself up
     $('view').addEventListener('webglcontextlost',()=>{if(this.on){this.pile=null;this.shut()}})}};
