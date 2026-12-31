@@ -86,6 +86,13 @@ It should not look like *Over the Hill*: no bright cyan skies, no oversized blac
 - Colors for the ghosts come out of the palette, and you should have to look for them. If you notice the lens before the truck, it's too much.
 - It has to stay cheap. No blur, no second pass, nothing read back off the screen. Two draws and one line of math. Settings, Graphics, Lens turns it off. `node dev/lens.mjs` checks it.
 
+## Taking a picture
+
+- Pause, Take a picture. The world's frozen, so the picture gets seconds instead of a sixtieth of one: the same scene drawn about a hundred times and added up, each from a slightly different spot in the dot, on the lens, on the sun and in the sky (`snap.js`).
+- It's still the game. Same paint, same light, same colors. What it adds is what a real camera and a real sky would: smooth edges, real blur, shadows that go soft with distance, and shade where the sky can't reach.
+- It uses the paint that's already mixed. Anything that makes three.js mix new paint would stop a phone for ten seconds.
+- Memory's the limit. About 80 MB on a phone and 185 on a computer, only while it's being made. `node dev/snap.mjs` checks that it all gets let go.
+
 ## Up close
 
 - From the road a tree is folded slabs on a plain pole, and that's all it needs to be. From about 35 feet on in it grows. The slabs part into twigs and draw back until there's just a dark underside, the dark middle shrinks down to a trunk, and the trunk raises its bark: orange plates on a ponderosa, long furrows on a fir, a split silver pole on a dead one. From 16 feet or so each twig frays into a spray with a crease down it. Right up against it, the sprays grow needles. Grass, ferns, brush, sage, stones, boulders, ledges and dirt have finer cuts too, a few steps from the camera.
