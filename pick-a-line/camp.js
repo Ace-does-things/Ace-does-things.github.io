@@ -86,9 +86,9 @@ const Camp={
   feed(c,p){const H=c.H;if(H.P.length>=40){this.say('No room for more until some of it burns down.');return false}const q={k:p.k,d:p.d,L:p.L,m:p.m,m0:p.m0||p.m,w:p.w,wet:p.wet||0,a:0,e:0,q:0,j:0,s:p.s,fresh:1,...(p.look?{look:p.look}:{}),...(p.f?{f:p.f,r:p.r}:{})};
     // laying on a cold one, you scrape the dirt and the wet ash aside first
     if(H.T<60&&!H.P.some(p=>p.a>0)){H.dirt=0;H.wet=0}
-    Ember.add(H,q);c.used=1;c.out=null;c.dim=false;const hot=H.Qf>200||H.glow>.2;if(hot&&Ember.K[q.k].tier>1)c.kick=1;
+    Ember.add(H,q);c.used=1;c.out=null;c.dim=false;if(p.k==='split'&&this.burning(H))Feats.win('wood');const hot=H.Qf>200||H.glow>.2;if(hot&&Ember.K[q.k].tier>1)c.kick=1;
     this.snd('woodon',Ember.K[q.k].tier>1?1:.55,Ember.K[q.k].tier>1?1:1.2);this.stale=true;return true},
-  light(c){const H=c.H,E=this.air(c);c.tried={t:0,off:0,on:false,had:this.have(H.P)};Ember.strike(H,E);c.used=1;c.out=null;this.snd('match');this.stale=true},
+  light(c){const H=c.H,E=this.air(c);c.tried={t:0,off:0,on:false,had:this.have(H.P)};c.struck=(c.struck||0)+1;Ember.strike(H,E);c.used=1;c.out=null;this.snd('match');this.stale=true},
   /* What a match needs, as handfuls: something fine, twigs to catch from that, and sticks to catch from those. Leave out the twigs and it burns up and goes out before a stick's even warm.
      It goes on in any order. It only has to be there when you light it */
   NEED:{tinder:1,twigs:2,sticks:3},SAY:{tinder:'grass, needles or bark',twigs:'twigs',sticks:'sticks'},
@@ -154,7 +154,7 @@ const Camp={
     if(this.soaked()&&this.has('fuel'))return'Too wet for a match. Splash some gas on it.';if(!fine.length)return'It didn’t catch. A match won’t light a stick. It needs grass, needles or bark.';if(fine.every(p=>p.w/p.m>.3||p.wet>.5))return'Too wet to catch. Birch bark or pitch wood would take.';
     if(E.wind*(1-E.shelter)>3)return'The wind took it. A ring of rock or a pit would block it.';if(H.air<.45)return'Too much on it. It can’t get air.';if(fine.every(p=>p.k==='pitch'))return'Pitch takes longer than a match lasts. Put grass, needles or bark in with it.';return'It didn’t catch. Try another match.'},
   // after a match: is it a fire yet, or is it out? This has to run even when there's nothing left alight, because that's when there's something to say
-  watch(c,secs){const q=c.tried,H=c.H;if(!q)return;q.t+=secs;if(this.burning(H)){q.on=true;q.off=0;if(q.t>75&&H.Qf>400){c.tried=null;Coach.once?.('took','That’s a fire. Put bigger wood on it, and sit down by it if you like.')}}
+  watch(c,secs){const q=c.tried,H=c.H;if(!q)return;q.t+=secs;if(this.burning(H)){q.on=true;q.off=0;if(q.t>75&&H.Qf>400){c.tried=null;if(c.struck===1)Feats.win('match');c.struck=0;if(H.P.some(p=>p.k==='split'))Feats.win('wood');Coach.once?.('took','That’s a fire. Put bigger wood on it, and sit down by it if you like.')}}
     else if(!this.taking(H)&&!this.coals(H)&&(q.off+=secs)>2.5){c.tried=null;c.hope=null;this.say(this.why(c,q))}},
   // there's a match to it, or the first bit of it's got a flame too small to call a fire
   taking:H=>H.match>0||H.P.some(p=>p.a>0&&p.fl),
@@ -170,7 +170,7 @@ const Camp={
   dirt(c){const sh=this.has('shovel');c.tried=null;Ember.bury(c.H,sh?4.5:1.2);if(sh)this.act('shovel',.7);const V=this.views.get(c);V&&Flame.puff(V,6,.15,1.2);this.snd('dirton')},
   stir(c){Ember.stir(c.H);this.act('stick',.8);const V=this.views.get(c);if(V&&c.H.coal>.01&&c.H.T>150)Flame.burst(V,14,0,.08,0,.8);this.snd('stir');this.stale=true},
   blow(c){c.H.blow=1;this.snd('blow')},
-  gas(c){const S=App.sim,diesel=S.P.fuel?.kind==='diesel',flash=Ember.pour(c.H,.18,diesel);c.used=1;this.act('gas',.8);if(flash){this.say('It went up in your face.','hot');this.snd('gasup');const dx=Foot.p[0]-c.x,dz=Foot.p[2]-c.z,l=Math.hypot(dx,dz)||1;Foot.v[0]+=dx/l*2.5;Foot.v[1]+=dz/l*2.5;Foot.pitch=Math.min(.5,Foot.pitch+.3)}else this.say(diesel?'Diesel soaks in. It needs a flame to get going.':'Smells like gas. Now light it.')},
+  gas(c){const S=App.sim,diesel=S.P.fuel?.kind==='diesel',flash=Ember.pour(c.H,.18,diesel);c.used=1;if(c.tried||!this.going(c))c.struck=(c.struck||0)+1;this.act('gas',.8);if(flash){this.say('It went up in your face.','hot');this.snd('gasup');const dx=Foot.p[0]-c.x,dz=Foot.p[2]-c.z,l=Math.hypot(dx,dz)||1;Foot.v[0]+=dx/l*2.5;Foot.v[1]+=dz/l*2.5;Foot.pitch=Math.min(.5,Foot.pitch+.3)}else this.say(diesel?'Diesel soaks in. It needs a flame to get going.':'Smells like gas. Now light it.')},
   // out of the back: an armload or a rock. Into the back: all of what you've got that fits
   load(){const l=Wood.mine?.items;if(!l)return;const room=Wood.room(),o=App.view.o,cap=Hold.carry(o)*1.35;let n=0;while(l.length){const p=l[0];if(Wood.used()+Wood.ft(p)>room){this.say(n?'That’s all the back will take.':'No room left in the back.');break}if(Wood.lb+Wood.kg(p)/LB>cap){this.say('The springs are on the stops. No more.');break}Wood.bed.push(l.shift());n++}
     Wood.arms(l);if(n){this.reweigh();this.snd(Wood.bed.at(-1)?.k==='rock'?'rockset':'stackwood');Coach.once?.('load','It rides in the back and it weighs what it weighs. Roll it over and it falls out.')}},
