@@ -26,8 +26,25 @@ Object.assign(Country.prototype,{
   parkOn(p,back=.62){let best=null;for(let i=0;i<24;i++){const a=i/24*6.283,x=p.x+Math.cos(a)*p.r*back,z=p.z+Math.sin(a)*p.r*back;let d=1e9;for(const q of this.posts)d=Math.min(d,Math.hypot(q.x-x,q.z-z)-q.r);const n=this.roadHere(x,z),r=n?n[0]-ROADS[n[4].kind].w:9,s=Math.min(d,7)+Math.min(Math.max(0,r),5)*1.3-Math.abs(this.height(x+2,z)-this.height(x-2,z))*2-Math.abs(this.height(x,z+2)-this.height(x,z-2))*2;if(!best||s>best.s)best={s,x,z,yaw:Math.atan2(p.x-x,p.z-z)+1.1}}return best},
   hitsOf(t,f){const o=[];for(const r of this.roads)for(const h of r.hits)if(h.t===t&&(!f||f(h,r)))o.push(h);return o},
 
+  /* ---------- ground that moves with a truck on it ----------
+     Fill a washout in under somebody's front bumper and the bumper's half a metre down in solid dirt, all at once. Dirt that far in pushes back hard enough to throw a truck forty feet.
+     So f changes the ground, and what the tires feel starts from where it was and gets to where it is a bit at a time. The picture doesn't wait.
+     drop: come down slowly too. Without it, ground that goes out from under you is just gone */
+  heave(f,drop){const F=this.fine,S=App.sim;if(this.heaving||App.re||!S||S.world!==this||!F?.i1)return f();const f_=F.f,e=this.slack,all=[S,...S.cart?[S.cart]:[]];
+    let i0=1e9,j0=1e9,i1=-1e9,j1=-1e9;for(const s of all)for(const[x,z]of[[s.ch.x[0],s.ch.x[2]],...s.wheels.map(w=>[w.c[0],w.c[2]])]){i0=Math.min(i0,x);i1=Math.max(i1,x);j0=Math.min(j0,z);j1=Math.max(j1,z)}
+    i0=Math.max(F.i0,Math.floor((i0-3.5)*8));j0=Math.max(F.j0,Math.floor((j0-3.5)*8));i1=Math.min(F.i1,Math.ceil((i1+3.5)*8));j1=Math.min(F.j1,Math.ceil((j1+3.5)*8));const w=i1-i0,h=j1-j0;if(!(w>0&&h>0))return f();
+    const d=new Float32Array(w*h),at=(i,j)=>(i&511)|((j&511)<<9);for(let j=0;j<h;j++)for(let i=0;i<w;i++)d[i+j*w]=f_[at(i0+i,j0+j)];
+    // if it was still on its way from last time, that's over. This one starts from wherever it had got to
+    if(e)this.ease(9);this.heaving=true;let r;try{r=f()}finally{this.heaving=false}
+    if(i0<F.i0||j0<F.j0||i1>F.i1||j1>F.j1)return r;let most=0;for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=i+j*w,c=at(i0+i,j0+j);let v=d[k]-f_[c];if(v>0&&!drop)v=0;d[k]=v;f_[c]+=v;most=Math.max(most,Math.abs(v))}
+    if(most>.004){this.slack={i0,j0,w,h,d,k:1,secs:Math.min(3,most/.4)};this.rebed()}return r},
+  // a bit closer to where it really is
+  ease(dt){const e=this.slack;if(!e)return;const F=this.fine,k=Math.max(0,e.k-dt/e.secs),b=e.k-k;for(let j=0;j<e.h;j++){const z=e.j0+j;if(z<F.j0||z>=F.j1)continue;for(let i=0;i<e.w;i++){const v=e.d[i+j*e.w],x=e.i0+i;if(v&&x>=F.i0&&x<F.i1)F.f[(x&511)|((z&511)<<9)]-=v*b}}e.k=k;if(k<=0)this.slack=null;this.rebed()},
+  // every tire keeps its own copy of what's under it, so those go along
+  rebed(){const G=this.ruts,S=App.sim;for(const s of[S,S?.cart])if(s?.world===this)for(const w of s.wheels){const B=w.bed;if(!B)continue;for(let j=B.j0;j<=B.j1;j++)for(let i=B.i0;i<=B.i1;i++){const K=i&31|(j&31)<<5;if(B.tag[K]===spot_(i,j))B.y[K]=this.ground(i/8,j/8)+G.at(i,j)}}},
+
   /* ---------- new trouble ---------- */
-  harm(r,h){stir();if(typeof r==='number')r=this.roads[r];const p=this.on_(r,h.s);this.touched.push([p.x,p.z,(h.b||1)*2.4+30]);Object.assign(h,{x:h.x??p.x,z:h.z??p.z,ux:p.ux,uz:p.uz,h:p.y,r:r.id,fresh:1});r.hits.push(h);const g=(h.b||1)*2.4+3;for(let i=Math.max(0,Math.floor((h.s-g)/8));i<=Math.min(r.near.length-1,Math.floor((h.s+g)/8));i++)(r.near[i]??=[]).push(h);if(h.t==='scar')this.scars++;if(h.t!=='log'&&h.t!=='bridge')this.ruts.wipe(h.x,h.z,(h.b||1)*1.6+3);return h},
+  harm(r,h){stir();if(typeof r==='number')r=this.roads[r];const p=this.on_(r,h.s);this.touched.push([p.x,p.z,(h.b||1)*2.4+30]);Object.assign(h,{x:h.x??p.x,z:h.z??p.z,ux:p.ux,uz:p.uz,h:p.y,r:r.id,fresh:1});r.hits.push(h);const g=(h.b||1)*2.4+3;for(let i=Math.max(0,Math.floor((h.s-g)/8));i<=Math.min(r.near.length-1,Math.floor((h.s+g)/8));i++)(r.near[i]??=[]).push(h);if(h.t==='scar')this.scars++;if(h.t!=='log'&&h.t!=='bridge')this.heave(()=>this.ruts.wipe(h.x,h.z,(h.b||1)*1.6+3));return h},
   heal(h){const r=this.roads[h.r];{const p=this.on_(r,h.s);this.touched.push([p.x,p.z,(h.b||1)*2.4+30])}r.hits=r.hits.filter(x=>x!==h);for(let i=0;i<r.near.length;i++)if(r.near[i]?.includes(h))r.near[i]=r.near[i].filter(x=>x!==h);if(h.t==='scar')this.scars--;if(h.t!=='log'&&h.t!=='bridge'&&h.x!=null)this.ruts.wipe(h.x,h.z,(h.b||1)*1.6+3)},
   // a tree across a road. r is how fat it is, k how crooked it fell, off how far the middle of it lies to one side
   fell(r,s,{fat=.24,k=0,long=9,off=0}={}){if(typeof r==='number')r=this.roads[r];const p=this.on_(r,s),c=Math.cos(k+1.57),n=Math.sin(k+1.57),ax=p.ux*c-p.uz*n,az=p.uz*c+p.ux*n,l={x:p.x+ax*off,z:p.z+az*off,ax,az,l:long/2,r:fat,road:r.id,s,big:1};this.logs.push(l);const h=this.harm(r,{t:'log',s,a:fat,k,b:1.5});h.log=l;l.hit=h;return h},
@@ -38,7 +55,7 @@ Object.assign(Country.prototype,{
 /* the picture's side of it: work out one patch of ground again, a bit at a time so nobody feels it, then swap it in */
 Object.assign(Backcountry.prototype,{
   *mend_(x,z,r){const w=this.w;for(const W of[w.near,w.mid,w.far]){const q=W.q,a=Math.max(W.i0,Math.floor((x-r)/q)),b=Math.max(W.j0,Math.floor((z-r)/q)),c=Math.min(W.i1,Math.ceil((x+r)/q)+1),d=Math.min(W.j1,Math.ceil((z+r)/q)+1);if(c<=a||d<=b)continue;for(const _ of W.fill(a,b,c,d))yield;if(W!==w.far)this.slid(W)}
-    for(const[K,t]of[...this.tiles]){const c=t.ball.center,R=t.ball.radius;if(Math.abs(c.x-x)<r+R&&Math.abs(c.z-z)<r+R){this.tiles.delete(K);t.m.visible=false;this.spare.push(t)}}this.shown=[];this.owed=true;SHADE.stale=Math.max(SHADE.stale,1);w.fine.i0=w.fine.i1=w.fine.j0=w.fine.j1=0;const p=App.sim?.ch.x||[x,0,z];w.feel(p[0],p[2]);this.cuts?.redo(x,z,r);this.at=null;this.sowing=null},
+    for(const[K,t]of[...this.tiles]){const c=t.ball.center,R=t.ball.radius;if(Math.abs(c.x-x)<r+R&&Math.abs(c.z-z)<r+R){this.tiles.delete(K);t.m.visible=false;this.spare.push(t)}}this.shown=[];this.owed=true;SHADE.stale=Math.max(SHADE.stale,1);const p=App.sim?.ch.x||[x,0,z];w.heave(()=>{w.fine.i0=w.fine.i1=w.fine.j0=w.fine.j1=0;w.feel(p[0],p[2])});this.cuts?.redo(x,z,r);this.at=null;this.sowing=null},
   // ask for a patch to be redone. now: all at once, for when nobody's looking
   redo(x,z,r,now){stir();this.w.touched.push([x,z,r+12]);const g=this.mend_(x,z,r);if(now||App.re){for(const _ of g){}return}(this.jobs??=[]).push(g)},
   // trees that aren't there any more
