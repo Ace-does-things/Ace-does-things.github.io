@@ -240,6 +240,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/tire.mjs` | the tire bench: are the numbers close to tires people have measured, does anything already saved change, do the right things go wrong, and does the bench work when you press things. node dev/tire.mjs [DIR]. |
 | `dev/towed.mjs` | Trailers, loads, tracks and bolt-ons: is all of it fastened to something, and does the picture leave the physics alone? No browser. node dev/towed.mjs everything. |
 | `dev/tree.mjs` | felling a tree with your own cuts. node dev/tree.mjs [paperorgameorbigorjob] paper: the wood and the hinge by themselves, in plain node. The rest is on a pretend phone with real thumbs. OUT=dir keeps pictures |
+| `dev/tryout.mjs` | the campaign's test drives: out to the yard from camp, a job and the shop, back to where you were, and nothing that happened out there counts. node dev/tryout.mjs [folder for pictures] |
 | `dev/turn.sh` | Runs one test or picture tool when there's room for it: dev/turn.sh node dev/lab.mjs A test opens a whole browser with no graphics chip, and a small machine can only stand about three of those at once. |
 | `dev/under.mjs` | bridges: over them, off the side of them, and under them. A tire down in the creek used to feel the deck as a wall it could climb. node dev/under.mjs [DIR] [how many sheets] |
 | `dev/upclose.mjs` | up close: the finer trees, plants, stones and ground near the camera (upclose.js). |

@@ -55,7 +55,7 @@ A test opens a real browser with no graphics chip, and that's slow. Three at onc
 | The land, roads, bridges | `world`, `country` for what moved and on which maps, `roads`, `under`, `open` for open country, `creeks` for where they meet and whether the picture's water is the tires' water, `bumps` for whether you can see what's in the road, `edge` for how it's drawn past the map, `upclose` for the plants and rocks around you |
 | A truck's looks | `studio check`, `studio look`, `pipes check`, `stack`, `cab`, `driver`, `joined`, which is every truck drawn in one piece against the same truck in all its pieces, and `slid`, which is the same truck a long way out in open country |
 | Trailers, loads, bolt-ons, tracks | `towed`, and `bumpers` for anything on the front of a truck |
-| A job, the radio, the campaign | `career` (plays every job by itself), `mends` (every repair button goes away once it’s done), `odd`, `keep` (closes the game halfway through each one), `which`, `voices`, `high` for chapter three |
+| A job, the radio, the campaign | `tryout` (test drives, and that nothing on one counts), `career` (plays every job by itself), `mends` (every repair button goes away once it’s done), `odd`, `keep` (closes the game halfway through each one), `which`, `voices`, `high` for chapter three |
 | Getting out, felling, campfires | `foot`, `getout`, `reverse`, `tree`, `camp` |
 | Anything that draws | `fast`, which holds every quality level to a budget |
 | The loading picture (`reel.js`) | `reel`, `start` |

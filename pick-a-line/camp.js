@@ -22,7 +22,7 @@ const Camp={
   // whatever was saved, made safe to use: only the lists, and only things with a place
   fit(r){const list=v=>Array.isArray(v)?v.filter(p=>p&&typeof p==='object'):[],at=p=>Number.isFinite(p.x)&&Number.isFinite(p.z);
     return{t:+r?.t||0,camps:list(r?.camps).filter(at).map(({run,plume,tried,kick,left,out,hope,ask,dim,...c})=>({...c,rocks:list(c.rocks).filter(at)})),loose:list(r?.loose).filter(at),stacks:list(r?.stacks).filter(at).map(s=>({...s,items:list(s.items)})),taken:Array.isArray(r?.taken)?r.taken.filter(v=>typeof v==='string'):[]}},
-  save(){if(!this.R)return;this.stale=false;this.saved=0;if(this.job||Career.ghost)return;const all=this.store();let R=this.R;R.t=Date.now();for(const c of R.camps)c.H.ev=[];
+  save(){if(!this.R)return;this.stale=false;this.saved=0;if(this.job||Career.ghost||Career.trying)return;const all=this.store();let R=this.R;R.t=Date.now();for(const c of R.camps)c.H.ev=[];
     // what's in your arms gets written down as lying at your feet, in case you never come back to this sitting
     const l=Wood.mine?.items;if(l&&Foot.on){const x=Foot.p[0],z=Foot.p[2];R=l[0].k==='rock'?{...R,loose:[...R.loose,...l.map((p,i)=>({...p,x:x+i*.12,z,y:undefined}))]}:{...R,stacks:[...R.stacks,{x:x+Math.sin(Foot.yaw)*.6,z:z+Math.cos(Foot.yaw)*.6,yaw:Foot.yaw,items:l}]}}
     const any=R.camps.length||R.loose.length||R.stacks.length||R.taken.length;if(any)all.maps[this.key]=this.fit(R);else delete all.maps[this.key];

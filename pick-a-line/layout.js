@@ -84,7 +84,7 @@ const Lay={
   tight(){const b=$('pside');b.classList.remove('crowd');const l=b.querySelector('.pg');b.classList.toggle('crowd',l.getBoundingClientRect().bottom>b.getBoundingClientRect().bottom+1)},
   // a long name next to a long price gets a row to itself under the buttons
   title(){const t=$('btop'),over=e=>e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+9;t.classList.remove('low');if(over($('btitle'))||over($('bsub'))){t.classList.add('low');t.style.setProperty('--past',Math.max(0,this.rail()/this.z-parseFloat(getComputedStyle(t).paddingLeft)+8)+'px')}},
-  paused(J){$('elsewhere').hidden=!!J;const box=$('pcond');box.hidden=!!J;if(J)return;const[h,w]=App.hour().split('.'),to=f=>k=>{App.setHour(f(k));App.draw(.001);this.paused()};box.replaceChildren(this.skies('Hour',MOODS,h,to(k=>k+'.'+w)),this.skies('Weather',SKIES,w,to(k=>h+'.'+k)))},
+  paused(J){$('elsewhere').hidden=!!J||!!Career.trying;const box=$('pcond');box.hidden=!!J;if(J)return;const[h,w]=App.hour().split('.'),to=f=>k=>{App.setHour(f(k));App.draw(.001);this.paused()};box.replaceChildren(this.skies('Hour',MOODS,h,to(k=>k+'.'+w)),this.skies('Weather',SKIES,w,to(k=>h+'.'+k)))},
 
   /* ---------- settings, one subject at a time ---------- */
   tab:'Sound',SIGNS:{Sound:'horn',Graphics:'eye',Controls:'wheel',Progress:'steps',Layout:'panes'},
