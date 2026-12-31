@@ -72,6 +72,20 @@ It should not look like *Over the Hill*: no bright cyan skies, no oversized blac
 - Mountains painted on the sky stand behind every real hill, never in front of one. Power line is dark wire, not string that glows.
 - Of the solid things, the ground gets painted last, with only the painted mountains and the sky after it. It's the most work of anything on the screen, so whatever's going to cover it goes first (`LATE` in `trail.js`).
 
+## Grass
+
+- Green country is a carpet. A tuft is 27 or so flat blades, wide enough to run into the tuft next to it, darker at the bottom and pale at the tips. Desert, snow and dry pine country keep thin, scattered grass (`LUSH` in `art.js` says which is which).
+- It drifts from deep green to pale over ten steps, and gusts cross it in slow waves with the tips catching light as they lay over. Green, olive and a little gold. Never bright yellow.
+- From 15 metres out a tuft is just its 11 biggest blades. The rest have shrunk away by then, so nobody sees it change (`THIN`).
+- It covers the ground, and the ground is the most work of anything on the screen, so thicker grass costs about nothing to paint.
+
+## The camera
+
+- The game is a handmade place, filmed with a real camera. So the place never changes, and the lens in front of it is what's real: sun spilling in from the edge of the picture, a few faint six sided ghosts, dust on the glass, corners a shade dark, and specks floating where the sun comes down (`lens.js`).
+- Whatever's between you and the sun puts it out: a tree, a hill, the roof of the cab. Clouds, rain and night don't have any of it.
+- Colors for the ghosts come out of the palette, and you should have to look for them. If you notice the lens before the truck, it's too much.
+- It has to stay cheap. No blur, no second pass, nothing read back off the screen. Two draws and one line of math. Settings, Graphics, Lens turns it off. `node dev/lens.mjs` checks it.
+
 ## Up close
 
 - From the road a tree is folded slabs on a plain pole, and that's all it needs to be. From about 35 feet on in it grows. The slabs part into twigs and draw back until there's just a dark underside, the dark middle shrinks down to a trunk, and the trunk raises its bark: orange plates on a ponderosa, long furrows on a fir, a split silver pole on a dead one. From 16 feet or so each twig frays into a spray with a crease down it. Right up against it, the sprays grow needles. Grass, ferns, brush, sage, stones, boulders, ledges and dirt have finer cuts too, a few steps from the camera.

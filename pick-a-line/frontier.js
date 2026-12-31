@@ -6,7 +6,7 @@
 "use strict";
 // drier country than the woods: straw grass, orange needles, sage where there'd be huckleberry
 PAINT.pine={...PAINT.forest,[GRASS]:pal(X(HUE.straw,_k,.30),X(X(HUE.straw,_m,.42),_k,.15),X(HUE.straw,_m,.30),X(_m,HUE.straw,.48)),[DUFF]:pal(X(_u,_e,.35),X(X(_k,_u,.46),_r,.08),X(_u,_r,.16),X(_e,_u,.35)),[DIRT]:pal(X(_e,_k,.24),X(_e,_u,.28),X(X(_e,_k,.42),_p,.2),X(_e,_u,.45))};
-BRUSH.pine={...BRUSH.forest,tuft:[X(_m,_k,.42),X(HUE.straw,_t,.30)],dry:[X(_k,_e,.30),X(HUE.straw,_t,.40)],bush:[X(X(HUE.sage,_f,.45),HUE.pine,.2),X(HUE.sage,HUE.straw,.30)],moss:X(_m,HUE.straw,.4)};
+BRUSH.pine={...BRUSH.forest,lush:null,tuft:[X(_m,_k,.42),X(HUE.straw,_t,.30)],dry:[X(_k,_e,.30),X(HUE.straw,_t,.40)],bush:[X(X(HUE.sage,_f,.45),HUE.pine,.2),X(HUE.sage,HUE.straw,.30)],moss:X(_m,HUE.straw,.4)};
 PAINT.open=PAINT.forest;TREES.open=TREES.forest;BRUSH.open={...BRUSH.forest};PLACES.pine={best:'morning',haze:[X(HUE.sky,HUE.sand,.35),.16],under:[HUE.khaki,.25]};PLACES.open={best:'morning',hills:{real:true,rock:HUE.stone,wood:HUE.forest}};
 /* the kinds of country in the order the atlas counts them: whose paint and brush they wear, and what a hillside of trees looks like from a long way off */
 const WEAR=['forest','pine','burn','granite','red','snow'],CROWN=['#475a49','#626b4d','#4b443e','#57654f','#7d7a55','#53645e'].map(rgb),AWAY={water:rgb(X(X(HUE.teal,HUE.navy,.42),HUE.slate,.25)),snow:rgb('#dfe4e6')};
