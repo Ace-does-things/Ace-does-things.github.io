@@ -4,7 +4,7 @@
 "use strict";
 const Cloud={BOX:'pal-save',
   // the drawers that are you: rigs, drives, the campaign, maps. How this device is set up (graphics, sound, controls) stays with the device
-  MINE:/^(rigs|runs|rig|where|career|career-copy|job|hurt|tow|camps|trek|maps|worlds|cuts|drafts|taught|tips2|read|(sheet|map)-[\w-]+|(open|page\/-?\d+,-?\d+)\/.+)$/,
+  MINE:/^(rigs|runs|rig|where|career|career-copy|job|hurt|tow|camps|trek|feats|maps|worlds|cuts|drafts|taught|tips2|read|(sheet|map)-[\w-]+|(open|page\/-?\d+,-?\d+)\/.+)$/,
   // these change just from looking around, so they go along but aren't a reason to save
   SOFT:/^(rig|where|drafts|taught|tips2|read)$/,
   said:'',at:0,busy:false,asking:false,
@@ -50,6 +50,8 @@ const Cloud={BOX:'pal-save',
       if(s&&s.h!==h&&(this.was??h)!==s.h&&this.much(here)){const v=await this.pick('Two different saves','You’ve played on this device and on another one since they were last in step. Which one do you want to keep going with? The other gets set aside on this device.',[['acct','The one from my account'],['here','The one on this device']]);if(!v)return;
         if(v==='here'){const[r]=await Acct.ask('/rest/v1/saves?select=data',{method:'GET',token:await Acct.token()});await this.aside(await this.unpack(r.data));return await this.up(here,h,m.rev,id,await Acct.token())}}
       if(!$('gfx').hidden)Acct.say('Your account’s save loads when you close Settings.',false);if(!await this.quiet())return;const[r]=await Acct.ask('/rest/v1/saves?select=rev,data',{method:'GET',token:await Acct.token()});if(!r||Acct.me?.id!==id)return;const o=await this.unpack(r.data),mine=this.take(),k=await this.mark(mine);
+      // a device that hasn't updated yet doesn't know about achievements and sends the save back without them
+      if(s&&mine['line-feats'])o['line-feats']=JSON.stringify({...JSON.parse(o['line-feats']||'{}'),...JSON.parse(mine['line-feats'])});
       if(!s||k!==s.h||this.much(o)<this.much(mine))await this.aside(mine);
       this.wear(o,{id,rev:r.rev,h:await this.mark(o)},'Loaded the save from your account.')}
     catch(e){if(e.code!=='offline'&&e.code!=='out')console.warn('sync',e);this.said=e.message==='no room'?'There isn’t room on this device for the save on your account.':e.code==='23514'?'This save’s too big for your account, so it’s only on this device.':e.code==='offline'?'No signal, so this is only on this device for now.':'That didn’t save to your account. It’ll try again.'}
