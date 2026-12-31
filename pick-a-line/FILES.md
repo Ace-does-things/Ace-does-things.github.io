@@ -146,6 +146,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `pad.js` | A controller. Xbox, PlayStation, Switch, or the kind that clips onto a phone. Until one's plugged in and somebody presses something on it, none of this does anything. |
 | `lens.js` | The camera you're looking through. Everything else in the game is the place. |
 | `sunup.js` | Light worth stopping for: the sun coming up through fog, rays off the ridges and down through the trees, a rainbow when it rains with the sun out. Every bit of it's faked, and none of it's a filter. |
+| `feats.js` | Achievements, and the stickers that come with them. Eight of them, one a secret. Each one's a thing you did out there, and it's a sticker you can put on any truck. |
 | `game.js` | The loop, cameras, controls, gauges and screens. The physics doesn't know any of this exists. |
 | `app.js` | What makes the page an app. It keeps itself on the phone so it opens with no signal, offers to sit on the home screen, keeps the screen awake while you drive, and swaps in a new version when you aren't in the… |
 | `mill.js` | Runs an engine. Each one was recorded at a handful of speeds, with your foot off, part way in, and down, and every recording is a whole number of turns of the crank. |
@@ -186,6 +187,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/engine.mjs` | engines you build, with no picture and no simulator: do the choices always add up to something, do the real ones come out real, and do they drive right? node dev/engine.mjs |
 | `dev/fake.mjs` | The game's own scripts in plain node, with a page and a graphics chip that say yes to everything. Good for finding out whether the land and the drawing code hold up, without waiting on a browser. |
 | `dev/fast.mjs` | What a frame asks for, in every kind of place, at every quality level, held against a budget so it stays fast. And the opening screen, opened the way a phone opens it. |
+| `dev/feats.mjs` | Achievements and stickers. node dev/feats.mjs [paperordriveorclimbormenuorsave] no word: all of it. They don't depend on each other, so they can run at once. |
 | `dev/fell.mjs` | small trees: how fast each rig has to be going to knock one over, and what stays standing. node dev/fell.mjs |
 | `dev/fingers.mjs` | fingers on the picture and on the map, with the phone forgetting to say that one of them lifted: one finger still looks around, two still zoom. |
 | `dev/foot.mjs` | node dev/foot.mjs [only] getting out of the truck and walking around, on a pretend phone with real thumbs. only: roam, yard, far or job |

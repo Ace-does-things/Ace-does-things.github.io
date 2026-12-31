@@ -289,6 +289,7 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 - [x] Get out and fell a tree with your own cuts. Walk around outside the truck anywhere, get the saw out of the back, and drop any tree the way you want it: aim it, cut the face, leave a hinge, drive wedges, bore it, or pull it with the winch. Then limb it, cut it to length, roll it or drag it off. Trees across roads get cut the same way. How it works is just below. `node dev/foot.mjs` and `node dev/tree.mjs`
 - [x] Camping trips in Open country, solo. See Camping trips below. `node dev/trek.mjs`
 - [x] Chop a tree down with the axe, no chainsaw needed, and burn it.
+- [x] "Also we should consider adding achievements." Eight, one a secret, each with a sticker you can put on any truck. See Achievements below. `node dev/feats.mjs`
 - [x] Firewood, brush, rock fire rings, campfires. Gather it, split it, stack it, haul it, build a ring, light it, sit by it till morning, put it out. See Firewood and campfires below. `node dev/camp.mjs`
 - [x] See the big bumps coming. From behind the truck, waterbars, berms and washouts were the same color as the road. Now they've got pale worn tops, raw sides and dark low spots, in any light. `node dev/bumps.mjs` measures how far they stand out
 - [x] No more steps nobody put there. Where a better road started off a steep, rougher one, its flat end lay across the slope and left a step in the road, a foot high and in one spot two. Now the road that goes through keeps its shape, and the one turning off starts out on that slope and levels out over a few yards. `node dev/roads.mjs` looks at every place two roads meet, and `ONLY=land node dev/open.mjs` does it for open country
@@ -389,6 +390,15 @@ A play tester asked to collect trees and brush as firewood, light fires and buil
 **Left burning.** Only in free roam on the big maps, clear or smoky, little snow, in the dry country or at midday and evening elsewhere, with wind of 3.2 m/s or more (5 with a pit and six rocks) and you over 55 m off. Smoke and a warning after 20 seconds, into the grass at 170. Coming within 30 m ends it.
 
 **Sounds** are in `sound/ring.mp4`. Four loops hand over to each other as a fire goes (`twigfire`, the old `fire`, `coals`, and `greenwood` under it) in `Camp.hear`, and the one-shots play through `Camp.snd`.
+
+## Achievements
+They're in `feats.js`. Each one's something that happened to you out there, not a counter to fill up, and nothing about the game is locked behind them. They're under Settings, Progress.
+- Every one's also a sticker, under Paint and body. Whether they should unlock anything is Corin's call: `Feats.STICKERS=false` leaves the achievements and takes out everything about stickers.
+- They're saved in one drawer that goes with the account like the rest. Nothing in the database changed. They only add up, and a device with an older copy of the game can't wipe them.
+- Job replays, test drives and driving with the Dev screen's help don't count.
+- To add one: a line in `FEATS`, its art in `Vinyl`, and `Feats.win('id')` where it happens.
+- Stickers find their own spot. The truck gets looked at from behind, and they go on paint that's flat with nothing in front of it, then on the driver's side. A new body needs nothing. A sand rail's all pipe, so it gets none.
+- Good Friend, for winching somebody out, waits for multiplayer.
 
 ## Open country: land that keeps going
 
@@ -503,6 +513,7 @@ Keeping it smooth when nothing's happening (Dec 30, Corin: "make all screens whi
 
 - `node dev/world.mjs` the old mountains must come out exactly the same
 - `node dev/trek.mjs` camping trips: picking, the day going by, a night by the fire, closing the game, getting there, too little wood, sleeping in the truck, calling it off, and a tree chopped into firewood. `ONLY=night` and so on for one part
+- `node dev/feats.mjs paper|drive|climb|menu|save` achievements: what earns each one and what doesn't, the card and the page, and stickers on every truck
 - `node dev/camp.mjs` firewood and campfires: the fire on paper, then gathering to putting it out on a pretend phone, saving and coming back, and one left burning. `paper` for just the numbers, which is quick
 - `node dev/drive.mjs` physics: sits still, climbs, turns, tows, bends, burns. Then drawn suspensions, tied corners, cutting brakes, and the plain-words reader (`dev/drive2.mjs`)
 
