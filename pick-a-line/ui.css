@@ -91,7 +91,7 @@ button{touch-action:manipulation;font:650 16.5px/1.1 var(--head);font-stretch:80
 :is(.card,.rig)::before{content:"";position:absolute;top:4px;left:12px;width:20px;height:3px;border-radius:1px;opacity:0;background:#efb568;box-shadow:var(--glow);transition:opacity .16s}
 :is(.card,.rig):is([aria-pressed=true],[aria-current=true]){--spill:radial-gradient(90% 90% at 22px 0,#d89a4e47,#d89a4e00 76%);background:var(--spill),var(--sheen),var(--surf);border-color:#0e1214;box-shadow:inset 0 0 0 1px #d89a4eb3,0 2px 0 var(--lo),0 5px 9px -3px #0a0d0e99}:is(.card,.rig):is([aria-pressed=true],[aria-current=true])::before{opacity:1}
 /* typed-in things */
-select,input[type=text],textarea{width:100%;min-height:44px;padding:6px 12px 3px;border-radius:var(--r);border:1px solid var(--lo);background:var(--glass);box-shadow:inset 0 2px 5px #0008,0 1px 0 #ffffff14}
+select,input:is([type=text],[type=email],[type=password]),textarea{width:100%;min-height:44px;padding:6px 12px 3px;border-radius:var(--r);border:1px solid var(--lo);background:var(--glass);box-shadow:inset 0 2px 5px #0008,0 1px 0 #ffffff14}
 select{-webkit-appearance:none;appearance:none;font-family:var(--head);font-stretch:82%;font-weight:600;padding:2px 34px 0 12px;background:linear-gradient(45deg,#0000 46%,var(--amber) 54%) 100% 50%/6px 6px no-repeat,linear-gradient(-45deg,#0000 46%,var(--amber) 54%) 100% 50%/6px 6px no-repeat,var(--glass);background-position:calc(100% - 19px) calc(50% + 1px),calc(100% - 13px) calc(50% + 1px),0 0}
 input[type=color]{width:52px;height:44px;padding:4px;border-radius:var(--r);border:1px solid var(--lo);background:var(--glass)}
 /* a slide control: a slot with a row of lights in it, lit as far as the grip. --v is how far along it is, and el() keeps that up to date */
@@ -418,3 +418,5 @@ body:has(#chart:not([hidden])) #pause{visibility:hidden}
 #keys dt .gl+.gl{margin-left:4px}
 .padin #chart .row button:focus::after{content:var(--b2);margin-left:9px;opacity:.75}
 #padx{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;pointer-events:none;background:linear-gradient(#1d2426,#1d2426) 50% 0/2px 12px no-repeat,linear-gradient(#1d2426,#1d2426) 50% 100%/2px 12px no-repeat,linear-gradient(#1d2426,#1d2426) 0 50%/12px 2px no-repeat,linear-gradient(#1d2426,#1d2426) 100% 50%/12px 2px no-repeat;filter:drop-shadow(0 0 1px #e8dcc4)}body:not(.padin) #padx{display:none}
+/* the account page in Settings */
+.acct,.acct form{display:grid;gap:11px}.acct .ln input{min-width:0}.acct .ln b{overflow-wrap:anywhere}.find input{flex:1;min-width:0}.folks{display:grid}.folk{display:grid;grid-template-columns:minmax(0,1fr) 148px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.folk small{display:block;color:var(--soft);font-size:13px}.folk .row{grid-column:1/-1}
