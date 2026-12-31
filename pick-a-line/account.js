@@ -3,7 +3,7 @@
 "use strict";
 const Acct={
   // where the accounts live. Both of these are meant to be public: the key only says which game is asking. The secret one must never go in here
-  URL:'',KEY:'',
+  URL:'https://wpmszxagutnebunhlfte.supabase.co',KEY:'sb_publishable_to44_FFiKUN59F_DyKlIDg_Ad2z3UCQ',
   ROLES:{player:'Player',playtester:'Playtester',developer:'Developer',admin:'Admin'},NAME:/^[A-Za-z0-9][A-Za-z0-9_-]{2,19}$/,LEAST:10,
   me:null,at:'in',mail:'',note:'',bad:false,busy:false,soon:null,
   get ready(){return!!(this.URL&&this.KEY&&SITE)},
