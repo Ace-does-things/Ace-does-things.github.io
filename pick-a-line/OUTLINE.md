@@ -539,6 +539,7 @@ Keeping it smooth when nothing's happening (Dec 30, Corin: "make all screens whi
 - `node dev/saves.mjs` two devices on one account: the first one's save goes up, the other loads it, and nothing's lost when they disagree
 - `node dev/account.mjs` accounts and roles against a pretend server, and `sh dev/accounts-db.sh` tries to break into the accounts database on a throwaway copy. The database itself is `tools/accounts.sql`
 - `node dev/garage.mjs` somebody who's just started, pressing everything in the garage: nothing they can press leaves them with a rig they can't keep, and every page can be put back
+- `node dev/units.mjs` a truck with a drive unit on every axle (the Gap year), and putting one motor in it: gearbox, gears, weight, driving it, and going back
 - `node dev/fingers.mjs` fingers on the garage, Where to, driving and the map when the phone never says one of them lifted: one still looks around, two still zoom
 - `node dev/stick.mjs` how a controller drives, on paper: how fast the stick turns the tires, that nothing in the garage ends up on its door with it held over, and how evenly the trigger goes
 - `node dev/pad.mjs` the whole game with a pretend controller: Xbox on a phone, PlayStation on an SE 2, Switch on a computer. Menus, driving, reverse, the winch, the saw, the map, the drone, unplugging it halfway, and the thumb controls being just how they were
