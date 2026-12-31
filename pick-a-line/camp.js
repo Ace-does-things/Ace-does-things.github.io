@@ -33,7 +33,7 @@ const Camp={
   merge(m){const all=this.store(),obj=v=>v&&typeof v==='object'&&!Array.isArray(v);for(const k in obj(m?.maps)?m.maps:{})if(/^\w+\|[^|]{0,60}$/.test(k)&&obj(m.maps[k])&&!all.maps[k])all.maps[k]=this.fit(m.maps[k]);
     for(const k in obj(m?.bed)?m.bed:{})if(/^[\w-]{1,60}$/.test(k)&&Array.isArray(m.bed[k])&&!all.bed[k])all.bed[k]=m.bed[k].filter(obj).slice(0,200);this.trim(all);Store.local('camps',all)},
   // a map you've just arrived on: what you left there, with however long you've been gone run off the fires
-  open(){if(this.stale)this.save();const J=App.job;this.job=J||null;this.trail=App.trail;this.key=App.map+'|'+App.seed;this.stocked=false;for(const V of this.views.values())Flame.free(V);this.views.clear();if(this.lamp&&this.lamp.parent!==App.trail.scene){this.lamp.removeFromParent();this.lamp=null}this.up();
+  open(){if(this.stale)this.save();const J=App.job;this.job=J||null;this.trail=App.trail;this.key=App.map+'|'+App.seed;this.stocked=false;for(const V of this.views.values())Flame.free(V);this.views.clear();if(this.lamp&&this.lampIn!==App.trail.scene){this.lamp.removeFromParent();this.lamp=null}this.up();
     const R=this.fit(J?null:this.store().maps[this.key]);this.R=R;Wood.open(R);
     const gone=R.t&&!Trek.on/* a trip's clock stops when you do */?clamp((Date.now()-R.t)/1000,0,36000):0;for(const c of R.camps){c.H=Ember.hearth(Array.isArray(c.H?.P)?c.H:undefined);c.H.match=0;c.H.ev=[];c.out=null;c.left=0;if(gone>2)Ember.rest(c.H,gone,this.air(c,true));for(const p of c.H.P){p.a=Math.min(p.a,.5);p.fresh=0}}},
   // the land's gone, so there's nothing left to hang on to. What's worth keeping gets written down first
@@ -247,6 +247,8 @@ const Camp={
         else at(kg>18?'Heave it up':'Pick up',{hold:kg>18?1:0,go:()=>Wood.pick(q),say:Wood.name(q)+(q.k==='rock'?'':q.w/q.m>.6?', green':q.wet>.4?', wet':'')})}
       if(stack&&(!busy||down<-.85))off('take','Take an armload',stack.x,ground(stack.x,stack.z)+.2,stack.z,{go:()=>this.fromStack()});
       if(bed&&Wood.bed.length&&(!busy||down<-.85))off('unload',Wood.bed.at(-1).k==='rock'?'Take a rock out':'Take an armload out',bed.x,bed.y,bed.z,{near:1.6,go:()=>this.unload()})}
+    // a tree in front of you, or one that's down, and the axe is always along
+    if(!busy&&this.has('axe')){const t=Saw.choppable();if(t)chip(t,()=>Saw.chop())}
     // bare ground and a shovel: looking straight down
     if(!o.length&&down<-1.05&&this.has('shovel')&&!this.at(ax,az,2)&&!App.world.isWater(ax,az)&&![ROCK,CONCRETE,ICE].includes(App.world.surface(ax,az)))off('dig','Scrape a pit',ax,ground(ax,az),az,{hold:2,go:()=>this.pit(this.make(ax,az))});
     return o},
@@ -307,7 +309,7 @@ const Camp={
     if(!F.on)this.chips.length=0;this.row();
     this.saved+=dt;if(this.stale&&this.saved>1.5||this.drift&&this.saved>12){this.drift=false;this.save()}Trek.frame(dt)},
   // one more light in a scene and everything in it has to be painted over, so on a trip it's there from the start
-  glow(scene){if(!this.lamp){this.lamp=new T.PointLight('#ff9040',0,19,1.25);scene.add(this.lamp)}},
+  glow(scene){if(!this.lamp){this.lamp=new T.PointLight('#ff9040',0,19,1.25);this.lampIn=scene;scene.add(this.lamp)}},
   /* what you hear of it. A small one snaps, a proper one roars, coals only tick, and green wood whistles. One hands over to the next as it goes */
   hear(dt,w){let small=0,big=0,coals=0,green=0,rate=1;for(const c of this.R.camps){const H=c.H,near=this.close(c),q=H.Qf+H.Qg;if(!near)continue;const flame=clamp((q-100)/900,0,1),grown=smooth(3e3,14e3,q),a=near*flame*(1-grown)*clamp(.55+q/8e3,0,1),b=near*grown*clamp(.45+Math.sqrt(q/60e3),0,1);
       small=Math.max(small,a);if(b>big){big=b;rate=.96+Math.min(.1,H.spit*25)}coals=Math.max(coals,near*(1-flame)*clamp(H.glow*1.4+(H.coal>.01&&H.T>220?.45:0),0,1));

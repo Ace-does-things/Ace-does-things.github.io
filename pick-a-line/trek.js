@@ -64,7 +64,7 @@ const Trek={
   /* ---------- sleeping ---------- */
   sleep(c){if(this.asleep||!this.going())return;const s=this.s;if(c){Camp.down(c);if(!Camp.sit)return}else if(Foot.on)return;this.asleep={c:c||null,till:c?6:9,from:s.T,cold:s.cold};
     if(!this.zz){const t=el('b',{class:'num'}),p=el('span'),b=el('button',{type:'button',id:'zzup',textContent:'Get up',on:{click:()=>this.wake(false)}}),box=el('div',{id:'zz',hidden:true},t,p,b);for(const n of['pointerdown','touchstart'])box.addEventListener(n,e=>e.stopPropagation(),{passive:true});$('hud').append(box);this.zz={box,t,p}}
-    this.zz.p.textContent=c?'Asleep by the fire':'Asleep in the truck';this.zz.t.textContent=Camp.clock(this.h);this.zz.box.hidden=false;$('hud').classList.add('asleep');Hands.release()},
+    this.zz.p.textContent=c?'Asleep by the fire':'Asleep in the truck';this.zz.t.textContent=Camp.clock(this.h);this.zz.box.hidden=false;$('hud').classList.add('asleep');$('toast').replaceChildren();Hands.release()},
   wake(slept,say){const z=this.asleep,s=this.s;if(!z)return;this.asleep=null;this.zz.box.hidden=true;$('hud').classList.remove('asleep');if(Camp.sit)Camp.up();Object.assign(this.t,{put:9,turn:9});
     if(slept){s.slept++;if(z.c)s.fires++;else s.cab++;s.warm=z.c?Math.max(s.warm,60):55;const n=this.near();
       if(n){this.finish();return}App.toast(z.c?`Day ${this.day}. You slept warm and you’re up with the sun. ${this.far()} to ${s.to.name}.`:`Day ${this.day}. You were cold and slept badly, and half the morning’s gone. ${this.far()} to ${s.to.name}.`,z.c?'good':'',8)}
@@ -100,7 +100,7 @@ const Trek={
   /* ---------- what it says ---------- */
   title(){return`Day ${this.day}, ${Camp.clock(this.h)}`},
   left(){const h=this.h,d=20.3-h;return this.late()||d<.3?'dark':d<1?'dark within the hour':`dark in ${plural(Math.round(d),'hour')}`},
-  info(){const s=this.s;return(s.here?`At ${s.to.name}`:`${s.to.name} ${this.far()}`)+`, ${Foot.on&&(this.late()||s.warm<65)?this.feels().toLowerCase():this.left()}`},
+  info(){const s=this.s;return(Hands.touch?Camp.clock(this.h)+', ':'')+(s.here?`At ${s.to.name}`:`${s.to.name} ${this.far()}`)+`, ${Foot.on&&(this.late()||s.warm<65)?this.feels().toLowerCase():this.left()}`},
   // in the pause menu, where a job's sheet would be
   sheet(){const s=this.s,go=App.sim&&!Foot.on&&Math.hypot(App.sim.ch.v[0],App.sim.ch.v[2])<.8,off=el('button',{type:'button',id:'trekoff',textContent:'Call off the trip',on:{click:()=>{if(off.dataset.sure){this.off();App.pause(false);App.toast('Trip’s off. Stay as long as you like.','',4)}else{off.dataset.sure=1;off.textContent='Yes, call it off'}}}});
     return[el('p',{id:'treksay',textContent:`${this.title()}. ${s.here?`You’re at ${s.to.name}`:`${this.far()} to ${s.to.name}`}${this.late()?'':`, and it’s ${this.left()}`}. ${this.feels()}.`}),el('div',{class:'pg'},...(this.late()?[el('button',{type:'button',id:'treksleep',disabled:!go,textContent:'Sleep in the truck',on:{click:()=>{App.pause(false);this.sleep()}}})]:[]),off)]},
@@ -114,7 +114,9 @@ const Trek={
   atlas(word){if(this.at_?.word!==word)this.at_=new Atlas(word);return this.at_},
   /* Three places about that far off, each a different way. It asks the big map, the same one the sheets get built from, so nothing has to be built to pick */
   picks(word,nights){const[x,z]=this.start(word),key=[word,nights,Math.round(x/200),Math.round(z/200)].join();if(this.plan?.key===key)return this.plan.l;const A=this.atlas(word),R=this.FAR[nights]*1609.34,o=new Float32Array(6),all=[],r=Math.ceil((R+2400)/ASPAN),[ci,cj]=A.sheetOf(x,z);
-    for(let J=cj-r;J<=cj+r;J++)for(let I=ci-r;I<=ci+r;I++){const cx=I*ASPAN,cz=J*ASPAN;if(Math.abs(Math.hypot(cx-x,cz-z)-R)>1900)continue;const m=[0,0,0,0,0,0];let wet=0;for(const[a,b]of[[0,0],[-600,-600],[600,-600],[-600,600],[600,600]]){const y=A.coarse(cx+a,cz+b,2);if(A.wet)wet++;A.kinds(cx+a,cz+b,y,o);for(let k=0;k<6;k++)m[k]+=o[k]/5}if(wet>2)continue;
+    // a couple of dozen sheets from all around is plenty to choose from
+    const ring=[];for(let J=cj-r;J<=cj+r;J++)for(let I=ci-r;I<=ci+r;I++)if(Math.abs(Math.hypot(I*ASPAN-x,J*ASPAN-z)-R)<1500)ring.push([aHash(I,J,A.s+98),I,J]);ring.sort((a,b)=>a[0]-b[0]);
+    for(const[,I,J]of ring.slice(0,22)){const cx=I*ASPAN,cz=J*ASPAN,m=[0,0,0,0,0,0];let wet=0;for(const[a,b]of[[0,0],[-600,-600],[600,-600],[-600,600],[600,600]]){const y=A.coarse(cx+a,cz+b,2);if(A.wet)wet++;A.kinds(cx+a,cz+b,y,o);for(let k=0;k<6;k++)m[k]+=o[k]/5}if(wet>2)continue;
       for(const p of A.places(I,J,m)){const[px,pz]=p.at||[cx,cz];all.push({I,J,kind:p.kind,name:p.kind==='lookout'?A.pick(ANAMES,I,J,70)+' Lookout':A.placeName(p.kind,I,J),x:px,z:pz,r:12,v:(this.LIKE[p.kind]||.4)+.5*aHash(I,J,A.s+97)-Math.abs(Math.hypot(px-x,pz-z)-R)/6e3})}}
     all.sort((a,b)=>b.v-a.v);const l=[];for(const gap of[1.4,.7,0])for(const p of all){if(l.length>2)break;const a=Math.atan2(p.x-x,p.z-z);if(!l.includes(p)&&l.every(q=>q.name!==p.name&&q.kind!==p.kind&&Math.abs(Math.atan2(Math.sin(a-q.a),Math.cos(a-q.a)))>=gap)){p.a=a;l.push(p)}}
     const pin=Folio.of(word).pin;if(pin&&Number.isFinite(pin.x+pin.z)&&Math.hypot(pin.x-x,pin.z-z)>3e3)l.push({kind:'pin',name:'Your pin',x:pin.x,z:pin.z,r:14,sure:1});
