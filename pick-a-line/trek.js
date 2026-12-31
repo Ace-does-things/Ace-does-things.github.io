@@ -27,7 +27,9 @@ const Trek={
   // where the sun is, or the moon. The one hands over to the other when there's next to no light from either
   UP:5.4,DOWN:20.4,
   sun(h=this.h){if(h>=this.UP&&h<this.DOWN)return[Math.max(3,50*Math.sin(PI*clamp((h-6.1)/13.7,0,1))),60+160*(h-6.1)/13.7];const k=((h-this.DOWN+24)%24)/(this.UP+24-this.DOWN);return[20+24*Math.sin(PI*k),110+130*k]},
-  look(h=this.h){const K=this.KEYS;let i=0;while(i<K.length-2&&K[i+1][0]<=h)i++;const[a,A]=K[i],[b,B]=K[i+1],t=smooth(0,1,(h-a)/(b-a)),sky='.'+this.s.sky,P=lookOf('open',A+sky),Q=lookOf('open',B+sky);
+  // about every other clear morning there's fog in the bottoms when you get up, and it burns off by noon (sunup.js)
+  misty(h=this.h){const s=this.s;return s.sky==='clear'&&h>4.9&&h<12&&h2(this.day,s.word.length*7+s.to.x*.01|0,91)<.55},
+  look(h=this.h){const f=this.misty(h),K=this.KEYS;let i=0;while(i<K.length-2&&K[i+1][0]<=h)i++;const[a,A]=K[i],[b,B]=K[i+1],t=smooth(0,1,(h-a)/(b-a)),sky=k=>k+'.'+(f&&/dawn|morning/.test(k)?'mist':this.s.sky),P=lookOf('open',sky(A)),Q=lookOf('open',sky(B));
     for(const k of['sun','over','under','top','mid','haze','glow','cl','cd'])P[k]=blend(P[k],Q[k],t);for(const k of['key','fill','ev','dens','fall','cover'])P[k]=lerp(P[k],Q[k],t);
     P.key*=smooth(.05,.8,Math.abs(h-this.UP))*smooth(.05,.8,Math.abs(h-this.DOWN));return P},
   // the whole picture, set to what time it is. turn: move the shadows too
@@ -36,7 +38,7 @@ const Trek={
     if(D){hc(D.top,L.top);hc(D.mid,L.mid);hc(D.cl,L.cl);hc(D.cd,L.cd);hc(D.sc,L.sun);D.cover.value=L.cover;D.ks.value=L.key/4}
     const O=T.light,{sun,hemi}=O;sun.color.set(L.sun);sun.intensity=L.key;hemi.color.set(L.over);hemi.groundColor.set(L.under);hemi.intensity=L.fill;T.dull();
     if(turn){O.z.copy(SUN);O.x.set(0,1,0).cross(O.z).normalize();O.y.copy(O.z).cross(O.x);O.A=1e9;SHADE.stale=2}
-    const m=this.mood();if(m!==L.mood){L.mood=m;L.hour=Camp.hourName(this.h)}},
+    L.sky=this.misty()?'mist':this.s.sky;const m=this.mood();if(m!==L.mood){L.mood=m;L.hour=Camp.hourName(this.h)}},
   // shiny things reflect a small picture of the sky, and that gets painted again every half hour or so
   shine(){const r=App.skyAt(App.trail.L);App.trail.scene.environment=r.texture;this.env?.dispose();this.env=r;this.t.env=this.s.T},
   light(dt){const T=App.trail,t=this.t,z=!!this.asleep||Camp.rate>200;
