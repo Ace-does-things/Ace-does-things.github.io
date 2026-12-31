@@ -137,8 +137,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `lab.js` | The dev screen. It's behind a password in Settings, so play testers don't wander into it. None of it is in the way until it's unlocked. The password isn't written down here, only what it scrambles to. |
 | `account.js` | Player accounts: signing up, signing in, roles, and the page where an admin hands them out. The game never needs one, and nothing here runs while you drive. The rules aren't in this file. |
 | `saves.js` | Saves that follow your account. The first device you sign in on puts its save there, and every one after that loads it. |
-| `road.js` | Made by dev/reelparts.mjs: the pieces of the loading picture, from the back to the front, and where each goes. Reel in reel.js puts them together |
-| `reel.js` | What you watch while something loads: an electric XJ, as few flat pieces as it takes, driving along a lake at the end of the day with a drone alongside. |
+| `reel.js` | What you watch while something loads: a small outline truck driving over a line of rocks. Drawn once, moved only by CSS. |
 | `roam.js` | Open country, for the rest of the game: starting where you left off, what's worth stopping for, filling the tank, and what the map says about a spot. |
 | `layout.js` | The layout: which screen does what, how you get from one to the next, and the few choices that are still open. One screen, one job. Home, then where to, or the garage, or camp. |
 | `longview.js` | Rigs on two long tracks, drawn: the belts, the wheels they run on, the sprockets that turn them, and what holds it all up. |
@@ -231,8 +230,6 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/quality.mjs` | The graphics menu: the lit piece slides the moment you touch it, nothing heavy happens until the menu's shut, and then the picture really is what you picked. node dev/quality.mjs [DIR], under a minute. |
 | `dev/quick.mjs` | Makes any of the tests here run faster without changing one: nothing gets painted on the screen until a test takes a picture. |
 | `dev/reach.mjs` | the long cantilever: a Willys with fifty inches of travel. Does it get there, hold together and drive, and does every cantilever nobody's stretched stay put? node dev/reach.mjs |
-| `dev/reel.mjs` | the loading picture stops drawing ahead of a page that's too busy to take its frames, on an iPhone and on a Mac, and carries on after. node dev/reel.mjs [DIR] In Safari every frame waiting is a copy in memory. |
-| `dev/reelparts.mjs` | Cuts the loading picture (FILM in reel.js) into the still pieces that Safari can slide about by itself while the page is stuck: pics/road/*.webp, and where they go (ROAD in road.js). |
 | `dev/reverse.mjs` | when does the brake mean back up? Every way you'd press it: hung up, rocking, coming to a stop, coasting to one, stalled on a climb, easing down one, winching. |
 | `dev/revs.mjs` | what over-revving does. No picture: a stock Cherokee and a few you could build, on a flat place and a steep one. node dev/revs.mjs |
 | `dev/roads.mjs` | does every bridge meet its road, every road the one it runs into, and is there a wall across any of them, on all forty sheets, June's six up high and a handful of other words? |
