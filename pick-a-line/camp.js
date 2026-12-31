@@ -33,9 +33,9 @@ const Camp={
   merge(m){const all=this.store(),obj=v=>v&&typeof v==='object'&&!Array.isArray(v);for(const k in obj(m?.maps)?m.maps:{})if(/^\w+\|[^|]{0,60}$/.test(k)&&obj(m.maps[k])&&!all.maps[k])all.maps[k]=this.fit(m.maps[k]);
     for(const k in obj(m?.bed)?m.bed:{})if(/^[\w-]{1,60}$/.test(k)&&Array.isArray(m.bed[k])&&!all.bed[k])all.bed[k]=m.bed[k].filter(obj).slice(0,200);this.trim(all);Store.local('camps',all)},
   // a map you've just arrived on: what you left there, with however long you've been gone run off the fires
-  open(){if(this.stale)this.save();const J=App.job;this.job=J||null;this.trail=App.trail;this.key=App.map+'|'+App.seed;this.stocked=false;for(const V of this.views.values())Flame.free(V);this.views.clear();if(this.lamp){this.lamp.removeFromParent();this.lamp=null}this.up();
+  open(){if(this.stale)this.save();const J=App.job;this.job=J||null;this.trail=App.trail;this.key=App.map+'|'+App.seed;this.stocked=false;for(const V of this.views.values())Flame.free(V);this.views.clear();if(this.lamp&&this.lamp.parent!==App.trail.scene){this.lamp.removeFromParent();this.lamp=null}this.up();
     const R=this.fit(J?null:this.store().maps[this.key]);this.R=R;Wood.open(R);
-    const gone=R.t?clamp((Date.now()-R.t)/1000,0,36000):0;for(const c of R.camps){c.H=Ember.hearth(Array.isArray(c.H?.P)?c.H:undefined);c.H.match=0;c.H.ev=[];c.out=null;c.left=0;if(gone>2)Ember.rest(c.H,gone,this.air(c,true));for(const p of c.H.P){p.a=Math.min(p.a,.5);p.fresh=0}}},
+    const gone=R.t&&!Trek.on/* a trip's clock stops when you do */?clamp((Date.now()-R.t)/1000,0,36000):0;for(const c of R.camps){c.H=Ember.hearth(Array.isArray(c.H?.P)?c.H:undefined);c.H.match=0;c.H.ev=[];c.out=null;c.left=0;if(gone>2)Ember.rest(c.H,gone,this.air(c,true));for(const p of c.H.P){p.a=Math.min(p.a,.5);p.fresh=0}}},
   // the land's gone, so there's nothing left to hang on to. What's worth keeping gets written down first
   forget(){if(this.stale&&this.trail)this.save();for(const V of this.views.values())Flame.free(V);this.views.clear();if(this.lamp){this.lamp.removeFromParent();this.lamp=null}this.trail=this.sim=this.job=this.want=this.shown=null;this.key='';Wood.forget()},
   // a new truck under you, from the garage or from a job changing what's on it. A job's wood stays with the job
@@ -131,7 +131,7 @@ const Camp={
     const saw=document.getElementById('fsaw');if(F.on&&!this.sit&&!(saw&&!saw.hidden&&saw.childElementCount&&saw.offsetHeight>8)){const near=this.at(p[0],p[2],3);c=near||this.laid(p[0],p[2]);const H=c?.H,going=c&&this.going(c);if(c&&!H.P.length&&!going&&!c.out&&!(arms&&this.lack(this.have([]))))c=null;
       if(near&&c)this.hopes(c);
       if(c&&near&&c.out)text='Pour, stir and feel it, till it’s cold';else if(c&&this.taking(H)&&!going)text='Lighting it';
-      else if(going)text=!near?'':!this.burning(H)?'Down to coals. Put wood on and blow on it':this.young(H)?'Catching':(c.dim||=this.low(H))?'Burning down. Put more wood on':'Burning well';
+      else if(going)text=!near?'':!this.burning(H)?'Down to coals. Put wood on and blow on it':this.young(H)?'Catching':(c.dim||=this.low(H))?'Burning down. Put more wood on':'Burning well'+Trek.fuel(c);
       else if(c||arms&&!Coach.told?.has('took')){const h=this.have(c?H.P:arms),wet=this.soaked()&&this.has('fuel'),n=h.twigs+h.sticks+h.wood;
         const set=c&&this.ready(c),miss=c?this.missing(c):'',lack=set?'':wet?n<4?'wood':'':this.lack(h),fits=q=>wet?['twigs','sticks','wood'].includes(this.sort(q)):this.sort(q)===lack,name=wet?'wood':this.SAY[lack];
         /* if it'd go with less, that's enough */rows=(wet?[['Wood',n,4],['Gas',set?1:0,1]]:[['Tinder',h.tinder,1],['Twigs',h.twigs,2],['Sticks',h.sticks,3]]).map(r=>[...r,set]);
@@ -191,7 +191,7 @@ const Camp={
 
   /* ---------- what the button says ---------- */
   offers(){const F=Foot,R=this.R;this.chips=[];if(!F.on||!R||!App.sim)return;const p=F.p,gy=F.gy,px=p[0],pz=p[2],down=F.pitch,o=[],h=Wood.mine,hands=F.hands;
-    if(this.sit){const c=this.sit.c,J=App.job;if(J?.sleep)this.chips.push({t:'Wait for daylight',go:()=>this.wait()});if(R.stacks.some(s=>s.items.length&&Math.hypot(s.x-c.x,s.z-c.z)<3))this.chips.push({t:'Put wood on',go:()=>this.fromStack(c)});this.chips.push({t:'Blow',go:()=>this.blow(c)});
+    if(this.sit){const c=this.sit.c,J=App.job;if(J?.sleep)this.chips.push({t:'Wait for daylight',go:()=>this.wait()});if(Trek.going()&&Trek.late()&&this.going(c))this.chips.push({t:'Sleep',go:()=>Trek.sleep(c)});if(R.stacks.some(s=>s.items.length&&Math.hypot(s.x-c.x,s.z-c.z)<3))this.chips.push({t:'Put wood on',go:()=>this.fromStack(c)});this.chips.push({t:'Blow',go:()=>this.blow(c)});
       return{key:'up',label:'Get up',at:[px,gy+1,pz],quiet:true,go:()=>this.up()}}
     if(hands&&!h)return;
     const off=(key,label,x,y,z,q)=>o.push({key,label,at:[x,y,z],near:2,...q}),chip=(t,go)=>{if(this.chips.length<3)this.chips.push({t,go})},ground=(x,z)=>App.world.ground(x,z),sy=Math.sin(F.yaw),cy=Math.cos(F.yaw);
@@ -235,7 +235,7 @@ const Camp={
         else if(flame||coals||warm>=2)main('sit','Sit down',{go:()=>this.down(c),say:flame?'':'Down to coals'});
         else if(warm===1)main('feel','Feel for heat',{hold:1,go:()=>this.feel(c)});
         else if(!c.pit&&this.has('shovel')&&!H.P.length)main('pit','Scrape a pit',{hold:2,go:()=>this.pit(c),say:'Blocks the wind. You can skip it'});
-        if(flame||coals||warm>=2){if(busy!=='sit')chip('Sit',()=>this.down(c));chip('Stir',()=>this.stir(c));chip('Put it out',()=>{c.out='water';c.tried=null})}else{if(H.T>60&&H.coal>.005)chip('Stir',()=>this.stir(c));if(H.P.length&&coals)chip('Blow',()=>this.blow(c))}
+        if(flame||coals||warm>=2){if(Trek.going()&&Trek.late()&&(flame||coals))chip('Sleep',()=>Trek.sleep(c));if(busy!=='sit')chip('Sit',()=>this.down(c));chip('Stir',()=>this.stir(c));chip('Put it out',()=>{c.out='water';c.tried=null})}else{if(H.T>60&&H.coal>.005)chip('Stir',()=>this.stir(c));if(H.P.length&&coals)chip('Blow',()=>this.blow(c))}
         if(!short&&!striking&&this.gassy(c))chip('Splash gas',()=>this.gas(c))}
       // the ring's yours to take apart, if you look right down at it
       if(down<-.8&&!flame&&!coals&&!fire)for(const r of c.rocks)if(Wood.rockKg(r.r)<=Wood.LIFT&&(!H.P.length||Math.hypot(r.x-ax,r.z-az)<.25))off('r'+r.s+r.x.toFixed(2),'Pick up rock',r.x,r.y,r.z,{near:1.5,go:()=>{c.rocks.splice(c.rocks.indexOf(r),1);const q={...r};delete q.x;Wood.arms([{...r,soot:r.soot}]);this.stale=true}})}
@@ -264,10 +264,10 @@ const Camp={
   down(c){if(this.sit||!Foot.on)return;Foot.yaw=Math.atan2(c.x-Foot.p[0],c.z-Foot.p[2]);Foot.pitch=-.34;const d=Math.hypot(c.x-Foot.p[0],c.z-Foot.p[2]);this.sit={c,speed:this.sit_speed??38,from:this.hours,d};Foot.duck=.78;Foot.v[0]=Foot.v[1]=0;Foot.keys.clear();this.panel(true);Coach.once?.('sit','Slide to let the time go by. Push the stick or get up any time.')},
   up(why){if(!this.sit)return;this.sit=null;Foot.duck=0;this.panel(false);if(why)this.say(why);this.stale=true},
   // times as fast as it really goes: 1 up to about 1,200
-  get rate(){return this.sit?Math.max(1,Math.round(Math.pow(10,this.sit.speed/100*3.08))):1},
+  get rate(){return Trek.asleep?Trek.SLEEP:this.sit?Math.max(1,Math.round(Math.pow(10,this.sit.speed/100*3.08))):1},
   wait(){const J=App.job,s=J?.sleep;if(!s)return;this.up('By the fire, you hardly notice the wait.');J.do_({name:s.name,mins:s.mins,key:['sleep'],icon:'moon',go:()=>s.go()})},
   // the clock goes around, and the light goes with it
-  time(secs){const J=App.job,was=this.hourName(),h0=this.hours;this.hours=(h0+secs/3600)%24;if(J){/* a job that's still being set up has no clock yet */if(J.run)J.run.time+=secs-secs/this.rate;return}
+  time(secs){if(Trek.on)return Trek.time(secs);const J=App.job,was=this.hourName(),h0=this.hours;this.hours=(h0+secs/3600)%24;if(J){/* a job that's still being set up has no clock yet */if(J.run)J.run.time+=secs-secs/this.rate;return}
     const now=this.hourName();if(now!==was&&this.sit){const sky=App.hour().split('.')[1]||'clear';App.relit(now+'.'+sky)}
     if(this.sit&&h0<6&&this.hours>=6&&this.sit.from!==h0)this.up('Morning.')},
   panel(on){const U=Foot.ui;if(!U)return;let P=this.ui;if(!P){const clock=el('b',{class:'num'}),rate=el('span',{class:'num'}),slide=el('input',{type:'range',min:0,max:100,step:1,'aria-label':'How fast time goes by',on:{input:e=>{if(this.sit)this.sit_speed=this.sit.speed=+e.target.value}}}),box=el('div',{id:'csit',hidden:true},clock,slide,rate);for(const n of['pointerdown','pointermove','pointerup','touchstart'])box.addEventListener(n,e=>e.stopPropagation(),{passive:true});$('hud').append(box);P=this.ui={box,clock,rate,slide}}
@@ -276,11 +276,11 @@ const Camp={
   row(){const U=Foot.ui;if(!U)return;let box=this.chipbox;if(!box){box=this.chipbox=el('div',{id:'fchips'});U.go.before(box);this.chipkey=''}const l=Foot.on?this.chips:[],key=l.map(c=>c.t).join('|');this.live=l;if(key===this.chipkey)return;this.chipkey=key;box.replaceChildren(...l.map((c,i)=>{const b=el('button',{class:'act',type:'button',id:'fc-'+c.t.toLowerCase().replace(/\W+/g,'-'),textContent:c.t});b.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();e.stopPropagation();Hands.tick?.();this.live[i]?.go();Foot.ask=0;this.chipkey=null});b.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});return b}));box.hidden=!l.length},
 
   /* ---------- every frame of a drive ---------- */
-  frame(dt){if(!App.sim||!App.world||!App.trail)return;if(App.trail!==this.trail||App.map+'|'+App.seed!==this.key||(App.job||null)!==this.job){this.open();const h=App.trail.L.hour;this.hours={dawn:5.7,morning:9,midday:13,evening:19,night:23}[h]??13;this.sim=null}
+  frame(dt){if(!App.sim||!App.world||!App.trail)return;if(App.trail!==this.trail||App.map+'|'+App.seed!==this.key||(App.job||null)!==this.job){this.open();const h=App.trail.L.hour;this.hours={dawn:5.7,morning:9,midday:13,evening:19,night:23}[h]??13;if(Trek.on)this.hours=Trek.h;this.sim=null}
     if(App.sim!==this.sim)this.truck();const R=this.R,F=Foot,S=App.sim,cam=App.cam,speed=this.rate,secs=dt*speed;
     // you got up, one way or another
     if(this.sit&&(!F.on||Math.hypot(F.stick[0],F.stick[1])>.3||Math.hypot(Pad.x,Pad.y)>.3||['KeyW','KeyA','KeyS','KeyD'].some(k=>F.keys.has(k))))this.up();
-    if(this.sit){F.duck=.78;this.time(secs);if(this.sit){this.ui.clock.textContent=this.clock(this.hours);this.ui.rate.textContent=speed<2?'Real time':speed.toLocaleString('en-US')+' times'}}else this.time(dt);
+    if(this.sit){F.duck=.78;this.time(secs);if(this.sit){this.ui.clock.textContent=this.clock(this.hours);this.ui.rate.textContent=speed<2?'Real time':speed.toLocaleString('en-US')+' times'}}else this.time(Trek.asleep?secs:dt);
     this.swing(dt);
     // your hands were emptied some other way, so there's nothing to show in them
     if(Wood.view&&!Wood.mine)Wood.show();
@@ -295,17 +295,19 @@ const Camp={
     for(const c of R.camps)for(const r of c.rocks)if(r.drop>0){r.drop=Math.max(0,r.drop-dt*(.8+r.drop*7))}
     this.escape(dt,w);
     // the fires near enough to see get drawn, and the nearest one throws the light
-    const at=cam.position,scene=App.trail.scene;let best=null,bp=0;const L=App.trail.L,night=clamp(({night:1,dawn:.65,evening:.45,morning:.08,midday:0}[L.hour]??0)+(L.sky==='clear'?0:.18),0,1),/* snow throws it all back at you */white=this.snow()>0?1:0;Flame.U.t.value+=Math.min(dt,.05)*Math.min(3,speed>1?1+Math.log10(speed):1);
+    const at=cam.position,scene=App.trail.scene;let best=null,bp=0;const L=App.trail.L,night=Trek.on?Math.max(Trek.dark(),L.sky==='clear'?0:.18):clamp(({night:1,dawn:.65,evening:.45,morning:.08,midday:0}[L.hour]??0)+(L.sky==='clear'?0:.18),0,1),/* snow throws it all back at you */white=this.snow()>0?1:0;Flame.U.t.value+=Math.min(dt,.05)*Math.min(3,speed>1?1+Math.log10(speed):1);
     (Flame.U.lean.value??=new T.Vector3()).set(w.x*.085,0,w.z*.085);
     for(const c of R.camps){const d=Math.hypot(c.x-at.x,c.z-at.z);let V=this.views.get(c);if(!V&&d<90){V=Flame.make(scene,c);this.views.set(c,V)}if(V&&d>130){Flame.free(V);this.views.delete(c);V=null}if(V){const p=Flame.update(V,dt,[w.x,w.z],night*(1-.45*white));if(p>bp){bp=p;best=V}}}
     for(const[c,V]of this.views)if(!R.camps.includes(c)){Flame.free(V);this.views.delete(c)}
-    if(this.views.size&&!this.lamp){this.lamp=new T.PointLight('#ff9040',0,19,1.25);scene.add(this.lamp)}
+    if(this.views.size)this.glow(scene);
     if(this.lamp){if(best){this.lamp.position.set(best.C.x,best.y+.75+best.size*.35,best.C.z);this.lamp.intensity=bp*lerp(.9,4,night*night)*(1-.65*white)}else this.lamp.intensity=0}
     this.card(dt);this.hear(dt,w);
     Wood.draw(scene,F.on?F.p[0]:S.ch.x[0],F.on?F.p[2]:S.ch.x[2],F.on);
     if(App.view){if(S.ch.R[4]<.25&&Wood.spill(S,App.view.o)){Wood.weigh(S,App.view.o);this.say('What was in the back is on the ground now.','hot');this.stale=true}Wood.load(App.view,App.view.o)}
     if(!F.on)this.chips.length=0;this.row();
-    this.saved+=dt;if(this.stale&&this.saved>1.5||this.drift&&this.saved>12){this.drift=false;this.save()}},
+    this.saved+=dt;if(this.stale&&this.saved>1.5||this.drift&&this.saved>12){this.drift=false;this.save()}Trek.frame(dt)},
+  // one more light in a scene and everything in it has to be painted over, so on a trip it's there from the start
+  glow(scene){if(!this.lamp){this.lamp=new T.PointLight('#ff9040',0,19,1.25);scene.add(this.lamp)}},
   /* what you hear of it. A small one snaps, a proper one roars, coals only tick, and green wood whistles. One hands over to the next as it goes */
   hear(dt,w){let small=0,big=0,coals=0,green=0,rate=1;for(const c of this.R.camps){const H=c.H,near=this.close(c),q=H.Qf+H.Qg;if(!near)continue;const flame=clamp((q-100)/900,0,1),grown=smooth(3e3,14e3,q),a=near*flame*(1-grown)*clamp(.55+q/8e3,0,1),b=near*grown*clamp(.45+Math.sqrt(q/60e3),0,1);
       small=Math.max(small,a);if(b>big){big=b;rate=.96+Math.min(.1,H.spit*25)}coals=Math.max(coals,near*(1-flame)*clamp(H.glow*1.4+(H.coal>.01&&H.T>220?.45:0),0,1));
@@ -337,6 +339,6 @@ const Camp={
   marks(g,X,Y,s){if(!this.R||App.mode==='garage')return;for(const c of this.R.camps){if(!c.used&&c.rocks.length<5&&!c.pit)continue;const x=X(c.x),y=Y(c.z),k=s*1.15;g.save();g.translate(x,y);g.lineJoin='round';
       g.beginPath();g.moveTo(-8*k,5*k);g.lineTo(0,-9*k);g.lineTo(8*k,5*k);g.closePath();g.fillStyle=c.left>20||c.run?WAX:this.going(c)?'#d8a053':'#6b6255';g.fill();g.lineWidth=2*k;g.strokeStyle='#241d17';g.stroke();g.beginPath();g.moveTo(-2.6*k,5*k);g.lineTo(0,0);g.lineTo(2.6*k,5*k);g.fillStyle='#241d17';g.fill();g.restore()}},
   // the button on the way out: start the drive at your camp instead of the gate
-  button(){const go=$('go');if(!go)return;let b=$('campgo');if(!b){b=el('button',{id:'campgo',type:'button',textContent:'Start at camp',hidden:true,on:{click:()=>{const c=this.camped();if(c)App.drive(c.at)}}});go.before(b)}b.hidden=!this.camped()},
+  button(){const go=$('go');if(!go)return;let b=$('campgo');if(!b){b=el('button',{id:'campgo',type:'button',textContent:'Start at camp',hidden:true,on:{click:()=>{const c=this.camped();if(c)App.drive(c.at)}}});go.before(b)}b.hidden=!this.camped()||Trek.going()},
   camped(){if(App.job||!App.map)return null;const r=this.store().maps[App.map+'|'+App.seed];return r?.camps?.filter(c=>c.used).at(-1)||null}
 };
