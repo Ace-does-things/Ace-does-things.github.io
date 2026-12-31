@@ -91,7 +91,7 @@ vDirectionalShadowCoord[0]=directionalShadowMatrix[0]*vec4(HERE+vec3(0.,directio
 #endif
 #endif`)}
   // SUNLIT: how much sun reaches this spot, for shade that comes from hills and trees too far off for the shadow map
-  swap('lights_fragment_begin','getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );\n#ifdef SUNLIT\ndirectLight.color*=SUNLIT;\n#endif\n#ifdef USE_FOG\nif(air[32].x>.01)directLight.color*=1.-air[32].x*cloudy(HERE.xz);\n#endif');
+  swap('lights_fragment_begin','getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );\n#ifdef SUNLIT\ndirectLight.color*=SUNLIT;\n#endif\n#if defined(USE_FOG)&&defined(USE_SHADOWMAP)\nif(air[32].x>.01)directLight.color*=1.-air[32].x*cloudy(HERE.xz);\n#endif');
   // nothing to look up on a side the sun can't reach
   swap('lights_fragment_begin','directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap','directLight.color *= ( directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > 0. ) ? getShadow( directionalShadowMap');
   /* PLAIN: dirt, leaves, rock and grass are far too dull to show a reflection, and they cover most of the screen. They skip the reflection lookups and get
