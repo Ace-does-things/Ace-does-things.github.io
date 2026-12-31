@@ -463,6 +463,7 @@ Keeping it smooth when nothing's happening (Dec 30, Corin: "make all screens whi
 - Nothing heavy runs behind the opening screen. The trucks' photos wait for the garage and get taken in pieces (`Photo.take`), and a parked truck rests (`Stage.step`, `rest`) until something wakes it.
 - Safari only shows what the page draws when the page has a moment. So a loading screen also gets something that only slides or stretches in CSS (`drift` and `glint` in `ui.css`), which keeps going while the page is stuck.
 - A new version never restarts the page in front of you. It waits for Update, or goes in before anything's on the screen the next time the game opens (`FIRST` in `tools/ship.py`).
+- What plays on a loading screen is a film of `reel.js` (`pics/loading-wide.mp4` and `-tall.mp4`), since Dec 30. Safari only shows what the drawn one paints when the page has a moment, so on an iPhone it stopped dead partway through a load. A video plays by itself. The drawn one is the backup: a first visit before the film's down, and low power mode, which won't play video by itself. If the look of `reel.js` changes, film it again: `node dev/reelfilm.mjs`
 - `node dev/calm.mjs` checks all of that. `dev/mac/open.js` times it on a Mac in Safari's engine, hidden and muted.
 
 **What does it**

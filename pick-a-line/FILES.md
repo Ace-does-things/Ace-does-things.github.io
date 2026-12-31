@@ -167,6 +167,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/bumps.mjs` | can you see it coming? The three bumps that roll trucks and are made of the same dirt as the road (waterbars, berms, washouts), from the chase camera on a phone, 14 m out, both ways. |
 | `dev/cab.mjs` | the cabs: does every rig get its own, is anything missing or sticking out, do the needles and levers move, can you see out, and does it come and go cleanly. node dev/cab.mjs [DIR] |
 | `dev/calm.mjs` | The opening screen has to run smoothly: a parked truck comes to rest and stops costing anything, it doesn't move when it does, anything that changes it wakes it, and what plays while something loads isn't the… |
+| `dev/reelfilm.mjs` | Films the loading picture into the two videos the loading screens play. Needs ffmpeg, about three minutes. |
 | `dev/camp.mjs` | node dev/camp.mjs [only] firewood, rock rings and campfires. only: paper (no browser), new, game or dry The fire on paper first, in plain node. |
 | `dev/trek.mjs` | node dev/trek.mjs a whole camping trip on a pretend phone, and a tree chopped into firewood. ONLY= for part of it. |
 | `dev/career.mjs` | plays the campaign by itself, with no picture: can every job be finished, and does what's supposed to go wrong go wrong? node dev/career.mjs [DIR] [job,job] env WARP=1 checks the story and skips the driving |
