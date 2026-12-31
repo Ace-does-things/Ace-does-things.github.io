@@ -137,8 +137,8 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `lab.js` | The dev screen. It's behind a password in Settings, so play testers don't wander into it. None of it is in the way until it's unlocked. The password isn't written down here, only what it scrambles to. |
 | `account.js` | Player accounts: signing up, signing in, roles, and the page where an admin hands them out. The game never needs one, and nothing here runs while you drive. The rules aren't in this file. |
 | `saves.js` | Saves that follow your account. The first device you sign in on puts its save there, and every one after that loads it. |
+| `road.js` | Made by dev/reelparts.mjs: the pieces of the loading picture, from the back to the front, and where each goes. Reel in reel.js puts them together |
 | `reel.js` | What you watch while something loads: an electric XJ, as few flat pieces as it takes, driving along a lake at the end of the day with a drone alongside. |
-| `road.js` | Made by `dev/reelparts.mjs`. Which pieces the loading picture is in, and where each goes. |
 | `roam.js` | Open country, for the rest of the game: starting where you left off, what's worth stopping for, filling the tank, and what the map says about a spot. |
 | `layout.js` | The layout: which screen does what, how you get from one to the next, and the few choices that are still open. One screen, one job. Home, then where to, or the garage, or camp. |
 | `longview.js` | Rigs on two long tracks, drawn: the belts, the wheels they run on, the sprockets that turn them, and what holds it all up. |
@@ -231,7 +231,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/quick.mjs` | Makes any of the tests here run faster without changing one: nothing gets painted on the screen until a test takes a picture. |
 | `dev/reach.mjs` | the long cantilever: a Willys with fifty inches of travel. Does it get there, hold together and drive, and does every cantilever nobody's stretched stay put? node dev/reach.mjs |
 | `dev/reel.mjs` | the loading picture stops drawing ahead of a page that's too busy to take its frames, on an iPhone and on a Mac, and carries on after. node dev/reel.mjs [DIR] In Safari every frame waiting is a copy in memory. |
-| `dev/reelparts.mjs` | Cuts the loading picture into the stills that slide by themselves, `pics/road/` and `road.js`. Seconds. |
+| `dev/reelparts.mjs` | Cuts the loading picture (FILM in reel.js) into the still pieces that Safari can slide about by itself while the page is stuck: pics/road/*.webp, and where they go (ROAD in road.js). |
 | `dev/reverse.mjs` | when does the brake mean back up? Every way you'd press it: hung up, rocking, coming to a stop, coasting to one, stalled on a climb, easing down one, winching. |
 | `dev/revs.mjs` | what over-revving does. No picture: a stock Cherokee and a few you could build, on a flat place and a steep one. node dev/revs.mjs |
 | `dev/roads.mjs` | does every bridge meet its road, every road the one it runs into, and is there a wall across any of them, on all forty sheets, June's six up high and a handful of other words? |
@@ -253,7 +253,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/stays.mjs` | what's gone stays gone: gear you used up, a gearbox you broke, the land from a job you finished, and the words painted on a truck. And hitting your first tree doesn't stop the picture. node dev/stays.mjs [DIR] |
 | `dev/steady.mjs` | node dev/steady.mjs the angle and tire gauges hold still: they wait before they come out or change color, a steep lean doesn't wait, and a real rough road doesn't make them blink. SITE=dir, SHOT=file.png |
 | `dev/steer.mjs` | the steering bench: do the numbers add up, does anything already saved change, does the sim turn the tires as fast and as hard as the bench says, and does the bench work when you press things. |
-| `dev/stick.mjs` | how it drives on a controller, on paper: how fast the stick turns the tires, whether anything falls over, and how evenly the trigger goes. No picture, about 15 seconds. node dev/stick.mjs [DIR] TABLE=1 prints the numbers |
+| `dev/stick.mjs` | how it drives on a controller, on paper: how fast the stick turns the tires, whether all of it is good for something at any speed, whether anything falls over, and how evenly the trigger goes. |
 | `dev/studio.js` | A plain grey room for looking at a rig, and a check for anything that isn't bolted to anything. Used by dev/studio.mjs |
 | `dev/studio.mjs` | Look hard at a rig. node dev/studio.mjs look OUT.jpg RIG view view ... views: front34 rear34 side front rear top under axle0 axle1 ... |
 | `dev/sunup.mjs` | light in the air (sunup.js): the sun comes up by itself and gets behind the ridge, the fog burns off, rays and shafts and the rainbow are there when they should be and gone when they shouldn't, at every… |
@@ -265,6 +265,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/tryout.mjs` | the campaign's test drives: out to the yard from camp, a job and the shop, back to where you were, and nothing that happened out there counts. node dev/tryout.mjs [folder for pictures] |
 | `dev/turn.sh` | Runs one test or picture tool when there's room for it: dev/turn.sh node dev/lab.mjs A test opens a whole browser with no graphics chip, and a small machine can only stand about three of those at once. |
 | `dev/under.mjs` | bridges: over them, off the side of them, and under them. A tire down in the creek used to feel the deck as a wall it could climb. node dev/under.mjs [DIR] [how many sheets] |
+| `dev/units.mjs` | a truck with a drive unit on every axle, and putting one motor in it instead: does it get everything it needs, does it drive, and can you go back. node dev/units.mjs [DIR]. OUT=folder keeps pictures |
 | `dev/upclose.mjs` | up close: the finer trees, plants, stones and ground near the camera (upclose.js). |
 | `dev/voices.mjs` | do people talk when they should? node dev/voices.mjs The website copy on a pretend iPhone: the opening scene, a job's radio, pausing, a missing clip and no signal |
 | `dev/wall.mjs` | node dev/wall.mjs draws all forty 1986 sheets small, the way they look before anybody's been out there, onto one picture for the wall in June's office: pics/wall.webp Eight across and five down, in order. |
