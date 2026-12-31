@@ -104,3 +104,24 @@ end $$;
 revoke all on function public.name_free(text), public.set_role(uuid,text), public.delete_me() from public, anon, authenticated;
 grant execute on function public.name_free(text) to anon, authenticated;
 grant execute on function public.set_role(uuid,text), public.delete_me() to authenticated;
+
+-- ---------- saves that follow the account ----------
+-- One row each: the whole save, squeezed, and a number that goes up by one every time. Only the player it belongs to can read it, not even an admin.
+create table if not exists public.saves(id uuid primary key references auth.users(id) on delete cascade, rev bigint not null default 1, at timestamptz not null default now(), data text not null check (length(data) between 1 and 4000000));
+alter table public.saves enable row level security;
+revoke all on public.saves from public, anon, authenticated;
+grant select on public.saves to authenticated;
+drop policy if exists "your own save" on public.saves;
+create policy "your own save" on public.saves for select to authenticated using (id = (select auth.uid()));
+
+-- base is the number this device last saw. If another device has saved since, nothing's written and the answer is 0
+create or replace function public.put_save(base bigint, save text) returns bigint language plpgsql security definer set search_path = '' as $$
+declare n bigint;
+begin
+  if auth.uid() is null then raise exception 'not allowed' using errcode = '42501'; end if;
+  if base = 0 then insert into public.saves(id,data) values (auth.uid(),save) on conflict (id) do nothing returning rev into n;
+  else update public.saves set data = save, rev = rev + 1, at = now() where id = auth.uid() and rev = base returning rev into n; end if;
+  return coalesce(n,0);
+end $$;
+revoke all on function public.put_save(bigint,text) from public, anon, authenticated;
+grant execute on function public.put_save(bigint,text) to authenticated;
