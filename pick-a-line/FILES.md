@@ -145,6 +145,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `longshop.js` | The garage's side of anything that runs on two long tracks (rigs.js has the rest of it). |
 | `pad.js` | A controller. Xbox, PlayStation, Switch, or the kind that clips onto a phone. Until one's plugged in and somebody presses something on it, none of this does anything. |
 | `lens.js` | The camera you're looking through. Everything else in the game is the place. |
+| `sunup.js` | Light worth stopping for: the sun coming up through fog, rays off the ridges and down through the trees, a rainbow when it rains with the sun out. Every bit of it's faked, and none of it's a filter. |
 | `game.js` | The loop, cameras, controls, gauges and screens. The physics doesn't know any of this exists. |
 | `app.js` | What makes the page an app. It keeps itself on the phone so it opens with no signal, offers to sit on the home screen, keeps the screen awake while you drive, and swaps in a new version when you aren't in the… |
 | `mill.js` | Runs an engine. Each one was recorded at a handful of speeds, with your foot off, part way in, and down, and every recording is a whole number of turns of the crank. |
@@ -248,6 +249,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/steer.mjs` | the steering bench: do the numbers add up, does anything already saved change, does the sim turn the tires as fast and as hard as the bench says, and does the bench work when you press things. |
 | `dev/studio.js` | A plain grey room for looking at a rig, and a check for anything that isn't bolted to anything. Used by dev/studio.mjs |
 | `dev/studio.mjs` | Look hard at a rig. node dev/studio.mjs look OUT.jpg RIG view view ... views: front34 rear34 side front rear top under axle0 axle1 ... |
+| `dev/sunup.mjs` | light in the air (sunup.js): the sun comes up by itself and gets behind the ridge, the fog burns off, rays and shafts and the rainbow are there when they should be and gone when they shouldn't, at every… |
 | `dev/tape.mjs` | node dev/tape.mjs songs come off the tape a piece at a time (tape.js). Do the pieces add up to the song? |
 | `dev/tire.mjs` | the tire bench: are the numbers close to tires people have measured, does anything already saved change, do the right things go wrong, and does the bench work when you press things. node dev/tire.mjs [DIR]. |
 | `dev/towed.mjs` | Trailers, loads, tracks and bolt-ons: is all of it fastened to something, and does the picture leave the physics alone? No browser. node dev/towed.mjs everything. |

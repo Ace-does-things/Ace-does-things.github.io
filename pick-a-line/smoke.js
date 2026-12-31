@@ -24,7 +24,7 @@ const sunny=(t,S)=>{const n=FLUFF,d=t.image.data,at=k=>{const f=v=>((Math.round(
    d: how much sun reaches it, how lumpy it is, where the ground is, and how many steps it gets (a part of one counts as a part). e: which piece of the fluff it's cut from, and how far it's gone from smoke to haze.
    Each one is cut next to the one before it, so the lumps run through the whole plume, and it keeps the piece it was cut from till it's gone: the lumps ride along with the smoke. Move the fluff around in there
    and it flickers. Everything that's the same all over a puff gets worked out here, four times, and not for every dot */
-const SMOKE_V=`attribute vec4 a,b,c,d,e;varying vec3 v,go;flat varying vec4 at,k1,k2;flat varying vec3 p,s,hot,top,low,red;uniform vec3 sun,sky,dirt,lamp;uniform vec4 air[31];uniform float dot1;
+const SMOKE_V=()=>`${Lens.SEEN}attribute vec4 a,b,c,d,e;varying vec3 v,go;flat varying vec4 at,k1,k2;flat varying vec3 p,s,hot,top,low,red;uniform vec3 sun,sky,dirt,lamp;uniform vec4 beam;uniform float dot1;
 void main(){vec3 o=cameraPosition-a.xyz;float far=length(o),L=length(b.xyz),kr=1./a.w,kl=1./L;vec3 V=o/far,n=b.xyz*kl,u=n-V*dot(n,V);float l=length(u);u=l>.02?u/l:normalize(cross(V,vec3(.01,1.,.02)));vec3 g=cross(V,u);
   // big enough to cover it from here, and pulled a little toward you so it doesn't cut off flat where it meets the ground
   float ne=dot(n,u),h=sqrt(a.w*a.w+(L*L-a.w*a.w)*ne*ne),near=min(a.w*.6,far*.4),big=(1.-near/far)/sqrt(max(.06,1.-h*h/(far*far)));
@@ -33,7 +33,8 @@ void main(){vec3 o=cameraPosition-a.xyz;float far=length(o),L=length(b.xyz),kr=1
   float on=dot(o,n),rn=dot(r,n);p=(o-n*on)*kr+n*on*kl;v=(r-n*rn)*kr+n*rn*kl;go=r*kr*.5;at=vec4(o*kr*.5+e.xyz-vec3(0.,air[7].x*.03,0.),max(0.,log2(far*dot1*kr*${(FLUFF/2).toFixed(1)}))+e.w*.4);
   vec3 S=air[0].xyz;float sn=dot(S,n);s=normalize((S-n*sn)*kr+n*sn*kl);
   float white=dot(c.rgb,vec3(.33)),fw=.5-.5*dot(V,S);k1=vec4(d.w,b.w/(1.+.5/(d.w*d.w)),min(b.w,3.4),white);k2=vec4(mix(2.4,1.5,e.w),d.y*2.25,(d.z-cameraPosition.y)*kr*.5,1.-exp(-max(0.,far-near)*air[0].w*1.2));
-  hot=c.rgb*sun*d.x*(.72+.75*fw*fw*fw*(1.-.6*white*(1.-exp(-b.w))));top=c.rgb*sky;low=c.rgb*dirt;red=c.rgb*lamp*c.w;}`;
+  // where there's light in the air, it's only lit where the sun gets down through the trees, and it glows with the sun behind it (sunup.js)
+  float gl=beam.w>.02?mix(1.,sunny(a.xyz)*hill(a.xz)*(1.+1.8*pow(max(0.,1.-fw),6.)),min(1.,beam.w*1.4)):1.;hot=c.rgb*sun*d.x*gl*(.72+.75*fw*fw*fw*(1.-.6*white*(1.-exp(-b.w))));top=c.rgb*sky;low=c.rgb*dirt;red=c.rgb*lamp*c.w;}`;
 const SMOKE_F=`precision highp sampler3D;varying vec3 v,go;flat varying vec4 at,k1,k2;flat varying vec3 p,s,hot,top,low,red;uniform sampler3D fluff;uniform vec3 haze;
 void main(){float a=dot(v,v),b=dot(p,v),h=b*b-a*(dot(p,p)-1.);if(h<=0.)discard;h=sqrt(h);float t0=max((-b-h)/a,0.),t1=(-b+h)/a;if(go.y<0.)t1=min(t1,k2.z/go.y);if(t1<=t0)discard;
   float dt=(t1-t0)/k1.x,st=dt*length(go),k=k1.y*st,see=1.;vec3 sum=vec3(0.);
@@ -64,8 +65,8 @@ class Smoke{
   // what goes on the graphics chip. None of it's there until there's something to draw, or a truck with a tailpipe
   ready(){if(this.cards)return this.cards;const N=this.N=64,g=this.g=new T.InstancedBufferGeometry(),b=this.b=new T.InstancedInterleavedBuffer(new Float32Array(N*20),20);b.setUsage(T.DynamicDrawUsage);this.sent={start:0,count:0};
     g.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);['a','b','c','d','e'].forEach((k,i)=>g.setAttribute(k,new T.InterleavedBufferAttribute(b,4,i*4)));g.instanceCount=0;const v=()=>({value:new T.Vector3()});
-    this.u={fluff:{value:Smoke.fluff??=fluff()},haze:v(),sun:v(),sky:v(),dirt:v(),lamp:{value:new T.Vector3(1,.10,.045)},air:{value:AIR},dot1:{value:.002}};
-    const c=this.cards=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,premultipliedAlpha:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,uniforms:this.u,vertexShader:SMOKE_V,fragmentShader:SMOKE_F}));
+    this.u={fluff:{value:Smoke.fluff??=fluff()},haze:v(),sun:v(),sky:v(),dirt:v(),lamp:{value:new T.Vector3(1,.10,.045)},air:{value:AIR},...Sunup.G,dot1:{value:.002}};
+    const c=this.cards=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,premultipliedAlpha:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,uniforms:this.u,vertexShader:SMOKE_V(),fragmentShader:SMOKE_F}));
     c.frustumCulled=false;c.renderOrder=6;c.visible=false;c.matrixAutoUpdate=false;this.tr.scene.add(c);this.light();App.gl.initTexture(Smoke.fluff);App.gl.compile(c,App.cam,this.tr.scene);return c}
   // while the map's still loading: anything with a tailpipe gets it all put together now, so the first puff isn't the one that waits. It takes a tenth of a second, which is six frames, and sooner or later they all smoke
   static warm(tr,sim){if(sim.units.some(e=>e.u.lungs))(tr.smoke??=new Smoke(tr)).ready()}
