@@ -99,7 +99,7 @@ const Pad={on:false,seen:false,kind:'xb',at:-1,was:[],going:0,t:0,idle:0,go:0,st
 
   /* ---------- on foot ---------- */
   // foot.js asks for the sticks itself. A's the big button, and the small ones that come with a saw or a fire take turns having X
-  afoot(i){if(i===0){this.push_=true;Foot.press()}else if(i===3){Hands.tick();Foot.in_()}else if(i===1){const b=$('fs-away');if(b&&this.up_(b))this.poke(b,'pointerdown');else if(Camp.sit)Camp.up()}else if(i===2){const e=this.chip();if(e&&e.type!=='range'){this.held_=e;this.poke(e,'pointerdown')}}},
+  afoot(i){if(i===13&&!this.small().length){this.more(true);this.focus(this.items(this.panel())[0])}else if(i===0){this.push_=true;Foot.press()}else if(i===3){Hands.tick();Foot.in_()}else if(i===1){const b=$('fs-away');if(b&&this.up_(b))this.poke(b,'pointerdown');else if(Camp.sit)Camp.up()}else if(i===2){const e=this.chip();if(e&&e.type!=='range'){this.held_=e;this.poke(e,'pointerdown')}}},
   small(){return['fsaw','fchips','csit'].flatMap(id=>this.up_($(id))?this.items($(id)):[])},
   // the one with the ring on it, or the same one again if they've been redrawn
   chip(){const l=this.small();let e=l.includes(this.sel)?this.sel:l.find(q=>this.sel&&q.id&&q.id===this.sel.id)||l.find(q=>q.type!=='range')||l[0]||null;if(e!==this.sel){this.sel?.classList.remove('sel');this.sel=e}e?.classList.add('sel');return e},

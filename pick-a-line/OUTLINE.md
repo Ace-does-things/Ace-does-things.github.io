@@ -516,6 +516,7 @@ Keeping it smooth when nothing's happening (Dec 30, Corin: "make all screens whi
 ## How to check a change
 
 - `node dev/world.mjs` the old mountains must come out exactly the same
+- `node dev/lamps.mjs` the light switches in Truck setup: Headlights (Auto, On, Off) and Rock lights (On, Off). Everything that lights up on the truck goes through `lamped` in game.js, and off is turned down to nothing, never taken out of the scene
 - `node dev/trek.mjs` camping trips: picking, the day going by, a night by the fire, closing the game, getting there, too little wood, sleeping in the truck, calling it off, and a tree chopped into firewood. `ONLY=night` and so on for one part
 - `node dev/wild.mjs` the night sky, cloud shadows, gusts, birds, elk, fireflies, dust devils: there when they should be, gone when they shouldn’t. Parts: sky life wind gone open sets
 - `node dev/feats.mjs paper|drive|climb|menu|save` achievements: what earns each one and what doesn't, the card and the page, and stickers on every truck
