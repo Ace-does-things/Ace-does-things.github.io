@@ -23,6 +23,28 @@ HEAD = f'''<script>window.LINE_APP=1;document.documentElement.classList.add('app
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Pick a line"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#252b2d">
 <meta property="og:title" content="Pick a line"><meta property="og:description" content="{WORDS}"><meta property="og:url" content="{SITE}"><meta property="og:image" content="{SITE}icons/card.jpg"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">'''
 
+# Photos of the trucks stay on the phone from one version to the next for as long as this says the same thing (photo.js). It's made from every script that has a hand in how a truck looks.
+# NOT is the ones that don't. A new script counts until it's put in here, so the worst that happens is everybody's photos get taken again. dev/photos.mjs checks that nothing in here changes a photo
+NOT = set("""upclose grit tape driver ruts wake guess garage open parts bare words dash terrain land atlas tract survey wilds cutaway plumbing boost boxview
+    campsite overlook stage timber trail country happen bore props fire paper folio chart audio voice wind score track store sketch shop bench scratch
+    room axleroom boxroom tireroom brakeroom coolroom steerview steerroom controls foot sawview saw coach trouble story sheets jobs job deck odd dry high
+    keep guide things works places frontier crags yard career intro figures ember wood flame trek camp manual lab account saves reel roam layout longshop
+    pad lens sunup wild snap feats game""".split())
+# these two do trucks and the land both, so most changes to them don't show in a photo. dev/photos.mjs looks, and if every photo's the same it says so in tools/looks.json
+BOTH = {'art.js', 'physics.js'}
+
+def looks(scripts):
+    sha = lambda l: hashlib.sha256(b''.join(f.encode() + (HERE/f).read_bytes() for f in l)).hexdigest()[:10]
+    lost = [n for n in NOT if n + '.js' not in scripts]; assert not lost, f'NOT in ship.py names scripts the page does not load: {lost}'
+    now = {'truck': sha(f for f in scripts if f[:-3] not in NOT and f not in BOTH), 'both': sha(sorted(BOTH))}
+    p = HERE/'tools/looks.json'
+    try: old = json.loads(p.read_text())
+    except (OSError, ValueError): old = {}                              # two branches can clash in it. Then it starts over, which is always safe
+    if any(old.get(k) != now[k] for k in now) or not old.get('look'):
+        if old.get('truck') == now['truck']: print("art.js or physics.js changed, so everybody's truck photos get taken again. If trucks look the same as before, node dev/photos.mjs can prove it and save them")
+        old = {**now, 'look': hashlib.sha256(json.dumps(now).encode()).hexdigest()[:10]}; p.write_text(json.dumps(old) + '\n')
+    return old['look']
+
 def served():
     out = []
     for p in sorted(HERE.rglob('*')):
@@ -42,7 +64,8 @@ def one(s, a, b):
 
 def main():
     page, sw = (HERE/'page.html').read_text(), (HERE/'tools/sw.template.js').read_text()
-    page = one(page, '<!--app-->', HEAD)
+    look = looks(re.findall(r'<script src="([\w./-]+\.js)">', page))
+    page = one(page, '<!--app-->', HEAD.replace('window.LINE_APP=1;', f"window.LINE_APP=1;window.LINE_LOOK='{look}';"))
     page = one(page, '<claude-share></claude-share>', '<button id="appb" hidden></button>')
     page, n = re.subn(r'<meta name="claude:search"[^>]*>\n?', '', page); assert n == 1
     page = one(page, '<script src="game.js"></script>', '<script src="game.js"></script><script src="app.js"></script>')
@@ -65,7 +88,7 @@ def main():
     voice = hashlib.sha256(b''.join(p.name.encode() + p.read_bytes() for p in sorted((HERE/'voice').glob('*.mp3')))).hexdigest()[:10]
     keep = ['index.html'] + [f + ('?v=' + v if f in scripts else '') for f in files if f not in big]
     (HERE/'index.html').write_text(page)
-    (HERE/'sw.js').write_text(sw.replace('__V__', v).replace('__FILES__', json.dumps(keep)).replace('__BIG__', json.dumps(big)).replace('__SONG__', json.dumps(song)).replace('__SIM__', sim).replace('__VOICE__', voice))
+    (HERE/'sw.js').write_text(sw.replace('__V__', v).replace('__FILES__', json.dumps(keep)).replace('__BIG__', json.dumps(big)).replace('__SONG__', json.dumps(song)).replace('__SIM__', sim).replace('__VOICE__', voice).replace('__LOOK__', look))
     print('version', v, '|', len(keep), 'files and', len(big), 'big ones,', round(sum((HERE/f).stat().st_size for f in files)/1024), 'KB kept on the phone, and', len(song), 'songs that come down when they play')
 
 if __name__ == '__main__': sys.exit(main())
