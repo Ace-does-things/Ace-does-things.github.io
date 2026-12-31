@@ -103,6 +103,16 @@ It should not look like *Over the Hill*: no bright cyan skies, no oversized blac
 - A job keeps the hour it was written for. Only free roam gets the moving sun.
 - It has to stay cheap: two or three draws, nothing marched through, nothing read back. On Low there are no shadows, so no shafts either. Settings, Graphics, Sun rays turns it off. `node dev/sunup.mjs` checks it.
 
+## Alive out there
+
+- Things that happen whether you're looking or not (`wild.js`). Clouds drag their shadows over the hills. The wind comes in gusts, and one wind moves the grass, the trees, the leaves and the clouds. Elk graze a long way off and leave if you push it. Birds go up out of the trees ahead of you. Fireflies come out at dusk in the woods.
+- Nights are clear enough to stop for: the Milky Way, a moon with a face, a shooting star now and then. Northern lights about one clear night in three up in the snow, one in eleven anywhere else. Some nights there's lightning on the horizon, too far off to hear.
+- High peaks go pink at both ends of the day, across from the sun. Cold clear mornings have ice in the air, and you only see it looking toward the sun. Dust devils cross the open ground on hot days. "After rain" is its own weather: wet, steaming and sunny.
+- Rare on purpose, and never announced. No counter, no message, nothing to collect.
+- Animals never turn up where you're looking, and nothing here touches the truck.
+- Keep it cheap: each of these is one draw and it's off when there's none of it around. Cloud shadows are a few waves worked out on the spot, no picture to look up, and they're left out completely on Low. Less motion turns off the gusts and the lightning. `node dev/wild.mjs` checks it.
+- Trap: don't write a smoothstep with the bigger number first. It works here, and a phone's allowed to do anything it wants with it.
+
 ## Up close
 
 - From the road a tree is folded slabs on a plain pole, and that's all it needs to be. From about 35 feet on in it grows. The slabs part into twigs and draw back until there's just a dark underside, the dark middle shrinks down to a trunk, and the trunk raises its bark: orange plates on a ponderosa, long furrows on a fir, a split silver pole on a dead one. From 16 feet or so each twig frays into a spray with a crease down it. Right up against it, the sprays grow needles. Grass, ferns, brush, sage, stones, boulders, ledges and dirt have finer cuts too, a few steps from the camera.

@@ -6,7 +6,7 @@
    getting mixed anyway (fog_fragment, art.js). Whether the sun can see the camera comes out of the shadow picture the game already has, looked up once for each corner of a card. So a tree, a hill or the cab's own roof puts the flare out, and driving under branches makes it flicker. */
 "use strict";
 const Lens=(()=>{
-const SEEN=`uniform vec4 air[31];uniform highp sampler2DShadow sunDepth,rigDepth;uniform mat4 sunAt;uniform sampler2D gsun;uniform sampler2D gtree;uniform float big;
+const SEEN=`uniform vec4 air[33];uniform highp sampler2DShadow sunDepth,rigDepth;uniform mat4 sunAt;uniform sampler2D gsun;uniform sampler2D gtree;uniform float big;
 // how much sun gets to a spot, 0 to 1. Close in it's the shadow picture. Past the edge of that, or with shadows off, it's where the trees' shade lies on the ground
 float hill(vec2 o){return texture2D(gsun,big>.5?(o+1024.)/2048.:(o+128.)/256.).r;}
 float sunny(vec3 w){vec3 p=(sunAt*vec4(w,1.)).xyz;vec2 e=abs(p.xy-air[28].xy)*air[28].z;

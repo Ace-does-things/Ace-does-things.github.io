@@ -146,6 +146,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `pad.js` | A controller. Xbox, PlayStation, Switch, or the kind that clips onto a phone. Until one's plugged in and somebody presses something on it, none of this does anything. |
 | `lens.js` | The camera you're looking through. Everything else in the game is the place. |
 | `sunup.js` | Light worth stopping for: the sun coming up through fog, rays off the ridges and down through the trees, a rainbow when it rains with the sun out. Every bit of it's faked, and none of it's a filter. |
+| `wild.js` | What's going on out there besides you: a real night sky, cloud shadows crossing the valleys, gusts of wind with leaves in them, fireflies, birds and elk, and peaks that go pink. Same rule as sunup.js. |
 | `snap.js` | Taking a picture. The drive stops where it is, you walk the camera around it, and then it draws that one moment again, slowly. A frame out driving gets a sixtieth of a second. |
 | `feats.js` | Achievements, and the stickers that come with them. Eight of them, one a secret. Each one's a thing you did out there, and it's a sticker you can put on any truck. |
 | `game.js` | The loop, cameras, controls, gauges and screens. The physics doesn't know any of this exists. |
@@ -268,6 +269,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/water.mjs` | deep water, checked against people who put real trucks in it: what floats, what the current does, how long it takes to fill, what stops a motor. |
 | `dev/weak.mjs` | what gives out first, on every bench but the motor's (dev/room.mjs has that one): does the line say it, does the tag point at it, does the right part light up, does pressing it take you where it says, and does… |
 | `dev/which.mjs` | which truck you take on a job: the last one, another one, one you change first, or a new one. node dev/which.mjs [DIR] |
+| `dev/wild.mjs` | everything alive out there (wild.js): stars and the moon, cloud shadows, gusts and leaves, birds, elk, fireflies, dust devils, far off lightning. |
 | `dev/wipe.mjs` | Does anything wipe the 3D picture while you drive? Setting a canvas's size wipes it even when the size is the same, and that shows as a flash. |
 | `dev/world.mjs` | fingerprints the land the physics feels, so a visual change can prove it moved nothing |
 

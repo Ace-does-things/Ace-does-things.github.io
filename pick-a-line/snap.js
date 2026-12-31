@@ -86,7 +86,7 @@ class Pile{
   spread(v){this.wide=v;this.light.q=0;this.light.span(v)}
   // one more look
   one(){if(this.at>=this.n)return false;const i=this.at++,gl=this.gl,{w,h,eye,light:O}=this,K=tools(),U=K.add.uniforms,s=this.trail.scene,hid=[Lens.sun].filter(o=>o?.visible),ev=this.trail.L.ev;
-    this.keep(()=>{AIR[99]=0;gl.toneMappingExposure=ev;for(const o of hid)o.visible=false;try{
+    this.keep(()=>{AIR[99]=0;gl.toneMappingExposure=ev;Wild.dots(h);for(const o of hid)o.visible=false;try{
       const[jx,jy]=this.dots[i],[lx,ly]=this.glass[i],lens=this.blur*this.focus*Math.tan(eye.fov*DEG/2),u=lx*lens,v=ly*lens,ox=i*5&3,oy=(i*5>>2)&3,tw=w+P*2,th=this.th+P*2;eye.position.copy(this.home).addScaledVector(this.X,u).addScaledVector(this.Y,v);eye.updateMatrixWorld();
       if(this.shade){this.spread(this.wide);this.sun(this.suns[i])}
       for(const[k,y0]of this.cuts.entries()){eye.setViewOffset(w,h,-P+ox,h-(y0-P+oy)-th,tw,th);const m=eye.projectionMatrix.elements;m[8]-=m[0]*u/this.focus+2*jx/tw;m[9]-=m[5]*v/this.focus+2*jy/th;eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
@@ -97,7 +97,7 @@ class Pile{
         else U.skyDepth.value=U.sunDepth.value=U.rigDepth.value=this.shade?SHADE.depth:blank();
         U.pic.value=this.look.texture;U.dep.value=this.look.depthTexture;U.off.value.set(-P+ox,y0-P+oy);U.size.value.set(tw,th);U.eye.value.copy(eye.position);U.fwd.value.copy(this.F);U.focus.value=this.focus;U.blur.value=this.blur*h/2;U.few.value=1.5/Math.sqrt(this.n);U.turn.value=i*1.7;
         gl.autoClear=false;const t=this.pile;t.viewport.set(0,y0,w,Math.min(this.th,h-y0));t.scissor.copy(t.viewport);t.scissorTest=true;this.quad(K.add,t);t.scissorTest=false;t.viewport.set(0,0,w,h)}
-    }finally{for(const o of hid)o.visible=true}});return true}
+    }finally{for(const o of hid)o.visible=true;Wild.dots(gl.getDrawingBufferSize(new T.Vector2()).y)}});return true}
   // how strong the sky is next to the sun, in the same numbers the paint uses
   airs(U){const a=k=>lum(AIR[k*4],AIR[k*4+1],AIR[k*4+2])*Math.PI*.3,c=l=>lum(l.r,l.g,l.b),H=this.light.hemi,S=this.light.sun;U.amb.value.set(a(22),a(23),a(24));U.sky.value.x=c(H.color)*H.intensity;U.under.value.set(c(H.groundColor)*H.intensity,c(S.color)*S.intensity,0);U.haze.value.x=AIR[3]}
   // what there is so far, onto the screen (to: nothing) or into a strip of the finished one

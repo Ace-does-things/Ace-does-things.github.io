@@ -514,6 +514,7 @@ Keeping it smooth when nothing's happening (Dec 30, Corin: "make all screens whi
 
 - `node dev/world.mjs` the old mountains must come out exactly the same
 - `node dev/trek.mjs` camping trips: picking, the day going by, a night by the fire, closing the game, getting there, too little wood, sleeping in the truck, calling it off, and a tree chopped into firewood. `ONLY=night` and so on for one part
+- `node dev/wild.mjs` the night sky, cloud shadows, gusts, birds, elk, fireflies, dust devils: there when they should be, gone when they shouldn’t. Parts: sky life wind gone open sets
 - `node dev/feats.mjs paper|drive|climb|menu|save` achievements: what earns each one and what doesn't, the card and the page, and stickers on every truck
 - `node dev/camp.mjs` firewood and campfires: the fire on paper, then gathering to putting it out on a pretend phone, saving and coming back, and one left burning. `paper` for just the numbers, which is quick
 - `node dev/drive.mjs` physics: sits still, climbs, turns, tows, bends, burns. Then drawn suspensions, tied corners, cutting brakes, and the plain-words reader (`dev/drive2.mjs`)

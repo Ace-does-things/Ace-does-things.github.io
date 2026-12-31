@@ -10,7 +10,7 @@ SKIES.mist={name:'Low fog',t:.34,sun:'#ffe3bd',key:.96,over:'#b3bccb',under:'#8b
 SKIES.shower={name:'Sun shower',t:.5,sun:'#ffe6bd',key:.80,over:'#94a7b8',under:'#80796a',fill:1.05,top:'#4d6276',mid:'#8399a9',haze:'#a2b0b8',glow:'#efd6a6',dens:3.2,fall:1.1,cover:.30,cl:'#ead9bd',cd:'#5d6b7b',ev:1.2,wet:.7,rain:.55};
 const Sunup=(()=>{
 // how much there is to see at each hour, and under each sky
-const HOUR={dawn:1,morning:.6,midday:.10,evening:.62,dusk:.9,night:0},SKY={clear:.5,mist:1,shower:.75,smoke:.7,fog:.45,mud:.35};
+const HOUR={dawn:1,morning:.6,midday:.10,evening:.62,dusk:.9,night:0},SKY={clear:.5,mist:1,after:.8,shower:.75,smoke:.7,fog:.45,mud:.35};
 // the sun's pictures, shared by everything that asks whether it's in the sun. Lens has its own set
 const G={sunDepth:{value:Lens.blank()},rigDepth:{value:Lens.blank()},sunAt:{value:new T.Matrix4()},gsun:{value:null},gtree:{value:null},big:{value:0},/* what color the light in the air is, and how much of it there is */beam:{value:new T.Vector4()}};
 const v3=()=>({value:new T.Vector3()}),RAD=PI/180;
@@ -21,7 +21,7 @@ const GRAIN='float grain(){return (fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78
    rings of corners around the sun, out to FAN[last] radians. It stands REACH_ metres off, so trees and hills closer than that are dark in front of it and the mountains behind wash out in it */
 const N=96,FAN=[0,.02,.05,.09,.145,.22,.32,.46,.66],REACH_=130;
 const web=(rings,n)=>{const at=[],ix=[];rings.forEach((r,k)=>{for(let i=0;i<=n;i++){const a=i/n*TAU;at.push(Math.cos(a),Math.sin(a),r);if(k&&i<n){const b=(k-1)*(n+1)+i,c=k*(n+1)+i;ix.push(b,c,b+1,b+1,c,c+1)}}});const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(at,3));g.setIndex(ix);return g};
-const AROUND=`uniform vec4 air[31];uniform vec3 to;vec4 around(vec3 q,float far){vec3 x=normalize(cross(vec3(0.,1.,0.),to)),y=cross(to,x);vec3 d=to*cos(q.z)+(x*q.x+y*q.y)*sin(q.z);return projectionMatrix*viewMatrix*vec4(cameraPosition+d*far,1.);}`;
+const AROUND=`uniform vec4 air[33];uniform vec3 to;vec4 around(vec3 q,float far){vec3 x=normalize(cross(vec3(0.,1.,0.),to)),y=cross(to,x);vec3 d=to*cos(q.z)+(x*q.x+y*q.y)*sin(q.z);return projectionMatrix*viewMatrix*vec4(cameraPosition+d*far,1.);}`;
 const makeFan=()=>{const g=web(FAN,N);g.setAttribute('k',new T.BufferAttribute(new Float32Array(FAN.length*(N+1)),1).setUsage(T.DynamicDrawUsage));
   return lit(g,AROUND+`attribute float k;varying float a;void main(){a=k;gl_Position=around(position,${REACH_.toFixed(1)});}`,`precision highp float;uniform vec4 beam;varying float a;${GRAIN}void main(){gl_FragColor=vec4(beam.rgb*a+grain(),0.);}`,{air:{value:AIR},to:v3(),beam:{value:new T.Vector4()}},46)};
 /* ---------- the rainbow ---------- 42 degrees around the spot straight across from the sun, red on the outside, and a faint one outside of that the other way around */

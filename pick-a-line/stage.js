@@ -15,7 +15,7 @@ class Stage{
     const f=makeFall(L);if(f)s.add(f);Overlook.leave();if(map==='title')Overlook.build(this,s);else this.set(s,map);return true}
   // trees in front of what you're looking at get out of the way. r: how wide that is, in metres
   see(cam,x,y,z,r){if(!this.hole)return;cam.updateMatrixWorld();const v=V3(x,y,z).applyMatrix4(cam.matrixWorldInverse.copy(cam.matrixWorld).invert()),d=-v.z;this.hole.value.set(v.x/d,v.y/d,d-r*.45,r*1.5/d)}
-  breathe(){breathe(this.L,this.L.map==='title'?0:this.L.az>100?-8:26);air(3,0,0,0,1);AIR[30]=1;AIR.fill(0,32,80);AIR[100]=0}
+  breathe(){breathe(this.L,this.L.map==='title'?0:this.L.az>100?-8:26);air(3,0,0,0,1);AIR[30]=1;AIR.fill(0,32,80);AIR.fill(0,128,132);AIR[100]=0}
   set(s,map){
     const red=map==='red',snow=map==='snow',lot=map==='yard',P=PAINT[map],B=BRUSH[map],w=new World(red?'red':'idaho','stage').noiseOnly(),lc=a=>a.map(v=>v.map(q=>Math.pow(q/255,2.2))),col={grass:lc(P[snow?SNOW:red?SAND:GRASS]),dirt:lc(P[snow?SNOW:red?DIRT:lot?GRAVEL:DIRT]),duff:lc(P[snow?SNOW:red?ROCK:DUFF]),gravel:lc(P[red?SAND:GRAVEL])};
     const tx=this.tx=z=>1.5*Math.sin(z*.05+.3)*smooth(7,34,Math.abs(z)),off=(x,z)=>Math.abs(x-tx(z)),at=this.at=(x,z)=>{const d=Math.hypot(x,z),k=smooth(5,24,d),o=off(x,z);return k*(1.3*w.fbm(x*.032,z*.032,2)+.22*w.n(x*.21,z*.21)+.06*w.n(x*.8,z*.8)+smooth(3,46,o)*2.6*(.5+w.n(x*.018+5,z*.018))-.09*(1-smooth(.2,.5,Math.abs(o-.8)))*(snow?1.4:1))};
