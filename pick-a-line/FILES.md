@@ -135,6 +135,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `manual.js` | The manual. Everything in the game, explained, with a drawing that moves for the parts that are easier to see than to read about (figures.js). |
 | `lab.js` | The dev screen. It's behind a password in Settings, so play testers don't wander into it. None of it is in the way until it's unlocked. The password isn't written down here, only what it scrambles to. |
 | `account.js` | Player accounts: signing up, signing in, roles, and the page where an admin hands them out. The game never needs one, and nothing here runs while you drive. The rules aren't in this file. |
+| `saves.js` | Saves that follow your account. The first device you sign in on puts its save there, and every one after that loads it. |
 | `reel.js` | What you watch while something loads: an electric XJ, as few flat pieces as it takes, driving along a lake at the end of the day with a drone alongside. |
 | `roam.js` | Open country, for the rest of the game: starting where you left off, what's worth stopping for, filling the tank, and what the map says about a spot. |
 | `layout.js` | The layout: which screen does what, how you get from one to the next, and the few choices that are still open. One screen, one job. Home, then where to, or the garage, or camp. |
@@ -224,6 +225,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/roads.mjs` | does every bridge meet its road, every road the one it runs into, and is there a wall across any of them, on all forty sheets, June's six up high and a handful of other words? |
 | `dev/room.mjs` | the engine room, on a pretend phone: open it, change things, dyno it for real, hear it, save it, drive it, and buy one in the campaign. node dev/room.mjs [DIR]. ONLY=room, none or camp does one part |
 | `dev/same.mjs` | Drives the same drives with the physics as it is now and the physics as it was, and wants the same numbers to the last digit. No browser. node dev/same.mjs [what to compare with, a commit or a branch. |
+| `dev/saves.mjs` | saves that follow the account: two pretend devices, one pretend server. SHOTS=DIR saves pictures. node dev/saves.mjs [DIR] |
 | `dev/score.mjs` | node dev/score.mjs which song plays when: gravel, a day off, the survey cap, night, rain, June on the radio, the quiet after a song ends, no signal, and where every song that isn't made yet will go |
 | `dev/sheets.mjs` | Reads the forty sheets the way a surveyor would and writes down what's on each one, so the job board can talk about a place without having to build it first. |
 | `dev/shop.mjs` | the benches as things you could build: is every piece touching something that's touching the floor, does anything go through the floor, and is it light enough for an old phone. No browser. |

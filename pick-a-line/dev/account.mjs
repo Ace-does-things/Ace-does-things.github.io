@@ -15,6 +15,7 @@ const answer=(m,p,q,B,tok)=>{const me=U.find(u=>u.id===T[tok]);
   if(!me)return no(401,'bad_jwt');
   if(p==='/auth/v1/logout')return{s:204};if(p==='/auth/v1/user'){me.pass=B.password;return{j:{}}}
   if(p==='/rest/v1/profiles'){const id=q.get('id')?.slice(3),like=q.get('name')?.slice(7,-1).replace(/\\/g,'').toLowerCase();return{j:U.filter(u=>(me.role==='admin'||u===me)&&(!id||u.id===id)&&(!like||u.name.toLowerCase().includes(like))).map(({id,name,role,made})=>({id,name,role,made}))}}
+  if(p==='/rest/v1/saves')return{j:[]};if(p==='/rest/v1/rpc/put_save')return{j:1};
   if(p==='/rest/v1/rpc/set_role'){if(me.role!=='admin'||B.who===me.id)return{s:403,j:{code:'42501'}};U.find(u=>u.id===B.who).role=B.to_role;return{s:204}}
   if(p==='/rest/v1/rpc/join_playtest'){if(me.role==='player')me.role='playtester';return{j:me.role}}
   if(p==='/rest/v1/rpc/delete_me'){U.splice(U.indexOf(me),1);return{s:204}}return no(404,'?')};
