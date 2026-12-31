@@ -52,6 +52,7 @@ w+=off/near*position.x*(.16+.42*r*r)*(1.+.012*max(0.,t));gl_Position=projectionM
 
 const S_=65,WIDE=1.25,at_=V3();
 const O={on:true,G,trail:null,L:null,line:new Float32Array(S_),next:0,power:0,rise:null,
+  leave(){this.trail=this.L=this.sky=this.lowOf=this.rise=this.baking=null;this.first={};for(const m of[this.fan,this.bow,this.shafts])m?.removeFromParent();G.gsun.value=G.gtree.value=null},
   move(tr){this.trail=tr;this.pinned=false;this.next=0;this.fan??=makeFan();this.bow??=makeBow();this.shafts??=makeShafts();for(const m of[this.fan,this.bow,this.shafts]){m.removeFromParent();tr.scene.add(m);m.visible=true}this.fresh=3},
 
   /* ---------- the skyline ----------
