@@ -233,22 +233,27 @@ const FILM=(cv,sent)=>{
     still(at){place(at,at*2.9);draw()},step(dt){step(dt);draw()}}};
 
 /* Starting and stopping it. The film's thread gets made when the game opens, so it's already sitting there when something needs to load */
-const Reel={cv:null,far:null,near:null,up:false,v:null,film:false,
-  /* The film on a tape (dev/reelfilm.mjs makes it). Safari only puts up what the drawn one paints when the page has a moment, and while something's loading it hasn't got one, so on a phone the truck stopped dead. A video plays on its own whatever the page is doing.
-     The drawn one is for until the tape's here, and for a phone that won't play it (low power mode won't) */
-  async tape(){const v=this.v;if(!v||document.body.classList.contains('still')||this.up)return;const k=innerHeight>innerWidth?'tall':'wide';if(this.kind===k)return;this.kind=k;try{const r=await fetch(`pics/loading-${k}.mp4`);if(!r.ok)throw Error(r.status);const b=new Blob([await r.arrayBuffer()],{type:'video/mp4'});if(this.kind!==k||this.up){if(this.up)this.kind='';return}
-    const old=this.url;v.muted=true;this.ready=false;v.oncanplay=()=>{this.ready=true;v.oncanplay=null};v.onerror=()=>this.ready=false;v.src=this.url=URL.createObjectURL(b);v.load();if(old)URL.revokeObjectURL(old)}catch(e){this.kind='';this.ready=false}},
-  // somewhere else in it next time, with plenty left to run
-  cue(){try{this.v.currentTime=2*Math.floor(Math.random()*8)}catch(e){}},
-  roll(){const v=this.v;this.film=true;/* lit before there's anything on it, since the page may be too busy to say so later. Till then you see the evening sky through it */v.classList.add('lit');
-    let p;try{p=v.play()}catch(e){p=Promise.reject(e)}p?.catch(()=>{if(!this.film||!this.up)return;this.film=this.ready=false;v.classList.remove('lit');this.draw()})},
-  // give it a moment to get going before the page goes under. Not long
-  async rolling(){const v=this.v,t=performance.now();if(!this.film)return;const a=v.currentTime;while(this.film&&this.up&&performance.now()-t<600&&v.currentTime===a)await new Promise(r=>setTimeout(r,20))},
-  init(){const c=this.cv=$('reel');this.v=$('reelv');if(!c)return;addEventListener('resize',()=>{clearTimeout(this.due);this.due=setTimeout(()=>this.tape(),900)});/* the very first visit has enough to download already */if(navigator.serviceWorker?.controller)this.tape();else setTimeout(()=>this.tape(),6e3);const size=()=>{const r=this.cv.parentElement||document.body;return[r.clientWidth||innerWidth,r.clientHeight||innerHeight,Math.min(2,window.devicePixelRatio||1),!/^Apple/.test(navigator.vendor)?0:matchMedia('(pointer:coarse)').matches?1e7:6e7]};this.size=size;
+const Reel={cv:null,far:null,near:null,up:false,road:null,ready:false,film:false,
+  /* What you see is a paper theater: the film cut into stills (dev/reelparts.mjs), and each row of them slid along by a CSS animation. Safari only puts up what the drawn film paints when the page has a moment, and while
+     something's loading it hasn't got one, so on a phone the truck stopped dead. A video of it stopped too. What never stopped was the glint on the little lamps, and that's a CSS animation of a transform, which the phone runs by itself.
+     So this is only ever transforms and opacity. Anything else in here would stop again. The drawn film is for until the pieces are in, and for anybody who's asked for less motion */
+  async build(){const r=this.road=$('road');if(!r||document.body.classList.contains('still'))return;const el=(up,c,css='',tag='div')=>{const e=document.createElement(tag);if(c)e.className=c;e.style.cssText=css;up.append(e);return e},all=[],
+    pic=(up,n,x,y,w,h,c='')=>{const e=el(up,c,`left:${x}px;top:${y}px;width:${w}px;height:${h}px`,'img');e.alt='';e.decoding='sync';e.src=`pics/road/${n}.webp`;all.push(e);return e},
+    in_=el(r,'rd-in'),far=el(in_),back=el(in_),rig=el(in_),front=el(in_),bob=el(rig,'rd-bob');this.in_=in_;
+    for(const[n,...q]of ROAD){if(n==='ground'){const[m,w,h]=q,e=el(el(far,'rd-flat',`transform:matrix3d(${m})`),'rd-run',`width:${w}px;height:${h}px`);for(const i of[0,1])pic(e,n,i*w,0,w,h)}
+      else if(n.startsWith('row')){const[y,w,h,behind,fx,fy,u]=q,e=el(behind?back:front,'rd-run',`left:-650px;top:${y}px;width:${w}px;height:${h}px`);for(const i of[0,1]){pic(e,n,i*w,0,w,h);if(fx)el(e,'rd-fire',`left:${i*w+fx-2.6*u}px;top:${fy-2.6*u}px;width:${5.2*u}px;height:${5.2*u}px`)}}
+      else if(n==='far'||n.startsWith('glint'))pic(far,n,...q,n);else if(n==='truck'||n==='lamps')pic(bob,n,...q);else if(n==='shade')rig.prepend(pic(rig,n,...q));else pic(rig,n,...q,n.startsWith('wheel')?'rd-wheel':'')}
+    this.fit();try{await Promise.all(all.map(e=>e.decode()));this.all=all;this.ready=true}catch(e){/* some of it didn't come down. The drawn one, then */}},
+  // the same framing the drawn one has: the truck's at the middle of everything, and a thousand of these dots are one Z
+  fit(){if(!this.in_)return;const p=this.cv.parentElement||document.body,w=p.clientWidth||innerWidth,h=p.clientHeight||innerHeight,tall=h>w;this.in_.style.left=w*(tall?.5:.56)+'px';this.in_.style.top=h*(tall?.53:.64)+'px';this.in_.style.setProperty('--z',(tall?w*2.08:Math.min(h*2.24,w*1.32))/1e3)},
+  roll(){this.film=true;this.road.style.setProperty('--at',-Math.random()*12.4+'s');this.fit();this.road.classList.add('lit')},
+  // everything has to be handed over before the page goes under. That's a couple of frames, once the pictures are unpacked
+  async rolling(){if(!this.film)return;const f=()=>new Promise(r=>requestAnimationFrame(r));await Promise.race([Promise.all(this.all.map(e=>e.decode())).catch(()=>{}),new Promise(r=>setTimeout(r,500))]);await Promise.race([(async()=>{await f();await f();await f()})(),new Promise(r=>setTimeout(r,200))])},
+  init(){const c=this.cv=$('reel');if(!c)return;this.build();const size=()=>{const r=this.cv.parentElement||document.body;return[r.clientWidth||innerWidth,r.clientHeight||innerHeight,Math.min(2,window.devicePixelRatio||1),!/^Apple/.test(navigator.vendor)?0:matchMedia('(pointer:coarse)').matches?1e7:6e7]};this.size=size;
     try{if(c.transferControlToOffscreen&&typeof Worker==='function'){const u=URL.createObjectURL(new Blob([`let R;const FILM=${FILM};onmessage=e=>{const d=e.data;if(d.cv){try{R=FILM(d.cv,()=>postMessage('sent'));postMessage('ok')}catch(x){postMessage('no')}return}R?.[d.f]?.(...d.a);if(d.f==='go'||d.f==='still')postMessage('drawn')}`],{type:'text/javascript'})),w=new Worker(u);
       // some places won't let a page have a second thread. Then it's drawn right here
       w.onerror=()=>this.here();w.onmessage=e=>{if(e.data==='no')this.here();else if(e.data==='sent')this.tell('seen');else if(e.data==='drawn')this.lit();else this.ok=true};const o=c.transferControlToOffscreen();w.postMessage({cv:o},[o]);this.far=w;this.tell('size',...size());setTimeout(()=>{if(!this.ok)this.here()},4e3)}else this.here()}catch(e){this.here()}
-    addEventListener('resize',()=>{if(this.up&&!this.film)this.tell('size',...size())})},
+    addEventListener('resize',()=>{if(this.film)this.fit();else if(this.up)this.tell('size',...size())})},
   here(){if(this.near)return;try{this.far?.terminate()}catch(e){}this.far=null;const a=this.cv,c=a.cloneNode();a.replaceWith(c);this.cv=c;try{this.near=FILM(c)}catch(e){this.near=null;return}this.tell('size',...this.size());if(this.up&&!this.film){this.tell('go');this.lit()}},
   // it's only a picture. Whatever goes wrong with it, the loading carries on
   tell(f,...a){try{if(this.far)this.far.postMessage({f,a});else this.near?.[f]?.(...a)}catch(e){this.near=null}},
@@ -257,4 +262,4 @@ const Reel={cv:null,far:null,near:null,up:false,v:null,film:false,
   /* Between films it's put away to one black dot, and painting the sky and the mountains again takes a phone a moment. So nobody sees it until there's a picture on it. Until then it's just the evening sky on the curtain.
      This thread hears it's been drawn a little before it's there to see, and the fade covers that */
   lit(){if(this.up&&!this.film)this.cv.classList.add('lit')},
-  hide(){if(!this.up)return;this.up=false;if(this.film){this.film=false;this.v.classList.remove('lit');this.v.pause();this.cue()}else{this.cv.classList.remove('lit');this.tell('stop')}this.tape()}};
+  hide(){if(!this.up)return;this.up=false;if(this.film){this.film=false;this.road.classList.remove('lit')}else{this.cv.classList.remove('lit');this.tell('stop')}}};
