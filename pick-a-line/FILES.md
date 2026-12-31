@@ -137,7 +137,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `lab.js` | The dev screen. It's behind a password in Settings, so play testers don't wander into it. None of it is in the way until it's unlocked. The password isn't written down here, only what it scrambles to. |
 | `account.js` | Player accounts: signing up, signing in, roles, and the page where an admin hands them out. The game never needs one, and nothing here runs while you drive. The rules aren't in this file. |
 | `saves.js` | Saves that follow your account. The first device you sign in on puts its save there, and every one after that loads it. |
-| `reel.js` | What you watch while something loads: a small outline truck driving over a line of rocks. Drawn once, moved only by CSS. |
+| `reel.js` | What you watch while something loads: the name in the middle, and down in the corner a truck in white outline crawling along a line of rocks, with a line of mountains behind it. |
 | `roam.js` | Open country, for the rest of the game: starting where you left off, what's worth stopping for, filling the tank, and what the map says about a spot. |
 | `layout.js` | The layout: which screen does what, how you get from one to the next, and the few choices that are still open. One screen, one job. Home, then where to, or the garage, or camp. |
 | `longview.js` | Rigs on two long tracks, drawn: the belts, the wheels they run on, the sprockets that turn them, and what holds it all up. |

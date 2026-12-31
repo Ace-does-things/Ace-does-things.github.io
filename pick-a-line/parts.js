@@ -125,7 +125,8 @@ const SWAP={
   // something inside an axle you're building yourself. fn gets the design and the axle it's in
   beam(d,ids,fn){const N=d.axles.length;for(const k of ids){const a=d.axles[k],front=k<N/2,was=a.weight;a.design={...Axle.tidy(a.design||Axle.from(a,front),a)};fn(a.design,a,front);Axle.rig(a,front);if(a.weight!==was)putWeight(d,a.weight-was,front?100:0,d.tires.size/2)}},
   // what the motor that's in it weighs
-  motor(d){const E=d.engine;if(this.spread(d))return 200*d.axles.filter(a=>a.driven!==false).length*(E.motors==='per wheel'?2:1)+(fuelKind(E)==='hybrid'?1890:860);return E.design?Forge.pounds(E.design):ENGINES.find(e=>e[1].name===E.name)?.[0]??(E.kind==='diesel'?700:520)},
+  count(d){const m=d.engine.motors||'one';return m==='one'?1:d.axles.filter(a=>a.driven!==false).length*(m==='per wheel'?2:1)},
+  motor(d){const E=d.engine;if(this.spread(d))return 200*this.count(d)+(fuelKind(E)==='hybrid'?1890:860);return E.design?Forge.pounds(E.design):ENGINES.find(e=>e[1].name===E.name)?.[0]??(E.kind==='diesel'?700:520)},
   // a drive unit on every axle, and whatever feeds them: about 200 lb each, and a battery, or a smaller one and two diesels
   spread(d){return d.engine.kind==='electric'&&(d.engine.motors||'one')!=='one'},
   // takes the old motor's weight off. Drive units and what fed them were all down the truck, not up front
