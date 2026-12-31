@@ -131,8 +131,8 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `ember.js` | How a campfire burns. No drawing and no browser in here: dev/camp.mjs runs it on paper. Three things decide all of it. |
 | `wood.js` | Firewood, and everything else you can pick up off the ground and carry: sticks, limbs, cones, needles, dry grass, bark, pitch, rounds, splits and rocks. Grain makes the shapes. |
 | `flame.js` | What a campfire looks like. The wood lies where it was put and chars from the end that's in the fire, the coals breathe, and the flames stand on whatever's actually burning, as tall as the heat says. |
+| `trek.js` | Trek: a camping trip across Open country. You pick somewhere a day or more away, the day goes by while you drive, it gets dark, and you need a fire to sleep by. |
 | `camp.js` | Camp: rings of rock, the fire, sitting by it, and putting it out. Everything you do out there is one big button (foot.js) plus a few small ones beside it for whatever else makes sense right then. |
-| `trek.js` | Trek: a camping trip across Open country. Picking where, the clock, the light that goes with it, and sleeping. The fire is camp.js. |
 | `manual.js` | The manual. Everything in the game, explained, with a drawing that moves for the parts that are easier to see than to read about (figures.js). |
 | `lab.js` | The dev screen. It's behind a password in Settings, so play testers don't wander into it. None of it is in the way until it's unlocked. The password isn't written down here, only what it scrambles to. |
 | `account.js` | Player accounts: signing up, signing in, roles, and the page where an admin hands them out. The game never needs one, and nothing here runs while you drive. The rules aren't in this file. |
@@ -169,7 +169,6 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/cab.mjs` | the cabs: does every rig get its own, is anything missing or sticking out, do the needles and levers move, can you see out, and does it come and go cleanly. node dev/cab.mjs [DIR] |
 | `dev/calm.mjs` | The opening screen has to run smoothly: a parked truck comes to rest and stops costing anything, it doesn't move when it does, anything that changes it wakes it, and what plays while something loads isn't the… |
 | `dev/camp.mjs` | node dev/camp.mjs [only] firewood, rock rings and campfires. only: paper (no browser), new, game or dry The fire on paper first, in plain node. |
-| `dev/trek.mjs` | node dev/trek.mjs a whole camping trip on a pretend phone, and a tree chopped into firewood. ONLY= for part of it. |
 | `dev/career.mjs` | plays the campaign by itself, with no picture: can every job be finished, and does what's supposed to go wrong go wrong? node dev/career.mjs [DIR] [job,job] env WARP=1 checks the story and skips the driving |
 | `dev/cats.mjs` | the two on long tracks: a snowcat with two levers, and a carrier that bends in the middle. Do they do what the real ones do, does every page of the garage work for them, and do they drive. |
 | `dev/check.sh` | Tests a commit on a copy of it, in the background, so you can keep working: dev/check.sh NAME "lab.mjs;room.mjs;career.mjs . posted" [commit] What each one said ends up in /tmp/check-NAME.txt. |
@@ -218,6 +217,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/odd.mjs` | sends the robot out on odd jobs, the way they'd come up on the board. |
 | `dev/open.mjs` | Open country: does it all fit together, and does it hold up when you drive it? Only the last part needs a browser. For the rest, a page and a graphics chip that aren't there stand in (fake.mjs). |
 | `dev/pad.mjs` | can you play the whole game with a controller? Xbox on a phone, PlayStation on an SE 2, Switch on a computer, all pretend. About a minute. node dev/pad.mjs [DIR] ONLY=campfire for one part of it |
+| `dev/paint.mjs` | The shortcuts in the ground's paint. Skipping work is only free if nobody can see it, so this paints the same spot with them and without them and holds the two pictures together, dot for dot. |
 | `dev/pipes.js` | The page's half of dev/pipes.mjs. Builds an engine, remembers what drew every piece of it, and goes over the pipes: does one run through something solid or through another pipe, does it kink, does it stop… |
 | `dev/pipes.mjs` | Go over the pipes on engines you build. node dev/pipes.mjs check every layout with every header, every way of boosting it, with and without a cooler, the rest picked at random, and every motor in the catalog. |
 | `dev/places.js` | The spots dev/fast.mjs measures, and the ones its pictures are taken from. Same seed, same hour, same place on the road every time, so two runs can be laid side by side. Needs dev/helpers.js. at(): go there. |
@@ -253,6 +253,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/tire.mjs` | the tire bench: are the numbers close to tires people have measured, does anything already saved change, do the right things go wrong, and does the bench work when you press things. node dev/tire.mjs [DIR]. |
 | `dev/towed.mjs` | Trailers, loads, tracks and bolt-ons: is all of it fastened to something, and does the picture leave the physics alone? No browser. node dev/towed.mjs everything. |
 | `dev/tree.mjs` | felling a tree with your own cuts. node dev/tree.mjs [paperorgameorbigorjob] paper: the wood and the hinge by themselves, in plain node. The rest is on a pretend phone with real thumbs. OUT=dir keeps pictures |
+| `dev/trek.mjs` | node dev/trek.mjs a camping trip across Open country, on a pretend phone: pick a place, drive off, the day goes, it gets dark, fire, sleep, morning, close the game, get there. |
 | `dev/tryout.mjs` | the campaign's test drives: out to the yard from camp, a job and the shop, back to where you were, and nothing that happened out there counts. node dev/tryout.mjs [folder for pictures] |
 | `dev/turn.sh` | Runs one test or picture tool when there's room for it: dev/turn.sh node dev/lab.mjs A test opens a whole browser with no graphics chip, and a small machine can only stand about three of those at once. |
 | `dev/under.mjs` | bridges: over them, off the side of them, and under them. A tire down in the creek used to feel the deck as a wall it could climb. node dev/under.mjs [DIR] [how many sheets] |
