@@ -13,7 +13,11 @@ SKIP = {'sw.js', 'index.html', 'page.html', 'worker.js'}          # worker.js an
 BIG = ('sound/', 'fonts/', 'icons/', 'lib/', 'voice/', 'pics/')             # these only download again when they change
 SHEETS = ('ui.css', 'layout.css')                                    # ui.css is how things look, layout.css is where they go
 WORDS = 'A wheeling game with real suspension and drivetrain physics. Pick a rig, pick a mountain, find your own line up it.'
-HEAD = f'''<script>window.LINE_APP=1;document.documentElement.classList.add('app')</script>
+# a new version that came down last time goes in now, while the screen's still blank, and the page starts over with it. If the old one won't let go in a second and a half, carry on and leave it for the button
+FIRST = '''{const S=navigator.serviceWorker,R=document.documentElement;let t=NaN;try{t=+sessionStorage.getItem('line-in')||0}catch{}if(S?.controller&&Date.now()-t>6e4)S.getRegistration().then(r=>{const w=r?.waiting;if(!w)return;try{sessionStorage.setItem('line-in',Date.now())}catch{return}
+R.classList.add('newer');let on=true;setTimeout(()=>{if(on){on=false;R.classList.remove('newer')}},1500);S.addEventListener('controllerchange',()=>{if(on){on=false;location.reload()}});w.postMessage('go')}).catch(()=>{})}'''
+HEAD = f'''<script>window.LINE_APP=1;document.documentElement.classList.add('app')
+{FIRST}</script>
 <meta name="description" content="{WORDS}">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icons/192.png"><link rel="apple-touch-icon" href="icons/touch.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Pick a line"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#252b2d">
