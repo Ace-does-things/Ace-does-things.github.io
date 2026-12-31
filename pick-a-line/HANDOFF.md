@@ -74,7 +74,7 @@ Looking at things: `dev/shot.mjs` for any screen, `dev/studio.mjs` for a truck, 
 - The world is a hand-built miniature of a real place: matte, earthy, low sun, bold skies (`ART.md`). The screens are 1986 instruments, not a costume (`UI.md`).
 - Trim around headlights and lights stays slim. Thick trim looks like a toy.
 - Engines come from a real engine simulator (`sim/`), never from a sound library. Everything else you hear that isn't music is ElevenLabs.
-- The loading picture (`reel.js`) and the opening film are finished. He loves them. Leave them alone.
+- The opening film is finished. He loves it. Leave it alone. The loading screen (`reel.js`) is a plain line drawing he asked for on Dec 31.
 - Writing's plain and short. When it gets cute, he has it toned down.
 - On Dec 27 he said the exhaust manifolds and the engine's own pipes were being redone in another chat. That work's in the game now, but ask before touching `plumbing.js` or `boost.js`.
 

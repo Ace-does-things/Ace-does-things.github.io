@@ -31,11 +31,11 @@ App.tip=t=>toast(t,'',8);App.toast=toast;App.toastG=t=>toast(t,'good',5);App.war
 /* the curtain: it comes down, the set changes behind it, it goes up. It wears the sky of the place you're headed */
 const nap=ms=>new Promise(r=>setTimeout(r,ms));
 /* stint and stir are for a computer. premix is for everybody since Dec 31: on a phone all of it used to land in one go at the end, six seconds of it, and the whole screen stopped.
-   stint: how long the page works on the land before it comes up for air. The loading picture's on a thread of its own there, so it can be a little longer.
+   stint: how long the page works on the land before it comes up for air. The loading picture moves by itself, so it can be a little longer there.
    stir: one dot, drawn where nobody sees it. Give the graphics chip in a laptop nothing to draw for five or six seconds and it dozes off, and then it takes a whole second to come round. Raising a mountain is about that long.
    premix: gets the paint ready for everything in a scene before the curtain goes up. Asked for all together, it gets mixed off to one side and the page carries on. Then the chip has its own half of the job to do, the first time each one's used, so they go on one at a time with a breath in between.
    Left till the first frame, the page stood still for every one of them in turn, and the first time in after an update that was fifteen seconds of it */
-const atDesk=!matchMedia('(pointer:coarse)').matches,stint=()=>atDesk&&Reel.far?24:12,dot_=new T.WebGLRenderTarget(1,1),stir=()=>{if(!atDesk)return;gl.setRenderTarget(dot_);gl.clear();gl.setRenderTarget(null);gl.getContext().flush()},mixed_=new WeakSet(),
+const atDesk=!matchMedia('(pointer:coarse)').matches,stint=()=>atDesk?24:12,dot_=new T.WebGLRenderTarget(1,1),stir=()=>{if(!atDesk)return;gl.setRenderTarget(dot_);gl.clear();gl.setRenderTarget(null);gl.getContext().flush()},mixed_=new WeakSet(),
   premix=async scene=>{const P=gl.properties,end=performance.now()+3e4,of=o=>o.material&&P.get(o.material).currentProgram;for(const m of gl.compile(scene,cam))while(P.get(m).currentProgram?.isReady()===false&&performance.now()<end){stir();await nap(8)}
     const eye=cam.clone(),lamps=[],one=new Map();eye.layers.set(30);scene.traverseVisible(o=>{if(o.isLight)lamps.push(o);else{const p=of(o);if(p&&!mixed_.has(p)&&!one.has(p))one.set(p,o)}});for(const l of lamps)l.layers.enable(30);
     for(const[p,o]of one){const c=o.frustumCulled,n=o.count;o.frustumCulled=false;o.layers.enable(30);if(n===0)o.count=1;try{gl.render(scene,eye);gl.getContext().getError();mixed_.add(p)}finally{o.frustumCulled=c;o.layers.disable(30);if(n===0)o.count=0}await frame()}
