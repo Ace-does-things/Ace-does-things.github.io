@@ -220,6 +220,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/odd.mjs` | sends the robot out on odd jobs, the way they'd come up on the board. |
 | `dev/open.mjs` | Open country: does it all fit together, and does it hold up when you drive it? Only the last part needs a browser. For the rest, a page and a graphics chip that aren't there stand in (fake.mjs). |
 | `dev/pad.mjs` | can you play the whole game with a controller? Xbox on a phone, PlayStation on an SE 2, Switch on a computer, all pretend. About a minute. node dev/pad.mjs [DIR] ONLY=campfire for one part of it |
+| `dev/paint.mjs` | The shortcuts in the ground's paint. Skipping work is only free if nobody can see it, so this paints the same spot with them and without them and holds the two pictures together, dot for dot. |
 | `dev/pipes.js` | The page's half of dev/pipes.mjs. Builds an engine, remembers what drew every piece of it, and goes over the pipes: does one run through something solid or through another pipe, does it kink, does it stop… |
 | `dev/pipes.mjs` | Go over the pipes on engines you build. node dev/pipes.mjs check every layout with every header, every way of boosting it, with and without a cooler, the rest picked at random, and every motor in the catalog. |
 | `dev/places.js` | The spots dev/fast.mjs measures, and the ones its pictures are taken from. Same seed, same hour, same place on the road every time, so two runs can be laid side by side. Needs dev/helpers.js. at(): go there. |
@@ -228,6 +229,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/quick.mjs` | Makes any of the tests here run faster without changing one: nothing gets painted on the screen until a test takes a picture. |
 | `dev/reach.mjs` | the long cantilever: a Willys with fifty inches of travel. Does it get there, hold together and drive, and does every cantilever nobody's stretched stay put? node dev/reach.mjs |
 | `dev/reel.mjs` | the loading picture stops drawing ahead of a page that's too busy to take its frames, on an iPhone and on a Mac, and carries on after. node dev/reel.mjs [DIR] In Safari every frame waiting is a copy in memory. |
+| `dev/reelfilm.mjs` | Films the loading picture (reel.js) into pics/loading-wide.mp4 and pics/loading-tall.mp4. Run it again after changing how the picture looks: node dev/reelfilm.mjs [wideortall] needs ffmpeg, takes a few minutes |
 | `dev/reverse.mjs` | when does the brake mean back up? Every way you'd press it: hung up, rocking, coming to a stop, coasting to one, stalled on a climb, easing down one, winching. |
 | `dev/revs.mjs` | what over-revving does. No picture: a stock Cherokee and a few you could build, on a flat place and a steep one. node dev/revs.mjs |
 | `dev/roads.mjs` | does every bridge meet its road, every road the one it runs into, and is there a wall across any of them, on all forty sheets, June's six up high and a handful of other words? |
@@ -266,6 +268,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/weak.mjs` | what gives out first, on every bench but the motor's (dev/room.mjs has that one): does the line say it, does the tag point at it, does the right part light up, does pressing it take you where it says, and does… |
 | `dev/which.mjs` | which truck you take on a job: the last one, another one, one you change first, or a new one. node dev/which.mjs [DIR] |
 | `dev/wild.mjs` | everything alive out there (wild.js): stars and the moon, cloud shadows, gusts and leaves, birds, elk, fireflies, dust devils, far off lightning. |
+| `dev/wipe.mjs` | Does anything wipe the 3D picture while you drive? Setting a canvas's size wipes it even when the size is the same, and that shows as a flash. |
 | `dev/world.mjs` | fingerprints the land the physics feels, so a visual change can prove it moved nothing |
 
 | File | What it is |
