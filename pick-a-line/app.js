@@ -5,12 +5,11 @@
 {
 const B=[$('appb'),$('appt')],alone=()=>navigator.standalone===true||matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches,
   ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
-let ask=null,next=null,touched=false,going=false;
-for(const n of['pointerdown','keydown'])addEventListener(n,()=>touched=true,{capture:true,once:true});
+let ask=null,next=null,going=false;
 
 /* ---------- the one button up top: a new version if there is one, otherwise the home screen ---------- */
 const show=()=>{const t=next?'Update':alone()?'':ask||ios?'Add to home screen':'';for(const b of B){b.hidden=!t;b.textContent=t;b.classList.toggle('cta',!!next)}};
-for(const b of B)b.onclick=async()=>{if(next){if(Shop.draft&&(Bench.on||!Shop.kept)){App.warn('Save your changes or undo them first, then update.');return}swap(true);return}
+for(const b of B)b.onclick=async()=>{if(next){if(Shop.draft&&(Bench.on||!Shop.kept)){App.warn('Save your changes or undo them first, then update.');return}swap();return}
   if(ask){const a=ask;ask=null;a.prompt();await a.userChoice.catch(()=>{});show();return}guide()};
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;show()});addEventListener('appinstalled',()=>{ask=null;show()});
 
@@ -24,13 +23,14 @@ const guide=()=>{const made=Store.backup(),some=made.rigs.length+made.runs.lengt
     el('div',{class:'row',style:'justify-content:flex-end'},some?el('button',{textContent:'Save a backup',on:{click:()=>Shop.keep(tell)}}):null,el('button',{class:'cta',textContent:'Got it',on:{click:shut}}))));document.body.append(box);box.querySelector('.cta').focus()};
 
 /* ---------- on the phone for good ---------- */
-const SW=navigator.serviceWorker,idle=()=>App.ready&&(App.mode==='garage'||App.mode==='title')&&!(Shop.draft&&(Bench.on||!Shop.kept))&&$('maker').hidden,mine=document.querySelector('script[src*="game.js"]')?.src.match(/v=(\w+)/)?.[1]||'',
-  // the old version is supposed to let go right away, but it can hang on for minutes. Leaving the page makes it, so if it hasn't, leave. Once, or a bad update would go around in circles
-  swap=asked=>{going=true;next.postMessage('go');let tried='';try{tried=sessionStorage.getItem('line-from');sessionStorage.setItem('line-from',mine)}catch{}if(asked||tried!==mine)setTimeout(()=>location.reload(),3500)};
-if(SW){SW.addEventListener('controllerchange',()=>{if(going)location.reload()});
+const SW=navigator.serviceWorker;let left=false;const anew=()=>{if(!left){left=true;location.reload()}},
+  // the old version is supposed to let go right away, but it can hang on for minutes. Leaving the page makes it, so if it hasn't, leave
+  swap=()=>{going=true;next.postMessage('go');setTimeout(anew,3500)};
+if(SW){SW.addEventListener('controllerchange',()=>{if(going)anew()});
   const start=()=>SW.register('sw.js').then(reg=>{
-    // a fresh version that lands before you've touched anything goes straight in. After that it waits for the button, or the next time you open it
-    const got=w=>{if(!w||!SW.controller||next===w)return;next=w;show();let t0=Date.now();const wait=setInterval(()=>{if(!App.ready)t0=Date.now();if(touched||Date.now()-t0>2e4)clearInterval(wait);else if(idle()){clearInterval(wait);swap()}},200)};
+    // a fresh version waits for the button, or the next time you open it. It used to go straight in if you hadn't touched anything, and all you saw was the name coming up two or three times over.
+    // One that's already here when the page opens goes in before anything's on the screen (tools/ship.py)
+    const got=w=>{if(!w||!SW.controller||next===w)return;next=w;show()};
     if(SW.controller)reg.update().catch(()=>{});got(reg.waiting);
     // opening the page makes the browser look for a new version by itself, and it can be halfway in before this gets to listen. So check for that one too, or it sits there until the next time
     const watch=w=>{if(!w)return;if(w.state==='installed')got(w);else w.addEventListener('statechange',()=>{if(w.state==='installed')got(w)})};watch(reg.installing);reg.addEventListener('updatefound',()=>watch(reg.installing));
@@ -45,6 +45,7 @@ if(alone())navigator.storage?.persist?.().catch(()=>{});
 const root=document.documentElement,edge=document.querySelector('meta[name="theme-color"]'),snooze=ms=>new Promise(r=>setTimeout(r,ms));
 const missing=()=>{if(!alone()||!ios)return 0;const a=Math.min(screen.width,screen.height),b=Math.max(screen.width,screen.height),d=(innerWidth>innerHeight?a:b)-innerHeight;return d>24&&d<120?d:0};
 let healing=false,told=false,due=0,asked=null;const heal=async()=>{if(healing||!missing())return;healing=true;const V=document.querySelector('meta[name=viewport]'),was=V.content,flat=innerWidth>innerHeight;
+  root.classList.add('named');/* taking the page away and putting it back would write the name out all over again */
   for(const go of[()=>{root.style.display='none';root.offsetHeight;root.style.display=''},()=>{V.content=was.replace('cover','auto');root.offsetHeight},()=>{V.content=was;root.offsetHeight},flat&&screen.orientation?.lock&&(async()=>{await screen.orientation.lock('portrait');await snooze(450);screen.orientation.unlock()})]){if(!go)continue;try{await go()}catch{}await snooze(240);if(!missing())break}V.content=was;healing=false;due=0;
   if(missing()&&flat&&!told){told=true;while(!App.ready)await snooze(300);await snooze(1800);if(missing())App.tip('Turn your phone upright and back, and the picture fills the screen.')}},
   // what color the very bottom of the picture is
@@ -53,7 +54,7 @@ let healing=false,told=false,due=0,asked=null;const heal=async()=>{if(healing||!
     if(asked)return;const b=g.createBuffer();g.bindBuffer(g.PIXEL_PACK_BUFFER,b);g.bufferData(g.PIXEL_PACK_BUFFER,w*4,g.STREAM_READ);g.readPixels(0,1,w,1,g.RGBA,g.UNSIGNED_BYTE,0);g.bindBuffer(g.PIXEL_PACK_BUFFER,null);asked={g,b,w,s:g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE,0),t:performance.now()};g.flush()}catch{}},
   answer=()=>{const{g,b,w,s,t}=asked;if(g.getSyncParameter(s,g.SYNC_STATUS)!==g.SIGNALED){if(performance.now()-t>2e3){asked=null;g.deleteSync(s);g.deleteBuffer(b)}return}asked=null;try{const p=new Uint8Array(w*4),c=[0,0,0],n=9;g.bindBuffer(g.PIXEL_PACK_BUFFER,b);g.getBufferSubData(g.PIXEL_PACK_BUFFER,0,p);g.bindBuffer(g.PIXEL_PACK_BUFFER,null);g.deleteSync(s);g.deleteBuffer(b);
     for(let i=0;i<n;i++)for(let k=0,o=Math.floor(w*(i+.5)/n)*4;k<3;k++)c[k]+=p[o+k]/n;const h='#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');root.style.setProperty('--strip',h);if(edge)edge.content=h}catch{}};
-if(ios&&alone()){const draw=App.draw;App.draw=dt=>{draw(dt);if(asked)answer();else if(performance.now()>due)match()};setTimeout(heal,300);document.addEventListener('visibilitychange',()=>{if(!document.hidden){told=true;setTimeout(heal,500)}});addEventListener('resize',()=>due=0)}
+if(ios&&alone()){const draw=App.draw;App.draw=dt=>{draw(dt);if(asked)answer();else if(performance.now()>due)match()};(async()=>{while(!App.ready)await snooze(100);await snooze(300);heal()})();document.addEventListener('visibilitychange',()=>{if(!document.hidden){told=true;setTimeout(heal,500)}});addEventListener('resize',()=>due=0)}
 
 /* ---------- in the Dock on a Mac ----------
    Safari's web apps can run the page right up under the red, yellow and green buttons, and don't say so (the safe area stays at nothing). So work it out: it's Safari on a Mac,
