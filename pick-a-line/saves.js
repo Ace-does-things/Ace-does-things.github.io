@@ -13,6 +13,9 @@ const Cloud={BOX:'pal-save',
   async mark(o){const t=Object.keys(o).filter(k=>!this.SOFT.test(k.slice(5))).sort().map(k=>k+'\n'+o[k]).join('\n\n'),b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].slice(0,12).map(v=>v.toString(16).padStart(2,'0')).join('')},
   same(a,b){const k=Object.keys(a);return k.length===Object.keys(b).length&&k.every(q=>a[q]===b[q])},
   much(o){return Open.much({drawer:o})},
+  // is there anything in it at all? A campaign you've only just started, a map you've drawn on or a fire you built doesn't count for much, but it's still yours
+  any(o){if(this.much(o))return true;const d=k=>{try{return JSON.parse(o['line-'+k]||'null')}catch{return null}},n=v=>v&&typeof v==='object'?Object.keys(v).length:0,c=d('career'),f=d('camps');
+    return!!(c?.v===1&&Career.begun(c))||n(f?.maps)+n(f?.bed)+n(d('trek'))+n(d('feats'))+n(d('maps'))+n(d('worlds'))+n(d('cuts'))>0},
 
   /* ---------- squeezing it ---------- */
   async pack(o){const s=JSON.stringify({v:1,drawer:o});if(typeof CompressionStream==='undefined')return'j'+s;const b=new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());let t='';for(let i=0;i<b.length;i+=32768)t+=String.fromCharCode.apply(null,b.subarray(i,i+32768));return'z'+btoa(t)},
@@ -20,8 +23,8 @@ const Cloud={BOX:'pal-save',
 
   /* ---------- set aside on this device ---------- */
   async shelf(){return(await Vault.get('aside').catch(()=>null))||[]},
-  async aside(o){if(!this.much(o))return;const l=await this.shelf();l.unshift({at:Date.now(),drawer:o});await Vault.put('aside',l.slice(0,5))},
-  async back(i){const l=await this.shelf(),o=l[i];if(!o)return;const now=this.take();l.splice(i,1);if(this.much(now))l.unshift({at:Date.now(),drawer:now});await Vault.put('aside',l.slice(0,5));this.wear(o.drawer,this.state(),'Your old save’s back.')},
+  async aside(o){if(!this.any(o))return;/* trying again and again with no signal or no room mustn't fill the shelf with copies of the same one */const l=(await this.shelf()).filter(q=>!this.same(q.drawer,o));l.unshift({at:Date.now(),drawer:o});await Vault.put('aside',l.slice(0,5))},
+  async back(i){const l=await this.shelf(),o=l[i];if(!o)return;const now=this.take();l.splice(i,1);if(this.any(now))l.unshift({at:Date.now(),drawer:now});await Vault.put('aside',l.slice(0,5));this.wear(o.drawer,this.state(),'Your old save’s back.')},
 
   /* ---------- putting one on ----------
      All of it goes in or none of it does. Then the game starts over with it */
@@ -41,13 +44,13 @@ const Cloud={BOX:'pal-save',
       if(!now&&s?.id===id&&s.h===h){this.last={o:here,h};return}
       const token=await Acct.token(),[m]=await Acct.ask('/rest/v1/saves?select=rev,at',{method:'GET',token});if(Acct.me?.id!==id)return;
       const other=s&&s.id!==id;if(other)s=null;
-      if(!m){if(!this.much(here))return;
+      if(!m){if(!this.any(here))return;
         // somebody else's save is on this device, and this account hasn't got one
         if(other&&!s){const v=await this.pick('Whose save is this?',`The save on this device goes with a different account. ${Acct.me.name} doesn’t have one yet.`,[['use','Use this one'],['new','Start fresh']]);if(!v)return;if(v==='new'){await this.aside(here);return this.wear({},{id,rev:0,h:''},'A fresh start.')}}
         return await this.up(here,h,0,id,token)}
       if(s?.rev===m.rev){if(s.h!==h)await this.up(here,h,m.rev,id,token);else this.at=Date.parse(m.at);return}
       // the account's has moved on. If this one hasn't, or this device is new to the account, the account's goes on
-      if(s&&s.h!==h&&(this.was??h)!==s.h&&this.much(here)){const v=await this.pick('Two different saves','You’ve played on this device and on another one since they were last in step. Which one do you want to keep going with? The other gets set aside on this device.',[['acct','The one from my account'],['here','The one on this device']]);if(!v)return;
+      if(s&&s.h!==h&&(this.was??h)!==s.h&&this.any(here)){const v=await this.pick('Two different saves','You’ve played on this device and on another one since they were last in step. Which one do you want to keep going with? The other gets set aside on this device.',[['acct','The one from my account'],['here','The one on this device']]);if(!v)return;
         if(v==='here'){const[r]=await Acct.ask('/rest/v1/saves?select=data',{method:'GET',token:await Acct.token()});await this.aside(await this.unpack(r.data));return await this.up(here,h,m.rev,id,await Acct.token())}}
       if(!$('gfx').hidden)Acct.say('Your account’s save loads when you close Settings.',false);if(!await this.quiet())return;const[r]=await Acct.ask('/rest/v1/saves?select=rev,data',{method:'GET',token:await Acct.token()});if(!r||Acct.me?.id!==id)return;const o=await this.unpack(r.data),mine=this.take(),k=await this.mark(mine);
       // a device that hasn't updated yet doesn't know about achievements and sends the save back without them
