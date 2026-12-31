@@ -4,7 +4,7 @@
 "use strict";
 const Cloud={BOX:'pal-save',
   // the drawers that are you: rigs, drives, the campaign, maps. How this device is set up (graphics, sound, controls) stays with the device
-  MINE:/^(rigs|runs|rig|where|career|career-copy|job|hurt|tow|camps|maps|worlds|cuts|drafts|taught|tips2|read|(sheet|map)-[\w-]+|(open|page\/-?\d+,-?\d+)\/.+)$/,
+  MINE:/^(rigs|runs|rig|where|career|career-copy|job|hurt|tow|camps|trek|maps|worlds|cuts|drafts|taught|tips2|read|(sheet|map)-[\w-]+|(open|page\/-?\d+,-?\d+)\/.+)$/,
   // these change just from looking around, so they go along but aren't a reason to save
   SOFT:/^(rig|where|drafts|taught|tips2|read)$/,
   said:'',at:0,busy:false,asking:false,

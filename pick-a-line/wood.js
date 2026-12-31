@@ -201,9 +201,9 @@ const Wood={
 
   /* ---------- cutting it up, over in the trees ---------- */
   // rounds or brush off a felled tree. kg: what all of it weighs, green
-  drop(kind,n=1,kg,at){if(!this.R||!at)return;const x0=at[0]??at.x,z0=at[2]??at.z;n=clamp(Math.round(n)||1,1,24);const each=(kg||n*(kind==='rounds'?9:6))/n;
+  drop(kind,n=1,kg,at,mc=.4){if(!this.R||!at)return;const x0=at[0]??at.x,z0=at[2]??at.z;n=clamp(Math.round(n)||1,1,24);const each=(kg||n*(kind==='rounds'?9:6))/n;
     for(let i=0;i<n;i++){const a=i*2.4+h2(i,x0)*.6,r=.25+.22*Math.sqrt(i),s=1+Math.floor(h2(i,x0,z0)*997);
-      if(kind==='rounds'){const mc=.6,L=.4,d=clamp(Math.sqrt(each/(1+mc)/(430*L*PI/4)),.1,.6);this.lay({...Ember.piece('round',{d,L,mc,s}),green:1},x0+Math.cos(a)*r,z0+Math.sin(a)*r,h2(i,7,s)*TAU)}
+      if(kind==='rounds'){const L=.4,d=clamp(Math.sqrt(each/(1+mc)/(430*L*PI/4)),.1,.6);this.lay({...Ember.piece('round',{d,L,mc,s}),...(mc>.3?{green:1}:{})},x0+Math.cos(a)*r,z0+Math.sin(a)*r,h2(i,7,s)*TAU)}
       else this.lay({...Ember.piece('brush',{m:each/2.05,mc:1.05,s}),green:1},x0+Math.cos(a)*r,z0+Math.sin(a)*r,h2(i,7,s)*TAU)}},
   // how many swings this round wants
   swings(p){return 1+(p.d>.23?1:0)+(p.w/p.m>.45?1:0)+(p.d>.34?1:0)+(h2(p.s,3)<.25?1:0)},
