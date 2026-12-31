@@ -27,14 +27,14 @@ const WORDS=['Cedar','Tamarack','Granite','Lookout','Copper','Hemlock','Badger',
    A tire that's sliding takes the loose stuff off the top and shoves it whichever way it's going, and up into a ridge on each side. Deeper than that it's slower going.
    Sand runs from about 1,100 to 5,400 kilopascals for every metre you go down in it. That's 16 to 81 on the Army's cone, and what they've poked on real beaches and dunes goes from 16 to 230. The soft end's the stuff they drove a K5 Blazer through
    by surface: how fast a spinning tire digs (metres down for every metre of tread that goes by), how far before it's too hard to, how deep the thaw goes in mud season, and how hard that pushes back */
-const DIGS=[0,.0015,.012,.004,.008,.010,0,.0018,0,0,.002],DOWN=[0,.14,.55,.28,.3,.3,0,.12,0,0,.18],THAW=[0,.34,0,.17,.46,0,0,.06,0,0,.25],BEARS=[0,26,0,34,19,0,0,46,0,0,32];
+const DIGS=[0,.003,.012,.005,.008,.010,0,.0036,0,0,.003],DOWN=[0,.14,.55,.28,.3,.3,0,.12,0,0,.18],THAW=[0,.34,0,.17,.46,0,0,.06,0,0,.25],BEARS=[0,26,0,34,19,0,0,46,0,0,32];
 // how much of it's just lying there loose on top, in metres. A tire that slides takes that off in one go, and then it's down to the hard part
 const LAYER=[0,.016,.05,.040,0,0,0,.032,0,0,.005];
 // how much of what gets squeezed out from under a tire comes up beside it, and how steep the sides of a rut will stand
 const BULGE=[0,.40,0,.14,.42],STAND=[2,2.2,1.6,3,.65];
 /* how steep dirt will sit before it slides, as rise over run, and how much of what's over that goes each time it's looked at. Dry sand rests at about 33 degrees and it's there almost before you see it. Damp sand stands up a good deal steeper.
    HEAPED is loose dirt somebody piled up, by surface. WALL is the side of a hole in ground nobody's touched, which holds itself up a lot better. SAGS is the same two and how fast, for mud, a muskeg mat, snow and deep sand */
-const HEAPED=[.8,.78,.65,.8,.6,1,.8,.75,.75,1,.8],WALL=[9,1.25,.68,1,1.5,2.4,9,.85,9,9,1.8],SAGS=[null,[.6,1.5,.035],[.8,9,.2],[1,3.1,.2],[.65,.68,.45]],SLIDES=.4,/* how many spots get looked at each time, at most, and how many can wait */LOOKS=260,LINE=4096;
+const HEAPED=[.8,.78,.65,.8,.6,1,.8,.75,.75,1,.8],WALL=[9,1.25,.68,1,1.5,2.4,9,.85,9,9,1.8],SAGS=[null,[.5,1.05,.07],[.8,9,.2],[1,3.1,.2],[.65,.68,.45]],SLIDES=.4,/* how many spots get looked at each time, at most, and how many can wait */LOOKS=260,LINE=4096;
 // ground that's been pushed down once already gives again, but not as much. Go over mud eight times and it's twice as deep. Snow packs, and then it mostly holds
 const MORE=[0,.26,0,.07,.40],again=(was,z,k)=>{if(was<=0)return Math.max(0,z+.35*was);const hi=was>z?was:z,lo=was>z?z:was;return hi?hi+MORE[k]*lo*lo*lo/(hi*hi):0};
 class Ruts{
