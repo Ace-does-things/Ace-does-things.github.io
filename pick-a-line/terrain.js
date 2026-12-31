@@ -27,15 +27,18 @@ const WORDS=['Cedar','Tamarack','Granite','Lookout','Copper','Hemlock','Badger',
    A tire that's sliding takes the loose stuff off the top and shoves it whichever way it's going, and up into a ridge on each side. Deeper than that it's slower going.
    Sand runs from about 1,100 to 5,400 kilopascals for every metre you go down in it. That's 16 to 81 on the Army's cone, and what they've poked on real beaches and dunes goes from 16 to 230. The soft end's the stuff they drove a K5 Blazer through
    by surface: how fast a spinning tire digs (metres down for every metre of tread that goes by), how far before it's too hard to, how deep the thaw goes in mud season, and how hard that pushes back */
-const DIGS=[0,.0015,.012,.004,.008,.010,0,.0018,0,0,.002],DOWN=[0,.14,.55,.28,.3,.3,0,.12,0,0,.18],THAW=[0,.34,0,.17,.46,0,0,.06,0,0,.25],BEARS=[0,26,0,34,19,0,0,46,0,0,32];
+const DIGS=[0,.003,.012,.005,.008,.010,0,.0036,0,0,.003],DOWN=[0,.14,.55,.28,.3,.3,0,.12,0,0,.18],THAW=[0,.34,0,.17,.46,0,0,.06,0,0,.25],BEARS=[0,26,0,34,19,0,0,46,0,0,32];
 // how much of it's just lying there loose on top, in metres. A tire that slides takes that off in one go, and then it's down to the hard part
 const LAYER=[0,.016,.05,.040,0,0,0,.032,0,0,.005];
 // how much of what gets squeezed out from under a tire comes up beside it, and how steep the sides of a rut will stand
 const BULGE=[0,.40,0,.14,.42],STAND=[2,2.2,1.6,3,.65];
+/* how steep dirt will sit before it slides, as rise over run, and how much of what's over that goes each time it's looked at. Dry sand rests at about 33 degrees and it's there almost before you see it. Damp sand stands up a good deal steeper.
+   HEAPED is loose dirt somebody piled up, by surface. WALL is the side of a hole in ground nobody's touched, which holds itself up a lot better. SAGS is the same two and how fast, for mud, a muskeg mat, snow and deep sand */
+const HEAPED=[.8,.78,.65,.8,.6,1,.8,.75,.75,1,.8],WALL=[9,1.25,.68,1,1.5,2.4,9,.85,9,9,1.8],SAGS=[null,[.5,1.05,.07],[.8,9,.2],[1,3.1,.2],[.65,.68,.45]],SLIDES=.4,/* how many spots get looked at each time, at most, and how many can wait */LOOKS=260,LINE=4096;
 // ground that's been pushed down once already gives again, but not as much. Go over mud eight times and it's twice as deep. Snow packs, and then it mostly holds
 const MORE=[0,.26,0,.07,.40],again=(was,z,k)=>{if(was<=0)return Math.max(0,z+.35*was);const hi=was>z?was:z,lo=was>z?z:was;return hi?hi+MORE[k]*lo*lo*lo/(hi*hi):0};
 class Ruts{
-  constructor(W){this.W=W;this.m=new Map();this.far=new Map();this.snowed=null;this.v=1;this.deep=this.mire=this.damp=0;this.a=this.b=1e9;this.q=null;this.hit=new Set();this.n=0;this.kept=null}
+  constructor(W){this.W=W;this.m=new Map();this.far=new Map();this.snowed=null;this.v=1;this.deep=this.mire=this.damp=0;this.a=this.b=1e9;this.q=null;this.hit=new Set();this.n=0;this.kept=null;/* spots that might be about to slide, in a line, and the tires that are in the way */this.li=new Int32Array(LINE);this.lj=new Int32Array(LINE);this.l0=this.l1=0;this.feet=[];this.clock=0;this.up_=0}
   bed(){return new Bed(this)}
   /* what's under a spot, the way it is before anybody's been there. k: what kind of soft it is, if it is. d: how deep that goes. p: how strong it is. t: 0 when it's only deep enough to leave a mark, 1 when it's deep enough to matter.
      s: what a tire grips it like. g: what's under it. r and low: how it digs. l: how much is lying loose on top */
@@ -51,10 +54,10 @@ class Ruts{
   /* ---------- the squares ---------- */
   // which square, as one number. Good for 80 miles any way you go
   static key(a,b){return(a&32767)<<15|b&32767}
-  sq(a,b,make){const K=Ruts.key(a,b),q=this.m.get(K);if(q)return q;const z=this.far.get(K);if(!z&&!make)return null;const n={K,a,b,c:new Float32Array(4096),t:null,h:new Uint8Array(64)};if(z){this.far.delete(K);Ruts.open(z,n)}this.m.set(K,n);return n}
+  sq(a,b,make){const K=Ruts.key(a,b),q=this.m.get(K);if(q)return q;const z=this.far.get(K);if(!z&&!make)return null;const n={K,a,b,c:new Float32Array(4096),t:null,h:new Uint8Array(64),w:new Uint8Array(4096)};if(z){this.far.delete(K);Ruts.open(z,n)}this.m.set(K,n);return n}
   at_(a,b){if(a===this.a&&b===this.b)return this.q;this.a=a;this.b=b;return this.q=this.sq(a,b)}
   at(i,j){const q=this.at_(i>>6,j>>6);return q?q.c[i&63|(j&63)<<6]:0}
-  put(i,j,v){let q=this.at_(i>>6,j>>6);if(!q)q=this.q=this.sq(i>>6,j>>6,true);const x=i&63,z=j&63,k=x|z<<6,d=v-q.c[k];if(!d)return;q.c[k]=v;this.mark(q,x,z);this.n++;this.W.dent(i,j,d)}
+  put(i,j,v){let q=this.at_(i>>6,j>>6);if(!q)q=this.q=this.sq(i>>6,j>>6,true);const x=i&63,z=j&63,k=x|z<<6,d=v-q.c[k];if(!d)return;q.c[k]=v;this.mark(q,x,z);this.n++;this.W.dent(i,j,d);if(!q.w[k]&&this.l1-this.l0<LINE){q.w[k]=1;const e=this.l1++&LINE-1;this.li[e]=i;this.lj[e]=j}}
   // which square metres of it need drawing again, a byte for each. 1: this one. 2, 4, 8 and 16: it was close enough to that side for the next one over to show it too
   mark(q,x,z){const u=x&7,v=z&7;q.h[x>>3|z>>3<<3]|=1|(u<2?2:u>5?4:0)|(v<2?8:v>5?16:0);this.hit.add(q)}
   // how far down it's been pushed right here. Below zero is a berm
@@ -66,7 +69,7 @@ class Ruts{
 
   /* ---------- the weather ---------- */
   // true if it changed how high the ground is: snow covers up everything you did to the dirt, and when it's gone so is everything you did to the snow
-  sky(damp,deep,mire){if(Math.abs(damp-this.damp)+Math.abs(deep-this.deep)+Math.abs(mire-this.mire)<.004)return false;this.damp=damp;this.deep=deep;this.mire=mire;this.v++;const on=deep>.02;if(on===!!this.snowed)return false;
+  sky(damp,deep,mire){if(Math.abs(damp-this.damp)+Math.abs(deep-this.deep)+Math.abs(mire-this.mire)<.004)return false;this.damp=damp;this.deep=deep;this.mire=mire;this.v++;this.still();const on=deep>.02;if(on===!!this.snowed)return false;
     this.lift();if(on){this.snowed=[this.m,this.far];this.m=new Map();this.far=this.kept||new Map();this.kept=null}else{[this.m,this.far]=this.snowed;this.snowed=null}this.down();return true}
   each(q,fn){const c=q.c,x=q.a*64,z=q.b*64;for(let k=0;k<4096;k++)if(c[k])fn(x+(k&63),z+(k>>6),c[k])}
   // everything back the way it was made
@@ -76,13 +79,13 @@ class Ruts{
   // unfold the ones near enough to matter. On a small map that's all of them
   close(){const N=this.W.near;for(const K of[...this.far.keys()]){const a=K<<2>>17,b=K<<17>>17;if(!N||a*32+32>N.i0&&a*32<N.i1&&b*32+32>N.j0&&b*32<N.j1)this.sq(a,b)}}
   // smooth all of it over, like nobody was ever here
-  clear(){this.lift();this.m=new Map();this.far=new Map();this.kept=null;if(this.snowed)this.snowed=[new Map(),new Map()];this.down()}
+  clear(){this.still();this.lift();this.m=new Map();this.far=new Map();this.kept=null;if(this.snowed)this.snowed=[new Map(),new Map()];this.down()}
   get any(){return this.m.size+this.far.size>0||!!this.snowed&&this.snowed[0].size+this.snowed[1].size>0}
   /* put away: d is the ground and s is the snow on top of it, each one string of bytes, a square after a square, newest last. It goes a couple of squares at a time, so nobody feels it. Past the most there's room for, the oldest are left out */
   *pack(most=1500){const o={v:1};for(const[k,m,far]of this.snowed?[['d',...this.snowed],['s',this.m,this.far]]:[['d',this.m,this.far]]){const l=[...far];let n=0;for(const q of[...m.values()]){const b=Ruts.fold(q);if(b)l.push([q.K,b]);if(++n%2===0)yield}const L=l.slice(-most),z=new Uint8Array(L.reduce((s,[,b])=>s+b.length+8,0)),D=new DataView(z.buffer);let at=0;for(const[K,b]of L){D.setUint32(at,K);D.setUint32(at+4,b.length);z.set(b,at+8);at+=8+b.length}o[k]=z}return o}
   static spread(z){const m=new Map();if(!(z instanceof Uint8Array))return m;const D=new DataView(z.buffer,z.byteOffset,z.length);let at=0;while(at+8<=z.length){const K=D.getUint32(at),n=D.getUint32(at+4);at+=8;if(at+n>z.length)break;m.set(K,z.slice(at,at+n));at+=n}return m}
   // back where it was. Whatever's here now goes
-  back(o){this.lift();const d=Ruts.spread(o.d),s=Ruts.spread(o.s);this.m=new Map();if(this.snowed){this.snowed=[new Map(),d];this.far=s}else{this.far=d;this.kept=s.size?s:null}this.down()}
+  back(o){this.still();this.lift();const d=Ruts.spread(o.d),s=Ruts.spread(o.s);this.m=new Map();if(this.snowed){this.snowed=[new Map(),d];this.far=s}else{this.far=d;this.kept=s.size?s:null}this.down()}
   // the big maps make the ground around you as you go. This puts back what you did to it
   lay(i0,j0,i1,j1,fn){for(let b=j0>>6;b<=j1-1>>6;b++)for(let a=i0>>6;a<=i1-1>>6;a++){const q=this.sq(a,b);if(!q)continue;const x0=Math.max(i0,a*64),x1=Math.min(i1,a*64+64),z0=Math.max(j0,b*64),z1=Math.min(j1,b*64+64);for(let j=z0;j<z1;j++)for(let i=x0;i<x1;i++){const v=q.c[i&63|(j&63)<<6];if(v)fn(i,j,v)}}}
   // and rocks thrown in the hole under one that's been jacked up. k: how much of the hole's left
@@ -102,6 +105,23 @@ class Ruts{
     for(let k=0,run=0;k<4096;k++){const x=k&63,l=x?v[k-1]:0,u=k>63?v[k-64]:0,c=x&&k>63?v[k-65]:0,g=c>=Math.max(l,u)?Math.min(l,u):c<=Math.min(l,u)?Math.max(l,u):l+u-c;let d=0;if(run)run--;else if(i<p.length){const n=num();if(!n)run=num()-1;else d=n&1?-(n+1)/2:n/2}v[k]=g+d;q.c[k]=v[k]*step}
     if(i<p.length){q.t=new Float32Array(4096);let k=0,on=0;while(i<p.length&&k<4096){const n=num();if(on)q.t.fill(1,k,k+n);k+=n;on=1-on}}return q}
 
+  /* ---------- sliding ---------- */
+  // nothing's waiting to slide anymore
+  still(){while(this.l0<this.l1){const e=this.l0++&LINE-1,i=this.li[e],j=this.lj[e],q=this.m.get(Ruts.key(i>>6,j>>6));if(q)q.w[i&63|(j&63)<<6]=0}this.l0=this.l1=0}
+  // is there a tire sitting on this spot? Dirt slides up against one, not in under it
+  under(x,z){for(const f of this.feet){if(f.t<this.clock-2)continue;const a=x-f.x,b=z-f.z;if(Math.abs(a*f.fx+b*f.fz)<f.L&&Math.abs(a*f.fz-b*f.fx)<f.w)return true}return false}
+  /* dirt that's sitting too steep slides down to whatever's lowest next to it, a little at a time, till it isn't. What leaves one spot lands on the next one, so there's always just as much of it. Only what somebody's dug or piled up moves. A hillside
+     that was made steep stays put, because it can't slide any farther than the digging made it steeper. Runs 60 times a second, on the spots that have just changed and nothing else, so it costs nothing till you've dug something */
+  slide(){this.clock++;let n=Math.min(LOOKS,this.l1-this.l0);if(!n)return;const W=this.W,o=SOIL_,li=this.li,lj=this.lj,damp=1+.6*Math.min(1,this.damp*2);
+    for(;n>0;n--){const e=this.l0++&LINE-1,i=li[e],j=lj[e],q=this.at_(i>>6,j>>6);if(!q)continue;const k0=i&63|(j&63)<<6;q.w[k0]=0;const c=q.c[k0];let best=.003,I=0,J=0,down=true,tan=0,y=NaN,own=0,cn=0,rate=0;
+      for(let a=0;a<8;a++){const ii=i+ROUND[a*2],jj=j+ROUND[a*2+1],d=this.at(ii,jj),f=d-c;/* f: how much lower than here it's been left, over and above how it was made */if(f<.05&&f>-.05)continue;
+        if(y!==y)y=W.ground(i/8,j/8);const g=y-W.ground(ii/8,jj/8),off=f>0,run=a<4?.125:.17678,hi=off?c:d,x=off?i:ii,z=off?j:jj,drop=off?g:-g;if(drop<=run*.55)continue;
+        // what's up top, and how steep that'll stand
+        const s=W.surface(x/8,z/8);if(s===WOODS)continue;this.soil(x/8,z/8,o);const S=SAGS[o.k],m=hi<-.002;let t=S?S[m?0:1]:m?HEAPED[s]:WALL[s];if(s===SAND&&!S||o.k===LOOSE)t*=damp;
+        const over=Math.min(drop-t*run,Math.abs(f));if(over>best){best=over;I=ii;J=jj;down=off;rate=S?S[2]:SLIDES;/* there's only so much to slide. Nothing comes off of rock but what was dumped on it, and snow stops at the ground */own=m||!S&&!DIGS[s]||o.k===MAT?Math.max(0,-hi):o.k===DRIFT?Math.max(0,o.d-hi):1;cn=d}}
+      if(!rate||own<=0)continue;const u=down?I:i,v=down?J:j;if(this.under(u/8,v/8))continue;
+      const amt=Math.min(own,best*.5*rate);if(amt<2e-4)continue;if(down){this.put(i,j,c+amt);this.put(I,J,cn-amt)}else{this.put(I,J,cn+amt);this.put(i,j,c-amt)}}}
+
   /* ---------- digging ---------- */
   /* a tire that's turning faster than it's going, or sliding along without turning, or both. It takes a little off the ground under it with every lug, and whatever comes off goes the way the tread's headed: out behind when you spin, out front when you lock
      them up, off to the outside when you slide. A pile starts there. tx, tz: how fast the tread's going over the ground, and which way. rate: how far down that takes it, for every metre. loose: how much of it's lying loose on top, and comes off a lot
@@ -112,10 +132,12 @@ class Ruts{
     if(!out)return 0;
     // standing still and spinning, half of it's in a pile right behind you and the rest is in somebody's lap. Once you're moving most of it gets plowed off to the sides, and that's the ridge down each side of a skid
     const ux=tx/sp,uz=tz/sp,al=Math.abs(ux*fx+uz*fz),ac=Math.abs(ux*lx+uz*lz),roll=Math.min(1,Math.hypot(mx,mz)*30),got=out*(.5+.35*roll),side=got*.3*roll,e=ac*L+al*hw+.13,far=al*(L+.30)+ac*(hw+.24)-.12*roll;
+    // the rest of it's in the air. It comes down in handfuls, farther back the faster the tread's going
+    this.up_+=out-got;if(this.up_>.03){const a=h_(this.n,7),b=h_(this.n,11)-.5,q=far+.35+Math.min(3.2,.3*sp)*a*a,v=this.up_;this.up_=0;this.heap(c[0]+ux*q-uz*b*q*.5,c[2]+uz*q+ux*b*q*.5,.3,v)}
     this.heap(c[0]+ux*far,c[2]+uz*far,.36-.1*roll,got-2*side);if(side>0){this.heap(c[0]-uz*e,c[2]+ux*e,.2,side);this.heap(c[0]+uz*e,c[2]-ux*e,.2,side)}return out}
-  // some of it comes down here. v: how much
-  heap(X,Z,r,v){const l=HEAP_,W=this.W;let n=0,sum=0;for(let j=Math.ceil((Z-r)*8);j<=(Z+r)*8;j++)for(let i=Math.ceil((X-r)*8);i<=(X+r)*8;i++){const d=((i/8-X)**2+(j/8-Z)**2)/r/r,w=(1-d)*(.5+h_(i,j));if(d<1&&W.surface(i/8,j/8)!==WOODS){l[n++]=i;l[n++]=j;l[n++]=w;sum+=w}}
-    for(let k=0;k<n;k+=3){const was=this.at(l[k],l[k+1]);if(was>-.17)this.put(l[k],l[k+1],Math.max(-.17,was-v*l[k+2]/sum))}}
+  // some of it comes down here, but not in under a tire. v: how much
+  heap(X,Z,r,v){const l=HEAP_,W=this.W;let n=0,sum=0;for(let j=Math.ceil((Z-r)*8);j<=(Z+r)*8;j++)for(let i=Math.ceil((X-r)*8);i<=(X+r)*8;i++){const d=((i/8-X)**2+(j/8-Z)**2)/r/r,w=(1-d)*(.5+h_(i,j));if(d<1&&W.surface(i/8,j/8)!==WOODS&&!this.under(i/8,j/8)){l[n++]=i;l[n++]=j;l[n++]=w;sum+=w}}
+    for(let k=0;k<n;k+=3){const was=this.at(l[k],l[k+1]);if(was>-.36)this.put(l[k],l[k+1],Math.max(-.36,was-v*l[k+2]/sum))}}
   // a pile of loose dirt goes down flat when you drive on it. k: how much of the way, this time
   tamp(c,fx,fz,lx,lz,wid,L,k){const hw=wid/2+.05,R=Math.hypot(L,hw);for(let j=Math.ceil((c[2]-R)*8);j<=(c[2]+R)*8;j++)for(let i=Math.ceil((c[0]-R)*8);i<=(c[0]+R)*8;i++){const x=i/8-c[0],z=j/8-c[2],v=this.at(i,j);if(v>-.006||Math.abs(x*lx+z*lz)>hw||Math.abs(x*fx+z*fz)>L)continue;this.put(i,j,v*(1-k))}}
   // the track you'd have left getting here: back from (x, z) the way (dx, dz) says, d deep where the soil's like s
@@ -124,7 +146,7 @@ class Ruts{
   scoop(x,z,r,down){const e=r+.09;for(let j=Math.ceil((z-e)*8);j<=(z+e)*8;j++)for(let i=Math.ceil((x-e)*8);i<=(x+e)*8;i++){const d=Math.hypot(i/8-x,j/8-z);if(d<e){const was=this.at(i,j),v=down*.9*(1-smooth(r-.04,e,d));if(v>.004&&this.W.surface(i/8,j/8)!==WOODS)this.put(i,j,Math.max(was,Math.max(0,was)+v))}}}
 }
 /* which spot it is that's in one of a tire's 32 by 32 slots, as a whole number that's never 0 and never too big for the list it goes in. Good for forty miles any way you go, for open country */
-const spot_=(i,j)=>((i>>5&32767)<<16|j>>5&65535)+1|0,h_=(i,j)=>{let h=Math.imul(i,374761393)+Math.imul(j,668265263)|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296},SOIL_={},HEAP_=[];
+const spot_=(i,j)=>((i>>5&32767)<<16|j>>5&65535)+1|0,h_=(i,j)=>{let h=Math.imul(i,374761393)+Math.imul(j,668265263)|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296},SOIL_={},HEAP_=[],ROUND=new Int8Array([1,0,-1,0,0,1,0,-1,1,1,-1,1,1,-1,-1,-1]);
 /* the patch of ground right around one tire, 32 spots each way, that rolls along with it. y: how high it was made. was: how far down it had been pushed before this tire got here. e: where it stops giving, which is what the tire feels */
 class Bed{
   constructor(G){const F=()=>new Float32Array(1024),U=()=>new Uint8Array(1024);this.G=G;this.y=F();this.e=F();this.was=F();this.dug=F();this.seen=F();this.d=F();this.k=U();this.s=U();this.tag=new Int32Array(1024);this.i0=this.i1=this.j0=this.j1=0;this.gx=this.gz=this.lag=0;this.eye=1e9;this.v=0;this.own=false}
