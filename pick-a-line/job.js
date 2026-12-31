@@ -96,14 +96,19 @@ class Job{
   /* ---------- get out and do something ----------
      Anything that changes the job or the road carries a key, so it can be done again by name when you come back to a job (keep.js) */
   mend_(b,w){for(const k of w.need||[])this.use(k);if(w.once)w.done=true;if(w.go(this)){this.bad=this.bad.filter(x=>x!==b);this.fixed=(this.fixed||0)+1}}
-  ramp(h){h.dug=(h.dug||0)+1;h.a*=.62;h.b*=1.3;const W=this.W;W.reach_?.(W.roads[h.r]);W.ruts.wipe(h.x,h.z,h.b+3);this.T.redo(h.x,h.z,9,true)}
-  knock(h){h.dug=(h.dug||0)+1;h.a*=.4;this.W.ruts.wipe(h.x,h.z,h.b+3);this.T.redo(h.x,h.z,9,true)}
+  /* moving dirt or a log with the truck sitting right there. All that digging took a while, so by the time you're back in it's already come up or gone down with the ground (happen.js) and quit rocking */
+  dirt(f){const W=this.W;if(this.re||!W.heave)return f();W.heave(f,true);const e=W.slack;if(e){this.sim.sit(e.secs+.5);if(this.sim.cart)this.sim.cart.events.length=0}}
+  ramp(h){this.dirt(()=>this.ramp_(h))}
+  knock(h){this.dirt(()=>this.knock_(h))}
+  cut(h){this.dirt(()=>this.T.cutTree(h))}
+  ramp_(h){h.dug=(h.dug||0)+1;h.a*=.62;h.b*=1.3;const W=this.W;W.reach_?.(W.roads[h.r]);W.ruts.wipe(h.x,h.z,h.b+3);this.T.redo(h.x,h.z,9,true)}
+  knock_(h){h.dug=(h.dug||0)+1;h.a*=.4;this.W.ruts.wipe(h.x,h.z,h.b+3);this.T.redo(h.x,h.z,9,true)}
   options(){const o=[],S=this.sim,W=this.W,R=S.ch.R,lack=n=>(n||[]).filter(k=>!this.has(k));
     for(const t of this.tasks)if(t.near())o.push(t);
     for(const b of this.bad)for(const w of b.T.ways){if(w.done||w.if&&!w.if(this))continue;o.push({name:w.name,sub:b.name,icon:b.T.icon,need:w.need,mins:typeof w.mins==='function'?w.mins(this):w.mins,key:['b',b.k,b.T.ways.indexOf(w)],go:()=>this.mend_(b,w)})}
     for(const b of BROKE(this))o.push({...b,go:()=>{for(const k of b.need||[])this.use(k);b.go()}});
     if(W.big)for(const r of W.roads)for(const h of r.hits){const d=Math.hypot(h.x-this.x[0],h.z-this.x[2]);if(d>13)continue;
-      if(h.t==='log'){const l=h.log||W.logs.find(l=>l.road===r.id&&Math.hypot(l.x-h.x,l.z-h.z)<3);if(!l)continue;h.log=l;const fat=l.r>.19;o.push({name:'Saw the tree off the road',icon:'saw',need:[this.has('saw')||!this.has('bow')?'saw':'bow'],mins:this.has('saw')?(fat?6:3):(fat?48:16),sound:'saw',key:['cut',r.id,h.s],go:()=>this.T.cutTree(h)});if(fat&&S.P.winch>0)o.push({name:'Winch it out of the way',icon:'hook',need:['strap'],mins:14,sound:'winch',key:['cut',r.id,h.s],go:()=>this.T.cutTree(h)});else if(!fat)o.push({name:'Drag it off with the strap',icon:'hook',need:['strap'],mins:26,sound:'winch',key:['cut',r.id,h.s],go:()=>this.T.cutTree(h)})}
+      if(h.t==='log'){const l=h.log||W.logs.find(l=>l.road===r.id&&Math.hypot(l.x-h.x,l.z-h.z)<3);if(!l)continue;h.log=l;const fat=l.r>.19;o.push({name:'Saw the tree off the road',icon:'saw',need:[this.has('saw')||!this.has('bow')?'saw':'bow'],mins:this.has('saw')?(fat?6:3):(fat?48:16),sound:'saw',key:['cut',r.id,h.s],go:()=>this.cut(h)});if(fat&&S.P.winch>0)o.push({name:'Winch it out of the way',icon:'hook',need:['strap'],mins:14,sound:'winch',key:['cut',r.id,h.s],go:()=>this.cut(h)});else if(!fat)o.push({name:'Drag it off with the strap',icon:'hook',need:['strap'],mins:26,sound:'winch',key:['cut',r.id,h.s],go:()=>this.cut(h)})}
       if(h.t==='gully'&&(h.dug||0)<3&&!(h.a<.28))o.push({name:h.dug?'Ramp it some more':'Ramp the edges of the washout',icon:'shovel',need:['shovel'],mins:18,sound:'dig',key:['ramp',r.id,h.s],go:()=>this.ramp(h)});
       if(h.t==='berm'&&(h.dug||0)<2)o.push({name:'Knock the berm down',icon:'shovel',need:['shovel'],mins:12,sound:'dig',key:['berm',r.id,h.s],go:()=>this.knock(h)})}
     if(this.has('boards')){const down=W.planks?.length;if(!down&&(S.wheels.some(w=>w.surf===MUD||spinning(w,.4))||this.dug))o.push({name:'Lay the boards under the tires',icon:'boards',need:['boards'],mins:6,sound:'dig',go:()=>this.T.layBoards(S)});if(down)o.push({name:'Pick the boards up',icon:'boards',mins:4,go:()=>this.T.liftBoards()})}
