@@ -96,7 +96,7 @@ const Trek={
     const p=good.find(p=>(p.what||p.kind)===t.kind)||good.sort((a,b)=>from(a)-from(b))[0]||L.sort((a,b)=>from(a)-from(b))[0],same=p&&(p.what||p.kind)===t.kind;t.sure=1;
     if(p)Object.assign(t,{x:p.x,z:p.z,r:p.r||12});else{const r=q.roads[0],o=r&&q.on_(r,r.len/2);if(o)Object.assign(t,{x:o.x,z:o.z,r:16})}
     if(!same){const was=t.name;t.name=p?.name||q.name;App.toast(`There’s no ${was.replace(/^The /,'')} out here anymore. ${t.name} is close by, so head there.`,'',7)}this.save()},
-  finish(){const s=this.s,n=s.slept,one=(k,t)=>k===n?n>1?`Every night ${t}`:`Slept ${t}`:k?`${plural(k,'night')} ${t}`:'';s.over=1;App.goal=null;this.save();Sound.bell('summit');$('toast').replaceChildren();$('donet').textContent=`Made it to ${s.to.name}`;$('donev').textContent=`Day ${this.day}, ${Camp.clock(this.h)}`;
+  finish(){const s=this.s,n=s.slept,one=(k,t)=>k===n?n>1?`Every night ${t}`:`Slept ${t}`:k?`${plural(k,'night')} ${t}`:'';s.over=1;App.goal=null;this.save();if(n)Feats.win('slept');Sound.bell('summit');$('toast').replaceChildren();$('donet').textContent=`Made it to ${s.to.name}`;$('donev').textContent=`Day ${this.day}, ${Camp.clock(this.h)}`;
     $('dones').textContent=[`${plural(n,'night')} out, ${n1(s.miles)} miles driven`,one(s.fires,'by the fire'),one(s.cab,'in the truck'),s.cold?`Woke up cold ${s.cold>1?s.cold+' times':'once'}`:''].filter(Boolean).join('. ')+'.';$('donebox').hidden=false;$('keep').focus({preventScroll:true})},
   off(){this.s.over=1;App.goal=null;this.save()},
 
