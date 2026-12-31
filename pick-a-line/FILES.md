@@ -146,6 +146,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `pad.js` | A controller. Xbox, PlayStation, Switch, or the kind that clips onto a phone. Until one's plugged in and somebody presses something on it, none of this does anything. |
 | `lens.js` | The camera you're looking through. Everything else in the game is the place. |
 | `sunup.js` | Light worth stopping for: the sun coming up through fog, rays off the ridges and down through the trees, a rainbow when it rains with the sun out. Every bit of it's faked, and none of it's a filter. |
+| `snap.js` | Taking a picture. The drive stops where it is, you walk the camera around it, and then it draws that one moment again, slowly. A frame out driving gets a sixtieth of a second. |
 | `feats.js` | Achievements, and the stickers that come with them. Eight of them, one a secret. Each one's a thing you did out there, and it's a sticker you can put on any truck. |
 | `game.js` | The loop, cameras, controls, gauges and screens. The physics doesn't know any of this exists. |
 | `app.js` | What makes the page an app. It keeps itself on the phone so it opens with no signal, offers to sit on the home screen, keeps the screen awake while you drive, and swaps in a new version when you aren't in the… |
@@ -169,7 +170,6 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/bumps.mjs` | can you see it coming? The three bumps that roll trucks and are made of the same dirt as the road (waterbars, berms, washouts), from the chase camera on a phone, 14 m out, both ways. |
 | `dev/cab.mjs` | the cabs: does every rig get its own, is anything missing or sticking out, do the needles and levers move, can you see out, and does it come and go cleanly. node dev/cab.mjs [DIR] |
 | `dev/calm.mjs` | The opening screen has to run smoothly: a parked truck comes to rest and stops costing anything, it doesn't move when it does, anything that changes it wakes it, and what plays while something loads isn't the… |
-| `dev/reelfilm.mjs` | Films the loading picture into the two videos the loading screens play. Needs ffmpeg, about three minutes. |
 | `dev/camp.mjs` | node dev/camp.mjs [only] firewood, rock rings and campfires. only: paper (no browser), new, game or dry The fire on paper first, in plain node. |
 | `dev/career.mjs` | plays the campaign by itself, with no picture: can every job be finished, and does what's supposed to go wrong go wrong? node dev/career.mjs [DIR] [job,job] env WARP=1 checks the story and skips the driving |
 | `dev/cats.mjs` | the two on long tracks: a snowcat with two levers, and a carrier that bends in the middle. Do they do what the real ones do, does every page of the garage work for them, and do they drive. |
@@ -229,6 +229,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/quick.mjs` | Makes any of the tests here run faster without changing one: nothing gets painted on the screen until a test takes a picture. |
 | `dev/reach.mjs` | the long cantilever: a Willys with fifty inches of travel. Does it get there, hold together and drive, and does every cantilever nobody's stretched stay put? node dev/reach.mjs |
 | `dev/reel.mjs` | the loading picture stops drawing ahead of a page that's too busy to take its frames, on an iPhone and on a Mac, and carries on after. node dev/reel.mjs [DIR] In Safari every frame waiting is a copy in memory. |
+| `dev/reelfilm.mjs` | Films the loading picture (reel.js) into pics/loading-wide.mp4 and pics/loading-tall.mp4. Run it again after changing how the picture looks: node dev/reelfilm.mjs [wideortall] needs ffmpeg, takes a few minutes |
 | `dev/reverse.mjs` | when does the brake mean back up? Every way you'd press it: hung up, rocking, coming to a stop, coasting to one, stalled on a climb, easing down one, winching. |
 | `dev/revs.mjs` | what over-revving does. No picture: a stock Cherokee and a few you could build, on a flat place and a steep one. node dev/revs.mjs |
 | `dev/roads.mjs` | does every bridge meet its road, every road the one it runs into, and is there a wall across any of them, on all forty sheets, June's six up high and a handful of other words? |
@@ -243,6 +244,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/slid.mjs` | Out in open country the whole picture gets slid back toward zero before it's drawn. Does a truck look the same however far that was? |
 | `dev/slide.js` | for the tests: put a slider that clicks between sizes on the one with this name, and let go of it. False if none of them has it |
 | `dev/smoke.mjs` | engines that breathe, stall and get hurt, and what that looks like out the tailpipe. node dev/smoke.mjs [DIR]. ONLY=paper or game does one part. ONLY=cost prints what the smoke costs to draw |
+| `dev/snap.mjs` | taking a picture (snap.js): the drive is exactly where you left it, everything it used is let go, the picture's the right size and not just the ordinary frame again, and it works on Low, on a phone, with a… |
 | `dev/songs.mjs` | node dev/songs.mjs do songs stay out of the first download? The website copy: a new phone, a song's first play, the same song with no signal, and a phone that had the last version. |
 | `dev/stack.mjs` | Follow every stack from the motor to the tip. |
 | `dev/start.mjs` | a brand new player: one stock Cherokee, everything else earned, and starting over. Then an old phone that already has versions of Corin's rigs on it. node dev/start.mjs [DIR] |
@@ -266,6 +268,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/water.mjs` | deep water, checked against people who put real trucks in it: what floats, what the current does, how long it takes to fill, what stops a motor. |
 | `dev/weak.mjs` | what gives out first, on every bench but the motor's (dev/room.mjs has that one): does the line say it, does the tag point at it, does the right part light up, does pressing it take you where it says, and does… |
 | `dev/which.mjs` | which truck you take on a job: the last one, another one, one you change first, or a new one. node dev/which.mjs [DIR] |
+| `dev/wipe.mjs` | Does anything wipe the 3D picture while you drive? Setting a canvas's size wipes it even when the size is the same, and that shows as a flash. |
 | `dev/world.mjs` | fingerprints the land the physics feels, so a visual change can prove it moved nothing |
 
 | File | What it is |

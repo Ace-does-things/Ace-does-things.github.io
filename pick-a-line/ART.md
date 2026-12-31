@@ -86,6 +86,13 @@ It should not look like *Over the Hill*: no bright cyan skies, no oversized blac
 - Colors for the ghosts come out of the palette, and you should have to look for them. If you notice the lens before the truck, it's too much.
 - It has to stay cheap. No blur, no second pass, nothing read back off the screen. Two draws and one line of math. Settings, Graphics, Lens turns it off. `node dev/lens.mjs` checks it.
 
+## Taking a picture
+
+- Pause, Take a picture. The world's frozen, so the picture gets seconds instead of a sixtieth of one: the same scene drawn about a hundred times and added up, each from a slightly different spot in the dot, on the lens, on the sun and in the sky (`snap.js`).
+- It's still the game. Same paint, same light, same colors. What it adds is what a real camera and a real sky would: smooth edges, real blur, shadows that go soft with distance, and shade where the sky can't reach.
+- It uses the paint that's already mixed. Anything that makes three.js mix new paint would stop a phone for ten seconds.
+- Memory's the limit. About 80 MB on a phone and 185 on a computer, only while it's being made. `node dev/snap.mjs` checks that it all gets let go.
+
 ## Light in the air
 
 - The reason to be out there at six in the morning. Pick Sunrise and the sun really comes up: it starts behind the ridge, gets over it in a minute or two, and it's full morning about seven minutes later. The fog lies in the low ground and burns off as it goes (`sunup.js`).
