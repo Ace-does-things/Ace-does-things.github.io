@@ -7,7 +7,7 @@
 "use strict";
 /* What browsers call each button, by number:
    0 A  1 B  2 X  3 Y  4 LB  5 RB  6 LT  7 RT  8 View  9 Menu  10 left stick  11 right stick  12 up  13 down  14 left  15 right */
-const Pad={on:false,seen:false,kind:'xb',at:-1,was:[],going:0,t:0,idle:0,go:0,stop:0,x:0,y:0,rx:0,ry:0,ramp:[0,0],rep:null,rest:0,layer:'',kept:new Map(),row:false,sel:null,reel:null,slid:null,zoomed:false,told:false,opt:{flip:false},
+const Pad={on:false,seen:false,kind:'xb',at:-1,was:[],going:0,t:0,idle:0,go:0,stop:0,x:0,y:0,rx:0,ry:0,ramp:[0,0],rep:null,rest:0,layer:'',kept:new Map(),row:false,sel:null,reel:null,slid:null,zoomed:false,told:false,opt:{flip:false,steer:1},
 
   NAMES:{xb:['A','B','X','Y','LB','RB','LT','RT','View','Menu','LS','RS'],ps:['Cross','Circle','Square','Triangle','L1','R1','L2','R2','Create','Options','L3','R3'],ni:['B','A','Y','X','L','R','ZL','ZR','Minus','Plus','LS','RS']},
   SHAPE:{0:'<path d="M6 6l12 12M18 6L6 18"/>',1:'<circle cx="12" cy="12" r="7"/>',2:'<path d="M5.500 5.500h13v13h-13z"/>',3:'<path d="M12 4.500l8 14H4z"/>'},
@@ -30,7 +30,7 @@ const Pad={on:false,seen:false,kind:'xb',at:-1,was:[],going:0,t:0,idle:0,go:0,st
   sense(p){const t=i=>{const v=this.val(p,i);return v<.06?0:Math.min(1,(v-.06)/.9)};this.go=t(7);this.stop=t(6);[this.x,this.y]=this.stick(p.axes[0],p.axes[1]);[this.rx,this.ry]=this.stick(p.axes[2],p.axes[3]);this.lx=p.axes[0]||0},
   still(){this.go=this.stop=this.x=this.y=this.rx=this.ry=this.lx=0;this.ramp=[0,0]},
 
-  wire(){try{Object.assign(this.opt,JSON.parse(localStorage.getItem('line-pad'))||{})}catch{}ICON.pad='<path d="M7.500 6.500h9a5 5 0 0 1 4.900 4l1.100 5.300a2.400 2.400 0 0 1-4.200 2L16 15.500H8l-2.300 2.300a2.400 2.400 0 0 1-4.200-2l1.100-5.300a5 5 0 0 1 4.900-4z"/><path d="M8.500 9v4M6.500 11h4M15.500 9.500h.1M17.500 12.300h.1"/>';PAGESIGN.pad='pad';
+  wire(){try{Object.assign(this.opt,JSON.parse(localStorage.getItem('line-pad'))||{})}catch{}this.opt.steer=clamp(+this.opt.steer||1,.5,1.5);ICON.pad='<path d="M7.500 6.500h9a5 5 0 0 1 4.900 4l1.100 5.300a2.400 2.400 0 0 1-4.200 2L16 15.500H8l-2.300 2.300a2.400 2.400 0 0 1-4.200-2l1.100-5.300a5 5 0 0 1 4.900-4z"/><path d="M8.500 9v4M6.500 11h4M15.500 9.500h.1M17.500 12.300h.1"/>';PAGESIGN.pad='pad';
     addEventListener('gamepadconnected',()=>this.start());setInterval(()=>{if(!this.going&&!document.hidden&&this.all().length)this.start()},1500);
     // a thumb on the glass or a real key, and it's that you're playing with. A press this file made up doesn't count
     addEventListener('pointerdown',e=>{if(e.isTrusted)this.leave()},true);addEventListener('keydown',e=>{if(e.isTrusted&&!e.metaKey&&!e.ctrlKey)this.leave()},true)},
@@ -62,7 +62,19 @@ const Pad={on:false,seen:false,kind:'xb',at:-1,was:[],going:0,t:0,idle:0,go:0,st
   feet(dt){const p=this.on&&this.find();if(!p)return null;this.sense(p);let{go,stop}=this;
     // Switch triggers are only ever up or down, so holding one longer asks for more, same as a key
     if(this.kind==='ni'){const r=this.ramp;go=r[0]=go?Math.min(Math.max(r[0],.3)+dt*.45,1):0;stop=r[1]=stop?Math.min(Math.max(r[1],.45)+dt*1.4,1):0}
-    const a=Math.abs(this.lx),m=a<.1?0:Math.min(1,(a-.1)/.86);return{go,stop,st:-Math.sign(this.lx)*Math.pow(m,1.5),hold:this.val(p,1)>.5&&!this.panel()}},
+    const a=Math.abs(this.lx);return{go,stop,st:a<.1?0:-Math.sign(this.lx)*Math.min(1,(a-.1)/.86),hold:this.val(p,1)>.5&&!this.panel()}},
+  /* the front tires, for a thumb on a stick. A stick goes from one side to the other in a tenth of a second and has an inch to do it in, so it can't be the steering wheel.
+     All the way over is as hard as the truck can turn at this speed: every bit of lock at a crawl, and faster than that, about where the front tires would start to plow or the truck would start to tip. Then the whole stick's good for something at any speed.
+     st: how far over, -1 to 1. v: how fast, m/s. Hands back how far to turn them, and in c.quick how much faster than your own arms */
+  helm(st,v,sim,c){const P=sim.P,max=P.steerMax,s=Math.abs(v),k=this.opt.steer,fast=clamp((s-3)/12,0,1),n=Math.sign(st)*Math.pow(Math.abs(st),lerp(1.2,1.5,fast)/Math.sqrt(k));let lim=clamp(1.12-s*.05,.24,1);
+    if(!P.skid&&!P.lanes&&!P.joint){let L=1;for(const a of P.axles)if(a.steer)L=Math.max(L,Math.abs(a.z-P.pivot));const g=Math.min(6.2,GRAV*.72*P.axles[0].track/2/P.hs);lim=Math.atan(L*g/Math.max(s*s,.1))+lerp(.15,.07,fast)*g/6.2;
+      // the back's coming around: enough to point the tires where it's really going, however fast that is
+      if(v>3&&st){const ch=sim.ch,R=ch.R,V=ch.v,side=Math.atan2(V[0]*R[0]+V[1]*R[3]+V[2]*R[6],v);if(side*st>0)lim+=Math.max(0,Math.abs(side)-.05)}
+      lim=Math.min(1,lim/max)}
+    const to=n*lim,at=sim.steer/max;c.quick=Math.sqrt(k)*((to-at)*at<0?lerp(2.1,1.5,fast):lerp(1.7,1,fast));return to},
+  /* does the gas come from a real trigger? A thumb on the glass starts partway down, so the pedal does all its creeping there. A trigger starts at nothing, and with the same rule its first third did nothing and its middle was everything.
+     So aim() in controls.js spreads it out, up to 60, which is about what these can do. Less in low, because that's what low's for. The last bit's still all the way down */
+  pulls(){return this.on&&this.kind!=='ni'},
   // the buttons there are right now, and what they're on. A does whatever's most pressing, so only one of those can have it
   WHERE:[['H',3],['F',2],['V',4],['G',5],['Q',4],['E',5],['L',10],['T',12],['1',14],['2',15]],
   what(){const m=new Map(),l=Hands.btns.filter(q=>q.b.parentElement?.id==='tools'&&!q.b.hidden),at=k=>l.find(q=>q.o.key===k);for(const k of['X','Enter','J','N','B'])if(at(k)){m.set(0,at(k));break}for(const[k,i]of this.WHERE)if(at(k)&&!m.has(i))m.set(i,at(k));return m},
@@ -164,6 +176,7 @@ const Pad={on:false,seen:false,kind:'xb',at:-1,was:[],going:0,t:0,idle:0,go:0,st
   list(){const i=(...l)=>l;return[[[7],'Gas'],[[6],'Brake. Press it again once you’ve stopped to back up'],['Left stick','Steer'],['Right stick','Look around. Click it to change the view, or hold it in and push to zoom'],[[0],'Whatever needs doing: fix it, hook up, flip it back'],[[1],'Brake and hold'],[[3],'Get out, get back in'],[[2],'Winch on or off'],[[4,5],'Let out and reel in. Tap to keep going. They shift if you’re doing the shifting'],[[12],'High or low range'],[[14,15],'Rear and front lockers'],[[13],'Everything else'],['Left stick click',App.sim?.P.cutting?'Cutting brake':'Face ahead'],[[8],'Map'],[[9],'Pause']]},
   list_(){$('keys').classList.remove('two');$('keys').replaceChildren(...this.list().flatMap(([k,t])=>[el('dt',{},...(typeof k==='string'?[k]:k.map(i=>this.sign(i)))),el('dd',{textContent:t})]))},
   tips(){const n=i=>this.name(i);return[[0,`${n(7)} is gas, ${n(6)} is brake, and the left stick steers.`],[9,`Once you stop it stays put. Let go of ${n(6)} and press it again to back up.`],[20,'No path. Read the rock and pick your own line up.'],[32,'The buttons you can use are along the bottom. D-pad down has the rest.'],[46,`Stuck? ${n(2)} hooks the winch. Tap ${n(5)} and it keeps pulling.`],[60,`${n(8)} opens the map. ${n(9)} pauses, and lists every button.`]]},
-  prefs(again){return this.seen?[el('div',{class:'ln'},el('span',{textContent:'Right stick up'}),el('div',{class:'seg',role:'group','aria-label':'Right stick up'},[[false,'Looks up'],[true,'Looks down']].map(([v,t])=>el('button',{type:'button',textContent:t,'aria-pressed':this.opt.flip===v,on:{click:()=>{this.opt.flip=v;try{localStorage.setItem('line-pad',JSON.stringify(this.opt))}catch{}again()}}}))))]:[]}
+  prefs(again){if(!this.seen)return[];const save=()=>{try{localStorage.setItem('line-pad',JSON.stringify(this.opt))}catch{}},pc=()=>Math.round(this.opt.steer*100),b=el('b',{textContent:pc()}),r=el('input',{type:'range',id:'padsteer',min:50,max:150,step:5,value:pc(),'aria-label':'Stick steering, gentle to quick'});r.oninput=()=>{this.opt.steer=r.value/100;b.textContent=r.value;save()};
+    return[el('div',{class:'ln vol'},el('span',{textContent:'Stick steering'}),r,b),el('div',{class:'ln'},el('span',{textContent:'Right stick up'}),el('div',{class:'seg',role:'group','aria-label':'Right stick up'},[[false,'Looks up'],[true,'Looks down']].map(([v,t])=>el('button',{type:'button',textContent:t,'aria-pressed':this.opt.flip===v,on:{click:()=>{this.opt.flip=v;save();again()}}}))))]}
 };
 addEventListener('DOMContentLoaded',()=>Pad.wire());

@@ -289,7 +289,7 @@ class Sim{
   step(c){
     const ch=this.ch,W=this.world,R=ch.R;this.time+=H;this.span_();W.eye=this.span?ch.x[1]:1e9;if(++this._n>=16)this.warm(16*H);if(this.cart&&this.ball.on)this.tow();
     // steering box
-    const max=this.P.steerMax,hs=this.hs,rate=(hs?hs.rate:this.slew??this.P.steerRate)*H;this.steer+=clamp(clamp(c.steer,-1,1)*max-this.steer,-rate,rate);if(hs){hs.want=c.steer;if(hs.shove)this.steer=clamp(this.steer+hs.shove*H,-max,max)}
+    const max=this.P.steerMax,hs=this.hs,rate=(hs?hs.rate:this.slew??this.P.steerRate)*(c.quick||1)*H;this.steer+=clamp(clamp(c.steer,-1,1)*max-this.steer,-rate,rate);if(hs){hs.want=c.steer;if(hs.shove)this.steer=clamp(this.steer+hs.shove*H,-max,max)}
     // links
     for(const l of this.links){ch.at(l.A,A);l.b.at(l.B,B);const x=B[0]-A[0],y=B[1]-A[1],z=B[2]-A[2],d=Math.sqrt(x*x+y*y+z*z),i=1/d;ch.vel(A,C);l.b.vel(B,D);
       const v=((D[0]-C[0])*x+(D[1]-C[1])*y+(D[2]-C[2])*z)*i;let F;if(l.slack){const e=d-l.L,o=Math.abs(e)-l.slack;F=o>0?Math.sign(e)*(l.soft*l.slack+l.k*o)+l.c*v:l.soft*e+l.c*.04*v}else F=l.k*(d-l.L)+l.c*v;const fx=F*x*i,fy=F*y*i,fz=F*z*i;l.F=F;ch.push(fx,fy,fz,A);l.b.push(-fx,-fy,-fz,B)}

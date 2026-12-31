@@ -252,6 +252,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/stays.mjs` | what's gone stays gone: gear you used up, a gearbox you broke, the land from a job you finished, and the words painted on a truck. And hitting your first tree doesn't stop the picture. node dev/stays.mjs [DIR] |
 | `dev/steady.mjs` | node dev/steady.mjs the angle and tire gauges hold still: they wait before they come out or change color, a steep lean doesn't wait, and a real rough road doesn't make them blink. SITE=dir, SHOT=file.png |
 | `dev/steer.mjs` | the steering bench: do the numbers add up, does anything already saved change, does the sim turn the tires as fast and as hard as the bench says, and does the bench work when you press things. |
+| `dev/stick.mjs` | how it drives on a controller, on paper: how fast the stick turns the tires, whether anything falls over, and how evenly the trigger goes. No picture, about 15 seconds. node dev/stick.mjs [DIR] TABLE=1 prints the numbers |
 | `dev/studio.js` | A plain grey room for looking at a rig, and a check for anything that isn't bolted to anything. Used by dev/studio.mjs |
 | `dev/studio.mjs` | Look hard at a rig. node dev/studio.mjs look OUT.jpg RIG view view ... views: front34 rear34 side front rear top under axle0 axle1 ... |
 | `dev/sunup.mjs` | light in the air (sunup.js): the sun comes up by itself and gets behind the ridge, the fog burns off, rays and shafts and the rainbow are there when they should be and gone when they shouldn't, at every… |
