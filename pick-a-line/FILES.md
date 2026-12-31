@@ -151,7 +151,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | File | What it is |
 |---|---|
 | `dev/above.mjs` | node dev/above.mjs OUT.png word x z span [pixels] [level] open country from straight up, before any roads get built: hills, water, what kind of country, and where roads cross from one sheet to the next. |
-| `dev/account.mjs` | accounts, from making one to handing out roles, against a pretend server. SHOTS=DIR saves pictures. ONLY=sizes just looks at the small screens, ONLY=hail at the playtester screen. node dev/account.mjs [DIR] |
+| `dev/account.mjs` | accounts, from making one to handing out roles, against a pretend server. SHOTS=DIR saves pictures. ONLY=sizes just looks at the small screens, ONLY=hail at the playtester screen, ONLY=main at the rest. |
 | `dev/accounts-db.sh` | Tries to get at things it shouldn't in the accounts database: other people's rows, emails, a better role. Runs on a throwaway Postgres here, never the real one. sh dev/accounts-db.sh |
 | `dev/ahead.mjs` | node dev/ahead.mjs does the ground get there before you do? |
 | `dev/app.mjs` | node dev/app.mjs end to end check of the website copy on a pretend iPhone, with real touches. Works on a throwaway copy, pictures land in /tmp/app |
