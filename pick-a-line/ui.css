@@ -143,7 +143,9 @@ summary{font:650 16px/1.2 var(--head);font-stretch:80%;cursor:pointer;padding:9p
 /* ---------- 4. driving ---------- */
 #safe{position:fixed;visibility:hidden;pointer-events:none;padding:var(--st) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #hud{position:fixed;inset:0;pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#hud>*{position:absolute}#hud button{pointer-events:auto;touch-action:none}#hud svg{fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:square;stroke-linejoin:miter;display:block}
+/* every gauge and row of buttons is its own small sheet. Left alone, the browser paints them all on one clear sheet the size of the screen, does it over each time a number changes,
+   and if that sheet ever goes up before it's ready the whole screen is black, buttons too. #ways only holds the tags, and they have their own */
+#hud>*{position:absolute}#hud>:not(#ways){will-change:transform}#hud button{pointer-events:auto;touch-action:none}#hud svg{fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:square;stroke-linejoin:miter;display:block}
 /* the instruments: separate little windows in one row, or two when the phone is upright */
 #dials{left:var(--il);top:var(--it);display:flex;flex-wrap:wrap;gap:calc(4px*var(--m));max-width:calc(100% - var(--il) - var(--ir) - 96px*var(--m))}#dials canvas,#navc{display:block;background:linear-gradient(#0f1517d9,#1a2123c7);border-radius:2px;box-shadow:inset 0 2px 5px #0008,0 0 0 1px #0a0e0fcc,0 0 0 3px #30383bcc,0 -4px 0 -1px #ffffff1a,0 0 0 4px #0a0e0fa6,0 5px 12px #0a0d0e4d}#dials canvas{margin:4px}
 #dash{width:calc(224px*var(--m));height:calc(66px*var(--m))}#tiresc{width:calc(54px*var(--m));height:calc(66px*var(--m))}#tiltc{width:calc(108px*var(--m));height:calc(66px*var(--m))}
