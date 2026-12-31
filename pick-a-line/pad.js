@@ -108,7 +108,7 @@ const Pad={on:false,seen:false,kind:'xb',at:-1,was:[],going:0,t:0,idle:0,go:0,st
   /* ---------- menus ----------
      Which screen's on top, what B does there, what LB and RB flip through, and where the ring starts. Top one first */
   LAYERS:[{id:'veil',q:'body>.veil:not([id]):not([hidden])',back:e=>e.querySelector('.cta')},{id:'hail',back:'#hail .flat',first:'#hail .cta'},{id:'lab',back:()=>Lab.show(false),tabs:'.labtabs button'},{id:'book',back:()=>Book.at?Book.index():Book.shut(),flip:d=>Book.at&&Book.step(d),first:'.toc button,.words button'},{id:'gfx',back:()=>App.settings(false),tabs:'.snav button[aria-pressed]',first:'.snav [aria-pressed=true]'},
-    {id:'film'},{id:'chart'},{id:'talk'},{id:'says',back:'#sayclose',first:'.ideas button'},{id:'maker',back:'#closemaker',first:'#scratch'},{id:'bill'},{id:'brief',back:'.bk',tabs:'.steps button',first:'.foot .cta'},{id:'pause',back:'#resume',first:'#resume'},
+    {id:'film'},{id:'chart'},{id:'talk'},{id:'says',back:'#sayclose',first:'.ideas button'},{id:'maker',back:'#closemaker',first:'#scratch'},{id:'bill'},{id:'brief',back:'.bk',tabs:'.steps button',first:'.foot .cta'},{id:'snap',back:()=>Snap.back(),first:()=>$(Snap.url?'snapsave':Snap.busy?'snapquit':'snapgo'),snap:1},{id:'pause',back:'#resume',first:'#resume'},
     {id:'build',back:'#bdone',tabs:'#bslots button',first:()=>Pad.picked(),turn:1},{id:'camp',back:'#cback',tabs:'#ctabs button',first:'#cbody button'},{id:'trip',back:'#tripback',tabs:'#maps button',first:'#go',turn:1},
     {id:'garage',back:'#back0',tabs:()=>document.body.classList.contains('spec')?'.tabs button':'#rigs .rig',first:()=>document.body.classList.contains('spec')?'.tabs [aria-selected=true]':'#depart',turn:1},{id:'title',first:'#tmenu button'}],
   up_(e){return!!e&&!e.hidden&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden'},
@@ -121,7 +121,7 @@ const Pad={on:false,seen:false,kind:'xb',at:-1,was:[],going:0,t:0,idle:0,go:0,st
     const e=this.home(L.e,L);
     // the right stick walks around the truck, or slides the page. The triggers come in closer and back off
     if(L.turn&&(this.rx||this.ry||this.go||this.stop)){const G=App.G;G.idle=0;if(App.aim&&(this.rx||this.ry))App.aim.go=false;G.yaw-=this.rx*dt*2.4;G.pitch=clamp(G.pitch+this.ry*dt*1.3*(this.opt.flip?-1:1),.01,1.2);G.zoom=clamp(G.zoom*Math.exp((this.stop-this.go)*dt*1.4),.45,2.2)}
-    else if(this.ry&&!L.turn){const s=this.slider(e,L.e);if(s)s.scrollTop+=this.ry*dt*1100}
+    else if(L.snap)Snap.pad(this.rx,this.ry,this.go-this.stop,dt);else if(this.ry&&!L.turn){const s=this.slider(e,L.e);if(s)s.scrollTop+=this.ry*dt*1100}
     this.hold_(dt,down,true,d=>this.step(L.e,d,L));
     for(const i of down){if(i===0&&e){this.press(e);return}if(i===1){Sound.tap('back');go(f(L.back));return}
       if(i===4||i===5){const d=i===5?1:-1;if(L.flip){L.flip(d);return}const l=[...L.e.querySelectorAll(f(L.tabs)||'none')].filter(q=>this.up_(q)),n=l.findIndex(q=>q.getAttribute('aria-pressed')==='true'||q.getAttribute('aria-selected')==='true'),t=l[n<0?(d>0?0:l.length-1):n+d];if(t){const on=l.includes(e);t.click();/* if the ring was on the tabs it goes along. In the builder it goes to what's picked on the new page */if(L.id==='build'&&!on)this.focus(this.picked(),true);else if(on)this.focus([...L.e.querySelectorAll(f(L.tabs))].filter(q=>this.up_(q))[n<0?0:n+d],true)}return}
