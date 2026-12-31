@@ -7,19 +7,25 @@ const Acct={
   ROLES:{player:'Player',playtester:'Playtester',developer:'Developer',admin:'Admin'},NAME:/^[A-Za-z0-9][A-Za-z0-9_-]{2,19}$/,LEAST:10,
   me:null,at:'in',mail:'',note:'',bad:false,busy:false,soon:null,
   get ready(){return!!(this.URL&&this.KEY&&SITE)},
-  // playtesters and up get every truck and part. Developers and admins get the Dev screen too
-  get trucks(){return!!this.me&&['playtester','developer','admin'].includes(this.me.role)},get dev(){return!!this.me&&['developer','admin'].includes(this.me.role)},get boss(){return this.me?.role==='admin'},
+  // playtesters and up get every truck and part, and the Dev screen, the way the dev password gives them
+  get trucks(){return!!this.me&&['playtester','developer','admin'].includes(this.me.role)},get dev(){return this.trucks},get boss(){return this.me?.role==='admin'},
 
   /* ---------- staying signed in ----------
      It's kept outside the drawers the saves live in, so it never ends up in a backup file or a bug report */
   BOX:'pal-account',
   read(){try{const m=JSON.parse(localStorage.getItem(this.BOX));return m?.id&&m.rt?m:null}catch{return null}},
   keep(m){this.me=m;try{m?localStorage.setItem(this.BOX,JSON.stringify(m)):localStorage.removeItem(this.BOX)}catch{}},
-  wire(){if(!this.ready)return;this.me=this.read();this.roles();if(this.me)setTimeout(()=>this.who().catch(()=>{}),4000);
+  wire(){if(!this.ready)return;this.me=this.read();this.roles();this.hail();if(this.me)setTimeout(()=>this.who().catch(()=>{}),4000);
     // signed out or in on another tab
     addEventListener('storage',e=>{if(e.key===this.BOX){this.me=this.read();this.roles();this.draw()}})},
   // the Dev screen follows the role, and the garage looks again if that changed anything
   roles(){const was=this.was_,now=this.trucks+'/'+this.dev;Lab.on=this.dev||Lab.pref?.('lab')===Lab.KEY;this.was_=now;if(was!==undefined&&was!==now&&App.ready){Open.again();if(App.mode==='drive')Hands.build()}},
+
+  let_(){return Lab.pref?.('lab')===Lab.KEY},
+  /* ---------- telling playtesters to sign in ----------
+     Once, on the menu, on a device that has the dev password in and nobody signed in */
+  hail(){if(this.me||!this.let_()||Lab.pref('pal-hail'))return;const t=setInterval(()=>{if(this.me||!this.let_()){clearInterval(t);return}if(!App.ready||!['title','garage'].includes(App.mode)||App.mode==='title'&&!($('title').classList.contains('on')&&!$('title').classList.contains('waking'))||Intro.on||document.querySelector('.veil:not([hidden])'))return;clearInterval(t);
+    const go=at=>{Lab.pref('pal-hail',1);v.remove();if(at){this.at=at;Lay.tab='Account';App.settings(true)}},b=(n,at,c='')=>el('button',{type:'button',class:c,textContent:n,on:{click:()=>go(at)}}),v=el('div',{class:'veil',id:'hail',style:'z-index:8',on:{keydown:e=>{if(e.key==='Escape'){e.stopPropagation();go()}}}},el('section',{class:'panel',role:'dialog','aria-labelledby':'hailh'},el('h2',{id:'hailh',textContent:'Playtesters, sign in!'}),el('p',{class:'say',textContent:'Make an account and you’re a playtester. You keep all the trucks and cheats you have now, and they’ll be there on any device you sign in on.'}),el('div',{class:'row'},b('Make an account','up','cta'),b('Sign in','in'),b('Not now','','flat'))));document.body.append(v);v.querySelector('.cta').focus()},700)},
 
   /* ---------- asking ---------- */
   async ask(path,{method='POST',body,token,head}={}){let r;const stop=new AbortController(),t=setTimeout(()=>stop.abort(),15000);
@@ -32,7 +38,9 @@ const Acct={
   async token(){const get=async()=>{const m=this.read();if(!m)throw Object.assign(Error('out'),{code:'out'});if(m.till-Date.now()>6e4){this.me=m;return m.at}
       try{this.keep(this.took(await this.ask('/auth/v1/token?grant_type=refresh_token',{body:{refresh_token:m.rt}}),m));return this.me.at}catch(e){if(e.status>=400&&e.status<500&&e.status!==429){this.keep(null);this.roles();this.draw();throw Object.assign(Error('out'),{code:'out'})}throw e}};
     return navigator.locks?navigator.locks.request(this.BOX,get):get()},
-  async who(){const token=await this.token(),id=this.me.id,[p]=await this.ask(`/rest/v1/profiles?id=eq.${encodeURIComponent(id)}&select=name,role`,{method:'GET',token});if(!p)throw Object.assign(Error('gone'),{code:'out'});if(this.me?.id===id){this.keep({...this.me,name:p.name,role:p.role});this.roles()}return this.me},
+  async who(){const token=await this.token(),id=this.me.id,[p]=await this.ask(`/rest/v1/profiles?id=eq.${encodeURIComponent(id)}&select=name,role`,{method:'GET',token});if(!p)throw Object.assign(Error('gone'),{code:'out'});// this device had the dev password in, so whoever it is was let in already. The server only ever makes a player a playtester this way, and only somebody whose role nobody's touched
+    if(p.role==='player'&&this.let_()&&!this.me?.asked){try{p.role=await this.ask('/rest/v1/rpc/join_playtest',{token,body:{}})||p.role;if(this.me?.id===id)this.me.asked=1}catch{}}
+    if(this.me?.id===id){this.keep({...this.me,name:p.name,role:p.role});this.roles()}return this.me},
   async enter(j){this.keep(this.took(j));try{await this.who()}catch(e){this.keep(null);throw e}this.go('me')},
   async out(everywhere){const m=this.me;try{if(m)await this.ask('/auth/v1/logout?scope='+(everywhere?'global':'local'),{token:await this.token()})}catch(e){if(everywhere&&e.code!=='out')throw e}this.keep(null);this.roles();this.go('in')},
 
