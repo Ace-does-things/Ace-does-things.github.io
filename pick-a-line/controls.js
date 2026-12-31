@@ -82,7 +82,7 @@ const Hands={
     // heading down, the same pedal still means the same speed, frontward or backing down off a climb you didn't make: the brakes drag if the engine can't hold it back
     const down=clamp(((u.reverse?1:-1)*sim.ch.R[5]-.07)*9,0,1),over=this.want&&this.opt.steady&&this.ask<.9?Math.abs(v)-this.want*1.12-.1:0;this.drag+=clamp(clamp(over*.8,0,.6)*down-this.drag,-3*dt,1.4*dt);
     this.ask+=clamp(gas-this.ask,-9*dt,3.6*dt);this.brk+=clamp(brk-this.brk,-9*dt,6*dt);this.fade=Math.max(0,this.fade-dt);
-    c.park=(hold||this.held)&&!roll;c.brake=roll?0:Math.max(this.brk,c.park?1:0,this.fade/.3,this.drag);c.steer=st*(this.touch&&this.opt.steer==='wheel'?clamp(1.24-speed*.03,.5,1):clamp(1.12-speed*.05,.24,1));c.reel=reel;c.cut=sim.P.cutting&&(this.cut||k('KeyL')||(this.thepad()?.buttons[10]?.value||0)>.5)?1:0;this.aim(dt);c.want=this.opt.steady?this.want:null;c.throttle=this.foot();/* getting out and the drone are only there while you're stopped, so the buttons need to hear about it when that changes */if(this.held!==this.drawn)this.sync();return true},
+    c.park=(hold||this.held)&&!roll;c.brake=roll?0:Math.max(this.brk,c.park?1:0,this.fade/.3,this.drag);c.quick=1;c.steer=g&&st===g.st?Pad.helm(st,v,sim,c):st*(this.touch&&this.opt.steer==='wheel'?clamp(1.24-speed*.03,.5,1):clamp(1.12-speed*.05,.24,1));c.reel=reel;c.cut=sim.P.cutting&&(this.cut||k('KeyL')||(this.thepad()?.buttons[10]?.value||0)>.5)?1:0;this.aim(dt);c.want=this.opt.steady?this.want:null;c.throttle=this.foot();/* getting out and the drone are only there while you're stopped, so the buttons need to hear about it when that changes */if(this.held!==this.drawn)this.sync();return true},
   // how long the truck's been going nowhere, and what that makes the brake mean if you press it now
   stand(dt,v,speed,go,stop,busy){const x=this.sim.ch.x,up=this.sim.ch.R[5],p=this.spot;this.glide+=(v-this.glide)*(1-Math.exp(-dt*6));this.still=Math.abs(this.glide)<.16&&speed<.7?this.still+dt:0;
     if(go>.02&&!this.gassed)this.still=Math.min(this.still,-.3);this.gassed=go>.02;
@@ -97,7 +97,7 @@ const Hands={
   // The gas asks for a speed and the foot finds the throttle that holds it. Less pumping on the rocks, and a spinning tire doesn't run away.
   aim(dt){const u=this.sim.units[0],U=u.u,a=u.ax[0].a,p=this.ask;if(p<.02){this.want=this.push=0;return}
     const n=U.gears.length,here=(u.reverse?U.reverse||U.gears[0]:U.gears[u.gear-1])*U.cases[u.range]*a.gear,tall=(u.reverse?U.reverse||U.gears[0]:u.auto?U.gears[n-1]:U.gears[u.gear-1])*U.cases[u.range]*a.gear,top=U.wR/tall*a.wheel.R;
-    this.want=top*Math.pow(p,clamp(Math.log(1.15/top)/Math.log(.4),1,4.3));this.band=.4+.12*this.want;this.flow=clamp(this.want/(U.wR/here*a.wheel.R),0,1);
+    const k=clamp(Math.log(1.15/top)/Math.log(.4),1,4.3);this.want=Pad.pulls()?Math.min(top,27*Math.sqrt(Math.min(...U.cases)/U.cases[u.range]))*Math.pow(p,Math.min(k,2.3)):top*Math.pow(p,k);this.band=.4+.12*this.want;this.flow=clamp(this.want/(U.wR/here*a.wheel.R),0,1);
     this.push=clamp(this.push+(this.slowest()<this.want*.55?dt*.7:-dt*1.6),0,.7);this.lim=Math.min(1,.3+1.1*p+this.push)},
   turn(u){return Math.abs(u.out)/u.ax[0].a.gear*u.ax[0].a.wheel.R}, // how fast a motor's tires are turning, m/s
   // how fast the tires themselves are going. The driveshaft isn't enough to go by: snap an axle shaft and it spins free, and then you'd never count as stopped
