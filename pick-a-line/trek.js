@@ -44,7 +44,7 @@ const Trek={
     t.put=(t.put||0)+dt;t.turn=(t.turn||0)+dt;if(t.put>=(z?.05:.4)){const turn=t.turn>=(z?.05:1.6);t.put=0;if(turn)t.turn=0;this.put(turn);if(Math.abs(this.s.T-t.env)>.5)this.shine()}
     // the hills' own shade is slow to work out, so it follows a couple of degrees behind
     if(!T.shading){const b=T.baked,L=T.L;if(!b)T.baked=[L.el,L.az];else if(Math.abs(L.el-b[0])+Math.abs(L.az-b[1])*Math.cos(L.el*DEG)>2.2)T.shading=T.turned([L.el,L.az])}
-    if((t.lamp=(t.lamp||0)-dt)<=0){t.lamp=.15;App.lamps(this.dark())}},
+    if((t.lamp=(t.lamp||0)-dt)<=0){t.lamp=.15;/* nobody leaves their headlights on at camp */const camp=this.asleep||Foot.on&&Camp.warm();this.off__=clamp((this.off__||0)+(camp?.12:-.25),0,1);App.lamps(this.dark()*(1-this.off__))}},
 
   /* ---------- the clock ---------- */
   time(secs){const s=this.s,z=this.asleep,h0=this.h,T0=s.T,k=z||Camp.sit?1:s.over?0:Foot.on?this.WALK:this.PACE,dh=secs*k/3600;s.T+=dh;Camp.hours=this.h;if(s.over){if(Camp.sit&&h0<6&&this.h>=6)Camp.up('Morning.');return}
@@ -69,12 +69,13 @@ const Trek={
     if(slept){s.slept++;if(z.c)s.fires++;else s.cab++;s.warm=z.c?Math.max(s.warm,60):55;const n=this.near();
       if(n){this.finish();return}App.toast(z.c?`Day ${this.day}. You slept warm and you’re up with the sun. ${this.far()} to ${s.to.name}.`:`Day ${this.day}. You were cold and slept badly, and half the morning’s gone. ${this.far()} to ${s.to.name}.`,z.c?'good':'',8)}
     else if(say)App.toast(say,'hot',8);this.save()},
-  // how many hours of fire there is, with what's stacked beside it
-  lasts(c){const q=this.wood_,now=performance.now(),st=Camp.R.stacks.find(q=>q.items.length&&Math.hypot(q.x-c.x,q.z-c.z)<3),n=c.H.P.length*100+(st?.items.length||0);if(q&&q.c===c&&(q.n===n||now-q.t<1200)&&now-q.t<9e3)return q.h;
-    const{ev,...rest}=c.H,H=structuredClone(rest),E=Camp.air(c,true),l=st?structuredClone(st.items):[];H.ev=[];let h=0;while(h<11&&(Camp.going({H})||l.length)){while(l.length&&Camp.low(H)&&H.P.length<40){const p=l.pop();Ember.add(H,{k:p.k,d:p.d,L:p.L,m:p.m,m0:p.m0||p.m,w:p.w,wet:p.wet||0,a:0,e:0,q:0,j:0,s:p.s})}Ember.rest(H,600,E);H.ev=[];h+=1/6}
-    this.wood_={c,n,t:now,h};return h},
+  // how many hours of fire there is, with what's stacked beside it. It burns a copy down a couple of minutes at a time, one go a frame, and starts over when something changes
+  lasts(c){let q=this.wood_;const now=performance.now(),st=Camp.R.stacks.find(q=>q.items.length&&Math.hypot(q.x-c.x,q.z-c.z)<3),n=c.H.P.length*100+(st?.items.length||0);
+    if(!q||q.c!==c||q.n!==n||!q.run&&now-q.t>2e4){const{ev,...rest}=c.H,H=structuredClone(rest);H.ev=[];q=this.wood_={c,n,t:now,h:q?.c===c?q.h:null,run:this.burn(H,Camp.air(c,true),st?structuredClone(st.items):[])}}
+    if(q.run){const r=q.run.next();if(r.done){q.h=r.value;q.run=null;q.t=now}}return q.h},
+  *burn(H,E,l){let h=0;while(h<11&&(Camp.going({H})||l.length)){while(l.length&&Camp.low(H)&&H.P.length<40){const p=l.pop();Ember.add(H,{k:p.k,d:p.d,L:p.L,m:p.m,m0:p.m0||p.m,w:p.w,wet:p.wet||0,a:0,e:0,q:0,j:0,s:p.s})}Ember.rest(H,150,E);H.ev=[];h+=1/24;yield}return h},
   // for the card by the fire, once it's getting on for night
-  fuel(c){if(!this.going()||!this.late()&&this.h<18)return'';const h=this.lasts(c),left=(30-this.h)%24;return h>=left-.4?', enough to last till morning':h>=1.5?`, about ${Math.round(h)} hours of wood`:h>=.8?', about an hour of wood':', under an hour of wood'},
+  fuel(c){if(!this.going()||!this.late()&&this.h<18)return'';const h=this.lasts(c);if(h==null)return'';const left=(30-this.h)%24;return h>=left-.4?', enough to last till morning':h>=1.5?`, about ${Math.round(h)} hours of wood`:h>=.8?', about an hour of wood':', under an hour of wood'},
 
   /* ---------- every frame of it ---------- */
   frame(dt){if(!this.on)return;const s=this.s,S=App.sim,x=S.ch.x,t=this.t;this.light(dt);if(s.over)return;
@@ -100,7 +101,7 @@ const Trek={
   /* ---------- what it says ---------- */
   title(){return`Day ${this.day}, ${Camp.clock(this.h)}`},
   left(){const h=this.h,d=20.3-h;return this.late()||d<.3?'dark':d<1?'dark within the hour':`dark in ${plural(Math.round(d),'hour')}`},
-  info(){const s=this.s;return(Hands.touch?Camp.clock(this.h)+', ':'')+(s.here?`At ${s.to.name}`:`${s.to.name} ${this.far()}`)+`, ${Foot.on&&(this.late()||s.warm<65)?this.feels().toLowerCase():this.left()}`},
+  info(){const s=this.s,t=Foot.on&&(this.late()||s.warm<65)?this.feels().toLowerCase():this.left();/* the tag over it says how far. With that turned off, this does */return(Hands.touch?Camp.clock(this.h)+', ':'')+(s.here?`at ${s.to.name}, `:Way.on?'':`${s.to.name} ${this.far()}, `)+t},
   // in the pause menu, where a job's sheet would be
   sheet(){const s=this.s,go=App.sim&&!Foot.on&&Math.hypot(App.sim.ch.v[0],App.sim.ch.v[2])<.8,off=el('button',{type:'button',id:'trekoff',textContent:'Call off the trip',on:{click:()=>{if(off.dataset.sure){this.off();App.pause(false);App.toast('Trip’s off. Stay as long as you like.','',4)}else{off.dataset.sure=1;off.textContent='Yes, call it off'}}}});
     return[el('p',{id:'treksay',textContent:`${this.title()}. ${s.here?`You’re at ${s.to.name}`:`${this.far()} to ${s.to.name}`}${this.late()?'':`, and it’s ${this.left()}`}. ${this.feels()}.`}),el('div',{class:'pg'},...(this.late()?[el('button',{type:'button',id:'treksleep',disabled:!go,textContent:'Sleep in the truck',on:{click:()=>{App.pause(false);this.sleep()}}})]:[]),off)]},

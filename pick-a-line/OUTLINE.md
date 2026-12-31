@@ -286,6 +286,8 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 - [x] "I also want the trees to have another step up in detail, but only when you get close-ish to them." "Do the same thing with trees, rocks, shrubs, and grass on the ground." Boughs turn into sprays and then into needles as you come up to them, trunks grow bark, and grass, ferns, brush, sage, stones, boulders and ledges do the same, all by the fade the trees already had. It's only what's within a few steps of the camera, so a drive costs what it did. `upclose.js`, and the rules are in `ART.md` under Up close. `node dev/upclose.mjs`
 - [x] "Also add a tree LOD between the blocky and close ones we have now. Just like a 5-35ft one that fades in nice and slow instead of jumping." From 35 feet on in a tree grows instead of getting swapped: slabs part into twigs, twigs fray into sprays, sprays grow needles, and every step starts as exactly the picture before it. About half of what a bough did on the way in used to come in one foot, and now it's under a fifth. Trees that lean don't lose boughs up close anymore either. `node dev/upclose.mjs`
 - [x] Get out and fell a tree with your own cuts. Walk around outside the truck anywhere, get the saw out of the back, and drop any tree the way you want it: aim it, cut the face, leave a hinge, drive wedges, bore it, or pull it with the winch. Then limb it, cut it to length, roll it or drag it off. Trees across roads get cut the same way. How it works is just below. `node dev/foot.mjs` and `node dev/tree.mjs`
+- [x] Camping trips in Open country, solo. See Camping trips below. `node dev/trek.mjs`
+- [x] Chop a tree down with the axe, no chainsaw needed, and burn it.
 - [x] Firewood, brush, rock fire rings, campfires. Gather it, split it, stack it, haul it, build a ring, light it, sit by it till morning, put it out. See Firewood and campfires below. `node dev/camp.mjs`
 - [x] See the big bumps coming. From behind the truck, waterbars, berms and washouts were the same color as the road. Now they've got pale worn tops, raw sides and dark low spots, in any light. `node dev/bumps.mjs` measures how far they stand out
 - [x] No more steps nobody put there. Where a better road started off a steep, rougher one, its flat end lay across the slope and left a step in the road, a foot high and in one spot two. Now the road that goes through keeps its shape, and the one turning off starts out on that slope and levels out over a few yards. `node dev/roads.mjs` looks at every place two roads meet, and `ONLY=land node dev/open.mjs` does it for open country
@@ -347,6 +349,20 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 - [ ] On the long snowcats: a rock light on the carrier hangs in the air, and the hut panels and the mast have no straps in a short bed. `node dev/towed.mjs` lists them
 - [ ] The models nobody's gone over yet: the inside of the snowcat, and flares, side steps, cages and the toolbox, which are still drawn by each body
 - [ ] Sound
+
+## Camping trips
+
+Corin: "we have like a start and a stop point. But as the day passes and turns to night we have to build a campfire." And: "make the chopping down trees with an axe or chainsaw part of the fire making process."
+
+**Picking.** Open country, Camping trip: one to three nights (about 5, 9 or 13 miles), and three places that far off in different directions, or your pin. They come off the big map before anything's built, so once that sheet is built Trek.find() moves the mark to where the place really is, or to the nearest other one.
+
+**The clock.** 30 game seconds a second at the wheel, 10 on foot, the slider sitting down, 2,400 asleep. It starts at ten in the morning and it's dark a little after eight, so a day is about twenty minutes. It only runs on a trip. The light is a blend of the same moods the Hour row picks from, changed a little at a time. The hills' shade follows a couple of degrees behind, a strip a frame. The headlights and the fire's light are in the scene from the start with nothing coming out of them, because adding a light makes the chip mix all the paint again.
+
+**The night.** Sleep by a fire that's going and you're up at six. If it burns out you get cold, and you wake up in the dark to get it going again. Wood stacked close by goes on while you sleep. In the truck you can always sleep, but you're up at nine. Nobody dies.
+
+**The axe.** saw.js with `axe` on: the same cuts, a swing at a time, slower, and it can't pinch. Only outside of jobs. Green rounds are 40% water now, so they burn on a fire that's hot and won't start one. Dead snags and burned trees are dry.
+
+**Not built:** things that happen overnight, good and bad camps, friends, the roof tent.
 
 ## Firewood and campfires
 
@@ -476,6 +492,7 @@ Draws are what's on the screen plus the shadow of whatever moves, which is drawn
 ## How to check a change
 
 - `node dev/world.mjs` the old mountains must come out exactly the same
+- `node dev/trek.mjs` camping trips: picking, the day going by, a night by the fire, closing the game, getting there, too little wood, sleeping in the truck, calling it off, and a tree chopped into firewood. `ONLY=night` and so on for one part
 - `node dev/camp.mjs` firewood and campfires: the fire on paper, then gathering to putting it out on a pretend phone, saving and coming back, and one left burning. `paper` for just the numbers, which is quick
 - `node dev/drive.mjs` physics: sits still, climbs, turns, tows, bends, burns. Then drawn suspensions, tied corners, cutting brakes, and the plain-words reader (`dev/drive2.mjs`)
 

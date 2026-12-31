@@ -132,6 +132,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `wood.js` | Firewood, and everything else you can pick up off the ground and carry: sticks, limbs, cones, needles, dry grass, bark, pitch, rounds, splits and rocks. Grain makes the shapes. |
 | `flame.js` | What a campfire looks like. The wood lies where it was put and chars from the end that's in the fire, the coals breathe, and the flames stand on whatever's actually burning, as tall as the heat says. |
 | `camp.js` | Camp: rings of rock, the fire, sitting by it, and putting it out. Everything you do out there is one big button (foot.js) plus a few small ones beside it for whatever else makes sense right then. |
+| `trek.js` | Trek: a camping trip across Open country. Picking where, the clock, the light that goes with it, and sleeping. The fire is camp.js. |
 | `manual.js` | The manual. Everything in the game, explained, with a drawing that moves for the parts that are easier to see than to read about (figures.js). |
 | `lab.js` | The dev screen. It's behind a password in Settings, so play testers don't wander into it. None of it is in the way until it's unlocked. The password isn't written down here, only what it scrambles to. |
 | `account.js` | Player accounts: signing up, signing in, roles, and the page where an admin hands them out. The game never needs one, and nothing here runs while you drive. The rules aren't in this file. |
@@ -165,6 +166,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/bumps.mjs` | can you see it coming? The three bumps that roll trucks and are made of the same dirt as the road (waterbars, berms, washouts), from the chase camera on a phone, 14 m out, both ways. |
 | `dev/cab.mjs` | the cabs: does every rig get its own, is anything missing or sticking out, do the needles and levers move, can you see out, and does it come and go cleanly. node dev/cab.mjs [DIR] |
 | `dev/camp.mjs` | node dev/camp.mjs [only] firewood, rock rings and campfires. only: paper (no browser), new, game or dry The fire on paper first, in plain node. |
+| `dev/trek.mjs` | node dev/trek.mjs a whole camping trip on a pretend phone, and a tree chopped into firewood. ONLY= for part of it. |
 | `dev/career.mjs` | plays the campaign by itself, with no picture: can every job be finished, and does what's supposed to go wrong go wrong? node dev/career.mjs [DIR] [job,job] env WARP=1 checks the story and skips the driving |
 | `dev/cats.mjs` | the two on long tracks: a snowcat with two levers, and a carrier that bends in the middle. Do they do what the real ones do, does every page of the garage work for them, and do they drive. |
 | `dev/check.sh` | Tests a commit on a copy of it, in the background, so you can keep working: dev/check.sh NAME "lab.mjs;room.mjs;career.mjs . posted" [commit] What each one said ends up in /tmp/check-NAME.txt. |
