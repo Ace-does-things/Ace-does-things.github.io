@@ -23,9 +23,9 @@ const BLANK=(()=>{let b;return()=>{if(!b){b=new T.DepthTexture(1,1,T.UnsignedSho
 /* ---------- the sun on the glass ----------
    how: how far along the line from the sun through the middle of the picture (0 the sun, 1 the middle, 2 straight across), how big in heights of the picture, which shape, how bright.
    shape: 0 light spilling in, 1 the glow right around it, 2 a ray, 3 a ghost with six sides, 4 a ring, 5 a speck of dust on the glass */
-const make=()=>{const how=[[0,1.1,0,.15],[0,.20,1,.24]],hue=[[1,1,1,0],[1,1,1,0]],ghost=(at,big,k,c,ring)=>{how.push([at,big,ring?4:3,k]);hue.push([...hexy(c),0])};
-  for(let i=0;i<3;i++){how.push([0,.27-.04*i,2,.17]);hue.push([1,1,1,.31+i*PI/3])}
-  ghost(.62,.022,.12,HUE.amber);ghost(1.28,.040,.13,HUE.teal);ghost(1.42,.018,.16,HUE.apricot);ghost(1.66,.085,.085,HUE.sage);ghost(1.80,.034,.13,HUE.orange);ghost(2.12,.150,.055,HUE.slate);ghost(2.34,.30,.050,HUE.moss,1);
+const make=()=>{const how=[[0,1.25,0,.27],[0,.26,1,.38]],hue=[[1,1,1,0],[1,1,1,0]],ghost=(at,big,k,c,ring)=>{how.push([at,big,ring?4:3,k]);hue.push([...hexy(c),0])};
+  for(let i=0;i<3;i++){how.push([0,.40-.05*i,2,.34]);hue.push([1,1,1,.31+i*PI/3])}
+  ghost(.62,.022,.20,HUE.amber);ghost(1.28,.040,.13,HUE.teal);ghost(1.42,.018,.22,HUE.apricot);ghost(1.66,.085,.085,HUE.sage);ghost(1.80,.034,.13,HUE.orange);ghost(2.12,.150,.055,HUE.slate);ghost(2.34,.30,.050,HUE.moss,1);
   for(let i=0;i<26;i++){how.push([h2(i,1)*2-1,.004+.011*Math.pow(h2(i,3),2),5,.16+.20*h2(i,4)]);hue.push([1,1,1,h2(i,2)*2-1])}
   return cards({how,hue},SEEN+`uniform vec3 eye;uniform vec4 col;uniform float shape;attribute vec4 how,hue;varying vec2 v;varying vec4 c;varying float k;
 void main(){v=position.xy;k=how.z;vec4 s=projectionMatrix*vec4(mat3(viewMatrix)*air[0].xyz,0.);gl_Position=vec4(2.,2.,2.,1.);c=vec4(0.);if(s.w<=.02||col.a<=.001)return;

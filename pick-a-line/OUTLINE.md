@@ -441,6 +441,13 @@ The opening screen:
 
 Draws are what's on the screen plus the shadow of whatever moves, which is drawn every frame. MB on the chip counts the screen as an SE 2's. There's no "in all" for the garage and the opening screen, because for the first while in there the game's taking its photos of the trucks in the background, and what that holds comes and goes.
 
+Keeping it smooth when nothing's happening (Dec 30, Corin: "make all screens while loading play apart from the part of the game that's loading"):
+
+- Nothing heavy runs behind the opening screen. The trucks' photos wait for the garage and get taken in pieces (`Photo.take`), and a parked truck rests (`Stage.step`, `rest`) until something wakes it.
+- Safari only shows what the page draws when the page has a moment. So a loading screen also gets something that only slides or stretches in CSS (`drift` and `glint` in `ui.css`), which keeps going while the page is stuck.
+- A new version never restarts the page in front of you. It waits for Update, or goes in before anything's on the screen the next time the game opens (`FIRST` in `tools/ship.py`).
+- `node dev/calm.mjs` checks all of that. `dev/mac/open.js` times it on a Mac in Safari's engine, hidden and muted.
+
 **What does it**
 
 - A rig is one draw, or two with its tires (`joined.js`, the comment at the top says how). It used to be 20 to 30, a trailer was about 20 more, and their shadows were another 15 to 25. The pieces are all still there and still move the way they did. They just get poured into one shape, and a small picture tells the chip where each piece is.

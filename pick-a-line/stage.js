@@ -4,6 +4,7 @@
 // put old dents back on a freshly drawn rig. Older ones didn't write down which lamps broke, so that comes from where the dents are
 // A ninth number means it's on the back half, on a rig that comes in two
 const mend=(v,h)=>{for(const e of h?.d||[])(e[8]?v.hind:v)?.dent({at:e.slice(0,3),n:e.slice(3,6),d:e[6],tall:!!e[7]});if(h?.g)v.crack(h.g);if(h){const l=h.l||[...new Set(h.d.flatMap(e=>v.struck({at:e.slice(0,3),d:e[6],tall:!!e[7]})))];v.smash(l);v.hind?.smash(l)}};
+const MIDDLE={x:0,y:1,z:0};
 class Stage{
   constructor(){this.group=new T.Group();this.scene=new T.Scene();this.old=[];this.flat={top:1e6,gx:0,gz:0,water:null,jack:0,mid:0,far:-9,out:0,ground(x,z){return this.jack&&z>this.far&&Math.abs(x)>this.out&&(x>0)===(z>this.mid)?this.jack:0},surface(){return 1},isWater(){return false}}}
   /* swap the set. Cheap enough to do when you tap a different place */
@@ -46,10 +47,12 @@ class Stage{
     this.light?.span(this.wide=P.cart||P.rear||beside?19:15);
     mend(this.view,hurt);this.P=P;const a=P.axles,f2=this.flat;f2.mid=(a[0].z+a[a.length-1].z)/2;f2.far=a[a.length-1].z-P.R*1.6;f2.out=Math.min(...a.map(q=>q.track))/2-.36; // the blocks are under the tires, so the frame can come down between them
     if(this.rack)this.rack.base=sim.wheels.map(w=>w.load||w.N);this.fall(drop);this.key_=key;return P}
-  fall(d){const s=this.sim;if(d&&!this.rack)for(const q of this.P.rear?[s,s.cart]:[s])for(const b of[q.ch,...q.cars])b.x[1]+=d}
+  fall(d){this.calm=this.age=0;const s=this.sim;if(d&&!this.rack)for(const q of this.P.rear?[s,s.cart]:[s])for(const b of[q.ch,...q.cars])b.x[1]+=d}
   /* the flex rack: one front tire and the opposite rear go up on blocks until some other tire gives up and leaves the ground */
   flex(on){if(!on){const high=this.rack?.h>.5;this.rack=null;this.flat.jack=0;if(high)this.sim.place(0,0,0,1.2); // dropped from any higher than that, it'd land on its side
       if(this.blocks)this.blocks.visible=false;return}if(!this.blocks){this.blocks=new T.Group();for(let i=0;i<2;i++){const m=new T.Mesh(new T.BoxGeometry(.62,1,.8).translate(0,-.5,0),matte('#a9825a',{roughness:.95}));m.castShadow=m.receiveShadow=true;this.blocks.add(m)}this.group.add(this.blocks)}this.blocks.visible=true;this.rack={h:0,max:0,done:false,hold:1.8,base:this.sim.wheels.map(w=>w.load||w.N)}}
   lift(dt){const r=this.rack,W=this.sim.wheels;if(!r)return;if(!r.done){r.h+=dt*.17;if(r.h>.06&&W.some((w,i)=>w.load<r.base[i]*.05)||r.h>1.3){r.done=true;r.max=r.h}}else if(r.hold>0)r.hold-=dt;else r.h=Math.max(0,r.h-dt*.34);this.flat.jack=r.h;const n=W.length;[[W[0],0],[W[n-1],1]].forEach(([w,i])=>{const b=this.blocks.children[i];b.position.set(w.c[0],r.h+.002,w.c[2]);b.scale.y=Math.max(.001,r.h+.02)})}
-  step(dt,c){this.lift(dt);for(let i=0,n=Math.min(40,Math.round(dt*HZ));i<n;i++){this.sim.step(c||{throttle:0,brake:1,steer:0,park:true});this.sim2?.step({throttle:0,brake:1,steer:0,park:true})}AIR[28]+=dt;AIR[86]=0;this.view.update(0);this.cart?.update(0);this.other?.update(0);this.light.follow({x:0,y:1,z:0})}
+  /* rest: nobody's going to touch it, like on the opening screen. Once the truck's sat still for a second it gets left alone. Working out the springs and tires of a parked truck all evening
+     threw away 30 MB of numbers a second, and every few seconds the browser had to stop and sweep them up. Anything that puts up a truck, drops it or lifts it wakes it (calm) */
+  step(dt,c,rest){this.lift(dt);if(rest){if(this.calm>1){AIR[28]+=dt;AIR[86]=0;this.light.follow(MIDDLE);return}const S=[this.sim,this.sim2].filter(Boolean).flatMap(s=>[s,s.cart]).filter(Boolean),still=S.every(s=>[s.ch,...s.cars].every(b=>Math.hypot(...b.v)<.012));this.age=(this.age||0)+dt;this.calm=still||this.age>12?(this.calm||0)+dt:0}else this.calm=this.age=0;for(let i=0,n=Math.min(40,Math.round(dt*HZ));i<n;i++){this.sim.step(c||{throttle:0,brake:1,steer:0,park:true});this.sim2?.step({throttle:0,brake:1,steer:0,park:true})}AIR[28]+=dt;AIR[86]=0;this.view.update(0);this.cart?.update(0);this.other?.update(0);this.light.follow(MIDDLE)}
 }
