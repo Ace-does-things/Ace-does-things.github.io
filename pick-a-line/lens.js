@@ -51,12 +51,11 @@ w=cameraPosition+mod(w-cameraPosition,box)-box*.5;vec3 d=w-cameraPosition;float 
 vec4 p=viewMatrix*vec4(w,1.);float r=(.006+.007*at.w)*(1.+.5*l*.12),r0=px*-p.z;a*=min(1.,r/r0);p.xy+=position.xy*max(r,r0);gl_Position=projectionMatrix*p;c=col.rgb*a;}`,
 `precision mediump float;varying vec2 v;varying vec3 c;void main(){float d=abs(v.x)+abs(v.y);if(d>1.)discard;gl_FragColor=vec4(c*(1.-.6*d),0.);}`,{...U,col:{value:new T.Vector4()},px:{value:.002}})};
 
-const O={on:true,trail:null,sun:null,
+const O={on:true,trail:null,sun:null,/* for sunup.js, which asks the same question */SEEN,blank:BLANK,
   // everything goes in one drive's scene and gets handed on to the next one, so the paint's only mixed once
+  /* hang on to nothing of a place you've left, it's a hundred megabytes */leave(){this.trail=null;for(const m of[this.sun,this.dust])if(m){m.removeFromParent();const u=m.material.uniforms;u.gsun=u.gtree={value:null}}},
   move(tr){this.trail=tr;this.sun??=make();this.dust??=specks();for(const m of[this.sun,this.dust]){m.removeFromParent();tr.scene.add(m);m.visible=true}this.fresh=3;
     const near=tr.tsun.near;for(const m of[this.sun,this.dust]){const u=m.material.uniforms;u.sunAt.value=tr.light.sun.shadow.matrix;u.gsun=tr.tsun;u.gtree=near||tr.tsun;u.big.value=near?1:0}},
-  // the land's gone. These hang on to it from three places: its scene, its light and its shade
-  forget(){this.trail=null;for(const m of[this.sun,this.dust])if(m){m.removeFromParent();const u=m.material.uniforms;u.sunAt.value=null;u.gsun=u.gtree={value:null}}},
   // the corners. Off anywhere but out driving
   corners(gl,on){const g=gl.domElement;AIR[91]=1/(g.width||1);AIR[95]=1/(g.height||1);AIR[99]=on&&this.on?.42:0},
   tick(tr,cam,gl){this.corners(gl,true);if(!this.on){if(this.trail)for(const m of[this.sun,this.dust])m.visible=false;return}if(this.trail!==tr)this.move(tr);
