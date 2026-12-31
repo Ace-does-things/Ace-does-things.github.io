@@ -92,6 +92,7 @@ It should not look like *Over the Hill*: no bright cyan skies, no oversized blac
 - Low fog sits at the bottom of whatever valley you're in, so climb and you come out on top of it. Some clear mornings have it and most don't, and nothing tells you ahead of time.
 - Rays follow the real skyline, shafts come down where the real shadows leave a gap, and a sun shower puts a rainbow across from the sun. Dust, exhaust and campfire smoke light up where the sun gets to them, and dust hangs around longer when the sun's low.
 - All of it's strongest with the sun low and there's next to nothing at noon. If it's there all the time it's not worth stopping for.
+- On a camping trip about every other clear morning has the fog, burned off by noon (`Trek.misty`).
 - A job keeps the hour it was written for. Only free roam gets the moving sun.
 - It has to stay cheap: two or three draws, nothing marched through, nothing read back. On Low there are no shadows, so no shafts either. Settings, Graphics, Sun rays turns it off. `node dev/sunup.mjs` checks it.
 
