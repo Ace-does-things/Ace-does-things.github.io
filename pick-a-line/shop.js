@@ -25,11 +25,11 @@ const Shop={id:'cherokee',v:0,tab:'spec',
   tows(){return Store.local('tow')||{}},towing(id=this.id){const t=this.tows()[id];if(!t||!CARTS[t.kind]||id===this.id&&this.P?.rear)return null;const r=t.kind==='hauler'&&t.load&&t.load!==id&&Store.rigs.get(t.load);return{kind:t.kind,load:r?t.load:null,o:r?normalize((r.versions.find(v=>v.v===r.cur)||r.versions.at(-1)).build):null}},
   hook(t){const a=this.tows();if(t)a[this.id]=t;else delete a[this.id];Store.local('tow',a);this.show()},
   /* dents and cracked glass stay on a rig until somebody straightens it out */
-  hurts(){return Store.local('hurt')||{}},hurt(id=this.id){return this.hurts()[id]},
+  hurts(){return Career.trying?.hurt||Store.local('hurt')||{}},ding(a){if(Career.trying)Career.trying.hurt=a;else Store.local('hurt',a)},hurt(id=this.id){return this.hurts()[id]},
   // puts a hit on the list and says how much deeper it made things. Nothing, if that spot was already worse
-  bruise(id,e){const a=this.hurts(),h=a[id]??={d:[]},r=v=>+v.toFixed(3);let was=0;if(e.glass){if(h.g)return 0;h.g=e.glass}else{const i=h.d.findIndex(q=>!q[8]===!e.back&&Math.hypot(q[0]-e.at[0],q[1]-e.at[1],q[2]-e.at[2])<.2&&q[3]*e.n[0]+q[4]*e.n[1]+q[5]*e.n[2]>.7);if(i>=0){was=h.d[i][6];if(was>=e.d-.012)return 0;h.d.splice(i,1)}h.d.push([...e.at.map(r),...e.n.map(r),r(e.d),e.tall?1:0,...(e.back?[1]:[])]);if(h.d.length>26)h.d.sort((p,q)=>q[6]-p[6]).length=26}Store.local('hurt',a);return e.glass?1:e.d-was},
+  bruise(id,e){const a=this.hurts(),h=a[id]??={d:[]},r=v=>+v.toFixed(3);let was=0;if(e.glass){if(h.g)return 0;h.g=e.glass}else{const i=h.d.findIndex(q=>!q[8]===!e.back&&Math.hypot(q[0]-e.at[0],q[1]-e.at[1],q[2]-e.at[2])<.2&&q[3]*e.n[0]+q[4]*e.n[1]+q[5]*e.n[2]>.7);if(i>=0){was=h.d[i][6];if(was>=e.d-.012)return 0;h.d.splice(i,1)}h.d.push([...e.at.map(r),...e.n.map(r),r(e.d),e.tall?1:0,...(e.back?[1]:[])]);if(h.d.length>26)h.d.sort((p,q)=>q[6]-p[6]).length=26}this.ding(a);return e.glass?1:e.d-was},
   // which lamps are out, all of them
-  lamps(id,l){const a=this.hurts(),h=a[id]??={d:[]};h.l=l;Store.local('hurt',a)},
+  lamps(id,l){const a=this.hurts(),h=a[id]??={d:[]};h.l=l;this.ding(a)},
   // everything wrong with the outside of it, in words
   marks(h){const l=[...(h?.l||[])].map(k=>k.replace(/ \d+$/,'')),n={};for(const k of l)n[k]=(n[k]||0)+1;for(const k of['headlight','tail light','fog light','ditch light'])if(n['left '+k]&&n['right '+k]){delete n['left '+k];delete n['right '+k];n['both '+k+'s']=1}const w=Object.keys(n).filter(k=>k!=='marker'&&!k.includes('bumper')).map(k=>n[k]>1?n[k]+' '+k+'s':k);return w},
   mend(){const a=this.hurts();delete a[this.id];Store.local('hurt',a);Sound.play('ratchet',{vol:.8});Sound.play('thud2',{vol:.5,wait:.7,rate:1.2});Sound.play('thud1',{vol:.45,wait:.95,rate:1.3});this.show()},
