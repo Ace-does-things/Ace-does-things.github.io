@@ -39,10 +39,10 @@ const Foot={on:false,p:[0,0,0],yaw:0,pitch:0,hands:null,why:'',tall:1.66,r:.26,v
   wide(S){const A=[0,0,0];let w=S.P.half;for(const q of S.wheels){S.ch.toLocal(q.c,A);w=Math.max(w,Math.abs(A[0])+q.ax.a.wheel.wid/2)}return w},
   edge(W){return W.open_?1e9:W.big?1000:W.half-2},
   // somewhere to stand beside it: the driver's door if there's room to open it, then the other side, then either end
-  door(){const S=App.sim,P=S.P,c=S.ch,W=App.world,e=App.view?.eye||[P.half*.5,0,0],s=e[0]<0?-1:1,hw=(this.hw=this.wide(S))+.5,A=[0,0,0],eye=c.x[1]+.5,y0=this.under(c.x[0],c.x[2],eye);let wet=false;
+  door(){const S=App.sim,P=S.P,c=S.ch,W=App.world,e=App.view?.eye||[P.half*.5,0,0],s=e[0]<0?-1:1,hw=(this.hw=this.wide(S))+.5,A=[0,0,0],eye=c.x[1]+.5,y0=this.under(c.x[0],c.x[2],eye);let wet=false;this.soaked=false;
     for(const[lx,lz]of[[s*hw,e[2]],[s*hw,e[2]-.9],[s*hw,e[2]+.9],[-s*hw,e[2]],[-s*hw,e[2]-.9],[-s*hw,e[2]+.9],[0,P.nose+.75],[0,-P.tail-.75],[s*(hw+.7),e[2]],[-s*(hw+.7),e[2]]]){c.at([lx,0,lz],A);const x=A[0],z=A[2];if(Math.max(Math.abs(x),Math.abs(z))>this.edge(W))continue;
       const y=this.under(x,z,eye);if(Math.abs(y-y0)>1.9)continue;if(this.wet(x,z,y)>.75){wet=true;continue}const q=[x,z];this.shove(q,y,true);if(Math.hypot(q[0]-x,q[1]-z)>.04)continue;return[x,y,z]}
-    this.why_=wet?'The water’s too deep to get out here.':'No room to open a door here.';return null},
+    this.soaked=wet;this.why_=wet?'The water’s too deep to get out here.':'No room to open a door here.';return null},
   out(){if(!this.can()){Hands.say?.(this.why);return false}const S=App.sim,R=S.ch.R,[x,y,z]=this.spot,c=Hands.ctl;this.wire();Hands.release();Hands.held=true;
     Object.assign(this,{on:true,yaw:Math.atan2(R[2],R[8]),pitch:0,v:[0,0],far:0,by:true,o:null,held:0,hint:0,down:false,list:[],ask:0,calm:0,asleep:false,stride:0,sway:0,foot:1,gy:y,duck:0,low:0,reel:0,told:0,rolling:false});
     this.p[0]=x;this.p[1]=y+this.tall;this.p[2]=z;this.keys.clear();this.stick[0]=this.stick[1]=0;this.ptr.clear();this.thumb=null;
