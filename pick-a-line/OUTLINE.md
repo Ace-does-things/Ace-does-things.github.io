@@ -293,6 +293,7 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 - [x] "Also we should consider adding achievements." Eight, one a secret, each with a sticker you can put on any truck. See Achievements below. `node dev/feats.mjs`
 - [x] Firewood, brush, rock fire rings, campfires. Gather it, split it, stack it, haul it, build a ring, light it, sit by it till morning, put it out. See Firewood and campfires below. `node dev/camp.mjs`
 - [x] See the big bumps coming. From behind the truck, waterbars, berms and washouts were the same color as the road. Now they've got pale worn tops, raw sides and dark low spots, in any light. `node dev/bumps.mjs` measures how far they stand out
+- [x] Overdue can be driven slowly, the way it asks. Seven of the waterbars on 1431G were tall enough to leave a stock Cherokee sitting on one with its tires spinning, and backing up didn't help. On that job they stop at ten inches (`land:{bars:.25}` in `jobs.js`)
 - [x] No more steps nobody put there. Where a better road started off a steep, rougher one, its flat end lay across the slope and left a step in the road, a foot high and in one spot two. Now the road that goes through keeps its shape, and the one turning off starts out on that slope and levels out over a few yards. `node dev/roads.mjs` looks at every place two roads meet, and `ONLY=land node dev/open.mjs` does it for open country
 
 How being on foot works: `foot.js` is all of it. `Foot.out()` puts you beside the truck and `Foot.in_()` puts you back in. Anything you can do out there makes an offer, `Foot.offer(id,fn)`, and the nearest one you're facing gets the one big button. `Foot.hands` is what you're carrying. The top of the file lists everything another file can use. The truck keeps being worked out while you're close to it and sleeps where it sat past 27 metres.
@@ -478,6 +479,7 @@ Keeping it smooth when nothing's happening (Dec 30, Corin: "make all screens whi
 - A new version never restarts the page in front of you. It waits for Update, or goes in before anything's on the screen the next time the game opens (`FIRST` in `tools/ship.py`).
 - The end of a load goes in small pieces on phones too, since Dec 31: `premix` builds the paint off to one side and puts each kind on by itself, `handover` sends the scene to the chip 2 MB at a time, and the things that only turned up on the first frame (`Sunup`, `Wild`, `Lens`) get asked for before that. Anything new that makes itself on its first `tick` has to be asked for there too, or it's back in the first frame
 - The loading screen is black since Dec 31, with the name in the middle and a small white outline truck in the corner driving over a line of rocks (`reel.js`). On Corin's iPhone a canvas stopped a second and a half into a load, on its own thread or not, and so did a video. CSS animations of `transform` don't, so that's all that moves in there. It's drawn once into small pictures: one long strip lost its ground for a second, since Safari paints those a bit at a time. The painted film by the lake that was there before is in git, up to d359452
+- Truck photos stay on the phone through an update unless something that draws trucks changed. `looks` in `tools/ship.py` works that out and keeps it in `tools/looks.json`. When only `art.js` or `physics.js` changed, `node dev/photos.mjs` can prove no truck looks different, so nobody's photos get taken again. `node dev/photokeep.mjs` goes through two updates and checks.
 - `node dev/calm.mjs` checks all of that. `dev/mac/open.js` times it on a Mac in Safari's engine, hidden and muted.
 
 **What does it**
@@ -516,6 +518,7 @@ Keeping it smooth when nothing's happening (Dec 30, Corin: "make all screens whi
 ## How to check a change
 
 - `node dev/world.mjs` the old mountains must come out exactly the same
+- `node dev/lamps.mjs` the light switches in Truck setup: Headlights (Auto, On, Off) and Rock lights (On, Off). Everything that lights up on the truck goes through `lamped` in game.js, and off is turned down to nothing, never taken out of the scene
 - `node dev/trek.mjs` camping trips: picking, the day going by, a night by the fire, closing the game, getting there, too little wood, sleeping in the truck, calling it off, and a tree chopped into firewood. `ONLY=night` and so on for one part
 - `node dev/wild.mjs` the night sky, cloud shadows, gusts, birds, elk, fireflies, dust devils: there when they should be, gone when they shouldn’t. Parts: sky life wind gone open sets
 - `node dev/feats.mjs paper|drive|climb|menu|save` achievements: what earns each one and what doesn't, the card and the page, and stickers on every truck
