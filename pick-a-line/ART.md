@@ -77,12 +77,14 @@ It should not look like *Over the Hill*: no bright cyan skies, no oversized blac
 - Green country is a carpet. A tuft is 27 or so flat blades, wide enough to run into the tuft next to it, darker at the bottom and pale at the tips. Desert, snow and dry pine country keep thin, scattered grass (`LUSH` in `art.js` says which is which).
 - It drifts from deep green to pale over ten steps, and gusts cross it in slow waves with the tips catching light as they lay over. Green, olive and a little gold. Never bright yellow.
 - From 15 metres out a tuft is just its 11 biggest blades. The rest have shrunk away by then, so nobody sees it change (`THIN`).
+- Green places get planted twice over at Full grass and up: once as always, then again underneath, lower, with ferns in it (`lay` in `trail.js`). Taking a picture plants it three or four times over and keeps every blade out to 48 meters. The trail itself stays clean.
+- Headlights top out (`DAZE` in `art.js`). Past that, more light hardly shows, so nothing in front of the bumper goes white, and far down the trail it's as bright as it ever was.
 - It covers the ground, and the ground is the most work of anything on the screen, so thicker grass costs about nothing to paint.
 
 ## The camera
 
 - The game is a handmade place, filmed with a real camera. So the place never changes, and the lens in front of it is what's real: sun spilling in from the edge of the picture, a few faint six sided ghosts, dust on the glass, corners a shade dark, and specks floating where the sun comes down (`lens.js`).
-- Whatever's between you and the sun puts it out: a tree, a hill, the roof of the cab. Clouds, rain and night don't have any of it.
+- Whatever's between you and the sun puts it out: a tree, a hill, the roof of the cab. The shadow picture knows what's close, and `open` in `lens.js` walks out to the skyline for the rest. The white of the sun and its rays are drawn behind the land, so they never lie on top of a ridge. Clouds, rain and night don't have any of it.
 - Colors for the ghosts come out of the palette, and you should have to look for them. If you notice the lens before the truck, it's too much.
 - It has to stay cheap. No blur, no second pass, nothing read back off the screen. Two draws and one line of math. Settings, Graphics, Lens turns it off. `node dev/lens.mjs` checks it.
 

@@ -197,6 +197,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/fuzz.mjs` | node dev/fuzz.mjs [how many] [first seed] builds rigs nobody would build and makes sure none of them blows up: parked, flat out, over bumps, dropped, reversed |
 | `dev/garage.mjs` | somebody who's just started, in the garage, pressing everything: nothing that can be pressed should leave you with a rig you can't keep, and every page can be put back. node dev/garage.mjs [DIR] |
 | `dev/getout.mjs` | is Get out there every time you stop, whatever you pressed on the way? At the size of an iPhone 16 Pro and an SE 2, touch and keys. node dev/getout.mjs [DIR] |
+| `dev/grass.mjs` | what grows on the ground: High plants it twice over, tires flatten all of it, a picture plants more and then puts it back, and headlights don't turn it white. node dev/grass.mjs [DIR] under a minute |
 | `dev/grit.mjs` | tires on every kind of ground, and the truck (grit.js and the end of mill.js): is it all there, does it go quiet when you stop, does it ever repeat, do knocks and splashes come through, does it let go of… |
 | `dev/hand.js` | a careful driver for the campaign. It only knows what the game tells a player: where the goal is, what's on the map, and what it can do when it gets out. |
 | `dev/heave.mjs` | does the ground coming up under a parked truck throw it? Parks one in washouts, on berms and on logs, does the digging the way you would from the Get out menu, and drops a tree and a slide on it too. |
@@ -210,7 +211,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/lamps.mjs` | the light switches in Truck setup: night, day, out of the truck, a job, a camping trip, broken lamps, and nothing for the chip to redo. |
 | `dev/land.mjs` | node dev/land.mjs OUT.png "maporseedorhour" "js" ... out in the real country with a camera that goes anywhere. Each js gives back {x,z,yaw,r,pitch,h}: look at that spot from r meters away. |
 | `dev/layers.mjs` | What the browser stacks up to make the screen while you drive. |
-| `dev/lens.mjs` | the lens (lens.js): the sun flares when you can see it, a tree or shade puts it out, it survives every change of quality, and off means off. node dev/lens.mjs [DIR] under a minute |
+| `dev/lens.mjs` | the lens (lens.js): the sun flares when you can see it, a tree, shade or a far hill puts it out, it survives every change of quality, and off means off. node dev/lens.mjs [DIR] under a minute |
 | `dev/lights.mjs` | the game in a Mac's Dock: nothing you press sits under the window's own three buttons, and nothing moves anywhere else. node dev/lights.mjs |
 | `dev/lines.js` | lines across open ground for the test robot. Nobody playing ever sees one. The first spot on each is on a road |
 | `dev/listen.mjs` | node dev/listen.mjs OUT.wav SECONDS "setup js" "js run every frame, t is seconds" what the game actually plays, recorded without speakers. SOLO=worldorskyormusorui to hear one part. Prints loudness as it goes |
