@@ -5,7 +5,7 @@
 {
 const B=[$('appb'),$('appt')],alone=()=>navigator.standalone===true||matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches,
   ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
-let ask=null,next=null,going=false;
+let ask=null,next=null,going=false,reg_=null;
 
 /* ---------- the one button up top: a new version if there is one, otherwise the home screen ---------- */
 const show=()=>{const t=next?'Update':alone()?'':ask||ios?'Add to home screen':'';for(const b of B){b.hidden=!t;b.textContent=t;b.classList.toggle('cta',!!next)}};
@@ -27,7 +27,7 @@ const SW=navigator.serviceWorker;let left=false;const anew=()=>{if(!left){left=t
   // the old version is supposed to let go right away, but it can hang on for minutes. Leaving the page makes it, so if it hasn't, leave
   swap=()=>{going=true;next.postMessage('go');setTimeout(anew,3500)};
 if(SW){SW.addEventListener('controllerchange',()=>{if(going)anew()});
-  const start=()=>SW.register('sw.js').then(reg=>{
+  const start=()=>SW.register('sw.js').then(reg=>{reg_=reg;
     // a fresh version waits for the button, or the next time you open it. It used to go straight in if you hadn't touched anything, and all you saw was the name coming up two or three times over.
     // One that's already here when the page opens goes in before anything's on the screen (tools/ship.py)
     const got=w=>{if(!w||!SW.controller||next===w)return;next=w;show()};
@@ -36,6 +36,15 @@ if(SW){SW.addEventListener('controllerchange',()=>{if(going)anew()});
     const watch=w=>{if(!w)return;if(w.state==='installed')got(w);else w.addEventListener('statechange',()=>{if(w.state==='installed')got(w)})};watch(reg.installing);reg.addEventListener('updatefound',()=>watch(reg.installing));
     let last=Date.now();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-last>18e5){last=Date.now();reg.update().catch(()=>{})}})}).catch(e=>console.warn('offline copy',e));
   if(document.readyState==='complete')start();else addEventListener('load',start)}
+
+/* ---------- Check for update, in settings ----------
+   Looks the same way the game does by itself when it opens, and says what it found */
+const look=async say=>{if(next)return'ready';if(!reg_||navigator.onLine===false)return'no';const late=new Promise((_,no)=>setTimeout(()=>no(Error('slow')),2e4));try{await Promise.race([reg_.update(),late])}catch{return next?'ready':'no'}
+  const w=reg_.installing;if(w){say('There’s a new one. Getting it now.');await new Promise(ok=>{const f=()=>{if(w.state!=='installing')ok()};w.addEventListener('statechange',f);f()});if(w.state==='redundant')return'no'}if(reg_.waiting&&SW.controller){next=reg_.waiting;show()}return next?'ready':'now'};
+App.updates=()=>{const says={now:'You’re up to date.',no:'Couldn’t check. Make sure you’re online and try again.'},line=el('p',{class:'say',role:'status'}),b=el('button',{type:'button',on:{click:async()=>{if(next){B[0].onclick();return}b.disabled=true;b.textContent='Checking';line.textContent='';const r=await look(t=>line.textContent=t);b.disabled=false;tell(r)}}}),
+    // putting it in starts the page over, so not in the middle of a drive
+    out=()=>['title','garage'].includes(App.mode),tell=r=>{const on=r==='ready'&&out();b.hidden=r==='ready'&&!on;b.classList.toggle('cta',on);b.textContent=on?'Update':'Check for update';line.textContent=r==='ready'?on?'An update’s ready. It starts the game over, and your saves stay.':'An update’s ready. Go back to the garage to put it in.':says[r]||''};
+  tell(next?'ready':'');return[el('div',{class:'ln'},el('span',{textContent:'Updates'}),b),line]};
 if(alone())navigator.storage?.persist?.().catch(()=>{});
 
 /* ---------- the strip along the bottom ----------
