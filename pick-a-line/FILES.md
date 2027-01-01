@@ -8,7 +8,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 
 | File | What it is |
 |---|---|
-| `upclose.js` | Up close. From the road, a tree made of folded leaves on a plain pole is all the tree you need. Fly the camera into it and it isn't. So whatever's within a few steps of the camera gets a finer cut of itself. |
+| `upclose.js` | Up close. From the road, the trees in boughs.js are all the tree you need. Fly the camera into one and it isn't. So whatever's within a few steps of the camera gets a finer cut of itself. |
 | `grit.js` | What's under the tires, and what the truck has to say about it. sound/grit-*.mp4 has minutes of tires on every kind of ground, and none of it's a loop. |
 | `tape.js` | Songs, a few seconds at a time. A phone unpacks a sound file before it plays it, and unpacked, the main theme is 72 MB. |
 | `runner.js` | JT's 4Runner. It's a silver 2018 SR5 that belongs to somebody, so this one's a real truck and not a kind of truck. Every other body is cut to fit from boxes and flat panels. |
@@ -44,6 +44,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `survey.js` | The survey crew. Open country gets worked out while you drive, on a second thread, so the game never waits for it. |
 | `wilds.js` | Open country the way the game sees it: one place, as far as you want to go. No drawing in here. It's a Country with no edge. |
 | `art.js` | The look. A hand-built miniature of a real place: matte paint, soft low sun, earthy colour, and haze that stacks the ridgelines. Shared by rigs, worlds and the garage. Uses the global T (three.js). |
+| `boughs.js` | Every tree, three ways each: the full one, one with fewer boughs, and one for far off. Corin picked the looks. It also writes down where each bough went, and that's how upclose.js knows what to grow. |
 | `rigview.js` | Draws any build file. Bodies are cut to fit the rig's own wheelbase and tires; everything under them follows the physics. |
 | `jig.js` | The shop. Every bench in the vehicle creator gets its steel, its bolts, its bearings, its gears, its oil and the stand it's on from here, so they all look like they came out of the same place. |
 | `cutaway.js` | The engine you're building, sliced through its front cylinders the way a museum does it, with the cut faces painted. |
