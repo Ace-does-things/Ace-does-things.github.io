@@ -162,7 +162,7 @@ const Snap={on:false,mm:35,soft:.45,tip:0,
   async take(){if(this.busy||this.url)return;this.stir();const me=this.busy=(this.nth=(this.nth||0)+1);$('snap').classList.add('making');this.say(0);Sound.tap('clunk');const go=()=>this.busy===me,rest=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
     try{await rest();if(!go())return;
       // more of everything that's cheap to have more of, for as long as this takes. Then wait for it all to come up
-      const t=App.trail,g=App.gfx;this.rich=true;t.quality({...g,wood:3,land:3,grass:Hands.touch?g.grass:Math.max(g.grass,g.grass?3:0)});const f=App.cam.fov;this.place(App.cam);App.cam.fov=f*1.06;App.cam.updateProjectionMatrix();for(let i=0;i<240&&go()&&(i<4||t.sowing);i++){this.settle();if(!(i%12))await rest()}if(!go())return;App.cam.fov=f;App.cam.updateProjectionMatrix();App.cam.updateMatrixWorld();Lens.tick(t,App.cam,App.gl);this.rays();
+      const t=App.trail,g=App.gfx;this.rich=true;t.quality({...g,wood:3,land:3,grass:Hands.touch?g.grass:Math.max(g.grass,g.grass?3:0),lay:g.grass?Hands.touch?3:4:0});const f=App.cam.fov;this.place(App.cam);App.cam.fov=f*1.06;App.cam.updateProjectionMatrix();for(let i=0;i<240&&go()&&(i<4||t.sowing);i++){this.settle();if(!(i%12))await rest()}if(!go())return;App.cam.fov=f;App.cam.updateProjectionMatrix();App.cam.updateMatrixWorld();Lens.tick(t,App.cam,App.gl);this.rays();
       this.pile=this.aim(this.plan());this.pile.spread(this.reach());this.batch=1;this.t0=performance.now();this.from=0}
     catch(e){this.lost(e)}},
   work(){const p=this.pile;if(!p||this.saving)return;try{if(p.behind()>1)return;const now=performance.now();

@@ -12,7 +12,7 @@ const Upclose=(()=>{
    Any more than that around you and the line gets pulled in closer until they fit. The closest step is only for when you're out of the rig, on foot or flying. Behind the wheel, whatever's that near has mostly been cleared out of your way anyhow */
 const WOOD=[{far:2.8,top:0,most:70,best:0,trees:4},{far:3.8,top:1.5,most:110,best:14,trees:8},{far:4.8,top:2.1,most:170,best:32,trees:12},{far:5.6,top:2.5,most:260,best:52,trees:20}],SOFT=.3,SLOW=.55,SPARE=1.5,SLACK=1.8;
 // the same for plants and stones, by the Grass setting: how far off grass turns, and the closest, and how many of each kind. Brush, ferns and stones are bigger, so theirs are WIDE times as far
-const LOW=[{far:2,top:0,most:[0,10,8],best:[0,0,0]},{far:2.5,top:.95,most:[36,16,12],best:[5,3,2]},{far:3.4,top:1.45,most:[80,36,24],best:[14,6,5]}],WIDE=[1,1.35,1.35];
+const LOW=[{far:2,top:0,most:[0,10,8],best:[0,0,0]},{far:2.5,top:.95,most:[36,16,12],best:[5,3,2]},{far:3.4,top:1.45,most:[140,44,24],best:[24,8,5]}],WIDE=[1,1.35,1.35];
 const HOLES='float holes(){vec2 q=mod(floor(gl_FragCoord.xy),4.);return fract((q.x*5.+q.y*3.+floor(q.x*.5)*2.+floor(q.y*.5)*7.)/16.)+.03;}\n';
 
 /* ---------- cutting shapes ----------
@@ -351,7 +351,7 @@ class Upclose{
   // which plants are in reach. The beds know what's growing in every square, so only the squares around the camera get asked
   plants(cam){const tr=this.tr,L=this.low,Q=LOW[Math.min(2,tr.q.grass|0)],c=cam.position,F=tr.lens(cam,.12).planes,slack=.35,G=[0,1,2].map(i=>({far:Q.far*WIDE[i]+slack,top:App.eyes&&Q.top&&tr.q.wood?Q.top*WIDE[i]+slack:0,l:[]}));for(const l of L)for(const o of l.o)o.count=0;
     const ask=(l,m,b,k)=>{const g=G[l.i],x=m[b+12],y=m[b+13]+m[b+5]*RISE,z=m[b+14],s=Math.hypot(m[b],m[b+1],m[b+2]);if(s<1e-3)return;const d=Math.hypot(x-c.x,y-c.y,z-c.z)/(l.i===2?clamp(s*3.2,.15,1):1);if(d>g.far)return;for(let f=0;f<4;f++){const N=F[f].normal;if(N.x*x+N.y*y+N.z*z+F[f].constant<-.5*s-.1)return}g.l.push({l,m,b,d,k})};
-    const B=tr.plan,q=.62,W=tr.side,r=Math.ceil(G[1].far/q)+1,ci=Math.floor(c.x/q)-B.i0,cj=Math.floor(c.z/q)-B.j0;for(let j=Math.max(0,cj-r);j<=Math.min(W-1,cj+r);j++)for(let i=Math.max(0,ci-r);i<=Math.min(W-1,ci+r);i++){const v=B.grid[i+j*W];if(v>=0)ask(L[v>>20],B.m[v>>20],(v&0xfffff)*16)}
+    const B=tr.plan,q=.62,W=tr.side,r=Math.ceil(G[1].far/q)+1,ci=Math.floor(c.x/q)-B.i0,cj=Math.floor(c.z/q)-B.j0;for(let j=Math.max(0,cj-r);j<=Math.min(W-1,cj+r);j++)for(let i=Math.max(0,ci-r);i<=Math.min(W-1,ci+r);i++)for(let e=0,g=(i+j*W)*tr.lay;e<tr.lay;e++){const v=B.grid[g+e];if(v>=0)ask(L[v>>20],B.m[v>>20],(v&0xfffff)*16)}
     for(const l of L)if(l.brush){const o=l.src,a=o.instanceMatrix.array;for(let i=0;i<o.count;i++)ask(l,a,i*16,i*3)}
     G.forEach((g,i)=>{g.l.sort((a,b)=>a.d-b.d);const most=Q.most[i],best=Q.best[i],lim=g.l.length>most?Math.min(g.far,g.l[most].d):g.far,near=g.l.filter(p=>p.d<g.top),top=near.length>best?near[best].d:g.top;this.reach[i].value.set(Math.max(.01,lim-slack),SOFT,Math.max(0,top-slack),SOFT);
       for(const p of g.l){if(p.d>=lim)break;const M=p.m,b=p.b,w=tr.w;w.ground(M[b+12],M[b+14]);const gx=clamp(w.gx||0,-1.2,1.2)/(M[b+5]||1),gz=clamp(w.gz||0,-1.2,1.2)/(M[b+5]||1);for(const k of p.d<top?[0,1]:[0]){const o=p.l.o[k],n=o.count;if(n>=o.instanceMatrix.count)continue;for(let e=0;e<16;e++)o.instanceMatrix.array[n*16+e]=M[b+e];o.lean.array[n*2]=gx*M[b]+gz*M[b+2];o.lean.array[n*2+1]=gx*M[b+8]+gz*M[b+10];if(p.l.tint)for(let e=0;e<3;e++)o.instanceColor.array[n*3+e]=p.l.src.instanceColor.array[p.k+e];o.count=n+1}}});
