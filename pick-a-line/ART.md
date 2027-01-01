@@ -115,14 +115,24 @@ It should not look like *Over the Hill*: no bright cyan skies, no oversized blac
 - Keep it cheap: each of these is one draw and it's off when there's none of it around. Cloud shadows are a few waves worked out on the spot, no picture to look up, and they're left out completely on Low. Less motion turns off the gusts and the lightning. `node dev/wild.mjs` checks it.
 - Trap: don't write a smoothstep with the bigger number first. It works here, and a phone's allowed to do anything it wants with it.
 
+## Trees
+
+- Corin picked every one of these off a page of them: feathered Douglas firs, hemlocks and ponderosas, subalpine firs and junipers the way they really grow, and dead ones hung with lichen. They're all drawn in `boughs.js`, and whatever puts a tree on the screen gets it from there (`Boughs.shape`).
+- There are three of each. On High, everything within 100 feet has every finger of every bough on it, from 900 triangles for a dead one to 4,400 for a subalpine fir. Out to about 200 feet it's a few hundred, and past that it's around a hundred that still have the right outline and a trunk you can see. Max goes farther with all of them, and a photo keeps the full ones out to 300 feet.
+- Still cut paper: flat leaves with a fold down the middle and a jagged edge, light on top, dark underneath, and a dark middle you can't quite see through. No pictures of branches, and nothing round.
+- In Open country a tree keeps its own shape out to 460 feet on High. Past that they're all one plain cone, because there are thousands.
+- Shadows come off the old plain trees (`treeGeo` and `juniperGeo` in `art.js`). You can't tell on the ground, and thick woods would cost about 65,000 triangles more without that.
+- No lichen where it's burned. A dead tree there is bare.
+- Which way a triangle's wound shows, because the back of a leaf is painted half as bright. Get one the wrong way around and it goes dark.
+
 ## Up close
 
-- From the road a tree is folded slabs on a plain pole, and that's all it needs to be. From about 35 feet on in it grows. The slabs part into twigs and draw back until there's just a dark underside, the dark middle shrinks down to a trunk, and the trunk raises its bark: orange plates on a ponderosa, long furrows on a fir, a split silver pole on a dead one. From 16 feet or so each twig frays into a spray with a crease down it. Right up against it, the sprays grow needles. Grass, ferns, brush, sage, stones, boulders, ledges and dirt have finer cuts too, a few steps from the camera.
+- From the road a bough is a few flat, folded fingers, and that's all it needs to be. From about 35 feet on in it grows. Every finger comes apart into twigs that start out lying right where it lay, the dark middle shrinks down to a trunk, and the trunk raises its bark: orange plates on a ponderosa, long furrows on a fir, a split silver pole on a dead one. From 16 feet or so each twig frays into a spray with a crease down it. Right up against it, the sprays grow needles. Grass, ferns, brush, sage, stones, boulders, ledges and dirt have finer cuts too, a few steps from the camera.
 - Nothing on a tree swaps. Every step starts out as exactly the picture the last one left and grows from there, and it takes its time: no one foot of the walk in should do more than about a fifth of it. That goes for color as much as shape. A trunk can't turn into one with more sides, so the better one comes up through the old one from inside.
 - More shapes, not more texture. It's still flat faces you can count, in the same colors and the same light. When something changes over you shouldn't be able to say what changed, only that there's more to look at.
 - Dots are for things that are small, or that change over inside a step or two: plants, stones, the ground, and a tree clearing out from in front of your rig. The plain one leaves exactly the dots the fine one fills, so there's never a gap (`HOLES` in `upclose.js`). Stretched out over thirty feet they look like a screen door, so anything that has to change slowly should grow instead.
 - Only so many trees get to grow at once, 4 of them on Low and 20 on Max, and the finer sprays go by the bough. Any more than that around you and the line comes in closer until they fit, so the thickest woods there are cost what they're allowed to and no more (`WOOD` and `LOW`). The lines ease in and out, so turning to look at a thicker patch doesn't make everything shrink back. The closest step is only for when you're on foot or flying, and it's one or two trees' worth.
-- The one that grows is made out of the plain one, triangle by triangle, in the order `firGeo` and the rest of them in `art.js` lay them down. Change how one of those is put together and `between` in `upclose.js` has to hear about it.
+- The one that grows is made out of the plain one, bough by bough. `Boughs.draw` writes down where it put every finger, limb and beard (`parts`), and `between` in `upclose.js` builds from that, so moving a bough takes care of itself. A new kind of part has to be added in both.
 - A drive should cost next to nothing. With nothing near, nothing more gets drawn, and boulders, ledges and dirt are cut finer in the ground's own paint, so they never add a thing. `node dev/upclose.mjs` checks all of this.
 
 ## Whoever's driving
@@ -251,7 +261,8 @@ About how many triangles: a load 700 to 3,500, a trailer's body 9 to 11,000 with
 | Hours of the day, and what each map does to the light | `MOODS`, `PLACES` in `art.js` |
 | Sky, clouds, mountains, sun, haze | `makeSky`, `hills`, `makeLight` in `art.js` |
 | What only Ultra has: haze in the low ground, sun through the needles, sky on the water. More of the same place, never a filter over it | `FINE` in `art.js`, `dew` and `creekMesh` in `trail.js` |
-| Trees, brush, grass, rocks, logs | the `...Geo` functions in `art.js` |
+| Trees | `boughs.js`, and the plain ones that only throw shadows in `art.js` |
+| Brush, grass, rocks, logs | the `...Geo` functions in `art.js` |
 | Rigs, paint, dirt | `rigview.js`, and the shape of each kind of truck in `shapes.js` and `bodies.js` |
 | What holds a rig together | `bolts.js` |
 | People, machines, cabins, buses, mines and tanks | `things.js` |

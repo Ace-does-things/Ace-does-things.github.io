@@ -1,10 +1,10 @@
 {
  "woods": {
-  "Low": {"draws": 74,"tris": 203000,"mb": 248,"garbage": 1430000},
-  "Medium": {"draws": 104,"tris": 368000,"mb": 283,"garbage": 1440000},
-  "High": {"draws": 127,"tris": 530000,"mb": 301,"garbage": 1110000},
-  "Max": {"draws": 132,"tris": 766000,"mb": 305,"garbage": 990000},
-  "Ultra": {"draws": 134,"tris": 915000,"mb": 330,"garbage": 980000}
+  "Low": {"draws": 74,"tris": 275000,"mb": 248,"garbage": 1430000},
+  "Medium": {"draws": 104,"tris": 520000,"mb": 283,"garbage": 1440000},
+  "High": {"draws": 127,"tris": 768000,"mb": 301,"garbage": 1110000},
+  "Max": {"draws": 132,"tris": 1120000,"mb": 305,"garbage": 990000},
+  "Ultra": {"draws": 134,"tris": 1225000,"mb": 330,"garbage": 980000}
  },
  "rock": {
   "Low": {"draws": 43,"tris": 108000,"mb": 159,"garbage": 990000},
@@ -14,39 +14,39 @@
   "Ultra": {"draws": 73,"tris": 355000,"mb": 251,"garbage": 850000}
  },
  "snow": {
-  "Low": {"draws": 54,"tris": 112000,"mb": 162,"garbage": 1000000},
-  "Medium": {"draws": 74,"tris": 220000,"mb": 211,"garbage": 870000},
-  "High": {"draws": 85,"tris": 290000,"mb": 228,"garbage": 810000},
-  "Max": {"draws": 92,"tris": 410000,"mb": 230,"garbage": 660000},
-  "Ultra": {"draws": 93,"tris": 442000,"mb": 253,"garbage": 680000}
+  "Low": {"draws": 54,"tris": 178000,"mb": 162,"garbage": 1000000},
+  "Medium": {"draws": 74,"tris": 323000,"mb": 211,"garbage": 870000},
+  "High": {"draws": 85,"tris": 448000,"mb": 228,"garbage": 810000},
+  "Max": {"draws": 92,"tris": 683000,"mb": 230,"garbage": 660000},
+  "Ultra": {"draws": 93,"tris": 708000,"mb": 253,"garbage": 680000}
  },
  "night": {
-  "Low": {"draws": 59,"tris": 127000,"mb": 166,"garbage": 1010000},
-  "Medium": {"draws": 82,"tris": 222000,"mb": 223,"garbage": 820000},
-  "High": {"draws": 93,"tris": 333000,"mb": 240,"garbage": 770000},
-  "Max": {"draws": 99,"tris": 439000,"mb": 242,"garbage": 710000},
-  "Ultra": {"draws": 100,"tris": 486000,"mb": 265,"garbage": 720000}
+  "Low": {"draws": 59,"tris": 182000,"mb": 166,"garbage": 1010000},
+  "Medium": {"draws": 82,"tris": 292000,"mb": 223,"garbage": 820000},
+  "High": {"draws": 93,"tris": 451000,"mb": 240,"garbage": 770000},
+  "Max": {"draws": 99,"tris": 670000,"mb": 242,"garbage": 710000},
+  "Ultra": {"draws": 100,"tris": 710000,"mb": 265,"garbage": 720000}
  },
  "fire": {
-  "Low": {"draws": 80,"tris": 216000,"mb": 266,"garbage": 1140000},
-  "Medium": {"draws": 100,"tris": 347000,"mb": 293,"garbage": 960000},
-  "High": {"draws": 113,"tris": 516000,"mb": 310,"garbage": 980000},
-  "Max": {"draws": 120,"tris": 877000,"mb": 314,"garbage": 890000},
-  "Ultra": {"draws": 121,"tris": 1004000,"mb": 337,"garbage": 890000}
+  "Low": {"draws": 80,"tris": 339000,"mb": 266,"garbage": 1140000},
+  "Medium": {"draws": 100,"tris": 523000,"mb": 293,"garbage": 960000},
+  "High": {"draws": 113,"tris": 892000,"mb": 310,"garbage": 980000},
+  "Max": {"draws": 120,"tris": 1359000,"mb": 314,"garbage": 890000},
+  "Ultra": {"draws": 121,"tris": 1488000,"mb": 337,"garbage": 890000}
  },
  "cab": {
-  "Low": {"draws": 62,"tris": 135000,"mb": 171,"garbage": 1030000},
-  "Medium": {"draws": 83,"tris": 229000,"mb": 224,"garbage": 910000},
-  "High": {"draws": 97,"tris": 334000,"mb": 242,"garbage": 790000},
-  "Max": {"draws": 103,"tris": 459000,"mb": 244,"garbage": 780000},
-  "Ultra": {"draws": 109,"tris": 557000,"mb": 267,"garbage": 780000}
+  "Low": {"draws": 62,"tris": 202000,"mb": 171,"garbage": 1030000},
+  "Medium": {"draws": 83,"tris": 305000,"mb": 224,"garbage": 910000},
+  "High": {"draws": 97,"tris": 455000,"mb": 242,"garbage": 790000},
+  "Max": {"draws": 103,"tris": 738000,"mb": 244,"garbage": 780000},
+  "Ultra": {"draws": 109,"tris": 828000,"mb": 267,"garbage": 780000}
  },
  "garage": {
-  "Low": {"draws": 37,"tris": 309000,"mb": 57,"garbage": 700000},
-  "Medium": {"draws": 59,"tris": 459000,"mb": 86,"garbage": 520000},
-  "High": {"draws": 59,"tris": 459000,"mb": 103,"garbage": 520000},
-  "Max": {"draws": 59,"tris": 459000,"mb": 103,"garbage": 490000},
-  "Ultra": {"draws": 59,"tris": 459000,"mb": 122,"garbage": 520000}
+  "Low": {"draws": 37,"tris": 395000,"mb": 57,"garbage": 700000},
+  "Medium": {"draws": 59,"tris": 545000,"mb": 86,"garbage": 520000},
+  "High": {"draws": 59,"tris": 545000,"mb": 103,"garbage": 520000},
+  "Max": {"draws": 59,"tris": 545000,"mb": 103,"garbage": 490000},
+  "Ultra": {"draws": 59,"tris": 545000,"mb": 122,"garbage": 520000}
  },
  "bench": {
   "Low": {"draws": 100,"tris": 286000,"mb": 57,"garbage": 750000},
