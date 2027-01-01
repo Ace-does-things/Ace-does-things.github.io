@@ -207,6 +207,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/joined.mjs` | Every truck and every trailer, drawn as one shape (joined.js) and drawn in pieces, laid on top of each other. They have to come out the same. |
 | `dev/keep.mjs` | close the game in the middle of a job, open it again, and see if anything's different. The robot plays each job once and keeps copies of the save along the way. |
 | `dev/lab.mjs` | the dev screen: the lock, every button on every page of it, and that your own save comes back. node dev/lab.mjs [DIR] |
+| `dev/lamps.mjs` | the light switches in Truck setup: night, day, out of the truck, a job, a camping trip, broken lamps, and nothing for the chip to redo. |
 | `dev/land.mjs` | node dev/land.mjs OUT.png "maporseedorhour" "js" ... out in the real country with a camera that goes anywhere. Each js gives back {x,z,yaw,r,pitch,h}: look at that spot from r meters away. |
 | `dev/layers.mjs` | What the browser stacks up to make the screen while you drive. |
 | `dev/lens.mjs` | the lens (lens.js): the sun flares when you can see it, a tree or shade puts it out, it survives every change of quality, and off means off. node dev/lens.mjs [DIR] under a minute |

@@ -47,7 +47,7 @@ const Trek={
     t.put=(t.put||0)+dt;t.turn=(t.turn||0)+dt;if(t.put>=(z?.05:.4)){const turn=t.turn>=(z?.05:1.6);t.put=0;if(turn)t.turn=0;this.put(turn);if(Math.abs(this.s.T-t.env)>.5)this.shine()}
     // the hills' own shade is slow to work out, so it follows a couple of degrees behind
     if(!T.shading){const b=T.baked,L=T.L;if(!b)T.baked=[L.el,L.az];else if(Math.abs(L.el-b[0])+Math.abs(L.az-b[1])*Math.cos(L.el*DEG)>2.2)T.shading=T.turned([L.el,L.az])}
-    if((t.lamp=(t.lamp||0)-dt)<=0){t.lamp=.15;/* nobody leaves their headlights on at camp */const camp=this.asleep||Foot.on&&Camp.warm();this.off__=clamp((this.off__||0)+(camp?.12:-.25),0,1);App.lamps(this.dark()*(1-this.off__))}},
+    if((t.lamp=(t.lamp||0)-dt)<=0){t.lamp=.15;/* nobody leaves their headlights on at camp */const camp=this.asleep||Foot.on&&Camp.warm();this.off__=clamp((this.off__||0)+(camp?.12:-.25),0,1);/* unless you've said what you want */const d=this.dark();App.lamps(App.lights.run==='on'?1:d*(1-this.off__),0,d)}},
 
   /* ---------- the clock ---------- */
   time(secs){const s=this.s,z=this.asleep,h0=this.h,T0=s.T,k=z||Camp.sit?1:s.over?0:Foot.on?this.WALK:this.PACE,dh=secs*k/3600;s.T+=dh;Camp.hours=this.h;if(s.over){if(Camp.sit&&h0<6&&this.h>=6)Camp.up('Morning.');return}

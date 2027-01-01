@@ -150,7 +150,7 @@ class Country{
       const at=s=>{let i=1;while(i<P.length-1&&P[i].s<s)i++;const a=P[i-1],b=P[i],t=(s-a.s)/(b.s-a.s||1);return{x:lerp(a.x,b.x,t),z:lerp(a.z,b.z,t),y:lerp(a.y,b.y,t),i}},clear=(s,g)=>s>g&&s<r.len-g&&(!r.tied||this.free(r,s))&&!r.hits.some(h=>Math.abs(h.s-s)<g),many=(per,f)=>{for(let q=0,n=Math.floor(r.len/per+R());q<n;q++){const s=14+R()*(r.len-28);if(clear(s,13))f(s,at(s))}};
       if(r.faint)many(560,(s,p)=>add('log',s,{a:.14+.10*R(),k:(R()-.5)*.8,x:p.x,z:p.z}));else{
       if(r.kind==='rough')many(170,(s,p)=>add('mud',s,{a:.1+.2*R(),b:2.4+3*R(),x:p.x,z:p.z}));
-      if(r.kind==='old'){if(!this.atlas)add('berm',Math.min(11,r.len*.2),{a:.5+.35*R(),b:1.35,x:at(9).x,z:at(9).z});for(let s=34+R()*20;s<r.len-20;s+=38+R()*24)if(clear(s,7))add('bar',s,{a:.24+.14*R(),k:R()<.5?.5:-.5});many(150,(s,p)=>add('log',s,{a:.13+.17*R()*R()+.05*R(),k:(R()-.5)*.9,x:p.x,z:p.z}));many(520,(s,p)=>{if(L.slope(p.x,p.z)>.3)add('slide',s,{b:5+5*R(),x:p.x,z:p.z})})}
+      if(r.kind==='old'){if(!this.atlas)add('berm',Math.min(11,r.len*.2),{a:.5+.35*R(),b:1.35,x:at(9).x,z:at(9).z});for(let s=34+R()*20;s<r.len-20;s+=38+R()*24)if(clear(s,7))add('bar',s,{a:Math.min(this.brief.bars||1,.24+.14*R()),k:R()<.5?.5:-.5});many(150,(s,p)=>add('log',s,{a:.13+.17*R()*R()+.05*R(),k:(R()-.5)*.9,x:p.x,z:p.z}));many(520,(s,p)=>{if(L.slope(p.x,p.z)>.3)add('slide',s,{b:5+5*R(),x:p.x,z:p.z})})}
       if(r.kind==='rough')many(620,(s,p)=>{if(L.slope(p.x,p.z)>.34)add('slide',s,{b:4+3*R(),x:p.x,z:p.z})});
       if(r.kind==='jeep'){many(75,(s,p)=>add('ledge',s,{a:.18+.26*R(),b:4+4*R(),k:(R()-.5)*.7,x:p.x,z:p.z}));many(110,(s,p)=>add('garden',s,{b:5+6*R(),x:p.x,z:p.z}));many(260,(s,p)=>add('log',s,{a:.13+.12*R(),k:(R()-.5)*.8,x:p.x,z:p.z}))}}
       r.hits.sort((a,b)=>a.s-b.s);
