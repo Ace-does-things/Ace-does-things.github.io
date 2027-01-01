@@ -5,6 +5,7 @@ const Flame={
   N:26,S:90,M:40,
   // soft cards that face you but stay upright: the flame, the smoke and the glow are all these
   quad(n){const g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([-1,0,0,1,0,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);const a=new T.InstancedBufferAttribute(new Float32Array(n*4),4),b=new T.InstancedBufferAttribute(new Float32Array(n*4),4);a.setUsage(T.DynamicDrawUsage);b.setUsage(T.DynamicDrawUsage);g.setAttribute('a',a);g.setAttribute('b',b);g.instanceCount=0;return{g,a,b}},
+  // open country slides everything it draws back toward zero, so where a card is has to go through modelMatrix like anything else, or it's drawn miles off
   card(q,vs,fs,u){const m=new T.ShaderMaterial({transparent:true,depthWrite:false,premultipliedAlpha:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,side:T.DoubleSide,uniforms:u,vertexShader:vs,fragmentShader:`${fs}
 gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>
@@ -14,7 +15,7 @@ gl_FragColor=vec4(gl_FragColor.rgb*a,o);}`}),o=new T.Mesh(q.g,m);o.frustumCulled
   // one shared clock, so they all move on the same time
   U:{t:{value:0},lean:{value:null}},
   flames(){const q=this.quad(this.N),u={t:this.U.t,lean:this.U.lean,soot:{value:0}};const o=this.card(q,`attribute vec4 a,b;uniform vec3 lean;uniform float t;varying vec2 q;varying vec4 v;void main(){q=position.xy;v=b;vec3 r=normalize(vec3(viewMatrix[0][0],0.,viewMatrix[2][0]));float y=position.y;
-vec3 w=a.xyz+r*position.x*b.x+vec3(0.,y*b.y,0.)+lean*y*y*b.y+r*sin(t*2.3+a.w*7.+y*3.)*b.x*.18*y;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+vec3 w=(modelMatrix*vec4(a.xyz,1.)).xyz+r*position.x*b.x+vec3(0.,y*b.y,0.)+lean*y*y*b.y+r*sin(t*2.3+a.w*7.+y*3.)*b.x*.18*y;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
       `uniform float t,soot;varying vec2 q;varying vec4 v;${this.NOISE}void main(){float y=q.y,s=v.w,up=t*(2.6+.5*fract(s*.37));
 float n1=ns(vec2(q.x*1.7+s,y*2.6-up)),n2=ns(vec2(q.x*4.1-s*2.,y*5.5-up*1.9)),n3=ns(vec2(q.x*9.+s,y*11.-up*3.3));
 float x=q.x+(n1-.5)*1.15*(y+.15)+(n2-.5)*.45*y;
@@ -26,9 +27,9 @@ float core=heat*(1.-smoothstep(.05,.62,y))*(1.-smoothstep(.1,.75,abs(x)));
 vec3 c=mix(vec3(.55,.045,.004),vec3(1.,.27,.018),smoothstep(.08,.55,heat));c=mix(c,vec3(1.,.56,.09),smoothstep(.45,.95,heat)*(1.-y*.6));c=mix(c,vec3(1.,.86,.46),smoothstep(.45,.95,core));
 c=mix(c,vec3(.12,.05,.03),soot*smoothstep(.3,.9,y));
 float a=clamp(heat*1.5,0.,1.)*v.z,o=a*(.58+.2*soot);c*=1.02+.55*core;`,u);o.renderOrder=6;return{...q,o,u}},
-  /* it catches the sun coming through the trees (sunup.js) */smoke(){const q=this.quad(this.M),u={t:this.U.t,dim:{value:1},air:{value:AIR},...Sunup.G};const o=this.card(q,`${Lens.SEEN}uniform vec4 beam;attribute vec4 a,b;varying vec2 q;varying vec4 v;varying vec3 su;void main(){su=vec3(0.);if(beam.w>.02){float s=max(dot(normalize(a.xyz-cameraPosition),air[0].xyz),0.);su=beam.rgb*beam.w*sunny(a.xyz)*hill(a.xz)*(.25+1.3*s*s*s*s);}q=vec2(position.x,position.y*2.-1.);v=b;vec4 c=viewMatrix*vec4(a.xyz,1.);float s=sin(a.w),k=cos(a.w);c.xy+=mat2(k,s,-s,k)*q*b.x;gl_Position=projectionMatrix*c;}`,
+  /* it catches the sun coming through the trees (sunup.js) */smoke(){const q=this.quad(this.M),u={t:this.U.t,dim:{value:1},air:{value:AIR},...Sunup.G};const o=this.card(q,`${Lens.SEEN}uniform vec4 beam;attribute vec4 a,b;varying vec2 q;varying vec4 v;varying vec3 su;void main(){su=vec3(0.);vec3 w=(modelMatrix*vec4(a.xyz,1.)).xyz;if(beam.w>.02){float s=max(dot(normalize(w-cameraPosition),air[0].xyz),0.);su=beam.rgb*beam.w*sunny(w)*hill(w.xz)*(.25+1.3*s*s*s*s);}q=vec2(position.x,position.y*2.-1.);v=b;vec4 c=viewMatrix*vec4(w,1.);float s=sin(a.w),k=cos(a.w);c.xy+=mat2(k,s,-s,k)*q*b.x;gl_Position=projectionMatrix*c;}`,
       `uniform float dim;varying vec2 q;varying vec4 v;varying vec3 su;${this.NOISE}void main(){float d=length(q)+(ns(q*2.3+v.w)-.5)*.75+(ns(q*5.-v.w)-.5)*.3;if(d>1.)discard;float a=smoothstep(1.,.2,d)*v.y,o=a;vec3 c=mix(vec3(.19,.17,.155),vec3(.62,.62,.61),v.z)*dim+su*(.35+.65*v.z);`,u);o.renderOrder=5;return{...q,o,u}},
-  glow(){const q=this.quad(1),u={t:this.U.t};const o=this.card(q,`attribute vec4 a,b;varying vec2 q;varying vec4 v;void main(){q=vec2(position.x,position.y*2.-1.);v=b;vec4 c=viewMatrix*vec4(a.xyz,1.);c.xy+=q*b.x;c.z+=.35;gl_Position=projectionMatrix*c;}`,
+  glow(){const q=this.quad(1),u={t:this.U.t};const o=this.card(q,`attribute vec4 a,b;varying vec2 q;varying vec4 v;void main(){q=vec2(position.x,position.y*2.-1.);v=b;vec4 c=modelViewMatrix*vec4(a.xyz,1.);c.xy+=q*b.x;c.z+=.35;gl_Position=projectionMatrix*c;}`,
       `varying vec2 q;varying vec4 v;void main(){float d=length(q);float a=pow(max(0.,1.-d),2.4)*v.y,o=0.;vec3 c=vec3(1.,.36,.075);`,u);o.renderOrder=7;return{...q,o,u}},
   sparks(){const g=new T.BufferGeometry(),p=new T.BufferAttribute(new Float32Array(this.S*3),3),c=new T.BufferAttribute(new Float32Array(this.S*3),3);p.setUsage(T.DynamicDrawUsage);c.setUsage(T.DynamicDrawUsage);g.setAttribute('position',p);g.setAttribute('color',c);
     const o=new T.Points(g,new T.PointsMaterial({size:.022,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,fog:false}));o.frustumCulled=false;o.renderOrder=8;return{g,p,c,o,l:Array.from({length:this.S},()=>({t:0,life:0,x:0,y:-99,z:0,vx:0,vy:0,vz:0})),n:0,owe:0}},
