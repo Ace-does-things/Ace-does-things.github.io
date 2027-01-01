@@ -88,6 +88,8 @@ const JOBS=[
 
 {id:'overdue',ch:1,firm:'rescue',title:'Overdue',sheet:14,hour:'evening.fog',at:16*60+20,pay:240,
   line:'Two people, one car, a road that closed in 1991.',art:'fog',
+  /* a station wagon got up this road on Tuesday, and somebody with a hurt back comes down it slowly. Any taller than this and a stock Cherokee going slow ends up sitting on one with its tires in the air */
+  land:{bars:.25},
   about:'Ed and Ruth Sorley went for a drive on Tuesday. It’s Wednesday. Nell has one tire track going past the berm on 1431G, a road that closed in 1991. It’ll freeze tonight. Find them, and bring them back easy.',
   steps:['Follow the tire track to 1431G, the old closed road','Drive in and look for their car. Listen for a horn','Get Ed and Ruth into the truck','Bring them down slow. Every hard bump costs you'],
   known:['One track, going in','Fog now, freezing after dark'],unknown:'How far they got.',lent:['litter'],wants:['aid','strap','bedroll'],bring:'First aid. A strap. Something warm.',miles:'Over a mile in',feet:'About 400 ft up',
