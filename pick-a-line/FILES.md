@@ -241,6 +241,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/reverse.mjs` | when does the brake mean back up? Every way you'd press it: hung up, rocking, coming to a stop, coasting to one, stalled on a climb, easing down one, winching. |
 | `dev/revs.mjs` | what over-revving does. No picture: a stock Cherokee and a few you could build, on a flat place and a steep one. node dev/revs.mjs |
 | `dev/roads.mjs` | does every bridge meet its road, every road the one it runs into, and is there a wall across any of them, on all forty sheets, June's six up high and a handful of other words? |
+| `dev/picks.mjs` | finding your way around the benches: a long list starts with the one you've got, a choice that changes something else says so and can be undone right there, and the weather in Pause has room between the names. |
 | `dev/room.mjs` | the engine room, on a pretend phone: open it, change things, dyno it for real, hear it, save it, drive it, and buy one in the campaign. node dev/room.mjs [DIR]. ONLY=room, none or camp does one part |
 | `dev/same.mjs` | Drives the same drives with the physics as it is now and the physics as it was, and wants the same numbers to the last digit. No browser. node dev/same.mjs [what to compare with, a commit or a branch. |
 | `dev/saves.mjs` | saves that follow the account: two pretend devices, one pretend server. SHOTS=DIR saves pictures. node dev/saves.mjs [DIR] |
@@ -276,6 +277,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/voices.mjs` | do people talk when they should? node dev/voices.mjs The website copy on a pretend iPhone: the opening scene, a job's radio, pausing, a missing clip and no signal |
 | `dev/wall.mjs` | node dev/wall.mjs draws all forty 1986 sheets small, the way they look before anybody's been out there, onto one picture for the wall in June's office: pics/wall.webp Eight across and five down, in order. |
 | `dev/water.mjs` | deep water, checked against people who put real trucks in it: what floats, what the current does, how long it takes to fill, what stops a motor. |
+| `dev/update.mjs` | Check for update, in settings: up to date, couldn't check, and a new one that comes down and goes in. |
 | `dev/weak.mjs` | what gives out first, on every bench but the motor's (dev/room.mjs has that one): does the line say it, does the tag point at it, does the right part light up, does pressing it take you where it says, and does… |
 | `dev/which.mjs` | which truck you take on a job: the last one, another one, one you change first, or a new one. node dev/which.mjs [DIR] |
 | `dev/wild.mjs` | everything alive out there (wild.js): stars and the moon, cloud shadows, gusts and leaves, birds, elk, fireflies, dust devils, far off lightning. |
