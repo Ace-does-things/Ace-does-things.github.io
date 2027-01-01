@@ -210,7 +210,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/lab.mjs` | the dev screen: the lock, every button on every page of it, and that your own save comes back. node dev/lab.mjs [DIR] |
 | `dev/land.mjs` | node dev/land.mjs OUT.png "maporseedorhour" "js" ... out in the real country with a camera that goes anywhere. Each js gives back {x,z,yaw,r,pitch,h}: look at that spot from r meters away. |
 | `dev/layers.mjs` | What the browser stacks up to make the screen while you drive. |
-| `dev/lens.mjs` | the lens (lens.js): the sun flares when you can see it, a tree or shade puts it out, it survives every change of quality, and off means off. node dev/lens.mjs [DIR] under a minute |
+| `dev/lens.mjs` | the lens (lens.js): the sun flares when you can see it, a tree, shade or a far hill puts it out, it survives every change of quality, and off means off. node dev/lens.mjs [DIR] under a minute |
 | `dev/lights.mjs` | the game in a Mac's Dock: nothing you press sits under the window's own three buttons, and nothing moves anywhere else. node dev/lights.mjs |
 | `dev/lines.js` | lines across open ground for the test robot. Nobody playing ever sees one. The first spot on each is on a road |
 | `dev/listen.mjs` | node dev/listen.mjs OUT.wav SECONDS "setup js" "js run every frame, t is seconds" what the game actually plays, recorded without speakers. SOLO=worldorskyormusorui to hear one part. Prints loudness as it goes |

@@ -84,7 +84,7 @@ It should not look like *Over the Hill*: no bright cyan skies, no oversized blac
 ## The camera
 
 - The game is a handmade place, filmed with a real camera. So the place never changes, and the lens in front of it is what's real: sun spilling in from the edge of the picture, a few faint six sided ghosts, dust on the glass, corners a shade dark, and specks floating where the sun comes down (`lens.js`).
-- Whatever's between you and the sun puts it out: a tree, a hill, the roof of the cab. Clouds, rain and night don't have any of it.
+- Whatever's between you and the sun puts it out: a tree, a hill, the roof of the cab. The shadow picture knows what's close, and `open` in `lens.js` walks out to the skyline for the rest. The white of the sun and its rays are drawn behind the land, so they never lie on top of a ridge. Clouds, rain and night don't have any of it.
 - Colors for the ghosts come out of the palette, and you should have to look for them. If you notice the lens before the truck, it's too much.
 - It has to stay cheap. No blur, no second pass, nothing read back off the screen. Two draws and one line of math. Settings, Graphics, Lens turns it off. `node dev/lens.mjs` checks it.
 
