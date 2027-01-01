@@ -207,6 +207,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/heave.mjs` | does the ground coming up under a parked truck throw it? Parks one in washouts, on berms and on logs, does the digging the way you would from the Get out menu, and drops a tree and a slide on it too. |
 | `dev/helpers.js` | things the test pictures need: park the rig part way up the line, let it settle, draw a frame |
 | `dev/high.mjs` | chapter three. node dev/high.mjs the story of all six jobs, both ways through each choice. The truck gets put down where it's headed, so nothing's driven node dev/high.mjs cache,board just those. |
+| `dev/pace.mjs` | The clock in the drive loop (`PACE` in game.js) against pretend phones: a hiccup doesn't leave it stuck at thirty frames a second, and a busy phone doesn't get slower. No browser, a few seconds. |
 | `dev/hitch.mjs` | Which frames of a drive take too long, and what they were doing. It drives a road by itself and lists the slow ones, longest first, with what each part took and what ran the most. |
 | `dev/inclaude.mjs` | node dev/inclaude.mjs the same files the way they run inside Claude: saved data, asking Claude for a rig, keys on a desktop |
 | `dev/joined.mjs` | Every truck and every trailer, drawn as one shape (joined.js) and drawn in pieces, laid on top of each other. They have to come out the same. |
