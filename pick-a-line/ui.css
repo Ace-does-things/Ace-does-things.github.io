@@ -38,8 +38,9 @@ button,select,input,textarea{font:inherit;color:inherit}
 :is(button,select,input,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--ink);outline-offset:2px}:is(button,select,summary,[tabindex]):focus-visible:not(:where(.tabbing *)){outline:none}
 /* under 16px, iPhones zoom the whole page when you tap into a box */
 @media(pointer:coarse){input,select,textarea{font-size:16px!important}}
-/* on the home screen, iPhones report a window that stops short of the glass, more so after the keyboard has been up. 100vh is the real thing */
-@media(display-mode:standalone),(display-mode:fullscreen){.app :is(#view,#garage,#hud,.veil,#title,#loading){bottom:auto;height:100vh}}
+/* on the home screen, iPhones report a window that stops short of the glass, more so after the keyboard has been up. 100vh is the real thing.
+   Touch screens only: in a Mac's Dock it's the other way around, 100vh can come out taller than the window by the height of a title bar, and the row of trucks hangs off the bottom */
+@media(display-mode:standalone) and (pointer:coarse),(display-mode:fullscreen) and (pointer:coarse){.app :is(#view,#garage,#hud,.veil,#title,#loading){bottom:auto;height:100vh}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
 
 /* ---------- 2. pieces ---------- */
@@ -341,7 +342,7 @@ div.mount{border:1px solid var(--lo);border-radius:var(--r);background:var(--gla
 #film{position:fixed;inset:0;z-index:9;background:#0b0d0e;opacity:0;transition:opacity .42s;touch-action:manipulation;overflow:hidden}#film.in{opacity:1}#film video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .3s;pointer-events:none}#film.up video{opacity:1}
 #filmx{position:absolute;right:max(18px,var(--ir));bottom:max(14px,var(--ib));min-width:84px;min-height:48px;color:var(--ink);background:#14181a99;opacity:0;transition:opacity .35s;pointer-events:none}#film.ask #filmx,#filmx:focus-visible{opacity:1;pointer-events:auto}
 #filmw{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:3px;opacity:0;transition:opacity .3s}#film.wait #filmw{opacity:1}#filmw i{width:15px;height:6px;border-radius:1px;background:#394246}#filmw i.on{background:var(--amber)}
-@media(display-mode:standalone),(display-mode:fullscreen){.app #film{bottom:auto;height:100vh}}
+@media(display-mode:standalone) and (pointer:coarse),(display-mode:fullscreen) and (pointer:coarse){.app #film{bottom:auto;height:100vh}}
 /* whoever's talking has a tab with their name on it, standing up off the top of the box */
 #talk{position:fixed;inset:0;z-index:7;display:grid;align-content:end;padding:0 14px max(18px,env(safe-area-inset-bottom));cursor:pointer}#talk::before{content:"";position:absolute;inset:40% 0 0;background:linear-gradient(#14181a00,#14181ab3);pointer-events:none}
 #talk .panel{position:relative;width:min(620px,100%);margin:0 auto;padding:18px 20px 7px;min-height:158px;display:grid;grid-template-rows:1fr auto;gap:8px;border-radius:0 4px 4px 4px;box-shadow:inset 0 1px 0 var(--hi),inset 0 0 0 1px #e5d8bd14,0 14px 40px #0a0d0ea0}
