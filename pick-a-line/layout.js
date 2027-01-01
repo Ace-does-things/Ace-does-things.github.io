@@ -38,6 +38,8 @@ const Lay={
   offTrip(){if(this.up.trip){this.up.trip='';this.trip(false)}else App.toTitle()},
   toRigs(){if(this.up.trip)this.up.trip='';else this.up.garage='trip';this.trip(false)},
   // what's on a page comes up softly when you turn to it
+  // a long list of choices starts with the one you've got, so you never have to go looking for it. It's whatever you had when you got to the page, so nothing moves around under your finger
+  mine(body,same){if(!same)this.had=new Map();body.querySelectorAll('.cards').forEach(c=>{const on=c.querySelectorAll('[aria-pressed=true]'),k=c.previousElementSibling?.textContent;if(c.children.length<5||c.matches('.dots')||!this.had.has(k)&&on.length!==1)return;if(!this.had.has(k))this.had.set(k,on[0].getAttribute('aria-label'));const b=[...c.children].find(b=>b.getAttribute('aria-label')===this.had.get(k));if(b&&!b.disabled)c.prepend(b)})},
   soft(e){if(e.animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)e.animate([{opacity:.25},{opacity:1}],{duration:150,easing:'ease-out'})},
 
   /* ---------- where to ---------- */
