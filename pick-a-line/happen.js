@@ -101,7 +101,7 @@ Object.assign(Backcountry.prototype,{
       K.nooks(.05);const o=new T.Mesh(K.bake(new T.Matrix4()),this.propMat??=matte('#ffffff',{vertexColors:true,side:T.DoubleSide,envMapIntensity:.5}));o.position.set(x,y,z);o.rotation.y=yaw;o.castShadow=o.receiveShadow=true;g.add(o)});this.scene.add(g);w.ruts.v++},
   liftBoards(){if(this.planks_)this.scene.remove(this.planks_);this.planks_=null;this.w.planks=null;this.w.ruts.v++},
   // called every frame: carry on with whatever ground is being redone, and anything that's falling
-  tend(dt){if(this.jobs?.length&&!this.w.job){const t=performance.now();while(this.jobs.length&&performance.now()-t<3)if(this.jobs[0].next().done)this.jobs.shift()}
+  tend(dt){if(this.w.drains)for(const d of this.w.drains)d.tick(dt);if(this.jobs?.length&&!this.w.job){const t=performance.now();while(this.jobs.length&&performance.now()-t<3)if(this.jobs[0].next().done)this.jobs.shift()}
     for(const d of this.falls||[]){d.falling+=dt;const k=Math.min(1,d.falling/.9),e=k*k;d.mesh.position.y=d.y-e*d.drop;d.tip.rotation.x=e*.17;d.tip.rotation.z=e*.11}if(this.falls)this.falls=this.falls.filter(d=>d.falling<1);for(const g of this.going||[]){g.t+=dt;const k=Math.min(1,g.t/g.T);this.lean_(g.l,1.32*(1-Math.pow(k,3.1)));if(k>=1&&!g.done){g.done=1;g.then?.()}}if(this.going)this.going=this.going.filter(g=>!g.done);
     if(this.riseV&&this.riseV.value!==this.w.rise)this.riseV.value=this.w.rise;
     if(this.town&&this.town.on_<1){const m=this.town,q=Math.floor(m.on_*6);m.on_=Math.min(1,m.on_+dt/3.4);if(Math.floor(m.on_*6)!==q){m.geometry.setDrawRange(0,Math.ceil(Math.floor(m.on_*6)/6*130));Sound.play('note',{vol:.0})}}for(const l of this.lit_||[])if(l.blink){const on=Math.sin(this.t*2.6)>.2;l.intensity=on?l.power0:0;l.halo.visible=on}}
