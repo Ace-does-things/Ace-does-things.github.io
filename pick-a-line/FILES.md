@@ -149,6 +149,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `wild.js` | What's going on out there besides you: a real night sky, cloud shadows crossing the valleys, gusts of wind with leaves in them, fireflies, birds and elk, and peaks that go pink. Same rule as sunup.js. |
 | `snap.js` | Taking a picture. The drive stops where it is, you walk the camera around it, and then it draws that one moment again, slowly. A frame out driving gets a sixtieth of a second. |
 | `feats.js` | Achievements, and the stickers that come with them. Eight of them, one a secret. Each one's a thing you did out there, and it's a sticker you can put on any truck. |
+| `dig.js` | A plugged pipe, and what happens when you dig it out: the dirt comes out a shovel at a time, the water that was backed up behind it goes through, and it comes out the other side and runs off down the hill. |
 | `game.js` | The loop, cameras, controls, gauges and screens. The physics doesn't know any of this exists. |
 | `app.js` | What makes the page an app. It keeps itself on the phone so it opens with no signal, offers to sit on the home screen, keeps the screen awake while you drive, and swaps in a new version when you aren't in the… |
 | `mill.js` | Runs an engine. Each one was recorded at a handful of speeds, with your foot off, part way in, and down, and every recording is a whole number of turns of the crank. |
@@ -180,7 +181,9 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/cost.mjs` | What a frame costs, piece by piece. node dev/cost.mjs [rig map seed hour k] (env: WH=874x402 SCALE=2 SITE=dir N=6 PARTS=0) There's no graphics chip here, so the milliseconds are a stand-in: only compare them… |
 | `dev/country.mjs` | fingerprints the big country, so a change can prove it moved nothing: every campaign sheet, the free roam maps, burned and granite, a few jobs' own land. |
 | `dev/creeks.mjs` | creeks: every side creek gets all the way into the one it runs to, the roads still cross them where they were built to, and the water in the picture is the water the tires find. |
+| `dev/deep.mjs` | stuck in deep water, is there always a way out? Free roam, on foot, open country and a campaign job, with the creeks up. node --import ./dev/quick.mjs dev/deep.mjs [roam,dead,foot,open,job] |
 | `dev/dents.mjs` | Hits on the body, done the quick way (towview.js) and done the plain way it used to be done, by pulling the whole body apart. Every triangle has to come out the same, down to the last digit. |
+| `dev/dig.mjs` | the three plugged pipes: is there water sitting behind each one, does the real button dig it out and let the water through, and is it all still that way after you close the game? |
 | `dev/dirt.mjs` | loose ground, checked against people who measured it: sand, gravel and dirt, what a sliding tire does to it, and what it does back. |
 | `dev/drive.mjs` | physics with no picture: does it sit still, move, tow, bend and burn the way it should? node dev/drive.mjs |
 | `dev/drive2.mjs` | part two of drive.mjs: suspensions somebody drew or said, tied corners, cutting brakes |
