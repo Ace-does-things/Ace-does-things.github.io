@@ -1,5 +1,5 @@
 /* Pictures of your trucks, for the rows you pick them from and the angles on the spec sheet. It's the same model the garage shows, stood in a plain lit room and photographed once.
-   They get taken one at a time while nothing else is going on, and they stay on the phone after that, so the next time you open the game they're already there. A new version of the game starts them over, since the models might have changed. */
+   They get taken one at a time while nothing else is going on, and they stay on the phone after that, so the next time you open the game they're already there. A new version of the game keeps them, unless something that draws trucks changed (looks in tools/ship.py). Then they all get taken again. */
 "use strict";
 const Photo={W:324,H:196,shots:new Map(),line:[],
   // a frame for this build. It fills itself in when the picture's done
@@ -9,8 +9,8 @@ const Photo={W:324,H:196,shots:new Map(),line:[],
   want(q){const c=this.shots.get(q.k);if(c)return q.put(c);this.line=this.line.filter(o=>o.f.isConnected||o.k!==q.k);this.line.push(q);this.kept(q.k).then(c=>c?this.done(q.k,c):this.soon())},
   copy(c){const n=el('canvas',{width:c.width,height:c.height});n.getContext('2d').drawImage(c,0,0);return n},
   done(k,c){this.shots.set(k,c);if(this.shots.size>64)this.shots.delete(this.shots.keys().next().value);for(const q of this.line)if(q.k===k){q.f.classList?.add('new');q.put(c)}this.line=this.line.filter(q=>q.k!==k)},
-  // where they're kept: in with the rest of this version's files, which all go together when there's a newer one. Not everywhere the game runs has somewhere to keep them
-  box:(async v=>{try{if(!v)return null;const c=await caches.open('line-'+v),l=(await c.keys()).filter(q=>q.url.includes('/shot/'));for(const q of l.slice(0,-90))c.delete(q);return c}catch{return null}})(/[?&]v=(\w+)/.exec(document.currentScript?.src)?.[1]),
+  // where they're kept: on their own, under a name that only changes when trucks look different. The worker throws the old ones out. Not everywhere the game runs has somewhere to keep them
+  box:(async v=>{try{if(!v)return null;const c=await caches.open('line-shots-'+v),l=await c.keys();for(const q of l.slice(0,-140))c.delete(q);return c}catch{return null}})(window.LINE_LOOK),
   at:k=>new URL(`shot/${hash(k).toString(36)}-${hash(k.length+k).toString(36)}`,document.baseURI).href,
   async kept(k){try{const r=await(await this.box)?.match(this.at(k));if(!r)return null;const p=await createImageBitmap(await r.blob()),c=this.copy(p);p.close?.();return c}catch{return null}},
   keep(k,c){this.box.then(x=>x&&c.toBlob(b=>b&&x.put(this.at(k),new Response(b)).catch(()=>{}),'image/webp',.92))},

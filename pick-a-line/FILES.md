@@ -223,6 +223,8 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/open.mjs` | Open country: does it all fit together, and does it hold up when you drive it? Only the last part needs a browser. For the rest, a page and a graphics chip that aren't there stand in (fake.mjs). |
 | `dev/pad.mjs` | can you play the whole game with a controller? Xbox on a phone, PlayStation on an SE 2, Switch on a computer, all pretend. About a minute. node dev/pad.mjs [DIR] ONLY=campfire for one part of it |
 | `dev/paint.mjs` | The shortcuts in the ground's paint. Skipping work is only free if nobody can see it, so this paints the same spot with them and without them and holds the two pictures together, dot for dot. |
+| `dev/photokeep.mjs` | Goes through two updates the way a phone does, on a copy of the game. |
+| `dev/photos.mjs` | Truck photos stay on the phone through an update unless trucks look different (looks in tools/ship.py). |
 | `dev/pipes.js` | The page's half of dev/pipes.mjs. Builds an engine, remembers what drew every piece of it, and goes over the pipes: does one run through something solid or through another pipe, does it kink, does it stop… |
 | `dev/pipes.mjs` | Go over the pipes on engines you build. node dev/pipes.mjs check every layout with every header, every way of boosting it, with and without a cooler, the rest picked at random, and every motor in the catalog. |
 | `dev/places.js` | The spots dev/fast.mjs measures, and the ones its pictures are taken from. Same seed, same hour, same place on the road every time, so two runs can be laid side by side. Needs dev/helpers.js. at(): go there. |

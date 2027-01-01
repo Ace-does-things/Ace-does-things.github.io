@@ -17,7 +17,7 @@ Corin designs it, plays it on an iPhone 16 Pro held sideways, and passes on what
 ## Changing something
 
 1. Work on a branch. Several chats push to this, so `git fetch` and merge `main` before you start and again before you push. Never force push.
-2. Edit the scripts and `page.html`. Never edit `index.html` or `sw.js`: `python3 tools/ship.py` writes both. They conflict on every merge and it doesn't matter. Take either side and run it again.
+2. Edit the scripts and `page.html`. Never edit `index.html` or `sw.js`: `python3 tools/ship.py` writes both. They conflict on every merge and it doesn't matter. Take either side and run it again. The same goes for `tools/looks.json`. If it says everybody's truck photos get taken again and trucks don't look any different, run `node dev/photos.mjs`, then `ship.py` once more.
 3. `node dev/clash.mjs`. Every script shares one set of names, and two of them wanting the same one breaks the page before it draws anything.
 4. Run what tests the piece you touched (below), then `node dev/start.mjs`, which is somebody opening it for the first time.
 5. Commit, push, and check the live page's `sw.js` has the version number `ship.py` printed. A phone that has it already swaps itself over the second time it's opened.
