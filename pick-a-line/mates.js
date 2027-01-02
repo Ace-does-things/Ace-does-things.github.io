@@ -15,11 +15,11 @@ const Mates={on:false,all:[],pairs:[],p:null,role:'',code:'',at:'',pick:'',NEAR:
   /* ---------- every frame ---------- */
   before(){const W=App.world,S=App.sim,now=this.now();if(this.p&&this.here!==W)this.arrive();this.meet();
     for(const m of this.all){const x=m.s.ch.x,d=Math.hypot(x[0]-S.ch.x[0],x[2]-S.ch.x[2]);m.d=d;if(Math.abs(m.s.damp-S.damp)+Math.abs(m.s.white-S.white)>.04)m.s.weather(S.damp,S.white,S.deep||0,S.mire||0);
-      if(m.ai)m.ai(m);if(m.kind==='friend')this.follow(m,now);/* close enough to hit, it gets the whole physics. Farther off it just goes where it's told. The ground out there isn't even the same, on a big map */m.far=m.kind==='friend'&&(d>(m.far?this.NEAR-8:this.NEAR)||!!W.near?.has&&W.big&&!W.near.has(x[0],x[2]));m.s.near=m.far?[]:W.treesNear(x[0],x[2],7)}},
+      if(m.kind==='own')Haul.mind(m,d);if(m.ai)m.ai(m);if(m.kind==='friend')this.follow(m,now);/* close enough to hit, it gets the whole physics. Farther off it just goes where it's told. The ground out there isn't even the same, on a big map */m.far=m.kind==='friend'&&(d>(m.far?this.NEAR-8:this.NEAR)||!!W.near?.has&&W.big&&!W.near.has(x[0],x[2]));if(m.kind!=='own')m.s.near=m.far?[]:W.treesNear(x[0],x[2],7)}},
   // one tick, ahead of your own truck's
-  step(){for(const q of this.pairs)Meet.tick(q);for(const m of this.all){if(m.far||m.still)for(const b of[m.s.ch,...m.s.cars])b.f[0]=b.f[1]=b.f[2]=b.t[0]=b.t[1]=b.t[2]=0;else m.s.step(m.c)}},
+  step(){for(const q of this.pairs)Meet.tick(q);for(const m of this.all){if(m.far||m.still)for(const b of[m.s.ch,...m.s.cars,...(m.kind==='own'&&m.s.cart?[m.s.cart.ch,...m.s.cart.cars]:[])])b.f[0]=b.f[1]=b.f[2]=b.t[0]=b.t[1]=b.t[2]=0;else m.s.step(m.c)}},
   after(dt,c){const now=this.now();for(const m of this.all){const s=m.s;if(!Number.isFinite(s.ch.x[0]+s.ch.x[1]+s.ch.x[2])){const x=App.sim.ch.x;s.place(x[0]+6,x[2]+6,0,0)}
-      for(const[ev,w]of s.events.splice(0)){if(ev==='fell')App.trail.fell(w.t,w);else if(ev==='dent'&&m.kind!=='friend')this.dented(m,w)}
+      for(const[ev,w]of s.events.splice(0)){if(ev==='fell')App.trail.fell(w.t,w);else if(ev==='dent'&&m.kind!=='friend'){if(m.kind!=='own'||Shop.bruise(m.id,w))this.dented(m,w)}}
       if(m.kind==='friend'&&!m.far&&!m.still){const q=this.pairs.find(q=>q.a===App.sim&&q.b===s);Meet.ease(s,dt,!!q&&q.t-q.touch<.3);Meet.note(s,now)}}
     if(this.p&&this.here&&++this.n%2===0){this.sentAt=now;this.p.fast({...Meet.say(App.sim,App.walking?{brake:1,park:true}:c),t:Math.round(now*1e4)/1e4,z:0});if(this.n%20===0)this.broke()}},
   draw(){for(const m of this.all)if(m.d<500){m.v.root.visible=true;m.v.update(0)}else m.v.root.visible=false},

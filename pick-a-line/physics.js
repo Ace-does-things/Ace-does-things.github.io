@@ -136,7 +136,7 @@ class Sim{
   addAxle(a,i){
     const solid=!a.susp.split,t=a.track,s=a.susp,ax={a,i,solid,w:[],sp:[],twist:0,cu:{u:0},locked:a.diff==='welded'||a.diff==='spool'||a.diff==='auto',front:a.driven,T:0,bodies:[]};
     const mk=(m,I,x)=>{const b=new Body(m,I);b.home=[x,a.y,a.z];b.axle=a;this.cars.push(b);ax.bodies.push(b);return b};
-    const wheel=(b,x)=>{const w={b,ax,l:[x,0,0],side:x+b.home[0]>0?1:-1,om:0,uL:0,uB:0,N:0,defl:0,n:[0,1,0],slip:0,air:0,surf:0,steer:0,T:0,broke:false,brake:{u:0},flat:false,c:[0,0,0],a:[1,0,0],roll:0,mudT:0,load:0,foot:{t:0,x:0,z:0,fx:0,fz:1,L:0,w:0}};this.wheels.push(w);ax.w.push(w)};
+    const wheel=(b,x)=>{const w={b,ax,l:[x,0,0],side:x+b.home[0]>0?1:-1,om:0,uL:0,uB:0,N:0,defl:0,n:[0,1,0],slip:0,air:0,surf:0,steer:0,T:0,broke:false,brake:{u:0},flat:false,c:[0,0,0],a:[1,0,0],roll:0,mudT:0,load:0,/* what a deck's turning it with (haul.js) */Td:0,foot:{t:0,x:0,z:0,fx:0,fz:1,L:0,w:0}};this.wheels.push(w);ax.w.push(w)};
     const link=(b,A0,B0,k,z=.12,o)=>{const w=[b.home[0]+B0[0],b.home[1]+B0[1],b.home[2]+B0[2]];this.links.push({A:A0,b,B:B0,L:Math.hypot(w[0]-A0[0],w[1]-A0[1],w[2]-A0[2]),k,c:2*z*Math.sqrt(k*Math.min(b.m,180)),F:0,ax:i,slack:o?.slack||0,soft:o?.soft||0})};
     const spring=(b,l)=>{const sp={b,l,y:a.y+l[1],k:s.k,F0:s.F0,up:s.up,down:s.down,cb:s.cb,cr:s.cr,rise:s.rise??.6,bump:!!s.bump,e:0,tie:0,fr:s.friction||0,fu:{u:0},s:0,v:0,F:0,ax,side:b.home[0]+l[0]>0?1:-1};this.springs.push(sp);ax.sp.push(sp)};
     const dir=a.z>0?-1:1,Ln=s.arm;
@@ -322,7 +322,7 @@ class Sim{
     {const th=c.throttle;for(let i=0;i<this.units.length;i++){if(c.per)c.throttle=c.per[i];this.units[i].step(c)}c.throttle=th}
     if(this.P.skid)this.pivot(c);else if(this.P.levers)this.levers(c);
     const cut=c.cut&&this.P.cutting?c.cut:0;for(const a of this.axles){if(!a.a.driven)a.T=0;for(const w of a.w){const wa=this.relSpin(w),cap=Math.max(w.stop&&!c.park?w.stop.cap*c.brake*this.brk:this.P.brake*(c.park?1.2:c.brake*this.brk*this.stop),cut?this.cuts(w,cut):0,this.P.tc?this.grab(w,c):0)+(a.sag?a.sag*2400:0)+(a.strip&&!a.free?170:0),b=w.brake;
-      let Tb=0;if(cap>1)Tb=slip(b,wa,this.kBrake,this.kBrake*.004,cap);else b.u=0;if(w.stop)w.stop.J+=Math.abs(Tb*wa);const T=w.T-Tb+w.Tg;w.om+=T*H/w.ax.a.wheel.I;
+      let Tb=0;if(cap>1)Tb=slip(b,wa,this.kBrake,this.kBrake*.004,cap);else b.u=0;if(w.stop)w.stop.J+=Math.abs(Tb*wa);const T=w.T-Tb+w.Tg+w.Td;w.om+=T*H/w.ax.a.wheel.I;
       const S=w.b.R;w.b.spin(Tb*S[0],Tb*S[3],Tb*S[6]);if(!Number.isFinite(w.om))w.om=0;w.om=clamp(w.om,-400,400);w.roll+=w.om*H}}
     // metal on rock: skid plate, sliders, bumpers, roof, diffs
     this.scrape*=.98;if(this.span)this.bridge();for(const p of this.skid)this.touch(ch,p);for(const a of this.axles)for(const p of a.pts)this.touch(p.b,p);
@@ -743,7 +743,7 @@ Object.assign(Sim.prototype,{
     for(const q of[1,-1]){if(!G){on.push(this.ch);continue}const b=new Body(G.m,G.I),l=[];b.home=[q*K.x,G.y,G.z];b.axle=P.axles[0];this.cars.push(b);on.push(b);
       for(const p of G.links){const A0=[q*p.A[0],p.A[1],p.A[2]],B0=[q*p.B[0],p.B[1],p.B[2]];l.push({A:A0,b,B:B0,L:Math.hypot(b.home[0]+B0[0]-A0[0],b.home[1]+B0[1]-A0[1],b.home[2]+B0[2]-A0[2]),k:p.k,c:0,F:0,ax:0,slack:0,soft:0})}this.links.push(...l);this.settleLinks(b,l)}
     P.axles.forEach((a,i)=>{const s=a.susp,ax={a,i,solid:false,w:[],sp:[],twist:0,cu:{u:0},locked:a.diff==='welded'||a.diff==='spool'||a.diff==='auto',front:a.driven,T:0,bodies:G?on.slice():[],pts:[]};
-      [1,-1].forEach((q,h)=>{const b=on[h],w={b,ax,l:G?[0,a.y-G.y,a.z-G.z]:[q*K.x,a.y,a.z],side:q,om:0,uL:0,uB:0,N:0,defl:0,n:[0,1,0],slip:0,air:0,surf:0,steer:0,T:0,broke:false,brake:{u:0},flat:false,c:[0,0,0],a:[1,0,0],roll:0,mudT:0,load:0,Tg:0,foot:{t:0,x:0,z:0,fx:0,fz:1,L:0,w:0}};this.wheels.push(w);ax.w.push(w);
+      [1,-1].forEach((q,h)=>{const b=on[h],w={b,ax,l:G?[0,a.y-G.y,a.z-G.z]:[q*K.x,a.y,a.z],side:q,om:0,uL:0,uB:0,N:0,defl:0,n:[0,1,0],slip:0,air:0,surf:0,steer:0,T:0,broke:false,brake:{u:0},flat:false,c:[0,0,0],a:[1,0,0],roll:0,mudT:0,load:0,Td:0,Tg:0,foot:{t:0,x:0,z:0,fx:0,fz:1,L:0,w:0}};this.wheels.push(w);ax.w.push(w);
         if(G){const l=[-q*G.in,G.up,G.at[i]],sp={b,l,y:b.home[1]+l[1],k:s.k,F0:s.F0,up:s.up,down:s.down,cb:s.cb,cr:s.cr,rise:s.rise??.6,bump:false,e:0,tie:0,fr:s.friction||0,fu:{u:0},s:0,v:0,F:0,ax,side:q};this.springs.push(sp);ax.sp.push(sp)}});this.axles.push(ax)});
     const n=K.wheels.length,o=G?[G.y,G.z]:[0,0],f=()=>new Float64Array(n);
     this.lanes=on.map((b,h)=>{const L={b,x:G?0:(h?-1:1)*K.x,Q:K.wheels.map(w=>({...w,y:w.y-o[0],z:w.z-o[1]})),ws:[this.axles[0].w[h],this.axles[last].w[h]],s:f(),v:f(),F:f(),uL:f(),uB:f(),nz:f(),ny:f(),z0:f(),y0:f(),len:f(),pull:0,fu:K.wheels.map(()=>({u:0})),at:new Float64Array(K.spots.length*3).fill(-1),nap:new Uint8Array(K.spots.length*3),on:new Uint8Array(K.spots.length*3)};for(const w of L.ws)w.lane=L;return L});this.cog=this.axles.find(a=>a.a.driven);if(P.rear)this.both={wheels:this.wheels.concat(this.cart.wheels),axles:this.axles.concat(this.cart.axles)}},

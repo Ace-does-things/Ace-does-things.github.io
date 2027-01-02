@@ -46,7 +46,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `wilds.js` | Open country the way the game sees it: one place, as far as you want to go. No drawing in here. It's a Country with no edge. |
 | `art.js` | The look. A hand-built miniature of a real place: matte paint, soft low sun, earthy colour, and haze that stacks the ridgelines. Shared by rigs, worlds and the garage. Uses the global T (three.js). |
 | `boughs.js` | Every kind of tree there is, and how it's put together. One's a unit tall, standing on 0, made of flat triangles with a color at each corner like everything else. It comes three ways. |
-| `decoy.js` | Far trees as pictures of the near ones, and how each step of a tree melts into the next. Off unless the dev screen turns it on. |
+| `decoy.js` | Trees far enough away that you can't tell are pictures of trees. Each kind stands for its photo when a map opens: the whole tree, every finger on it, from WAYS sides and from two heights. |
 | `rigview.js` | Draws any build file. Bodies are cut to fit the rig's own wheelbase and tires; everything under them follows the physics. |
 | `jig.js` | The shop. Every bench in the vehicle creator gets its steel, its bolts, its bearings, its gears, its oil and the stand it's on from here, so they all look like they came out of the same place. |
 | `cutaway.js` | The engine you're building, sliced through its front cylinders the way a museum does it, with the cut faces painted. |
@@ -149,6 +149,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `trailers.js` | The Trailer page in Work on it: a picture of each trailer, and what's on the car hauler's deck. What's hooked on isn't part of the truck's build. |
 | `link.js` | Two devices talking straight to each other. The phone that's being the controls uses it now (phone.js, and ../steer/), and playing together can use it later: nothing in here knows what's being said. |
 | `mates.js` | Other trucks out there with you. Either they're yours to run into, or one of them's a friend's, on a device of their own (link.js connects the two, meet.js does the hitting and keeps the copies honest). |
+| `haul.js` | Hauling a rig on the car hauler: straps off, ramps down, back it off and drive it, then park it back on deck and strap it down. The top half is the physics: tires on a deck that's moving around under them. |
 | `phone.js` | Your phone as the controls. The game on a computer shows a code, the phone's camera reads it, and the phone turns into the pedals, the steering and the buttons. |
 | `pad.js` | A controller. Xbox, PlayStation, Switch, or the kind that clips onto a phone. Until one's plugged in and somebody presses something on it, none of this does anything. |
 | `lens.js` | The camera you're looking through. Everything else in the game is the place. |
@@ -191,6 +192,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/cost.mjs` | What a frame costs, piece by piece. node dev/cost.mjs [rig map seed hour k] (env: WH=874x402 SCALE=2 SITE=dir N=6 PARTS=0) There's no graphics chip here, so the milliseconds are a stand-in: only compare them… |
 | `dev/country.mjs` | fingerprints the big country, so a change can prove it moved nothing: every campaign sheet, the free roam maps, burned and granite, a few jobs' own land. |
 | `dev/creeks.mjs` | creeks: every side creek gets all the way into the one it runs to, the roads still cross them where they were built to, and the water in the picture is the water the tires find. |
+| `dev/decoy.mjs` | tree pictures (decoy.js). node dev/decoy.mjs [woodsoropenorsnoworrock] The camera stays put and only the place distances get measured from moves, half a metre at a time. |
 | `dev/deep.mjs` | stuck in deep water, is there always a way out? Free roam, on foot, open country and a campaign job, with the creeks up. node --import ./dev/quick.mjs dev/deep.mjs [roam,dead,foot,open,job] |
 | `dev/dents.mjs` | Hits on the body, done the quick way (towview.js) and done the plain way it used to be done, by pulling the whole body apart. Every triangle has to come out the same, down to the last digit. |
 | `dev/dig.mjs` | the three plugged pipes: is there water sitting behind each one, does the real button dig it out and let the water through, and is it all still that way after you close the game? |
@@ -205,6 +207,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/fast.mjs` | What a frame asks for, in every kind of place, at every quality level, held against a budget so it stays fast. And the opening screen, opened the way a phone opens it. |
 | `dev/feats.mjs` | Achievements and stickers. node dev/feats.mjs [paperordriveorclimbormenuorsave] no word: all of it. They don't depend on each other, so they can run at once. |
 | `dev/fell.mjs` | small trees: how fast each rig has to be going to knock one over, and what stays standing. node dev/fell.mjs |
+| `dev/few.mjs` | What's out of the picture doesn't get drawn, and you can't tell. |
 | `dev/fingers.mjs` | fingers on the picture and on the map, with the phone forgetting to say that one of them lifted: one finger still looks around, two still zoom. |
 | `dev/foot.mjs` | node dev/foot.mjs [only] getting out of the truck and walking around, on a pretend phone with real thumbs. only: roam, yard, far or job |
 | `dev/frame.mjs` | frames: do they weigh, twist and bend about what real ones do, does anything already saved change, and does the page work when you press things. node dev/frame.mjs [DIR]. ONLY=paper, room or camp does one part |
@@ -214,6 +217,8 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/grass.mjs` | what grows on the ground: High plants it twice over, tires flatten all of it, a picture plants more and then puts it back, and headlights don't turn it white. node dev/grass.mjs [DIR] under a minute |
 | `dev/grit.mjs` | tires on every kind of ground, and the truck (grit.js and the end of mill.js): is it all there, does it go quiet when you stop, does it ever repeat, do knocks and splashes come through, does it let go of… |
 | `dev/hand.js` | a careful driver for the campaign. It only knows what the game tells a player: where the goal is, what's on the map, and what it can do when it gets out. |
+| `dev/haul.mjs` | loading a rig on the car hauler, with no picture: straps off, back it down the ramps, drive it back up, strap it, tow it, and what happens when it's strapped in the wrong place. |
+| `dev/hauling.mjs` | the whole thing in the game, on a pretend phone: a rig on the car hauler, unload it, drive it, park it back on, strap it down, tow it, go home. About a minute. |
 | `dev/heave.mjs` | does the ground coming up under a parked truck throw it? Parks one in washouts, on berms and on logs, does the digging the way you would from the Get out menu, and drops a tree and a slide on it too. |
 | `dev/helpers.js` | things the test pictures need: park the rig part way up the line, let it settle, draw a frame |
 | `dev/high.mjs` | chapter three. node dev/high.mjs the story of all six jobs, both ways through each choice. The truck gets put down where it's headed, so nothing's driven node dev/high.mjs cache,board just those. |
@@ -244,8 +249,6 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/odd.mjs` | sends the robot out on odd jobs, the way they'd come up on the board. |
 | `dev/onoff.mjs` | If it weighs something, it's on the truck. |
 | `dev/open.mjs` | Open country: does it all fit together, and does it hold up when you drive it? Only the last part needs a browser. For the rest, a page and a graphics chip that aren't there stand in (fake.mjs). |
-| `dev/few.mjs` | What's out of the picture doesn't get drawn, pipes and trees, and the picture's the same dot for dot. |
-| `dev/sharper.mjs` | High went from 2x sharp to 1.5x. Who moves over, who doesn't, and that it only happens once. |
 | `dev/pace.mjs` | The clock in the drive loop (PACE, game.js), against pretend phones. A frame costs so much however long it covers, and so much for every moment it does cover, and the screen turns over sixty times a second. |
 | `dev/pad.mjs` | can you play the whole game with a controller? Xbox on a phone, PlayStation on an SE 2, Switch on a computer, all pretend. About a minute. node dev/pad.mjs [DIR] ONLY=campfire for one part of it |
 | `dev/paint.mjs` | The shortcuts in the ground's paint. Skipping work is only free if nobody can see it, so this paints the same spot with them and without them and holds the two pictures together, dot for dot. |
@@ -267,6 +270,8 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/same.mjs` | Drives the same drives with the physics as it is now and the physics as it was, and wants the same numbers to the last digit. No browser. node dev/same.mjs [what to compare with, a commit or a branch. |
 | `dev/saves.mjs` | saves that follow the account: two pretend devices, one pretend server. SHOTS=DIR saves pictures. node dev/saves.mjs [DIR] |
 | `dev/score.mjs` | node dev/score.mjs which song plays when: gravel, a day off, the survey cap, night, rain, June on the radio, the quiet after a song ends, no signal, and where every song that isn't made yet will go |
+| `dev/shade.mjs` | The land's shadow picture goes down ahead of the rig, so it gets drawn about a third less often. This drives 24 metres and checks every picture against one with the shadows drawn fresh for that exact spot. |
+| `dev/sharper.mjs` | High went from 2x sharp to 1.5x. Who moves over, who doesn't, and that it only happens once. node dev/sharper.mjs half a minute |
 | `dev/sheets.mjs` | Reads the forty sheets the way a surveyor would and writes down what's on each one, so the job board can talk about a place without having to build it first. |
 | `dev/shop.mjs` | the benches as things you could build: is every piece touching something that's touching the floor, does anything go through the floor, and is it light enough for an old phone. No browser. |
 | `dev/shot.mjs` | node dev/shot.mjs OUT.png WxH "js step" "js step" ... |
@@ -296,8 +301,6 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/under.mjs` | bridges: over them, off the side of them, and under them. A tire down in the creek used to feel the deck as a wall it could climb. node dev/under.mjs [DIR] [how many sheets] |
 | `dev/units.mjs` | a truck with a drive unit on every axle, and putting one motor in it instead: does it get everything it needs, does it drive, and can you go back. node dev/units.mjs [DIR]. OUT=folder keeps pictures |
 | `dev/unstick.mjs` | the buttons on the dev screen for a frame rate that's fallen and won't come back (Lab.TRY), and holding on to the last picture. node dev/unstick.mjs [PICTURES] |
-| `dev/shade.mjs` | the land's shadow picture goes down ahead of the rig: the shadows match ones drawn fresh, and get drawn less often. |
-| `dev/decoy.mjs` | tree pictures (decoy.js): walks the distances out from a parked camera, and nothing may jump. Counts triangles both ways. |
 | `dev/upclose.mjs` | up close: the finer trees, plants, stones and ground near the camera (upclose.js). |
 | `dev/update.mjs` | Check for update, in settings: up to date, couldn't check, and a new one that comes down and goes in. Works on a throwaway copy. node dev/update.mjs [folder for pictures] |
 | `dev/voices.mjs` | do people talk when they should? node dev/voices.mjs The website copy on a pretend iPhone: the opening scene, a job's radio, pausing, a missing clip and no signal |

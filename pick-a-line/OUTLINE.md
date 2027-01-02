@@ -80,6 +80,8 @@ Claude can't hear. Everything is checked by measurement (`dev/listen.mjs` record
 
 - [x] Damage: tie rods that bend and pull to one side, dents where it actually hit, cracked windshields, what's hurt on the pause screen. Fixing costs time out there. The body only gets straightened in the garage
 - [x] Trailers: trail trailer, camp trailer, car hauler with any rig strapped on it. Drop one in Setup, back up to it, hook up again. A parked one is solid
+- [x] Take the rig on the car hauler off and drive it: straps off, ramps down, back it off, switch between the two, park it back on and strap it down. Where you park it is where its weight is, so too far back sways (`haul.js`)
+  - [ ] Still to do: load any rig you find out there, winch one on that won't drive, tow a friend on the deck
 - [x] The Suburban 2500, stock and built, with its own body. It tows the XJ
 - [x] Fuel burned by how you drive, tank and range on the spec sheet, less range with a trailer on
 - [x] Two builds side by side in the garage with their numbers next to each other, and a mark for the version that's the real truck
@@ -607,6 +609,7 @@ Keeping it smooth when nothing's happening (Dec 30, Corin: "make all screens whi
 - `node dev/film/stills.mjs p-red,j-first` takes those two pictures again, after the land or the light changes. No names takes all of them, a few minutes. They go in `pics/`: `p-` is a world, `s-` is the same world for the short wide tiles a phone has room for, `j-` is a job, `g-` is any other day by its weather. `dev/film/stills.js` says where each one's taken from. `node dev/wall.mjs` draws June's forty sheets again
 - `python3 tools/dialfont.py` makes the digits the readouts use, `fonts/dial.woff2`. It needs `pip install fonttools brotli`
 - `node dev/score.mjs` which song plays when. `node dev/tape.mjs` that songs come off the tape in pieces with no seams. `node dev/stays.mjs` that broken, used up and finished things stay that way, and that memory comes back after a job
+- `node dev/haul.mjs` a rig on and off the car hauler on paper: backs off, drives back on, stays put on a slope, sways when it's strapped too far back. `on xj`, `slope`, `tow`, `sway` or `cost` for one part, side by side. `node dev/hauling.mjs [rig] [map]` is the same thing in the game on a pretend phone, about a minute
 - `node dev/towed.mjs` trailers, loads, tracks and bolt-ons, with no browser: everything's fastened to something, every load fits in four kinds of truck with two straps on it, teeth meet the belt, and the physics doesn't change with the picture. Add `loads`, `trailers`, `tracks` or `bolts` for just one
 - `node dev/soft.cjs OUT.png "new:toyota~{\"haul\":{\"cargo\":[\"drum*2\"]}}" front34 rear34 under side` pictures of any rig, trailer or load in a few seconds, with no browser. The top of the file says what else it takes
 - `node dev/studio.mjs built` thirteen trucks put together from a bare frame, checked the same way. Run it when a frame, body or axle drawing changes
