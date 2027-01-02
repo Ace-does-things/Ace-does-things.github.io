@@ -199,6 +199,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/driver.mjs` | whoever's driving: do they fit in everything, with their hands on the wheel, their hat under the roof and nothing in the way of the view. |
 | `dev/edge.mjs` | where a big map's real land stops and the hills past it start: is there a crack anywhere you can see sky through? Ten places to stand on each map, eight ways to look from each. |
 | `dev/engine.mjs` | engines you build, with no picture and no simulator: do the choices always add up to something, do the real ones come out real, and do they drive right? node dev/engine.mjs |
+| `dev/exhaust.mjs` | The plain exhaust starts at the motor. Every truck with a frame and a motor up front, two of them with every gas and diesel motor there is and the rest with every sixth one (EVERY=1 for all): does the pipe… |
 | `dev/fake.mjs` | The game's own scripts in plain node, with a page and a graphics chip that say yes to everything. Good for finding out whether the land and the drawing code hold up, without waiting on a browser. |
 | `dev/fast.mjs` | What a frame asks for, in every kind of place, at every quality level, held against a budget so it stays fast. And the opening screen, opened the way a phone opens it. |
 | `dev/feats.mjs` | Achievements and stickers. node dev/feats.mjs [paperordriveorclimbormenuorsave] no word: all of it. They don't depend on each other, so they can run at once. |
@@ -217,6 +218,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/high.mjs` | chapter three. node dev/high.mjs the story of all six jobs, both ways through each choice. The truck gets put down where it's headed, so nothing's driven node dev/high.mjs cache,board just those. |
 | `dev/hitch.mjs` | Which frames of a drive take too long, and what they were doing. It drives a road by itself and lists the slow ones, longest first, with what each part took and what ran the most. |
 | `dev/inclaude.mjs` | node dev/inclaude.mjs the same files the way they run inside Claude: saved data, asking Claude for a rig, keys on a desktop |
+| `dev/inside.mjs` | Nothing that holds the truck up belongs in the cab. |
 | `dev/joined.mjs` | Every truck and every trailer, drawn as one shape (joined.js) and drawn in pieces, laid on top of each other. They have to come out the same. |
 | `dev/keep.mjs` | close the game in the middle of a job, open it again, and see if anything's different. The robot plays each job once and keeps copies of the save along the way. |
 | `dev/lab.mjs` | the dev screen: the lock, every button on every page of it, and that your own save comes back. node dev/lab.mjs [DIR] |
@@ -238,6 +240,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/mud.mjs` | soft ground, checked against people who measured it: mud, muskeg, deep snow, and the ruts that get left. |
 | `dev/murk.mjs` | under the water (murk.js): it's only there when the camera is, it gets thicker with distance and with a flood, the line's where the top of the water is, the cab stays dry inside, and it's all gone the moment… |
 | `dev/odd.mjs` | sends the robot out on odd jobs, the way they'd come up on the board. |
+| `dev/onoff.mjs` | If it weighs something, it's on the truck. |
 | `dev/open.mjs` | Open country: does it all fit together, and does it hold up when you drive it? Only the last part needs a browser. For the rest, a page and a graphics chip that aren't there stand in (fake.mjs). |
 | `dev/pace.mjs` | The clock in the drive loop (PACE, game.js), against pretend phones. A frame costs so much however long it covers, and so much for every moment it does cover, and the screen turns over sixty times a second. |
 | `dev/pad.mjs` | can you play the whole game with a controller? Xbox on a phone, PlayStation on an SE 2, Switch on a computer, all pretend. About a minute. node dev/pad.mjs [DIR] ONLY=campfire for one part of it |
