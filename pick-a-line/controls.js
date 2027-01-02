@@ -1,4 +1,4 @@
-/* Hands and feet. Touch, keys and a controller (pad.js) come in; steering, gas, brake and buttons go out.
+/* Hands and feet. Touch, keys, a controller (pad.js) and a phone across the room (phone.js) come in; steering, gas, brake and buttons go out.
    Two rules shape it: a thumb never has to look for anything, and nothing needs a third hand. */
 "use strict";
 const ICON={
@@ -170,7 +170,7 @@ const Hands={
       s.units[0].u.gears.length>1&&seg('Gears',[[true,'Shifts itself'],[false,'You shift']],()=>o.auto,v=>{o.auto=v;s.units.forEach(u=>u.auto=v)})]].filter(Boolean));box.hidden=false;this.sync()},
   /* how you drive, wherever you are: these used to be mixed in with the truck */
   prefs(again){const o=this.opt,pad=Pad.prefs(again),seg=(name,list,k,then)=>el('div',{class:'ln'},el('span',{textContent:name}),el('div',{class:'seg',role:'group','aria-label':name},list.map(([v,t])=>el('button',{type:'button',textContent:t,'aria-pressed':o[k]===v,on:{click:()=>{o[k]=v;then?.(v);this.save();again()}}}))));
-    return[this.touch&&seg('Steer with',[['slide','Slider'],['wheel','Wheel']],'steer',()=>this.wheel=this.rim=0),this.touch&&o.steer==='wheel'&&seg('Let go',[['truck','Like a truck'],['back','Springs back'],['stay','Stays']],'letgo'),this.touch&&o.steer==='wheel'&&seg('Wheel turns',[[120,'Quick'],[200,'Normal'],[330,'Fine']],'lock',()=>this.rim=0),this.touch&&seg('Steering hand',[[false,'Left'],[true,'Right']],'swap'),this.touch&&seg('Buttons',[[.86,'Small'],[1,'Medium'],[1.16,'Large']],'size'),seg('Gas',[[true,'Holds a speed'],[false,'Raw throttle']],'steady'),seg('Gears',[[true,'Shift themselves'],[false,'You shift']],'auto',v=>this.sim?.units.forEach(u=>u.auto=v)),el('div',{class:'ln'},el('span',{textContent:'Goal tag'}),el('div',{class:'seg'},[[true,'Show'],[false,'Hide']].map(([v,t])=>el('button',{type:'button',textContent:t,'aria-pressed':Way.on===v,on:{click:()=>{Way.turn(v);again()}}})))),...pad]},
+    return[Phone.row(),this.touch&&seg('Steer with',[['slide','Slider'],['wheel','Wheel']],'steer',()=>this.wheel=this.rim=0),this.touch&&o.steer==='wheel'&&seg('Let go',[['truck','Like a truck'],['back','Springs back'],['stay','Stays']],'letgo'),this.touch&&o.steer==='wheel'&&seg('Wheel turns',[[120,'Quick'],[200,'Normal'],[330,'Fine']],'lock',()=>this.rim=0),this.touch&&seg('Steering hand',[[false,'Left'],[true,'Right']],'swap'),this.touch&&seg('Buttons',[[.86,'Small'],[1,'Medium'],[1.16,'Large']],'size'),seg('Gas',[[true,'Holds a speed'],[false,'Raw throttle']],'steady'),seg('Gears',[[true,'Shift themselves'],[false,'You shift']],'auto',v=>this.sim?.units.forEach(u=>u.auto=v)),el('div',{class:'ln'},el('span',{textContent:'Goal tag'}),el('div',{class:'seg'},[[true,'Show'],[false,'Hide']].map(([v,t])=>el('button',{type:'button',textContent:t,'aria-pressed':Way.on===v,on:{click:()=>{Way.turn(v);again()}}})))),...pad]},
   save(){this.pref('hands',this.opt);this.layout()},
 
   /* ---------- thumbs ---------- */

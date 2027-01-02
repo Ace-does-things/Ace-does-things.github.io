@@ -258,6 +258,7 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 - [x] The same button in the same place. Back is one size in the top left corner of every screen and goes to the screen you were just on (`Lay.up`, `Lay.bk`, `.bk`), settings is at the other end of that line, and Drive is one size in the bottom right. Going in and out of the shop keeps the truck that's standing there, and there's no curtain between the garage and Where to. A new full screen gets a `.vbar` with a `.bk` in it. `dev/menus.mjs` checks it.
 - [x] Play all of it with a controller: Xbox, PlayStation, Switch or the kind that clips onto a phone, in a browser or off the home screen. `pad.js`. The right trigger's gas, the left's the brake and then reverse, by the same rules as the pedals. Right along the bottom it shows what each button does right now, and one press down on the d-pad has the rest. In a menu there's a ring you move around, and it works out what's next to what from where things are, so a new screen works without anybody telling it. The thumb controls don't change unless you press something on a controller, and they're back the moment you touch the glass. On an iPhone it can't buzz, sound needs one real tap on the screen first, and in a browser's full screen iOS 26 stops hearing the triggers (Apple's bug, 311151). Not tried with a real one yet
 - [x] Driving feel on a controller (Corin, Dec 31, from JT). All the way over on the stick is as hard as the truck can turn at that speed, so it's every bit of lock at a crawl and stops short of plowing or rolling when you're moving (`Pad.helm`). The tires come around and straighten out quicker than arms would do it. The gas trigger is spread out so half of it is a trail speed. A slider in Controls goes from gentle to quick. Thumbs and keys drive the same as before. The numbers haven't been felt on a real controller yet
+- [x] Your phone as the controls for the game on a computer (Corin, Dec 31: "an easy way to add progressive throttle and braking and steering to a desktop game"). Settings, Controls, Phone as the controls puts up a code, and the phone that reads it gets the pedals, the steering (thumb or tilt), the winch and whatever other buttons are up. Arrows, OK and Back in the menus. The two talk straight to each other over Wi-Fi (`link.js`, made so playing together can use it). Not tried on a real phone and a real Mac yet, so the real delay isn't known.
 
 ## From the play testers
 
@@ -378,6 +379,20 @@ Corin: "we have like a start and a stop point. But as the day passes and turns t
 **The axe.** saw.js with `axe` on: the same cuts, a swing at a time, slower, and it can't pinch. Only outside of jobs. A swing (Saw.swung) ends right where the next one starts, and anything else the axe does is eased into (g.swing). Green rounds are 40% water now, so they burn on a fire that's hot and won't start one. Dead snags and burned trees are dry.
 
 **Not built:** things that happen overnight, good and bad camps, friends, the roof tent.
+
+## The lookout above the clouds
+
+Corin: "it has to be floating above some very pretty clouds with a very pretty sunrise when you wake up." And: "a few destinations that are genuinely cool and gorgeous that you can actually follow some roads to with directions", with "more challenging smaller trails" for "legit wheelers". This is the first destination and the first hard trail. Corin drives this one before any more get built.
+
+**Where.** One peak in every world, 2 to 4 sheets from the start (`Atlas.crown`). The clouds sit 75 to 120 m under the top, out to about four miles. It's always the first place on a camping trip, however many nights.
+
+**Getting there.** Its name's on the map from the start. Put a pin on it, or pick it for a trip, and the way there gets drawn on the map: real roads on the sheets that are in, dots for the general idea past that (`Atlas.route`, `Peak.steer`). Within four sheets every fork on the way has a sign with the name, an arrow and the miles. No voice.
+
+**The hard way up.** Two tracks that leave the good road lower down and come out on top (`Tract.hard`, and `hard` in `wear`, land.js): ledges, rock gardens, twists that lift a tire, logs. Anything can take the road instead. `ONLY=hard RIG=monster node dev/open.mjs` has a robot drive it. In cedar the monster gets up in nine minutes with no tows, the Willys needs 2 and the 4Runner 15.
+
+**Waking up.** On foot you can climb the stairs and sleep in the cab, on a trip or not. On a trip the truck or a fire up there does it too. All of them wake you at six with a clear sky, facing the sun (`Peak.rise`). On a trip you get a quarter of a minute of it before the card comes up.
+
+`node --import ./dev/quick.mjs dev/lookout.mjs` checks all that. The dev screen has "The lookout at sunrise" for a look without the drive.
 
 ## Firewood and campfires
 
@@ -529,6 +544,7 @@ Keeping it smooth when nothing's happening (Dec 30, Corin: "make all screens whi
 - `node dev/world.mjs` the old mountains must come out exactly the same
 - `node dev/lamps.mjs` the light switches in Truck setup: Headlights (Auto, On, Off) and Rock lights (On, Off). Everything that lights up on the truck goes through `lamped` in game.js, and off is turned down to nothing, never taken out of the scene
 - `node dev/trek.mjs` camping trips: picking, the day going by, a night by the fire, closing the game, getting there, too little wood, sleeping in the truck, calling it off, and a tree chopped into firewood. `ONLY=night` and so on for one part
+- `node --import ./dev/quick.mjs dev/lookout.mjs` the lookout above the clouds: first on the list, the way there, signs, the stairs, and waking up to the sunrise all three ways. `ONLY=bed` and so on for one part
 - `node dev/wild.mjs` the night sky, cloud shadows, gusts, birds, elk, fireflies, dust devils: there when they should be, gone when they shouldn’t. Parts: sky life wind gone open sets
 - `node dev/feats.mjs paper|drive|climb|menu|save` achievements: what earns each one and what doesn't, the card and the page, and stickers on every truck
 - `node dev/camp.mjs` firewood and campfires: the fire on paper, then gathering to putting it out on a pretend phone, saving and coming back, and one left burning. `paper` for just the numbers, which is quick
@@ -566,6 +582,7 @@ Keeping it smooth when nothing's happening (Dec 30, Corin: "make all screens whi
 - `node dev/frame.mjs` frames, the same way
 - `node dev/bare.mjs` building a truck from a bare frame, the same way: 1,500 random ones on paper, one built by pressing things, and one paid for a piece at a time
 - `node dev/engine.mjs` engines you build, as numbers. `node dev/room.mjs` the engine room on a pretend phone, dyno and recording included
+- `node dev/murk.mjs` what it looks like under the water, from outside and from the seat, and that it's all off when you're dry. Under a minute
 - `node dev/deep.mjs` stuck in deep water, and the way out of it: driving, on foot, in open country and on a job. About half a minute with `dev/quick.mjs`
 - `node dev/smoke.mjs` engines that breathe, stall and get hurt, and what comes out the back: how black every diesel gets, that every truck's smoke starts at the end of a real pipe, that it doesn't flicker, and that it never costs more than it's allowed to. `ONLY=paper` for just the numbers
 - `node dev/pipes.mjs check` every pipe on 503 engines, about a minute: every layout with every header and every kind of boost, the rest picked at random. It lists pipes that go through each other or the engine, stop short, kink, stick out in front of the cut or touch the floor. About ten engines still come up, a few millimeters each or on sizes nobody builds. `node dev/pipes.mjs look OUT.jpg '{"d":"Jeep 4.0","v":"f34l"}'` takes a picture of one

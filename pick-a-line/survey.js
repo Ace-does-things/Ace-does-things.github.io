@@ -12,7 +12,7 @@ Object.assign(Tract.prototype,{
   *pack(){for(const k in SMALL){this[k]=Bytes.of(this[k],...SMALL[k]);yield .9}for(const l of this.logs)this.rest(l);yield .9;for(const q of this.spots)q.y=this.height(q.x,q.z);const lie=new Sheet(35,64,null,this.lx-64,this.lz-64);for(let j=0;j<35;j++)for(let i=0;i<35;i++)lie.a[i+j*35]=this.lie.at(clamp(lie.lx+i*64,this.lx-44,this.lx+ASPAN+44),clamp(lie.lz+j*64,this.lz-44,this.lz+ASPAN+44));this.lie=lie;
     const line=(l,f)=>{const n=l.reduce((a,r)=>a+r.pts.length,0),o=new Float64Array(n*4);let c=0;for(const r of l)for(const p of r.pts){f(p,o,c);c+=4}return o},bins=B=>{const s=new Int32Array(B.length+1);let n=0;B.forEach((l,i)=>{s[i]=n;if(l)n+=l.length});s[B.length]=n;const d=new Int32Array(n);let c=0;for(const l of B)if(l)for(const v of l)d[c++]=v;return[s,d]},lay=line(this.roads,(p,o,c)=>{o[c]=p.x;o[c+1]=p.z;o[c+2]=p.y;o[c+3]=p.s}),run=line(this.creeks,(p,o,c)=>{o[c]=p.x;o[c+1]=p.z;o[c+2]=p.y;o[c+3]=p.w}),[b0,b1]=bins(this.bin),[w0,w1]=bins(this.wbin);yield .92;const wet=yield*this.ribbons();
     const at=new Map(this.logs.map((l,i)=>[l,i])),o={I:this.I,J:this.J,word:this.atlas.word,name:this.name,no:this.no,burn:!!this.burn,land:this.land.a,mix:this.mix,lie:lie.a,pond:this.pond?.a||null,lay,run,b0,b1,w0,w1,wet,share:this.share_,
-      roads:this.roads.map(r=>({id:r.id,kind:r.kind,name:r.name,no:r.no,to:r.to,off:r.off,into:r.into,len:r.len,tied:r.tied,via:r.via,dips:r.dips,n:r.pts.length,hits:r.hits.map(h=>({...h,log:h.log?at.get(h.log):undefined}))})),creeks:this.creeks.map(c=>({name:c.name,river:c.river,a:c.a,n:c.pts.length})),
+      roads:this.roads.map(r=>({id:r.id,kind:r.kind,name:r.name,no:r.no,to:r.to,off:r.off,into:r.into,len:r.len,tied:r.tied,via:r.via,dips:r.dips,hard:r.hard,n:r.pts.length,hits:r.hits.map(h=>({...h,log:h.log?at.get(h.log):undefined}))})),creeks:this.creeks.map(c=>({name:c.name,river:c.river,a:c.a,n:c.pts.length})),
       decks:this.decks,logs:this.logs,pads:this.pads,spots:this.spots,finds:this.finds||[],units:this.units,line:this.line||null,dir:this.lineDir||null,ends:this.ends_||null,high:this.high?[this.high.x,this.high.z,this.high.y]:null};
     for(const k in SMALL)o[k]=this[k].a;return o},
   flatOnes:o=>[o.land,o.mix,o.lie,o.pond,o.lay,o.run,o.b0,o.b1,o.w0,o.w1,...o.wet.flatMap(w=>[w.i,w.p,w.d,w.s,w.r]),...Object.keys(SMALL).map(k=>o[k])].filter(Boolean).map(a=>a.buffer),
@@ -40,6 +40,10 @@ const HELD=new Map();
 const WORKS={
   // one whole sheet
   *sheet(A,{I,J}){A.tidy();const t=new Tract(A,I,J);yield*t.make();const o=yield*t.pack();HELD.on&&HELD.set(aKey(I,J),structuredClone(o));return{o,move:t.flatOnes(o)}},
+  // the way somewhere, gate by gate (Atlas.route)
+  *route(A,{x,z,tx,tz}){A.tidy();return{o:yield*A.route(x,z,tx,tz),move:[]}},
+  // which peak the lookout above the clouds is on (Atlas.crown)
+  *crown(A){const o=A.crown();A.tidy();return{o,move:[]}},
   // a whole Country, the same one the game has, to work out ground from
   *country(A,{map,seed,told}){const w=new Country(map,seed,told);yield*w.build_();w.g=w.cut=null;HELD.set('all',w);return{o:1,move:[]}},
   // one square of exact ground, out of a place the crew already knows. K: which sheet

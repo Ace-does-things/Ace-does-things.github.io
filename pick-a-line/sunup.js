@@ -21,7 +21,7 @@ const GRAIN='float grain(){return (fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78
    rings of corners around the sun, out to FAN[last] radians. It stands REACH_ metres off, so trees and hills closer than that are dark in front of it and the mountains behind wash out in it */
 const N=96,FAN=[0,.02,.05,.09,.145,.22,.32,.46,.66],REACH_=130;
 const web=(rings,n)=>{const at=[],ix=[];rings.forEach((r,k)=>{for(let i=0;i<=n;i++){const a=i/n*TAU;at.push(Math.cos(a),Math.sin(a),r);if(k&&i<n){const b=(k-1)*(n+1)+i,c=k*(n+1)+i;ix.push(b,c,b+1,b+1,c,c+1)}}});const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(at,3));g.setIndex(ix);return g};
-const AROUND=`uniform vec4 air[33];uniform vec3 to;vec4 around(vec3 q,float far){vec3 x=normalize(cross(vec3(0.,1.,0.),to)),y=cross(to,x);vec3 d=to*cos(q.z)+(x*q.x+y*q.y)*sin(q.z);return projectionMatrix*viewMatrix*vec4(cameraPosition+d*far,1.);}`;
+const AROUND=`uniform vec4 air[34];uniform vec3 to;vec4 around(vec3 q,float far){vec3 x=normalize(cross(vec3(0.,1.,0.),to)),y=cross(to,x);vec3 d=to*cos(q.z)+(x*q.x+y*q.y)*sin(q.z);return projectionMatrix*viewMatrix*vec4(cameraPosition+d*far,1.);}`;
 const makeFan=()=>{const g=web(FAN,N);g.setAttribute('k',new T.BufferAttribute(new Float32Array(FAN.length*(N+1)),1).setUsage(T.DynamicDrawUsage));
   return lit(g,AROUND+`attribute float k;varying float a;void main(){a=k;gl_Position=around(position,${REACH_.toFixed(1)});}`,`precision highp float;uniform vec4 beam;varying float a;${GRAIN}void main(){gl_FragColor=vec4(beam.rgb*a+grain(),0.);}`,{air:{value:AIR},to:v3(),beam:{value:new T.Vector4()}},46)};
 /* ---------- the rainbow ---------- 42 degrees around the spot straight across from the sun, red on the outside, and a faint one outside of that the other way around */
@@ -80,7 +80,7 @@ const O={on:true,G,trail:null,L:null,line:new Float32Array(S_),next:0,power:0,ri
   foggy(kind,hour,a){const N=lookOf(kind,hour+'.mist');if(a>=1)return N;const P=lookOf(kind,hour+'.clear');for(const k of['sun','over','under','top','mid','haze','glow','cl','cd'])N[k]=blend(P[k],N[k],a);for(const k of['key','fill','ev','dens','fall','cover'])N[k]=lerp(P[k],N[k],a);return N},
   begin(tr,c,first){const L=tr.L;this.rise=null;if(!this.mine()||L.hour!=='dawn'&&!(first&&L.hour==='morning'))return;
     // head out on a clear morning and there's fog lying in the bottoms. Pick Clear once you're out there and you get clear
-    const p=App.sim?.ch.x||tr.mid||[0,0,0],luck=first&&L.sky==='clear'?this.mist(tr.w,p[0],p[2],this.luck??Math.random()):0;if(L.hour==='morning'&&!luck)return;
+    const p=App.sim?.ch.x||tr.mid||[0,0,0],luck=first&&L.sky==='clear'&&!(Billow.k>.3)?this.mist(tr.w,p[0],p[2],this.luck??Math.random()):0;if(L.hour==='morning'&&!luck)return;
     const s=this.rise={sky:luck?'mist':L.sky,mist:luck||1,el:L.el,az:L.az,put:0,turn:0,hour:L.hour};if(luck){const N=this.foggy(tr.kind,L.hour,luck);for(const k of['sky','dens','fall','wet'])L[k]=N[k]}
     if(L.hour==='dawn'){this.survey(tr,c,S_);s.el=clamp(this.line[32]-2.6,1.4,11)}this.put(tr,true);s.baked=[L.el,L.az];this.bake(tr)},
   // everything that has to know where the sun is and what color it's gotten to
@@ -111,7 +111,7 @@ const O={on:true,G,trail:null,L:null,line:new Float32Array(S_),next:0,power:0,ri
     // fog lies in the low ground, wherever that is around here
     if(SKIES[L.sky]?.low&&!App.haze)AIR[11]=this.bottoms(tr,c,dt);
     G.sunDepth.value=off?Lens.blank():SHADE.depth;G.rigDepth.value=off?Lens.blank():SHADE.rig;G.sunAt.value=tr.light.sun.shadow.matrix;const near=tr.tsun.near;G.gsun.value=tr.tsun.value;G.gtree.value=(near||tr.tsun).value;G.big.value=near?1:0;
-    const fresh=this.fresh-->0,want=this.on&&SUN.y>0?(HOUR[L.hour]??0)*(SKY[L.sky]??0)*(this.rise?1-.45*(this.rise.off||0):1):0;this.power+=(want-this.power)*(fresh?1:1-Math.exp(-dt));const P=this.power,glow=hexy(blend(L.glow,L.sun,.45));
+    const fresh=this.fresh-->0,want=this.on&&SUN.y>0?(HOUR[L.hour]??0)*(SKY[L.sky]??0)*(this.rise?1-.45*(this.rise.off||0):1)*Billow.sun:0;this.power+=(want-this.power)*(fresh?1:1-Math.exp(-dt));const P=this.power,glow=hexy(blend(L.glow,L.sun,.45));
     G.beam.value.set(...lin(blend(L.glow,L.sun,.5)),P);DEW.value=this.on&&!off?(L.hour==='dawn'?1:L.hour==='morning'?.5:0)*(L.sky==='mist'||L.sky==='clear'?1:0)*(AIR[81]>.2||tr.kind==='red'?0:1)*(this.rise?1-(this.rise.off||0):1):0;
     const e=cam.matrixWorld.elements,face=-(e[8]*SUN.x+e[9]*SUN.y+e[10]*SUN.z),{fan,bow,shafts}=this;
     fan.visible=fresh||P>.02&&face>.35;if(P>.02||fresh){this.survey(tr,c,3);if(fan.visible){const g=this.weave(tr.t||0,dt);if(!fresh&&g<.01)fan.visible=false;const u=fan.material.uniforms;u.to.value.copy(SUN);u.beam.value.set(...glow,1).multiplyScalar(.46)}}
