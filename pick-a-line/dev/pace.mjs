@@ -16,12 +16,19 @@ ok('everywhere else it’s no slower, and the truck’s never more than a sevent
 ok('thirty a second on purpose is left alone, and a pause starts it over',/App\.mode==='drive'&&gfx\.cap!==30\)dt=PACE\.take\(dt,t\/1e3\);else PACE\.rest\(\)/.test(s));
 // the rest it takes by itself when a phone's gone slow and stayed there (WAKE). fps(t,rests) is the pretend phone
 const nap=(fps,secs)=>{const A={mode:'drive'};new Function('App',src)(A);const w=A.wake,at=[];for(let t=0;t<secs;t+=.5)if(w.beat(fps(t,at),true,t)==='rest')at.push(t);return{at,w}};
-{const u=nap((t,at)=>at.length||t<30?59:19,120);ok('sixty that falls to nineteen: one rest, two seconds in, and no more once it’s back',u.at.length===1&&u.at[0]>=31&&u.at[0]<=32.5&&u.w.won===1,u.at.join(' '))}
-{const u=nap((t,at)=>t-(at.at(-1)??-30)<30?59:19,300);ok('one that falls again every half minute gets it every time',u.at.length>=8&&u.w.won>=8,`${u.at.length} in five minutes`)}
+{const u=nap((t,at)=>at.length||t<30?59:19,900);ok('sixty that falls to nineteen: a rest, two seconds in',u.at.length===1&&u.at[0]>=31&&u.at[0]<=32.5&&u.w.won===1,u.at.join(' '));ok('if it never falls again, the clock works that out and stops',!u.w.clock&&u.w.timed===20,`${u.w.timed} on the clock`)}
 {const u=nap(()=>25,600);ok('a phone that’s only ever slow gets two and then it’s left alone',u.at.length===2&&!u.w.won,u.at.join(' '))}
 {const u=nap(()=>30,600);ok('so does one saving its battery at thirty',u.at.length===2)}
 {const u=nap(t=>t%20<9?59:22,600);ok('thirty busy stretches in ten minutes that a rest can’t help get fewer than one a minute',u.at.length<10,u.at.join(' '))}
 {const u=nap(t=>t%10<1.5?30:59,600);ok('a short dip doesn’t set it off',!u.at.length)}
 {const A={mode:'drive'};new Function('App',src)(A);const w=A.wake;for(let t=0;t<9;t+=.5)w.beat(59,true,t);let t=9;while(w.beat(19,true,t)!=='rest')t+=.5;ok('it’s a third of a second, and a pause ends it',w.resting(t*1e3+300)&&!w.resting(t*1e3+340)&&(w.hold=1e9,A.mode='pause',!w.resting(0)&&!w.hold))}
+// a phone that drops so long after every rest. works: the shortest rest that does anything. lasts(len): how long that one holds
+const learn=(works,lasts,secs=1200,D)=>{const A={mode:'drive',D};new Function('App',src)(A);const w=A.wake,l=[],gaps=[];let good=18,slow=0,was=0,drops=0;for(let t=0;t<secs;t+=.5){const f=t<good?59:19;if(f<20)slow+=.5;if(w.beat(f,true,t)==='rest')drops++;if(w.hold){const n=Math.round(w.hold/10-t*100)/100;w.hold=0;l.push(n);gaps.push(t-was);was=t;if(n>=works-.006)good=t+lasts(n)}}return{l,slow,w,gaps,drops}};
+{const u=learn(.33,()=>18);ok('a phone that lasts eighteen seconds: a rest every fifteen, and a drop every few minutes at most',u.gaps.slice(1).filter(g=>Math.abs(g-15)<=.5).length>u.gaps.length*.9&&u.slow/1200<.01,`${u.l.length} rests, ${u.drops} drops, ${u.slow} s slow in twenty minutes`);ok('and it goes back to the full one when that’s all that works',u.l.filter(n=>n<.33).length<=2,u.l.slice(0,8).join(' '))}
+{const u=learn(.15,()=>18);ok('it finds the shortest rest that works and stays with it',u.l.slice(-10).every(n=>n===.15)&&u.l.filter(n=>n===.1).length<=2,u.l.slice(0,12).join(' '))}
+{const u=learn(.1,n=>n<.2?9:18);ok('one that wears off early isn’t worth it',u.l.slice(-10).every(n=>n===.22),u.l.slice(0,12).join(' '))}
+{const u=learn(.33,()=>12);ok('one that only lasts twelve gets them closer together',u.w.every>=8&&u.w.every<12&&u.slow/1200<.02,`every ${u.w.every}, ${u.slow} s slow`)}
+{const u=learn(.33,()=>18,200,{v:0});ok('standing still, it goes a little early',u.gaps.slice(2).every(g=>g<=15),u.gaps.slice(0,6).join(' '))}
+{const u=nap(()=>59,1800);ok('a device that never drops never gets one',!u.at.length&&!u.w.timed&&!u.w.hold)}
 ok('thirty a second on purpose doesn’t get any',/WAKE\.beat\(App\.fps,on&&gfx\.cap!==30&&/.test(s));
 console.log(bad?`\n${bad} FAILED`:'\nall good');process.exit(bad?1:0);
