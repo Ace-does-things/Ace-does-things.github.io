@@ -277,6 +277,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/turn.sh` | Runs one test or picture tool when there's room for it: dev/turn.sh node dev/lab.mjs A test opens a whole browser with no graphics chip, and a small machine can only stand about three of those at once. |
 | `dev/under.mjs` | bridges: over them, off the side of them, and under them. A tire down in the creek used to feel the deck as a wall it could climb. node dev/under.mjs [DIR] [how many sheets] |
 | `dev/units.mjs` | a truck with a drive unit on every axle, and putting one motor in it instead: does it get everything it needs, does it drive, and can you go back. node dev/units.mjs [DIR]. OUT=folder keeps pictures |
+| `dev/unstick.mjs` | the buttons on the dev screen for a frame rate that's fallen and won't come back (Lab.TRY), and holding on to the last picture. node dev/unstick.mjs [PICTURES] |
 | `dev/upclose.mjs` | up close: the finer trees, plants, stones and ground near the camera (upclose.js). |
 | `dev/update.mjs` | Check for update, in settings: up to date, couldn't check, and a new one that comes down and goes in. Works on a throwaway copy. node dev/update.mjs [folder for pictures] |
 | `dev/voices.mjs` | do people talk when they should? node dev/voices.mjs The website copy on a pretend iPhone: the opening scene, a job's radio, pausing, a missing clip and no signal |
