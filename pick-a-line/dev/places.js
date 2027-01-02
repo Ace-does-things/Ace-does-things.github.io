@@ -16,6 +16,9 @@ const drive=async(rig,map,seed,hour,{tow=null,parts=[],mode=4,k=.4,brief=null}={
   // follow the road from wherever it's parked, the way crawl() does but one frame at a time and with nothing new made along the way
   road=window.road=()=>{const c={throttle:0,brake:0,steer:0,park:false,reel:0};let k=0;return dt=>{const s=App.sim,R=App.world.route,x=s.ch.x[0],z=s.ch.x[2],f=s.ch.R;let b=1e9;for(let j=Math.max(0,k-3);j<Math.min(R.length,k+12)||b>1e8&&j<R.length;j++){const d=(R[j][0]-x)**2+(R[j][1]-z)**2;if(d<b){b=d;k=j}}const g=R[Math.min(R.length-1,k+5)],e=Math.atan2(f[8]*(g[0]-x)-f[2]*(g[1]-z),f[2]*(g[0]-x)+f[8]*(g[1]-z)),v=s.ch.v[0]*f[2]+s.ch.v[1]*f[5]+s.ch.v[2]*f[8];c.throttle=Math.max(0,Math.min(.85,(3.4-v)*1.2+.2));c.steer=Math.max(-1,Math.min(1,e*2));App.step(dt,c)}},
   idle=()=>dt=>{};
+// open country, where the land comes from a second thread, so there's real waiting to do. Somewhere exact, or wherever that world starts
+const out=async at=>{if(App.mode==='drive'||App.mode==='pause'){App.pause(true);await App.leave();await nap(3000)}if(App.mode==='title'){await App.toGarage();await nap(60)}Shop.pick('monster');Shop.hook(null);App.setMap('open','cedar');App.setHour('dawn.clear');await App.drive(at||undefined);App.C.mode=4;
+    const fed=()=>App.world.waiting.size||App.trail.todo.length||typeof Billow!=='undefined'&&Billow.at&&Billow.k>.3&&!(Billow.deep?.n>15);await nap(1500);for(let i=0;i<1500&&(i<20||fed());i++){const x=App.sim.ch.x;App.world.follow(x[0],x[2],20);App.trail.update(.02,App.sim,App.view,App.cam);App.draw(.02);await nap(8)}calm();paint()};
 /* for the first while after it opens, the game takes the garage's photos of every truck and unpacks some music, all in the background. That's a lot of memory for ten seconds or so, and then it's given back.
    Wait till it's over, or it lands on whichever level happens to be getting measured */
 const quiet=async()=>{for(let i=0,ok=0;i<900&&ok<15;i++){const busy=Photo.line.length||App.mode==='garage'&&!Photo.all||[...Sound.bufs.values()].some(p=>p.job&&!p.job.b&&!p.job.tape);ok=busy?0:ok+1;await nap(100)}};
@@ -30,6 +33,8 @@ window.SPOTS={
   cab:{say:'from the driver’s seat',at:()=>drive('monster','idaho','cedar','morning.clear',{mode:1}),move:road},
   garage:{say:'the garage',at:async()=>{if(App.mode==='drive'||App.mode==='pause'){App.pause(true);await App.leave();await nap(60)}if(Bench.on){Bench.close();await nap(60)}if(App.mode==='title'){await App.toGarage();await nap(60)}Shop.pick('monster');Shop.hook(null);App.setMap('idaho','cedar');App.setHour('morning.clear');await nap(80);await quiet();App.G.idle=0;App.draw(.016)},move:idle},
   bench:{say:'the engine bench, motor cut open',at:async()=>{await SPOTS.garage.at();Bench.open('engine');await nap(200);Room.open();await nap(400);App.draw(.016)},move:idle},
+  open:{say:'open country, where you start',at:()=>out(null),move:()=>dt=>App.step(dt,still)},
+  peak:{say:'on the peak with the lookout, at sunrise',at:()=>out([-6466,4198,1.05]),move:()=>dt=>App.step(dt,still)},
   title:{say:'the opening screen',at:async()=>{if(App.mode!=='title'){await SPOTS.garage.at();await App.toTitle();await nap(80)}await quiet();App.draw(.016)},move:idle}};
 /* let the land, the trees and the grass finish arriving. The country only gets a few thousandths of a second a frame to make more of itself, so on a busy machine it'd still be half made when a slow frame or two
    looked like nothing was happening. In here a frame always takes a sixtieth of a second however long it really took, and nothing runs out of time, so the same place comes out the same every run */

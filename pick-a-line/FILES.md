@@ -152,6 +152,8 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `sunup.js` | Light worth stopping for: the sun coming up through fog, rays off the ridges and down through the trees, a rainbow when it rains with the sun out. Every bit of it's faked, and none of it's a filter. |
 | `murk.js` | Under the water. What it's like with the camera below the top of a creek or a lake, or with the water up over the glass of a cab. You see as far as the water lets you, and everything past that goes its color. |
 | `wild.js` | What's going on out there besides you: a real night sky, cloud shadows crossing the valleys, gusts of wind with leaves in them, fireflies, birds and elk, and peaks that go pink. Same rule as sunup.js. |
+| `billow.js` | The sea of clouds under one lookout in every world of open country (Atlas.crown picks the peak). Nothing in here goes by luck: if you're up there, so are they. |
+| `lookout.js` | The lookout above the clouds, for somebody going there (billow.js is the clouds, Atlas.crown is which peak). The way to it drawn on the map, signs at the forks, stairs you can climb, and a bed. |
 | `snap.js` | Taking a picture. The drive stops where it is, you walk the camera around it, and then it draws that one moment again, slowly. A frame out driving gets a sixtieth of a second. |
 | `feats.js` | Achievements, and the stickers that come with them. Eight of them, one a secret. Each one's a thing you did out there, and it's a sticker you can put on any truck. |
 | `dig.js` | A plugged pipe, and what happens when you dig it out: the dirt comes out a shovel at a time, the water that was backed up behind it goes through, and it comes out the other side and runs off down the hill. |
@@ -223,6 +225,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/lights.mjs` | the game in a Mac's Dock: nothing you press sits under the window's own three buttons, and nothing moves anywhere else. node dev/lights.mjs, or just the last part: node dev/lights.mjs tall |
 | `dev/lines.js` | lines across open ground for the test robot. Nobody playing ever sees one. The first spot on each is on a road |
 | `dev/listen.mjs` | node dev/listen.mjs OUT.wav SECONDS "setup js" "js run every frame, t is seconds" what the game actually plays, recorded without speakers. SOLO=worldorskyormusorui to hear one part. Prints loudness as it goes |
+| `dev/lookout.mjs` | node --import ./dev/quick.mjs dev/lookout.mjs the lookout above the clouds: it's the first place on a camping trip, there's a line to it on the map and signs at the forks, you can climb it and sleep in it, and… |
 | `dev/mends.mjs` | does a repair's button go away once you've done it? Breaks everything that can break in a job, presses each button in the Get out menu, and looks again. node dev/mends.mjs [DIR] |
 | `dev/menus.mjs` | the menus: Back, settings and Drive are in the same place on every screen, Back goes where you came from, and going in and out of the shop doesn't put the truck together again. |
 | `dev/meter.js` | What a frame asks the graphics chip for, counted at the chip's own door. dev/fast.mjs loads this before the page, so it's there when the game opens its 3D. |

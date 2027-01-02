@@ -6,7 +6,7 @@
    getting mixed anyway (fog_fragment, art.js). Whether the sun can see the camera comes out of the shadow picture the game already has, looked up once for each corner of a card. So a tree, a hill or the cab's own roof puts the flare out, and driving under branches makes it flicker. */
 "use strict";
 const Lens=(()=>{
-const SEEN=`uniform vec4 air[33];uniform highp sampler2DShadow sunDepth,rigDepth;uniform mat4 sunAt;uniform sampler2D gsun;uniform sampler2D gtree;uniform float big;
+const SEEN=`uniform vec4 air[34];uniform highp sampler2DShadow sunDepth,rigDepth;uniform mat4 sunAt;uniform sampler2D gsun;uniform sampler2D gtree;uniform float big;
 // how much sun gets to a spot, 0 to 1. Close in it's the shadow picture. Past the edge of that, or with shadows off, it's where the trees' shade lies on the ground
 float hill(vec2 o){return texture2D(gsun,big>.5?(o+1024.)/2048.:(o+128.)/256.).r;}
 float sunny(vec3 w){vec3 p=(sunAt*vec4(w,1.)).xyz;vec2 e=abs(p.xy-air[28].xy)*air[28].z;
@@ -57,7 +57,7 @@ vec4 p=viewMatrix*vec4(w,1.);float r=(.006+.007*at.w)*(1.+.5*l*.12),r0=px*-p.z;a
 const DISC=.026,at_=V3(),land=(tr,x,z)=>{const w=tr.w,W=!w.big?null:w.near?.has(x,z)?w.near:w.mid?.has(x,z)?w.mid:null;return W?W.at(x,z,at_):Sunup.high(tr,x,z)};
 const open=(tr,c)=>{const w=tr.w,az=Math.atan2(SUN.x,SUN.z),flat=Math.hypot(SUN.x,SUN.z)||1e-6,el=Math.asin(clamp(SUN.y,-1,1)),up=SUN.y/flat,far=w.big?2600:210,sx=SUN.x/flat,sz=SUN.z/flat,rim=Sunup.rings(tr)[Math.floor((az/TAU+2)*288)%288]*PI/180;let sum=0;
   for(const o of[-.6,0,.6]){const a=az+o*DISC/Math.max(.3,flat),s=Math.sin(a),k=Math.cos(a);let e=-9;for(let d=2.5;d<far;d*=1.075){const v=(land(tr,c.x+s*d,c.z+k*d)-c.y)/d;if(v>e)e=v;if(c.y+up*d>w.max+5)break}sum+=smooth(-DISC,DISC,el-Math.max(Math.atan(e),rim))}
-  let see=sum/3;if(see<.02)return 0;const seen=new Set();
+  let see=sum/3*Billow.sun;if(see<.02)return 0;const seen=new Set();
   const from=AIR[84]?30:6;/* closer in than that, the shadow picture's better at it. With shadows off there isn't one */
   for(let d=from+2;d<460&&see>.02;d+=14){const x=c.x+sx*d,z=c.z+sz*d,y=c.y+up*d;if(y-land(tr,x,z)>24)continue;for(const t of w.treesNear(x,z,15)){if(!t.h||seen.has(t))continue;seen.add(t);const q=(t.x-c.x)*sx+(t.z-c.z)*sz;if(q<from)continue;const off=Math.abs((t.x-c.x)*sz-(t.z-c.z)*sx),r=DISC*q,Y=(c.y+up*q-t.y)/t.h,low=t.kind==='juniper';
     // a fir's widest at the bottom, a juniper's a ball on a stick, and a dead one's all trunk
