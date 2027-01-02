@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<!-- The phone's half of driving Pick a Line with your phone. The game's half is ../pick-a-line/phone.js, and ../pick-a-line/link.js connects the two.
+     It lives out here because the game keeps a copy of itself on phones that have it, and answers for every address inside its own folder. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Pick a line, the controls</title><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#252b2d"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Line controls"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="../pick-a-line/icons/touch.png"><link rel="icon" href="../pick-a-line/icons/192.png">
+<style>
+@font-face{font-family:Overpass;src:url(../pick-a-line/fonts/overpass.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Saira;src:url(../pick-a-line/fonts/saira.woff2) format("woff2");font-weight:400 800;font-stretch:62% 100%;font-display:swap}
+@font-face{font-family:Dial;src:url(../pick-a-line/fonts/dial.woff2) format("woff2");font-display:swap;unicode-range:U+20,U+2C,U+2E,U+30-3A,U+2212}
+:root{color-scheme:dark;--bg:#252b2d;--surf:#394246;--ink:#e5d8bd;--soft:#a49a88;--green:#a5b18a;--amber:#d89a4e;--lit:#f6e3bf;--lo:#0e1214;--sheen:linear-gradient(#ffffff1f,#ffffff0a 40%,#00000026);--up:inset 0 1px 0 #ffffff26,inset 0 0 0 1px #ffffff0a,0 2px 0 var(--lo),0 5px 9px -3px #0a0d0e99;--in:inset 0 2px 5px #0009,inset 0 0 0 1px #0000004d,0 1px 0 #ffffff14;
+ --head:Saira,"Arial Narrow","Helvetica Neue",sans-serif;--body:Overpass,system-ui,sans-serif;--dial:Dial,Saira,sans-serif;--k:1;--il:max(12px,env(safe-area-inset-left));--ir:max(12px,env(safe-area-inset-right));--it:max(8px,env(safe-area-inset-top));--ib:max(12px,env(safe-area-inset-bottom))}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--bg);-webkit-text-size-adjust:100%}
+body{position:fixed;inset:0;color:var(--ink);font:500 16px/1.4 var(--body);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;background:linear-gradient(#343d41,#2a3134 120px,#23292b)}
+button{font:650 14px/1 var(--head);font-stretch:80%;letter-spacing:.05em;text-transform:uppercase;color:inherit;min-height:46px;min-width:60px;padding:5px 11px;border:1px solid var(--lo);border-radius:4px;background:var(--sheen),var(--surf);box-shadow:var(--up);touch-action:none}
+button.down,button.cta.down{transform:translateY(2px);box-shadow:inset 0 2px 5px #0007}.cta{background:linear-gradient(#ffffff40,#ffffff0f 42%,#7a45142e),var(--amber);color:#1e1710;border-color:#2b1c0c;font-weight:750}
+svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;width:23px;height:23px}
+/* getting connected */
+#join{position:absolute;inset:0;overflow:auto;display:grid;place-content:safe center;justify-items:center;gap:14px;padding:var(--it) max(24px,var(--ir)) var(--ib) max(24px,var(--il));text-align:center}#join h1{margin:0;font:700 30px/1.05 var(--head);font-stretch:75%}#join p{margin:0;max-width:30em;text-wrap:balance}
+#join form{display:flex;gap:10px}#join input{width:9.5em;min-height:48px;padding:0 12px;font:700 20px/1 var(--head);letter-spacing:.1em;text-transform:uppercase;text-align:center;color:var(--lit);background:#14181a;border:0;border-radius:4px;box-shadow:var(--in);user-select:text;-webkit-user-select:text}#join input::placeholder{color:#a49a8880;letter-spacing:.04em}
+/* driving */
+#look{position:absolute;inset:0}#look span{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);color:var(--soft);font-size:14px;text-align:center;opacity:.8;transition:opacity .5s}#look.used span{opacity:0}
+#top{position:absolute;top:var(--it);left:var(--il);right:var(--ir);display:flex;align-items:start;justify-content:space-between;gap:8px;pointer-events:none}#dash{display:flex;align-items:baseline;gap:9px;min-height:44px}#mph{font:400 34px/44px var(--dial);color:var(--green)}#dash span{font:650 14px/1 var(--head);color:var(--soft);white-space:nowrap}#lag{font-variant-numeric:tabular-nums}
+#quick{display:flex;gap:8px;pointer-events:auto}#quick button{min-width:46px;padding:0;display:grid;place-items:center}
+#acts{position:absolute;left:var(--il);right:var(--ir);bottom:calc(var(--ib) + 158px*var(--k));display:flex;justify-content:space-between;align-items:end;gap:14px;pointer-events:none}#left,#right{display:flex;flex-wrap:wrap-reverse;gap:8px;max-width:58%}#right{justify-content:end;flex-direction:row}#acts button{pointer-events:auto;display:grid;place-content:center;justify-items:center;gap:4px;min-height:52px;font-size:13px;white-space:nowrap}
+button[aria-pressed=true]{background:radial-gradient(64% 100% at 50% 0,#d89a4e3b,#d89a4e00 78%),var(--sheen),#2c3437;color:var(--lit);box-shadow:inset 0 3px 0 -1px #efb568,var(--up)}
+#steer{position:absolute;left:0;bottom:0;width:46%;height:calc(var(--ib) + 152px*var(--k))}#pad{position:absolute;left:var(--il);bottom:calc(var(--ib) + 42px*var(--k));width:calc(196px*var(--k));height:calc(58px*var(--k));border-radius:4px;box-shadow:var(--in);background:linear-gradient(#e5d8bd66,#e5d8bd66) 50% 0/2px 26% no-repeat,linear-gradient(#e5d8bd66,#e5d8bd66) 50% 100%/2px 26% no-repeat,repeating-linear-gradient(90deg,#e5d8bd2b 0 1px,transparent 1px 10%) 0 0/100% 8px no-repeat,#14181a80}
+#knob{position:absolute;left:50%;top:50%;width:calc(54px*var(--k));height:calc(74px*var(--k));margin:calc(-37px*var(--k)) calc(-27px*var(--k));border-radius:4px;border:1px solid #e5d8bd59;background:linear-gradient(90deg,transparent calc(50% - 1.5px),var(--amber) 0 calc(50% + 1.5px),transparent 0),var(--sheen),var(--surf);box-shadow:var(--up)}
+#level{position:absolute;left:50%;bottom:calc(var(--ib) + 62px);width:min(260px,32vw);height:16px;margin-left:calc(min(260px,32vw)/-2);border-radius:3px;box-shadow:var(--in);background:linear-gradient(var(--soft),var(--soft)) 50% 50%/2px 100% no-repeat,#14181a80;pointer-events:none}#level i{position:absolute;top:-4px;bottom:-4px;left:50%;width:8px;margin-left:-4px;border-radius:2px;background:var(--amber)}
+#feet{position:absolute;right:0;bottom:0;width:calc(var(--ir) + 200px*var(--k));height:calc(var(--ib) + 152px*var(--k))}.pedal{position:absolute;bottom:var(--ib);width:calc(90px*var(--k));height:calc(146px*var(--k));border-radius:5px;border:1px solid #e5d8bd38;overflow:hidden;display:grid;place-items:end center;padding-bottom:12px;background:repeating-linear-gradient(#14181a00 0 9px,#14181a5c 9px 11px,#e5d8bd17 11px 12px),linear-gradient(#ffffff17,#0000 30%,#00000026),#252b2d85;box-shadow:inset 0 1px 0 #ffffff24,0 0 0 1px #0a0e0f80,0 3px 0 #0a0e0f99}
+.pedal i{position:absolute;inset:0;--p:0;clip-path:inset(calc((1 - var(--p))*100%) 0 0 0);background:repeating-linear-gradient(0deg,var(--green) 0 9px,transparent 9px 12px);opacity:.82}#brk i{background:repeating-linear-gradient(0deg,#b86a5c 0 9px,transparent 9px 12px)}.pedal span{position:relative;font:700 15px/1.05 var(--head);text-transform:uppercase;letter-spacing:.05em;text-align:center;text-shadow:0 1px 3px #14181a}
+#gas{right:var(--ir)}#brk{right:calc(var(--ir) + 98px*var(--k))}
+/* tilting leaves the left thumb with nothing to do, so it gets the brake */
+.tilt #steer{display:none}.tilt #feet{left:0;width:auto;pointer-events:none}.tilt .pedal{pointer-events:auto;width:calc(120px*var(--k))}.tilt #brk{right:auto;left:var(--il)}body:not(.tilt) #level{display:none}
+#how{position:absolute;left:50%;bottom:var(--ib);transform:translateX(-50%);display:flex;border-radius:4px;box-shadow:var(--in);background:#14181a80}#how button{min-height:40px;min-width:58px;font-size:13px;background:none;border:0;box-shadow:none;color:var(--soft);touch-action:manipulation}#how button[aria-pressed=true]{color:var(--lit);background:var(--sheen),var(--surf);border-radius:4px;box-shadow:var(--up)}
+/* menus */
+#nav button{display:grid;place-items:center;min-width:0}#nav svg{width:26px;height:26px}
+.menu:not(.go) #nav{position:absolute;inset:0;pointer-events:none}.menu:not(.go) #nav button{position:absolute;pointer-events:auto;--u:calc(66px*var(--k));width:var(--u);height:var(--u);font-size:16px}
+.menu:not(.go) #nav{--cx:calc(var(--il) + 100px*var(--k));--cy:calc(var(--ib) + 100px*var(--k))}#nav [data-i="12"]{left:calc(var(--cx) - 33px*var(--k));bottom:calc(var(--cy) + 34px*var(--k))}#nav [data-i="13"]{left:calc(var(--cx) - 33px*var(--k));bottom:calc(var(--cy) - 100px*var(--k))}#nav [data-i="14"]{left:calc(var(--cx) - 100px*var(--k));bottom:calc(var(--cy) - 33px*var(--k))}#nav [data-i="15"]{left:calc(var(--cx) + 34px*var(--k));bottom:calc(var(--cy) - 33px*var(--k))}
+.menu:not(.go) #nav [data-i="0"]{right:var(--ir);bottom:calc(var(--ib) + 50px*var(--k));width:calc(96px*var(--k));height:calc(96px*var(--k));font-size:20px}.menu:not(.go) #nav [data-i="1"]{right:calc(var(--ir) + 108px*var(--k));bottom:var(--ib);width:calc(84px*var(--k))}#nav [data-i="4"]{right:calc(var(--ir) + 88px*var(--k));top:calc(var(--it) + 4px)}#nav [data-i="5"]{right:var(--ir);top:calc(var(--it) + 4px)}.menu:not(.go) #nav :is([data-i="4"],[data-i="5"]){height:48px;width:calc(80px*var(--k));font-size:14px}
+/* something to press in the middle of a drive */
+.go.menu #nav{position:absolute;left:50%;top:calc(var(--it) + 52px);transform:translateX(-50%);display:flex;gap:6px}.go.menu #nav button{width:46px;position:static}.go.menu #nav :is([data-i="4"],[data-i="5"]){display:none}.go.menu #nav :is([data-i="0"],[data-i="1"]){width:60px}
+body:not(.menu) #nav,body:not(.go) :is(#acts,#steer,#feet,#level,#mph,#gear,#mphw,#quick button:not(.p)){display:none}body:not(.go) #look{display:none}body.menu:not(.go) #how{display:none}body:not(.go) #quick{margin:0 auto}
+body:not(.in) #play,body.in #join{display:none}
+@media(orientation:portrait){#look span{top:27%}#how{bottom:calc(var(--ib) + 232px*var(--k))}#level{bottom:calc(var(--ib) + 200px*var(--k));width:60vw;margin-left:-30vw}#pad{width:calc(150px*var(--k))}.tilt #acts{bottom:calc(var(--ib) + 290px*var(--k))}#acts{bottom:calc(var(--ib) + 284px*var(--k))}}
+</style></head><body>
+<main id="join"><h1>Drive with your phone</h1><p id="say" role="status"></p><form id="ask" hidden><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="11" placeholder="The code" aria-label="The code on the computer"><button class="cta">Connect</button></form></main>
+<main id="play"><div id="look"><span>Drag here to look around</span></div>
+ <div id="top"><div id="dash"><b id="mph">0</b><span id="mphw">mph</span><span id="gear"></span><span id="lag"></span></div><div id="quick"></div></div>
+ <div id="acts"><div id="left"></div><div id="right"></div></div>
+ <div id="steer"><div id="pad"><i id="knob"></i></div></div><div id="level"><i></i></div>
+ <div id="feet"><div id="brk" class="pedal"><i></i><span>Brake</span></div><div id="gas" class="pedal"><i></i><span>Gas</span></div></div>
+ <div id="how" role="group" aria-label="Steer with"><button type="button" data-how="thumb">Thumb</button><button type="button" data-how="tilt">Tilt</button></div>
+ <div id="nav"></div></main>
+<script src="../pick-a-line/link.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),B=document.body.classList,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),kept=(k,v)=>{try{if(v===undefined)return localStorage.getItem('steer-'+k);localStorage.setItem('steer-'+k,v)}catch{return null}};
+let p=null,link=null,code='',K=1,F={},now={g:0,b:0,w:0},sent='';
+
+/* ---------- getting connected ---------- */
+const SAY={offline:'Can’t get online. Check this phone’s connection. It keeps trying.',room:'Looking for the game.',found:'Found it. Connecting.',nobody:'Nobody’s answering. On the computer, open Settings, Controls, then Phone as the controls, and check that the code’s the same.',blocked:'They found each other but can’t connect. Put the phone and the computer on the same Wi-Fi, not a guest one, and turn off any VPN. It keeps trying.',old:'This page is out of date. Close it and scan the code again.',behind:'The game on the computer is out of date. Close it, open it again and update it.'};
+const say=(t,ask)=>{$('say').textContent=t;$('ask').hidden=!ask};
+const join=()=>{if(p||document.hidden)return;link?.stop();link=null;if(!Link.good(code)){say('Type the code from the computer. It’s in Settings, Controls, Phone as the controls.',true);return}
+  if(!window.RTCPeerConnection){say('This browser can’t do it. Try Safari or Chrome.');return}say('Looking for the game.');link=Link.join(code,{peer:meet,state:s=>SAY[s]&&say(SAY[s],s==='nobody')})};
+const meet=q=>{p=q;link=null;kept('code',code);B.add('in');B.remove('go');B.add('menu');q.on={say:o=>o.t==='face'&&face(o),fast:o=>{if(typeof o.m==='string')$('mph').textContent=o.m.slice(0,4);if(typeof o.r==='string')$('gear').textContent=o.r.slice(0,24)},gone:()=>{off();say('Lost the game. Looking for it again.');join()}};awake();fit()};
+const off=()=>{p=null;F={};B.remove('in','go','menu');drop()};
+const read=()=>{const c=Link.clean(decodeURIComponent(location.hash.slice(1)));return Link.good(c)?c:''};
+addEventListener('hashchange',()=>{const c=read();if(c&&c!==code){if(p){p.on={};p.end();off()}code=c;join()}});
+$('ask').onsubmit=e=>{e.preventDefault();const c=Link.clean($('code').value);if(!Link.good(c)){$('say').textContent='That’s not a whole code. It’s eight letters and numbers.';return}$('code').blur();code=c;try{history.replaceState(null,'','#'+c)}catch{}join()};
+// a phone that's asleep can't say so, so it says goodbye on the way out and the game pauses. When it wakes up it goes looking again
+const away=()=>{if(p){p.on={};p.end();off()}link?.stop();link=null};document.addEventListener('visibilitychange',()=>document.hidden?away():join());addEventListener('pagehide',away);addEventListener('pageshow',e=>{if(e.persisted)join()});
+let lock=null;const awake=async()=>{if(lock||document.hidden)return;try{lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}catch{lock=null}};
+
+/* ---------- what it tells the game ---------- */
+const tell=o=>p?.say(o),push=again=>{if(!p||!F.go)return;const o={g:+now.g.toFixed(3),b:+now.b.toFixed(3),w:+now.w.toFixed(3)},s=JSON.stringify(o);if(s===sent&&!again)return;sent=s;p.fast(o)};
+// it says it again twenty times a second even if nothing's moved, so one that got lost doesn't matter
+setInterval(()=>push(true),50);setInterval(()=>{const l=p?.lag();$('lag').textContent=l?Math.round(l.mid)+' ms':''},1000);
+
+/* ---------- thumbs: the same slider and pedals the game has on a phone ---------- */
+const buzz=()=>{try{navigator.vibrate?.(8)}catch{}},ends=(e,f)=>{for(const n of['pointerup','pointercancel','lostpointercapture'])e.addEventListener(n,f)},grab=(e,q)=>{e.preventDefault();try{q.setPointerCapture(e.pointerId)}catch{}};
+document.addEventListener('touchstart',e=>{if(!e.target.closest('#how,#join'))e.preventDefault()},{passive:false});for(const n of['gesturestart','contextmenu','dblclick'])document.addEventListener(n,e=>e.preventDefault());document.addEventListener('pointerdown',awake);
+let hid=null,ox=0;const S=$('steer'),pad=$('pad'),knob=$('knob'),R=()=>62*K;
+const turn=e=>{const r=R(),d=clamp(e.clientX-ox,-r,r),n=d/r,m=Math.abs(n);now.w=m<.05?0:-Math.sign(n)*Math.pow((m-.05)/.95,1.45);knob.style.transform=`translateX(${d.toFixed(1)}px)`;push()};
+S.addEventListener('pointerdown',e=>{if(hid!=null)return;grab(e,S);hid=e.pointerId;const b=S.getBoundingClientRect();/* wherever it lands is straight ahead, with room to go both ways */ox=Math.max(e.clientX,b.left+R()*.8);const x=ox-(pad.offsetLeft+pad.offsetWidth/2),y=clamp(e.clientY-b.top,pad.offsetHeight/2,b.height-pad.offsetHeight/2)-(pad.offsetTop+pad.offsetHeight/2);pad.style.transform=`translate(${x}px,${y}px)`;turn(e)});
+S.addEventListener('pointermove',e=>{if(e.pointerId===hid)turn(e)});const let_=()=>{hid=null;pad.style.transform=knob.style.transform='';if(!tilt.on)now.w=0};ends(S,e=>{if(e.pointerId===hid){let_();push()}});
+const feet=$('feet'),P={g:$('gas'),b:$('brk')},base={g:.42,b:.6},on=new Map(),show=q=>P[q].firstElementChild.style.setProperty('--p',now[q].toFixed(3)),free=q=>{if(![...on.values()].some(f=>f.q===q)){now[q]=0;show(q)}};
+const which=(x,q)=>{const b=P.b.getBoundingClientRect(),g=P.g.getBoundingClientRect(),m=(b.right+g.left)/2,n=x<m?'b':'g';return q&&n!==q&&Math.abs(x-m)<9*K?q:n},work=(e,f)=>{const q=which(e.clientX,f.q);if(q!==f.q){const o=f.q;f.q=q;f.y=e.clientY;free(o);buzz()}now[q]=clamp(base[q]+(f.y-e.clientY)/(96*K),.08,1);show(q);push()};
+feet.addEventListener('pointerdown',e=>{grab(e,feet);const f={q:which(e.clientX),y:e.clientY};on.set(e.pointerId,f);buzz();work(e,f)});feet.addEventListener('pointermove',e=>{const f=on.get(e.pointerId);if(f)work(e,f)});ends(feet,e=>{const f=on.get(e.pointerId);if(f){on.delete(e.pointerId);free(f.q);push()}});
+const drop=()=>{on.clear();let_();now={g:0,b:0,w:0};show('g');show('b');sent=''};
+// looking around
+{const L=$('look');let id=null,x=0,y=0,dx=0,dy=0,q=0,far=0,last=0;L.addEventListener('pointerdown',e=>{if(id!=null)return;grab(e,L);id=e.pointerId;x=e.clientX;y=e.clientY;far=0});
+ L.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;dx+=e.clientX-x;dy+=e.clientY-y;far+=Math.abs(e.clientX-x)+Math.abs(e.clientY-y);x=e.clientX;y=e.clientY;if(far>40)L.classList.add('used');q||=requestAnimationFrame(()=>{q=0;tell({t:'look',x:dx/300,y:dy/300});dx=dy=0})});
+ ends(L,e=>{if(e.pointerId!==id)return;id=null;const t=performance.now();if(e.type==='pointerup'&&far<8){if(t-last<350){tell({t:'ahead'});last=0}else last=t}})}
+
+/* ---------- tilting: hold it like a steering wheel ----------
+   It goes by which way is down, so it doesn't matter how far back you're leaning or how flat you hold it. Level is straight */
+const tilt={on:false,got:0,FULL:38,
+ angle(e){const r=Math.PI/180,b=e.beta*r,g=e.gamma*r,x=-Math.cos(b)*Math.sin(g),y=Math.sin(b),a=((screen.orientation?.angle??window.orientation??0)+360)%360;/* which edge of the phone is on the right just now, and which is on top */let[s,u]=a===90?[-y,x]:a===270?[y,-x]:a===180?[-x,-y]:[x,y];if(u<-.35)s=-s;return-Math.asin(clamp(s,-1,1))/r},
+ hear(e){if(!tilt.on||e.beta==null)return;tilt.got=1;const d=tilt.angle(e),m=clamp((Math.abs(d)-1.5)/(tilt.FULL-1.5),0,1);now.w=-Math.sign(d)*Math.pow(m,1.25);$('level').firstElementChild.style.left=50-now.w*50+'%';push()},
+ // iPhones ask first, and only if it's your finger that wanted it. Picked last time and not asked yet this time, nothing comes in, and it goes back to the thumb by itself
+ async set(v,tap){if(v){const D=window.DeviceOrientationEvent;let ok=!!D;if(D?.requestPermission){if(tap)try{ok=await D.requestPermission()!=='denied'}catch{ok=false}}if(!ok){if(tap)note('This phone won’t share its tilt. Close Safari all the way, open this page again and tap Allow.');v=false}}
+  if(v&&!tilt.on){tilt.got=0;addEventListener('deviceorientation',tilt.hear);setTimeout(()=>{if(tilt.on&&!tilt.got){if(tap)note('This phone isn’t saying how it’s tilted. Back to your thumb.');tilt.set(false)}},1500)}if(!v)removeEventListener('deviceorientation',tilt.hear);tilt.on=v;if(tap)kept('how',v?'tilt':'thumb');B.toggle('tilt',v);drop();for(const b of $('how').children)b.setAttribute('aria-pressed',(b.dataset.how==='tilt')===v);push()}};
+const note=t=>{const s=$('look').firstElementChild;s.textContent=t;$('look').classList.remove('used')};
+$('how').onclick=e=>{const h=e.target.dataset.how;if(h)tilt.set(h==='tilt',true)};
+
+/* ---------- the buttons: whichever ones the game has up ---------- */
+// only shapes, and only the numbers that go in a shape. Nothing from the other end gets to be part of this page any other way
+const SHAPES=['path','circle','ellipse','rect','line','polyline','polygon'],NUMS=['d','cx','cy','r','rx','ry','x','y','x1','y1','x2','y2','width','height','points','stroke-width','opacity','transform'],NS='http://www.w3.org/2000/svg';
+const art=l=>{const s=document.createElementNS(NS,'svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');for(const[t,a]of Array.isArray(l)?l.slice(0,12):[]){if(!SHAPES.includes(t))continue;const e=document.createElementNS(NS,t);for(const k of NUMS)if(typeof a?.[k]==='string')e.setAttribute(k,a[k]);s.append(e)}return s};
+const made=new Map(),button=(d,u)=>{const b=document.createElement('button');b.type='button';let id=null;b.addEventListener('pointerdown',e=>{if(id!=null)return;e.stopPropagation();grab(e,b);id=e.pointerId;b.classList.add('down');buzz();d(b)});ends(b,e=>{if(e.pointerId!==id)return;id=null;b.classList.remove('down');u?.(b)});return b};
+const face=o=>{const was=F;F=o;B.toggle('go',!!o.go);B.toggle('menu',!!o.menu);if(was.go&&!o.go)drop();const T=(e,t)=>{t=String(t??'').slice(0,40);if(e.textContent!==t)e.textContent=t};T(P.b.lastElementChild,o.brake||'Brake');T(P.g.lastElementChild,o.gas||'Gas');
+  const seen=new Set(),order={l:[],r:[],q:[]};for(const q of Array.isArray(o.b)?o.b.slice(0,40):[]){const id=q.i+'|'+(q.k||'');seen.add(id);let m=made.get(id);if(!m){const b=button(()=>tell({t:'btn',i:m.q.i,k:m.q.k,d:1}),()=>tell({t:'btn',i:m.q.i,d:0})),s=document.createElement('span');m={b,s,a:''};b.append(art(),s);made.set(id,m)}m.q=q;
+    const a=JSON.stringify(q.d);if(a!==m.a){m.a=a;m.b.firstElementChild.replaceWith(art(q.d))}T(m.s,q.s==='q'?'':q.n);m.s.hidden=q.s==='q';m.b.setAttribute('aria-label',String(q.f||q.n).slice(0,60));m.b.classList.toggle('cta',!!q.c);if('on'in q)m.b.setAttribute('aria-pressed',!!q.on);(order[q.s]||order.r).push(m.b)}
+  for(const[id,m]of made)if(!seen.has(id)){m.b.remove();made.delete(id)}
+  // one that's already in the right spot is left alone. Moving it would let go of the thumb that's on it
+  const lay=(box,l)=>l.forEach((b,i)=>{if(box.children[i]!==b)box.insertBefore(b,box.children[i]||null)});lay($('left'),order.l);lay($('right'),order.r);lay($('quick'),[...order.q,stop]);stop.setAttribute('aria-label',o.pause?'Keep driving':'Pause');stop.hidden=!o.go&&!o.pause;const pic=o.pause?'M8 5v14l11-7z':'M9 5.500v13M15 5.500v13';if(stop.pic!==pic){stop.pic=pic;stop.replaceChildren(art([['path',{d:pic}]]))}};
+const stop=button(()=>tell({t:'pause'}));stop.className='p';
+for(const[i,n,d]of[[12,'Up','M6 15l6-6 6 6'],[13,'Down','M6 9l6 6 6-6'],[14,'Left','M15 6l-6 6 6 6'],[15,'Right','M9 6l6 6-6 6'],[4,'Prev'],[5,'Next'],[1,'Back'],[0,'OK']]){const b=button(()=>tell({t:'nav',i,d:1}),()=>tell({t:'nav',i,d:0}));b.dataset.i=i;b.setAttribute('aria-label',n);b.append(d?art([['path',{d}]]):n);if(!i)b.classList.add('cta');$('nav').append(b)}
+
+/* ---------- how big ---------- */
+const fit=()=>{const W=innerWidth,H=innerHeight;K=clamp(W>H?Math.min(H/330,W/640):Math.min(W/366,H/560),.8,1.4);document.documentElement.style.setProperty('--k',K.toFixed(3))};addEventListener('resize',()=>{fit();drop()});
+fit();tilt.set(kept('how')==='tilt');code=read()||Link.clean(kept('code'));if(!Link.good(code))code='';join();
+</script></body></html>

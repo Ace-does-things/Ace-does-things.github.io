@@ -104,7 +104,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `coolroom.js` | The cooling bench. The radiator, the fan, the pump, the thermostat and the cap, on one stand with the near half sawn off. You pick each piece. |
 | `steerview.js` | The steering, on a stand. A front axle with both tires on it, the rods, the box with its top sawn off, the pump with its front off, the ram with its near side gone, and the wheel you'd be holding. |
 | `steerroom.js` | The steering bench. The box, the rods, the pump, the ram and the wheel, all hooked up to the front axle on a stand. You pick each piece. One chart shows what it can turn sitting on what. |
-| `controls.js` | Hands and feet. Touch, keys and a controller (pad.js) come in; steering, gas, brake and buttons go out. Two rules shape it: a thumb never has to look for anything, and nothing needs a third hand. |
+| `controls.js` | Hands and feet. Touch, keys, a controller (pad.js) and a phone across the room (phone.js) come in; steering, gas, brake and buttons go out. |
 | `foot.js` | On foot. Stop, get out, and walk around seeing what you'd see from there. |
 | `sawview.js` | What cutting down a tree looks like, from a foot away: the trunk with your cuts in it, the stump, logs with their rings, boughs, the saw with its chain going, gloves, an axe, wedges and the lines on the… |
 | `saw.js` | The chainsaw. Get it out of the truck, walk up to a tree, and drop it where you want it. Then limb it, cut it to length, or drag it off with the winch. timber.js knows what the wood does. |
@@ -145,6 +145,8 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `longcats.js` | The bodies that go on two long tracks: a two-track snowcat with a deck behind the cab, and a carrier in two pieces with a joint between them. What's under them is in longview.js. |
 | `longshop.js` | The garage's side of anything that runs on two long tracks (rigs.js has the rest of it). |
 | `trailers.js` | The Trailer page in Work on it: a picture of each trailer, and what's on the car hauler's deck. What's hooked on isn't part of the truck's build. |
+| `link.js` | Two devices talking straight to each other. The phone that's being the controls uses it now (phone.js, and ../steer/), and playing together can use it later: nothing in here knows what's being said. |
+| `phone.js` | Your phone as the controls. The game on a computer shows a code, the phone's camera reads it, and the phone turns into the pedals, the steering and the buttons. |
 | `pad.js` | A controller. Xbox, PlayStation, Switch, or the kind that clips onto a phone. Until one's plugged in and somebody presses something on it, none of this does anything. |
 | `lens.js` | The camera you're looking through. Everything else in the game is the place. |
 | `sunup.js` | Light worth stopping for: the sun coming up through fog, rays off the ridges and down through the trees, a rainbow when it rains with the sun out. Every bit of it's faked, and none of it's a filter. |
@@ -234,6 +236,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/pace.mjs` | The clock in the drive loop (PACE, game.js), against pretend phones. A frame costs so much however long it covers, and so much for every moment it does cover, and the screen turns over sixty times a second. |
 | `dev/pad.mjs` | can you play the whole game with a controller? Xbox on a phone, PlayStation on an SE 2, Switch on a computer, all pretend. About a minute. node dev/pad.mjs [DIR] ONLY=campfire for one part of it |
 | `dev/paint.mjs` | The shortcuts in the ground's paint. Skipping work is only free if nobody can see it, so this paints the same spot with them and without them and holds the two pictures together, dot for dot. |
+| `dev/phone.mjs` | driving the computer's game with a phone: the code, connecting, pedals, steering, tilt, the winch, menus, losing the phone and getting it back, and rubbish coming down the line. |
 | `dev/photokeep.mjs` | Goes through two updates the way a phone does, on a copy of the game. |
 | `dev/photos.mjs` | Truck photos stay on the phone through an update unless trucks look different (looks in tools/ship.py). |
 | `dev/picks.mjs` | finding your way around the benches: a long list starts with the one you've got, a choice that changes something else says so and can be undone right there, and the weather in Pause has room between the names. |
