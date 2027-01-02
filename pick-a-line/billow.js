@@ -44,7 +44,7 @@ const makeVeil=()=>{const m=new T.Mesh(new T.SphereGeometry(1500,24,16),mat(`var
 `precision highp float;uniform vec4 air[34];${HIGH}varying vec3 d;${T.ShaderChunk.haze}
 void main(){vec3 r=normalize(d);float q=cameraPosition.y,a=deck(r*6e4,6e4);vec3 c=hazeTint(r);if(r.y>.02&&q<air[33].y){vec2 p=cameraPosition.xz+r.xz/r.y*(air[33].y-q);c*=1.+.16*(texture2D(tx,u1(p*2.)).r-.5)*smoothstep(.02,.3,r.y);}gl_FragColor=vec4(c,a);}`,{side:T.BackSide,depthWrite:false}));m.frustumCulled=false;m.renderOrder=39;return m};
 const at_=V3();
-const O={on:true,trail:null,k:0,under:0,at:null,was:null,
+const O={on:true,trail:null,k:0,under:0,at:null,was:null,bumps,
   // the peak for this world, or nothing. The crew works it out on their side, because it takes a moment
   leave(){this.trail=this.at=this.ask=this.was=null;this.k=this.under=0;AIR.fill(0,132,136);this.deep=null;U.mid.value.z=0;for(const m of[this.top,this.veil])m?.removeFromParent()},
   move(tr){this.leave();this.trail=tr;const w=tr.w;if(!w.atlas||!w.open_)return;this.ask=w.atlas.cr_?{ready:true,o:w.atlas.cr_}:w.crew.ask({do:'crown'});U.tx.value=bumps();const low=Hands.touch&&(tr.q?.land??2)<2||(tr.q?.land??2)<1;if(!this.top||this.low!==low){this.top?.geometry.dispose();this.top=makeTop(this.low=low)}this.veil??=makeVeil();for(const m of[this.top,this.veil]){tr.scene.add(m);m.visible=true}this.fresh=3},
