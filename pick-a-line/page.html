@@ -18,7 +18,7 @@
 <main id="trip" hidden>
  <header class="bar"><button id="tripback" class="bk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg><span>Home</span></button><div class="ttl"><h1 id="tripname"></h1><p id="triptag"></p></div><button id="tripset" class="setb" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 3.500v17M12 3.500v17M18.500 3.500v17"/><rect x="2.500" y="13" width="6" height="4.200"/><rect class="hot_" x="9" y="6" width="6" height="4.200"/><rect x="15.500" y="14.500" width="6" height="4.200"/></svg></button></header>
  <button id="taking"><i></i><span><b id="takingn"></b><small>Take a different one</small></span></button>
- <section id="where"><div id="wmid"><div id="trekbox"></div><div id="maps" role="group" aria-label="Where to"></div><div id="cond"></div></div>
+ <section id="where"><div id="wmid"><div id="trekbox"></div><div id="matebox" hidden></div><div id="maps" role="group" aria-label="Where to"></div><div id="cond"></div></div>
   <div id="seedrow"><label for="seed">Any word makes a mountain<input id="seed" type="text" maxlength="24" autocomplete="off" spellcheck="false"></label><button id="shuffle">Shuffle</button><button id="light" hidden></button><button id="go" class="cta">Drive</button></div></section>
 </main>
 <section id="build" hidden aria-label="Build">
@@ -63,7 +63,7 @@
 </div>
 
 <div id="pause" class="veil topped" hidden><header id="phead" class="vbar"><button id="pback" class="bk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg><span>Drive</span></button><div class="ttl"><h2 id="pauseh"></h2></div><button id="fullb" class="setb" aria-label="Full screen" title="Full screen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4.500h4.500M15.500 4.500H20V9M20 15v4.500h-4.500M8.500 19.500H4V15"/></svg></button><button id="bookp" class="setb" aria-label="Manual" title="Manual"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.4C10 4.9 7.2 4.4 4 4.6v13.6c3.2-.2 6 .3 8 1.8 2-1.5 4.8-2 8-1.8V4.6c-3.2-.2-6 .3-8 1.8zM12 6.4V20"/></svg></button><button id="gfxb2" class="setb" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 3.500v17M12 3.500v17M18.500 3.500v17"/><rect x="2.500" y="13" width="6" height="4.200"/><rect class="hot_" x="9" y="6" width="6" height="4.200"/><rect x="15.500" y="14.500" width="6" height="4.200"/></svg></button></header><section id="pausebox" class="panel" role="dialog" aria-labelledby="pauseh"><canvas id="bigmap" width="720" height="720" role="button" tabindex="0" aria-label="Open the map"></canvas>
-<div id="pside"><p id="pausehurt" class="say"></p><section id="pausejob"></section><div id="onward"><button id="resume" class="cta">Keep driving</button><button id="snapb">Take a picture</button><button id="tidy" hidden>Repair cosmetic damage</button><button id="smooth" hidden>Smooth out the ruts</button></div>
+<div id="pside"><p id="pausehurt" class="say"></p><section id="pausejob"></section><div id="onward"><button id="resume" class="cta">Keep driving</button><button id="snapb">Take a picture</button><button id="mateb" hidden>Drive with a friend</button><button id="tidy" hidden>Repair cosmetic damage</button><button id="smooth" hidden>Smooth out the ruts</button></div>
 <div id="pcond" hidden></div>
 <button id="headb" hidden></button>
 <h3 class="lbl">Stop here</h3><div class="pg"><button id="later" hidden>Save and quit</button><button id="elsewhere">Somewhere else</button><button id="home">Garage</button><button id="restart">Back to the start</button></div>
@@ -95,6 +95,7 @@
 <script src="trailers.js"></script>
 <script src="link.js"></script>
 <script src="mates.js"></script>
+<script src="buddy.js"></script>
 <script src="phone.js"></script>
 <script src="pad.js"></script>
 <script src="lens.js"></script>
