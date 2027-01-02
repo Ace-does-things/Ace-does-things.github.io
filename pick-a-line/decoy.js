@@ -106,4 +106,4 @@ const plant=tr=>{if(want()&&tr.wood&&!tr.cards_)tr.cards_=new Cards(tr)},/* one 
 /* the chip forgot everything, photos too. Only ever seen when a phone takes it away for a while */
 const again=()=>{const tr=App.trail;if(tr?.cards_){tr.cards_.free();tr.cards_=null;plant(tr);tr.wood.at=null}};
 const hook=()=>{const A=Trail.prototype,B=Backcountry.prototype,near=A.forest,wild=B.forest,done=A.free;A.forest=function(){near.call(this);plant(this)};B.forest=function*(){yield*wild.call(this);plant(this)};A.free=function(){this.cards_?.free();this.cards_=null;done.call(this)}};
-return{hook,plant,kept,swap,want,again,EDGE,Cards,shoot,paint,cardGeo,fading,outline,WAYS,CW,CH,HALFWAY,RISE,LO,HI}})();
+return{hook,plant,kept,swap,flip,want,again,EDGE,Cards,shoot,paint,cardGeo,fading,outline,WAYS,CW,CH,HALFWAY,RISE,LO,HI}})();
