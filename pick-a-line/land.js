@@ -298,7 +298,7 @@ class Country{
         case'ledge':{const o=t+u*h.k+.35*this.n(u*.9,h.s);if(o>-h.b&&o<h.b){const f=o/h.b;v+=h.a*((o>0?smooth(0,.28,o):0)-.5-f*.5);if(Math.abs(o)<1.3)s=ROCK}break}
         case'garden':{const g=1-smooth(h.b*.6,h.b,Math.abs(t));if(g>0){v+=g*(h.big||1)*(.16*Math.max(0,this.n(x*1.15,z*1.15))+.10*this.n(x*.6,z*.6));if(g>.5&&this.n(x*.7,z*.7)>-.15)s=ROCK}break}
         // holes on one side and then the other, so the axles go opposite ways
-        case'twist':{const g=1-smooth(h.b*1.2,h.b*2,Math.abs(t));if(g>0){v+=g*h.a*Math.sin(t*PI/h.b)*clamp(u/.8,-1,1)*(1-smooth(w*.9,w+1.2,d));if(g>.5)s=DIRT}break}
+        case'twist':{const g=1-smooth(h.b*1.2,h.b*2,Math.abs(t));if(g>0){v+=g*h.a*Math.sin(t*Math.PI/h.b)*clamp(u/.8,-1,1)*(1-smooth(w*.9,w+1.2,d));if(g>.5)s=DIRT}break}
         case'ford':if(Math.abs(t)<h.w+1.2)s=GRAVEL;break}}}
     let o;if(e<=0){o=v;this.on=Math.max(this.on,1)}else{const f=e<1.6?v:Y,cut=ws<.3?.95:1.15;let up=f+e*cut,dn=f-e*.66;if(ws<.3&&!this.on){const g=e<2.4?.3*Math.sin(Math.PI*Math.min(1,e/2.1))**2:0;up=y>Y?f-g+Math.max(0,e-1.5)*cut:up}/* the hills are steeper out in open country. Whatever's left of a cut or a fill eleven metres from the road gets finished off as a rock face */if(this.atlas&&e>6){const k=.5*(e-6)*(e-6);up+=k;dn-=k;if(e>7.5&&(y>up||y<dn))s=ROCK}o=y>up?up:y<dn?dn:y;if(o!==y&&s<0||e<1.35&&ws<.3)s=DIRT;if(e>=1.6&&o===y)s=-1;if(e>0&&e<1.6&&o===y&&ws>=.3)s=-1}
     // a culvert carries the creek under the road. A bridge leaves the creek alone and carries the road over
