@@ -102,7 +102,7 @@ class Cards{
 }
 // on: from the dev screen, till somebody's sure of it
 let on=null;const want=()=>on??=(()=>{try{return JSON.parse(localStorage.getItem('line-treepics'))===true}catch{return false}})();
-const plant=tr=>{if(want()&&tr.wood&&!tr.cards_)tr.cards_=new Cards(tr)},swap=v=>{on=v;const tr=App.trail;if(!tr?.wood)return;if(v)plant(tr);else if(tr.cards_){tr.cards_.free();tr.cards_=null;const f=tr.wood.far?.[3];if(f?.o)f.o.material=tr.leaf}tr.wood.at=null};
+const plant=tr=>{if(want()&&tr.wood&&!tr.cards_)tr.cards_=new Cards(tr)},/* one or the other, without taking the pictures again. For timing them (lab.js) */flip=(tr,C)=>{const was=tr.cards_,f=tr.wood.far?.[3];if(was&&!C)for(const o of was.all)o.visible=false;tr.cards_=C;if(f?.o)f.o.material=C?C.far_:tr.leaf;tr.wood.at=null},swap=v=>{on=v;const tr=App.trail;if(!tr?.wood)return;if(v)plant(tr);else if(tr.cards_){tr.cards_.free();tr.cards_=null;const f=tr.wood.far?.[3];if(f?.o)f.o.material=tr.leaf}tr.wood.at=null};
 /* the chip forgot everything, photos too. Only ever seen when a phone takes it away for a while */
 const again=()=>{const tr=App.trail;if(tr?.cards_){tr.cards_.free();tr.cards_=null;plant(tr);tr.wood.at=null}};
 const hook=()=>{const A=Trail.prototype,B=Backcountry.prototype,near=A.forest,wild=B.forest,done=A.free;A.forest=function(){near.call(this);plant(this)};B.forest=function*(){yield*wild.call(this);plant(this)};A.free=function(){this.cards_?.free();this.cards_=null;done.call(this)}};
