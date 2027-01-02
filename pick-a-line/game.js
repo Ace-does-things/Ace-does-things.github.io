@@ -442,6 +442,19 @@ const GLIDE=App.gliding={on:false,anim:null,rate:0,len:0,s:0,p:0,
     const s=this.s=Math.min(1,this.s+dt/(.5+this.len)),p=s*s*(3-2*s),more=(p-this.p)*this.len;this.p=p;cv.style.transform=s<1?`scale(${1+this.rate*this.len*(1-p)})`:'';if(s>=1)this.on=false;return dt+more},
   stop(){if(!this.on)return;this.anim?.cancel();this.anim=null;this.on=false;cv.style.transform=''}};App.glide=len=>GLIDE.start(len);
 const LENS=[.33,.22,.15,.1];
+/* Ways out of a drop that nobody would see. The phone isn't busy when it drops: the same work takes three or four times as long (0.6 + 3.5 ms to 2.4 + 10.3, two minutes in, Jan 2, 2027), and it stays that way till everything stops for a moment. It could be heat (the phone was warm), or the phone moving the game to its slow cores and leaving it there till it's idle, which somebody with their own app ran into too (developer.apple.com/forums/thread/778728). A page can't ask for the fast ones, or see which it's on. So these are guesses at making the phone move it back:
+     spin: a helper works flat out for a third of a second while the drive goes on. kick: the drive itself does, for a tenth. ease: for half a second only one frame in four gets drawn, so there's room in between.
+   Nothing here can copy the drop, so the game finds out by itself. Each drop gets one of these first, and a rest if that didn't do it. Two misses and it's out. Two out of three and it's the way this device does it, on the clock too, so there's nothing left to see. While it's finding out there's no clock, or there'd be no drops to try them on. What it learned is kept (line-cures). dev/pace.mjs */
+const CURE=App.cures={all:['spin','kick','ease'],book:pref('cures')||{},till:0,skip:0,
+  of(c){return this.book[c]||[0,0]},out(c){const[n,w]=this.of(c);return n>1&&!w||n>3&&w<n*.6},
+  sure(){let b=null,top=.6;for(const c of this.all){const[n,w]=this.of(c);if(n>2&&w/n>=top){b=c;top=w/n+1e-6}}return b},
+  testing(){return!this.sure()&&this.all.some(c=>!this.out(c))},
+  pick(){return this.sure()||this.all.filter(c=>!this.out(c)).sort((a,b)=>this.of(a)[0]-this.of(b)[0])[0]||null},
+  mark(c,win){const b=this.book[c]=[...this.of(c)];b[0]++;if(win)b[1]++;if(b[0]>9){b[0]/=2;b[1]/=2}pref('cures',this.book)},
+  go(c,t){if(c==='spin')try{(this.hand??=new Worker(URL.createObjectURL(new Blob(['onmessage=e=>{const t=performance.now();while(performance.now()-t<e.data);}'])))).postMessage(330)}catch{}
+    else if(c==='kick'){const a=performance.now();while(performance.now()-a<110);}else if(c==='ease'){this.till=(t+.5)*1e3;this.skip=0}},
+  easing(t){if(!this.till)return false;if(t>=this.till||App.mode!=='drive'){this.till=0;return false}return++this.skip%4>0},
+  say(){return this.all.map(c=>{const[n,w]=this.of(c);return`${c} ${Math.round(w*10)/10} of ${Math.round(n*10)/10}${this.sure()===c?', using it':this.out(c)?', out':''}`}).join(' | ')}};
 const WAKE=App.wake={hold:0,slow:0,was:0,ran:0,wait:6,next:0,miss:0,tries:0,won:0,trial:null,at:0,k:0,most:3,good:0,clock:false,every:15,row:0,timed:0,sour:0,drift:pref('lab-drift')!==false,
   resting(t){if(!this.hold)return false;if(App.mode==='drive'&&t<this.hold)return true;this.hold=0;return false},
   // the best moment near the end of the wait: standing still, or else going straight and level, where the glide fits
@@ -450,19 +463,23 @@ const WAKE=App.wake={hold:0,slow:0,was:0,ran:0,wait:6,next:0,miss:0,tries:0,won:
   blame(late){if(this.k){this.most=--this.k;return true}if(late||!this.drift||!App.glide)return false;if(++this.sour>1){this.drift=false;this.most=3;this.spoiled=true}return true},
   stop(t){if(this.drift&&this.won)App.glide?.(LENS[this.k]);this.held=t-this.at;this.at=t;this.slow=this.was=0;this.hold=(t+LENS[this.k])*1e3},
   beat(f,on,t){if(!on){this.slow=0;this.trial=null;this.at=t;return''}const q=this.trial;
+    if(q?.cure){const wait=q.cure==='ease'?2:1;if(++q.n>wait)q.sum+=f;if(q.n<wait+3)return'';const now=q.sum/3,win=now>=50||now>q.was*1.4;q.now=now;q.win=win;this.last=q;CURE.mark(q.cure,win);this.trial=null;
+      if(win){this.miss=0;this.clock=CURE.sure()===q.cure;this.at=t;this.next=t+2}else{this.trial={was:q.was,n:0,sum:0,len:LENS[this.k]};this.stop(t)}return'done'}
     if(q){if(++q.n>2)q.sum+=f;if(q.n<6)return'';const now=q.sum/4,win=now>=50||now>q.was*1.4;this.trial=null;q.now=now;q.win=win;this.last=q;
       if(!win&&this.won&&this.blame()){this.next=t;return'done'}
       this.clock=win;if(win){this.won++;this.sour=0;this.miss=0;this.wait=6}else{this.miss++;this.wait=Math.min(300,this.wait*3)}this.next=t+this.wait;return'done'}
     if(f>52&&++this.ran>7)this.miss=0;const since=t-this.at;
-    if(f>=45){this.slow=this.was=0;if(!this.clock)return'';
+    if(f>=45){this.slow=this.was=0;if(!this.clock||CURE.testing())return'';
       if(this.row>=20){if(since>45){this.clock=false;this.row=0}return''}
       if(since<this.every-this.early())return'';
+      const c=CURE.sure();if(c){this.row++;this.timed++;this.at=t;this.slow=this.was=0;CURE.go(c,t);return''}
       if(++this.good>2){this.good=1;this.k=Math.min(this.k+1,this.most)}this.row++;this.timed++;this.stop(t);return''}
     this.slow++;this.was+=f;if(this.slow<(this.won&&this.was<38*this.slow?2:this.ran>7?4:8)||t<this.next||this.miss>1)return'';
     // it dropped with the clock running. Either the last rest was too short, or they have to come closer together
-    if(this.clock&&since<=this.every+1&&!this.blame(true)){this.every=Math.max(8,Math.round(since-2))}
-    this.trial={was:this.was/this.slow,n:0,sum:0,len:LENS[this.k]};this.tries++;this.ran=this.row=this.good=0;this.stop(t);return'rest'}};
-let fpsN=0,fpsT=0;App.fps=0;App.cost=[0,0];const tick=t=>{requestAnimationFrame(tick);if(App.frozen||busy||App.cover||Lab.resting(t)||WAKE.resting(t)){now=t;return}const raw=(t-now)/1e3;// half speed if you asked for it, and any time nobody's touching the garage. A phone that starts out hot gets slowed down that much sooner
+    if(this.clock&&since<=this.every+1&&(CURE.sure()||!this.blame(true))){this.every=Math.max(8,Math.round(since-2))}
+    const was=this.was/this.slow,c=CURE.pick();this.tries++;this.ran=this.row=this.good=0;if(c){this.trial={cure:c,was,n:0,sum:0};this.held=t-this.at;this.at=t;this.slow=this.was=0;CURE.go(c,t);return'rest'}
+    this.trial={was,n:0,sum:0,len:LENS[this.k]};this.stop(t);return'rest'}};
+let fpsN=0,fpsT=0;App.fps=0;App.cost=[0,0];const tick=t=>{requestAnimationFrame(tick);if(App.frozen||busy||App.cover||Lab.resting(t)||WAKE.resting(t)){now=t;return}if(CURE.easing(t))return;const raw=(t-now)/1e3;// half speed if you asked for it, and any time nobody's touching the garage. A phone that starts out hot gets slowed down that much sooner
   if(raw<.030&&App.mode!=='photo'&&(gfx.cap===30||App.mode!=='drive'&&App.mode!=='pause'&&(App.mode==='garage'?G.idle>2:t>25e3)))return;now=t;if(raw>.25&&raw<20&&App.mode==='drive')Lab.jotted('stopped for '+raw.toFixed(2)+' s');let dt=clamp(raw,.001,.05);if(App.mode==='drive'&&gfx.cap!==30)dt=PACE.take(dt,t/1e3);else PACE.rest();if(App.mode==='drive')dt=GLIDE.take(dt);else GLIDE.stop();if(App.mode==='pause'&&nFrame++%12)return;const t0=performance.now();if(App.mode==='drive'&&!App.job?.over)App.step(dt);const t1=performance.now();App.draw(dt);const q=App.cost;q[0]+=(t1-t0-q[0])*.04;q[1]+=(performance.now()-t1-q[1])*.04;if(raw<1){fpsN++;fpsT+=raw;if(fpsT>.5){App.fps=fpsN/fpsT;if(gfx.fps&&App.mode==='drive')text('fps',Math.round(App.fps)+' fps');fpsN=fpsT=0;const on=App.mode==='drive',w=WAKE.beat(App.fps,on&&gfx.cap!==30&&Lab.hands_off(),performance.now()/1e3);if(w)Lab.rested(w,WAKE);Lab.beat(on)}}if(Lab.nums)Lab.frame(dt);if(Lab.pushing)Lab.push(t0)};App.resize=resize;
 Chart.wire();Camp.wire();Snap.wire();Trek.wire();Way.wire({pref});Coach.wire({pref});Book.wire({pref});Lab.wire({pref,say:t=>toast(t,'',2.6)});Acct.wire();Cloud.wire();App.drawMap=drawMap;App.mapped=()=>world.open_?drawMap($('bigmap').getContext('2d'),720,sim.ch.x[0],sim.ch.x[2],3600,true,{id:'page',ui:clamp(720/($('bigmap').clientWidth||420)/1.75,.8,1.5)}):drawMap($('bigmap').getContext('2d'),720,0,0,world.map==='yard'?150:world.size,true,{ui:clamp(720/($('bigmap').clientWidth||420)/1.75,.8,1.5)});Hands.wire({act,D,pref,say:t=>toast(t,'',2),driving:()=>App.mode==='drive',paused:()=>App.mode==='pause',resume:()=>App.pause(false)});
 App.env=env;{let pm=null;App.skyAt=L=>skyEnv(gl,L,pm??=skyPainter(gl));cv.addEventListener('webglcontextrestored',()=>pm=null)}Object.defineProperties(App,{sim:{get:()=>sim},world:{get:()=>world},trail:{get:()=>trail},view:{get:()=>view},cart:{get:()=>cart},run:{get:()=>run},cam:{get:()=>cam},gl:{get:()=>gl},C:{get:()=>C},D:{get:()=>D},G:{get:()=>G},act:{get:()=>act},ctl:{get:()=>ctl},L:{get:()=>L}});
