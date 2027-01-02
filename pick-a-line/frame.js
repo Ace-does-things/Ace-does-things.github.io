@@ -17,7 +17,7 @@ const PLATES={none:{name:'Left alone',say:'Sheet metal, folded up like a cereal 
 const Frame={
   /* what each body sits on if nobody's changed it. Plenty of boxy little wagons had a frame under them, and those go by name */
   LADDER:/\b(samurai|jimny|cruiser|fj ?-?\d*|bronco|blazer|k5|scout|4runner|defender|g ?-?wagen|trooper|montero|patrol|excursion|tahoe|yukon|suburban)\b/i,
-  came(o){const s=o.body.style,q=(kind,deep,wall)=>({kind,deep,wall});if(s==='wagon'&&this.LADDER.test(o.name))return this.tidy(q('box',/samurai|jimny/i.test(o.name)?3:4,.125));return this.tidy({pickup:q('chan',6,.188),suv:q('chan',7.5,.188),runner:q('box',6,.125),wagon:{kind:'uni'},flatfender:q('chan',4.5,.188),kei:q('chan',4.5,.188),cabover:q('big',10,.31),buggy:q('tube',1.75,.12),cat:q('box',4,.25),tub:{kind:'uni'},bare:q('box',4,.188)}[s]||q('chan',6,.188))},
+  came(o){const s=o.body.style,q=(kind,deep,wall)=>({kind,deep,wall});if(s==='wagon'&&this.LADDER.test(o.name))return this.tidy(q('box',/samurai|jimny/i.test(o.name)?3:4,.125));return this.tidy({pickup:q('chan',6,.188),suv:q('chan',7.5,.188),runner:q('box',6,.125),wagon:{kind:'uni'},van:{kind:'uni'},flatfender:q('chan',4.5,.188),kei:q('chan',4.5,.188),cabover:q('big',10,.31),buggy:q('tube',1.75,.12),cat:q('box',4,.25),tub:{kind:'uni'},bare:q('box',4,.188)}[s]||q('chan',6,.188))},
   of(o){return o.frame||this.came(o)},
   same(a,b){return JSON.stringify(this.tidy(a))===JSON.stringify(this.tidy(b))},
   // only choices that go together

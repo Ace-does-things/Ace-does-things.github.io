@@ -24,7 +24,7 @@ const frameLook=V=>{const{K,P,zf,zl,W,rx:x,ry}=V,{d,h,up}=railOf(V),m={...V.m,fr
     // corner to corner across the floor of it
     const S=[a-.10,zf-.46,mid,zl+.52,b+.10].filter((z,i,l)=>z<=a&&z>=b&&(!i||l[i-1]-z>.2));for(let i=1;i<S.length;i++){const s=i%2?1:-1;line([s*x,at(S[i-1])-.01,S[i-1]],[-s*x,at(S[i])-.01,S[i]])}}
   else{// folded up out of the floor: a hat down each side and a pinch weld along the bottom of each door
-    face(m.frame,.072,x);lip(m.frame,x,.105,.006,h/2);for(const s of[1,-1]){const z0=zf-.55,z1=Math.max(b,zl+.50);if(z0-z1>.1)K.add(m.frame,chunk(.010,.034,z0-z1,.003),s*(W-.055),P.rock-.030,(z0+z1)/2)}
+    face(m.frame,.072,x);lip(m.frame,x,.105,.006,h/2);for(const s of[1,-1]){const z0=zf-.55,z1=Math.max(b,zl+.50);if(z0-z1>.1)K.add(m.frame,chunk(.010,.034,z0-z1,.003),s*(W-(V.weld_||.055)),P.rock-.030,(z0+z1)/2)}
     if(d.plate!=='none'){const z0=Math.min(a-.02,zf+.36),z1=Math.max(b+.02,zl-.30);for(const q of[1,-1])face(m.steel,.008,x+q*.040,.94,z0,z1);for(const s of[1,-1])for(let i=0;i<11;i++){const z=lerp(z0-.06,z1+.06,i/10);K.add(m.brass,put(cyl(.011,.004,8),0,0,0,0,0,PI/2),s*(x+.0455),at(z),z)}}
     if(d.plate==='cage')for(const s of[1,-1])for(const z of[zf-.70,mid-.12,zl+.50]){if(z<b||z>a)continue;K.add(m.steel,chunk(.12,.010,.12,.003),s*(W-.17),P.rock+.078,z);K.add(m.frame,pipe([[s*(x+.02),at(z),z],[s*(W-.17),P.rock+.08,z],[s*(W-.17),P.rock+.30,z]],.022,8))}}};
 /* Whatever's bolted to the frame goes with it when it twists. Gives back the same truck, except that asking where a spot on the frame is takes the twist into account */
