@@ -110,7 +110,7 @@ class Tract extends Country{
     // trees come down around a landing, and grow back. None of that reaches past the edge of the sheet
     this.units=this.pads.filter(p=>p.what==='landing'&&this.share(0,p.x,p.z)+this.share(1,p.x,p.z)>.6).map(p=>{const x=p.x+(R()-.5)*50,z=p.z+(R()-.5)*50;return{x,z,r:Math.min(62+58*R(),(AHALF-Math.max(Math.abs(x-this.cx),Math.abs(z-this.cz)))/1.6),s:.7+.6*R(),a:R()*3.14,kind:['fresh','young','young','seed','fresh'][Math.floor(R()*5)]}}).filter(u=>u.r>30);
     for(let j=0;j<n;j++){for(let i=0;i<n;i++){const k=i+j*n,x=i*q+x0,z=j*q+z0,f=fl.a[k],s=st.a[k],y=clamp(.42+(h[k]-this.lie.a[k])/430,0,1),m=k*6,P=M[m+1]/255,B=M[m+2]/255,H=M[m+3]/255,D=M[m+4]/255,S=M[m+5]/255,n1=this.n(x*.0068+5,z*.0068+3)+.3*this.n(x*.02,z*.02);
-      let d=.95,t=1+.35*this.fbm(x*.006+20,z*.006,2)+.18*f;d*=1-.95*smooth(.45,.95,f)*smooth(-.22,.06,this.n(x*.0062+31,z*.0062));d*=1-.5*smooth(.52,.75,s);d*=1-.55*smooth(.74,.97,y+.08*this.n(x*.012,z*.012));d*=1-.85*smooth(.2,.36,n1);
+      let d=.95,t=1+.35*this.fbm(x*.006+20,z*.006,2)+.18*f;d*=1-.95*smooth(.45,.95,f)*smooth(-.22,.06,this.n(x*.0062+31,z*.0062));d*=1-.5*smooth(.52,.75,s);d*=1-.55*smooth(.74,.97,y+.08*this.n(x*.012,z*.012));d*=(1-.85*smooth(.2,.36,n1))*(1-.9*this.atlas.glade(x,z));
       // dry pine stands apart. Granite keeps trees in the cracks. The desert has a juniper here and there, and near the snow they're short and few
       d*=(1-P-B-H-D-S)+P*(.50-.30*smooth(-.1,.25,n1))+B*.66+H*(.62*(1-.8*smooth(.50,.86,y))*(1-.55*smooth(-.05,.3,this.n(x*.026+60,z*.026))))+D*(.16+.12*smooth(0,.3,n1)-.10*f)+S*.16;t*=1-B*.12-H*(.4*smooth(.3,.9,y))-D*.62-S*.45;
       for(const u of this.units){const dx=x-u.x,dz=z-u.z;if(dx*dx+dz*dz>u.r*u.r*2.6)continue;const c=Math.cos(u.a),e=Math.sin(u.a),r=Math.hypot((dx*c+dz*e)*u.s,(dz*c-dx*e)/u.s)/(u.r*(1+.28*this.n(x*.02+u.x,z*.02)));if(r<1.08){const v=1-smooth(.98,1.08,r);if(u.kind==='fresh'){d=lerp(d,.03,v);t=lerp(t,.35,v)}else if(u.kind==='seed'){d=lerp(d,.10,v);t=lerp(t,1.35,v)}else{d=lerp(d,1,v);t=lerp(t,.42+.1*this.n(u.x,u.z),v)}}}
@@ -145,8 +145,8 @@ class Tract extends Country{
     for(let v=0;v<8;v++)for(let u=0;u<8;u++){const x=i*32+(u+R())*4,z=j*32+(v+R())*4,a=R(),big=R(),tone=R(),turn=R()*6.28;if(a>this.woods.at(x,z)*.82)continue;const Q=this.roadHere(x,z);if(Q&&Q[0]<ROADS[Q[4].kind].w+1.1+.8*big||this.creekNear(x,z)&&this.cd<this.cw+.9)continue;const l=this.pbin.get(Math.floor(x/32)*4096+Math.floor(z/32));if(l&&l.some(p=>Math.hypot(p.x-x,p.z-z)<p.r+1.8))continue;
       const y=this.height(x,z),age=this.stand.at(x,z),m=this.what(x,z);if(this.edge||this.ro>.55&&tone<.8&&m!==4||this.pond&&y<this.pond.a[this.pond.id(x,z)]+.5)continue;const damp=this.flat.at(x,z),high=clamp(.42+(y-this.lie.at(x,z))/430,0,1);
       if(m===4){b.push({x,z,y,r:.13+.09*big,h:(3.1+2.6*big)*clamp(age*1.6,.6,1.1),kind:'juniper',k:5,tone,turn});continue}
-      // cedar and fir in the bottoms, pine where it's dry, thin spires up top, and a few dead ones everywhere
-      const h=(5.8+7*big*big+2*tone)*age;let k;if(m===2&&this.burnt(x,z)>.22+.5*((tone*31)%1))k=4;else if(tone>.955)k=4;else if(m===1)k=damp>.4&&tone<.4?0:tone<.82?2:0;else if(m===3||m===5)k=tone<.12?0:3;else k=high>.74?tone<.35?0:3:damp>.4?tone<.60?1:0:tone<.36?0:tone<.66?1:tone<.84?2:3;b.push({x,z,y,r:.07+.024*h,h,kind:'pine',k,tone,turn})}
+      // cedar and fir in the bottoms, pine where it's dry, thin spires up top, and a few dead ones everywhere, more of them along the rimrock
+      const h=(5.8+7*big*big+2*tone)*age;let k;if(m===2&&this.burnt(x,z)>.22+.5*((tone*31)%1))k=4;else if(tone>(this.rim&&this.rim.at(x,z)>.08?.87:.955))k=4;else if(m===1)k=damp>.4&&tone<.4?0:tone<.82?2:0;else if(m===3||m===5)k=tone<.12?0:3;else k=high>.74?tone<.35?0:3:damp>.4?tone<.60?1:0:tone<.36?0:tone<.66?1:tone<.84?2:3;b.push({x,z,y,r:.07+.024*h,h,kind:'pine',k,tone,turn})}
     return b}
   kind(t){return t.k}
 

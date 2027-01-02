@@ -59,6 +59,10 @@ class Wilds extends Country{
   kind(t){return t.k}
   // larches turn, up in the granite
   gold(x,z,t){return this.share(3,x,z)>.35&&this.n(x*.009+80,z*.009)+.5*(t-.5)>.13}
+  // some of the firs and pines died standing, and hold on to their needles, gone the color of rust. Here and there, and a lot of them where the beetles got in
+  rust(x,z,t){const e=(t*43.71)%1;return e<.14&&e<(.010+.12*smooth(.10,.38,this.n(x*.0071+140,z*.0071)))*(this.share(0,x,z)+this.share(1,x,z))}
+  // how much of the grass is dead and tan: half of it under the pines, patches in the bottoms, and nearly all of it when there's snow on the ground
+  tan(x,z){const t=this.tract(x,z);return t?Math.min(.93,.12+.45*t.share(1,x,z)+.5*smooth(-.05,.28,this.n(x*.021+9,z*.021))*smooth(.1,.5,t.flat.at(x,z))*(t.share(0,x,z)+t.share(1,x,z))+.75*smooth(.15,.7,AIR[81])):.12}
   block(i,j){const t=this.tract(i*32+16,j*32+16);if(!t)return[];const K=i*4096+j,had=t.blocks.has(K),b=t.block(i,j);if(!had&&this.down?.size)for(const q of b)if(this.down.has(Math.round(q.x*10)+','+Math.round(q.z*10)))q.down=true;return b}
   nearest(x,z,only){return(this.tract(x,z)||this.sheets.values().next().value).nearest(x,z,only)}
   rest(l){return l.y?l:l.tract?l.tract.rest(l):super.rest(l)}

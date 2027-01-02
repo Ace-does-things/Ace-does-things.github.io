@@ -74,7 +74,7 @@ a=step(.5,a)*some(vFade*vStay);
 a=clamp((a-.5)/max(fwidth(a),.02)+.5,0.,1.)*some(vFade*vStay);
 #endif
 if(a<.01)discard;
-vec3 c=lA.rgb/max(lA.a,.01);bool gold=vColor.r>3.;diffuseColor.rgb=gold&&c.r>c.g?c*.9:c*vColor;solid=a;/* new snow on it would fill this in, if it were left in the color */
+vec3 c=lA.rgb/max(lA.a,.01);bool gold=vColor.r>2.1;diffuseColor.rgb=gold&&c.r>c.g?c*.9:c*vColor;solid=a;/* new snow on it would fill this in, if it were left in the color */
 face=normalize(face+1e-5);face.xz=vec2(face.x*vTurn.x-face.z*vTurn.y,face.x*vTurn.y+face.z*vTurn.x);}`).replace('#include <roughnessmap_fragment>',T.ShaderChunk.roughnessmap_fragment.replace('vec3 gN=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)))','vec3 gN=(viewMatrix*vec4(face,0.)).xyz')).replace('#include <normal_fragment_begin>',`vec3 normal=normalize((viewMatrix*vec4(face,0.)).xyz);vec3 nonPerturbedNormal=normal;float faceDirection=1.;`).replace('#include <opaque_fragment>',`
 #if defined(FINE)&&NUM_DIR_LIGHTS>0
 {float t=saturate(-dot(geometryNormal,directLight.direction)),a=max(dot(normalize(vRay),air[0].xyz),0.);outgoingLight+=diffuseColor.rgb*vec3(1.25,1.15,.55)*directLight.color*t*(.04+.20*a*a*a)*smoothstep(.0,.02,diffuseColor.g-diffuseColor.r);}

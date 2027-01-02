@@ -287,7 +287,7 @@ float late(float k){return max(0.,k*1.7-.7);}
 // a larch turns gold, all but its bark, and the way the paint tells is that bark's more red than green (leafMat, art.js). Gray bark isn't always
 void bark(inout vec3 c){
 #ifdef USE_INSTANCING_COLOR
-if(instanceColor.r>3.)c.r=max(c.r,c.g*1.001+1e-5);
+if(instanceColor.r>2.1)c.r=max(c.r,c.g*1.001+1e-5);
 #endif
 }
 vec3 dice(float a,float b){uint n=uint(a+.5)*1597334677u^uint(b+.5)*3812015801u;n=(n^n>>15u)*2246822519u;n^=n>>13u;return vec3(n&1023u,n>>10u&1023u,n>>20u&1023u)/1023.;}

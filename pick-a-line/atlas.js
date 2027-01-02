@@ -45,6 +45,8 @@ class Atlas{
      There's one flow, and it stands at about the same height all over, so a cliff on one side of a valley has another straight across from it. Only in the woods and the dry pine, and only in stretches.
      Nothing that gets planned ever hears about it. Creeks and roads go where they'd have gone anyway, and the cliff gets out of their way (Tract.cover), so a road drawn on somebody's map is still there */
   // how high the flow stands around here. Goes by cb, so ask clim or kinds about the spot first
+  /* openings in the timber, the kind with a hard edge that hold the snow all winter: an old burn or a slide that never grew back. 1 in one, 0 in the woods */
+  glade(x,z){const a=this.n(x*.0029+70,z*.0029+12);return a<-.12?0:smooth(.300,.345,a+.34*this.n(x*.0125+4,z*.0125)+.10*this.n(x*.05,z*.05+9))}
   rim(x,z){return this.cb-50+26*this.n(x/2900+5,z/2900+61)}
   /* what a cliff does to a hillside, in metres, for ground that stood u metres above where the flow is. It lets go again thirty metres up and down the hill, so past there the ground is what it always was.
      Just under the wall is a pile of rock, steeper than the hill, and then it eases off. Just over it the top's close to flat */

@@ -59,7 +59,7 @@ const WORKS={
     const C=(yield*A.flow(x,z,x+S,z+S,big?0:2)).map(c=>({a:c.a,pts:Float32Array.from(c.pts.flatMap((p,i,l)=>i%(big?4:2)&&i<l.length-1?[]:[p.x-x,p.z-z]))}));return{o:{h,t,creeks:C},move:[h.buffer,t.buffer,...C.map(c=>c.pts.buffer)]}}
 };
 // about how much of the ground trees hide, from far enough off that nobody's counting
-const canopy=(A,x,z,y,st,m)=>{const n1=A.n(x*.0068+5,z*.0068+3)+.3*A.n(x*.02,z*.02),up=clamp(.42+(y-A.cb)/430,0,1);return(1-.5*smooth(.52,.75,st))*(1-.55*smooth(.74,.97,up))*(1-.85*smooth(.2,.36,n1))*[.95,.46,.55,.50*(1-.8*smooth(.5,.86,up)),.10,.14][m]};
+const canopy=(A,x,z,y,st,m)=>{const n1=A.n(x*.0068+5,z*.0068+3)+.3*A.n(x*.02,z*.02),up=clamp(.42+(y-A.cb)/430,0,1);return(1-.5*smooth(.52,.75,st))*(1-.55*smooth(.74,.97,up))*(1-.85*smooth(.2,.36,n1))*(1-.9*A.glade(x,z))*[.95,.46,.55,.50*(1-.8*smooth(.5,.86,up)),.10,.14][m]};
 
 /* Whoever's doing the work: a second thread, when there is one. Until it shows up, or if it never does, the work gets done here a little at a time, in whatever tick gives it.
    ask gives back a slip: {ready, o, err}. Sheets and the view get done in the order they were asked for, and the map gets what's left */
