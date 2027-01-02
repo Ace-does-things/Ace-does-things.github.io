@@ -72,6 +72,20 @@ It should not look like *Over the Hill*: no bright cyan skies, no oversized blac
 - Mountains painted on the sky stand behind every real hill, never in front of one. Power line is dark wire, not string that glows.
 - Of the solid things, the ground gets painted last, with only the painted mountains and the sky after it. It's the most work of anything on the screen, so whatever's going to cover it goes first (`LATE` in `trail.js`).
 
+## Cliffs, bottoms and low cloud
+
+This is open country, and it all comes from photos of the real thing, in the winter, out the window of a truck.
+
+- A cliff is dark rock in columns, level along the top for a long way, with rock heaped up at the bottom and timber running right up to the lip. Brown black, never pure black, and a little warmer where the sun's been on it. Nothing grows on the face.
+- Snow lies on the ledges of a cliff and nowhere else on it, so the rock always shows through. From across the valley it's one long dark line under a row of trees.
+- The bottoms are where the brush is. Red brown stems in the winter with the snow showing between them, gray green leaves in the summer. Cottonwoods stand in threes and nines where the flat meets the hill, with pale trunks.
+- Grass is mostly green with tan in it, more tan in dry pine country. In the winter it's all tan and it stands up through the snow. That's what makes a snowy field look like a field and not a blank page.
+- One dead pine in a while is rust red, more of them along the rimrock. A few on a hillside is plenty.
+- Woods have openings in them with a hard edge, the kind that hold snow. A hillside that's the same trees all the way across looks like wallpaper.
+- Fences and poles are old. Gray wood, a few steel posts, some of it leaning and some of it down, and always a way through. Nobody's fixing it, and nobody's put up anything new.
+- Low cloud sits on things. White heaps on the hilltops on a clear day, and on a gray one it comes down on all the high ground until the treetops go soft. It's gone before you get to it, so you never drive inside a card.
+- None of it pops in. Brush draws down into the ground at the far end of how far it's seen, wire thins out, clouds fade, and a cliff is part of the ground, so it's there from as far off as you can see.
+
 ## Grass
 
 - Green country is a carpet. A tuft is 27 or so flat blades, wide enough to run into the tuft next to it, darker at the bottom and pale at the tips. Desert, snow and dry pine country keep thin, scattered grass (`LUSH` in `art.js` says which is which).

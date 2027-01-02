@@ -29,7 +29,7 @@ NOT = set("""murk upclose grit tape driver ruts wake guess garage open parts bar
     campsite overlook stage timber trail country happen bore props fire paper folio chart audio voice wind score track store sketch shop bench scratch
     room axleroom boxroom tireroom brakeroom coolroom steerview steerroom controls foot sawview saw coach trouble story sheets jobs job deck odd dry high
     keep guide things works places frontier crags yard career intro figures ember wood flame trek camp manual lab account saves reel roam layout longshop trailers
-    decoy pad link phone mates meet lens sunup wild snap feats dig game boughs""".split())
+    decoy pad link phone mates meet lens sunup wild snap feats dig game boughs scud fences grove""".split())
 # these two do trucks and the land both, so most changes to them don't show in a photo. dev/photos.mjs looks, and if every photo's the same it says so in tools/looks.json
 BOTH = {'art.js', 'physics.js'}
 

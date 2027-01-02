@@ -57,7 +57,7 @@ const S=640,REACH=3650,SKY={clear:.30,overcast:.80,rain:1,snow:.92,deep:.95,fog:
 const at_=V3();
 const O={on:true,trail:null,mesh:null,
   leave(){this.trail=null;this.mesh?.removeFromParent();this.squares=null;this.shown=[]},
-  move(tr){this.leave();this.trail=tr;const w=tr.w;if(!w.open_||!w.wide)return;U.pic.value=paint();U.tx.value=Billow.bumps();const n=[12,22,36,50][tr.q?.land??2]||36;if(!this.mesh||this.n!==n){if(this.mesh){this.mesh.geometry.dispose();this.mesh.material.dispose()}this.mesh=cards(this.n=n)}this.squares=new Map();this.shown=[];this.fresh=3;this.was=null;this.mesh.geometry.setDrawRange(0,0);tr.scene.add(this.mesh)},
+  move(tr){this.leave();this.trail=tr;const w=tr.w;if(!w.open_||!w.wide)return;U.pic.value=paint();U.tx.value=Billow.top?.material.uniforms.tx.value;/* the same bumps the sea of clouds is made of. It always goes first */const n=[12,22,36,50][tr.q?.land??2]||36;if(!this.mesh||this.n!==n){if(this.mesh){this.mesh.geometry.dispose();this.mesh.material.dispose()}this.mesh=cards(this.n=n)}this.squares=new Map();this.shown=[];this.fresh=3;this.was=null;this.mesh.geometry.setDrawRange(0,0);tr.scene.add(this.mesh)},
   // how cloudy it is down low, 0 to 1. None over the desert, and none around the lookout, which has its own
   much(tr){const L=tr.L,m=tr.mood_||[];return(SKY[L.sky]??.5)*(1-smooth(.2,.6,m[4]||0))*(1-smooth(0,.5,Billow.k))},
   tick(tr,cam,dt){if(this.trail!==tr)this.move(tr);const M=this.mesh,Q=this.squares;if(!Q||!M)return;const c=cam.getWorldPosition(at_),e=cam.matrixWorld.elements,yaw=Math.atan2(-e[8],-e[10]),half=Math.atan(Math.tan(cam.fov*DEG/2)*cam.aspect*1.25)+.20,W=tr.w.wide,L=tr.L,amt=this.on?this.much(tr):0,warm=this.fresh>0;if(warm)this.fresh--;
