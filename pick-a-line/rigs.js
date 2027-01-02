@@ -66,7 +66,7 @@ function normalize(src){
   o.name=str(b.name,'Unnamed rig',48);o.story=str(b.story,'',400);
   const B=b.body||{},style=pick(B.style,[...Object.keys(STYLES),...Object.keys(Long.LAY)],'pickup'),st=STYLES[style];
   o.body={style,color:color(B.color,'#5f737d'),trim:color(B.trim,'#24272a'),accent:color(B.accent,'#2f62b0'),stripe:color(B.stripe,null),width:num(B.width,st.width,40,120),nose:num(B.nose,st.nose,6,110),tail:num(B.tail,st.tail,6,140),tall:num(B.tall,st.tall,20,150),
-    doors:pick(B.doors,['full','half','none'],style==='flatfender'||style==='buggy'||style==='tub'||style==='bare'?'none':'full'),parts:(Array.isArray(B.parts)?B.parts:[]).filter(x=>typeof x==='string').slice(0,20).map(x=>x.toLowerCase().slice(0,30)),banner:str(B.banner,'',18),badge:str(B.badge,'',8)};
+    doors:pick(B.doors,['full','half','none'],style==='flatfender'||style==='buggy'||style==='tub'||style==='bare'?'none':'full'),parts:(Array.isArray(B.parts)?B.parts:[]).filter(x=>typeof x==='string').map(x=>x.toLowerCase().slice(0,30)).filter((x,i,l)=>l.indexOf(x)===i).slice(0,80),banner:str(B.banner,'',18),badge:str(B.badge,'',8)};
   if(st.cab)o.body.cab=st.cab; // one with a file of its own brings its own inside (runner.js)
   let ax=Array.isArray(b.axles)&&b.axles.length?b.axles.slice(0,6):[{},{}];const lay=Long.LAY[style];if(lay)ax=Long.ends(ax,lay);
   o.axles=ax.map((a,i)=>{a=a||{};const n=ax.length,front=i<n/2,name=str(a.name,'Custom axle',44),K=AXLES[axleKind(name)],s=a.suspension||{},track=num(a.track,66,40,110),parts=Array.isArray(s.parts)?cleanParts(s.parts,track):[],type=parts.length?'custom':s.type==='custom'?'4link':pick(s.type,Object.keys(SUSP),'4link'),d=SUSP[type];
