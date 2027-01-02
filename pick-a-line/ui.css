@@ -442,3 +442,7 @@ body:has(#chart:not([hidden])) #pause{visibility:hidden}
 /* the code your phone reads (phone.js) */
 .phone .phq{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}.phone .phq>div{display:grid;gap:10px}.phone .qr{width:min(216px,38vw);height:auto;border-radius:var(--r);image-rendering:pixelated;box-shadow:var(--bezel)}.phone .phb{display:grid;gap:14px}.phone b{color:var(--lit);overflow-wrap:anywhere}.phone .phc{font:700 20px/1 var(--head);letter-spacing:.08em;white-space:nowrap}
 @media(max-width:480px){.phone .phq{grid-template-columns:1fr;justify-items:center}}
+/* driving with a friend (buddy.js) */
+#matebox{display:grid;flex:none}#matebox[hidden]{display:none}#matebox button{display:grid;gap:2px;text-align:left;justify-items:start;padding:9px 13px;letter-spacing:0;text-transform:none}#matebox b{font-size:17px;line-height:1.15;font-weight:650}#matebox small{font:500 14px/1.25 var(--body);color:var(--soft)}
+#matetag{position:fixed;left:0;top:0;z-index:1;pointer-events:none;font:650 14px/1 var(--head);color:#f4ead2;text-shadow:0 1px 2px #000c,0 0 6px #0009;white-space:nowrap}#matetag[hidden]{display:none}
+@media(max-height:480px){#matebox small{display:none}}

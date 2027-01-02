@@ -1,6 +1,6 @@
 /* Two devices talking straight to each other. The phone that's being the controls uses it now (phone.js, and ../steer/), and playing together can use it later: nothing in here knows what's being said.
    They find each other through a room on Supabase, named after a code one of them shows. All that goes through the room is three short notes about how to connect. After that they talk device to device, and both leave the room.
-   On the same Wi-Fi nothing leaves the house, which is why it's quick. There's no relay in between, so some networks (a guest one that keeps devices apart, a VPN) won't work, and it says so.
+   On the same Wi-Fi nothing leaves the house, which is why it's quick. Two houses can usually reach each other too. Some networks won't allow it (cellular, a guest one that keeps devices apart, a VPN), and those need something in the middle to pass things along. That's RELAY, and it's empty until there is one. Without it, it says it can't connect.
      Link.host(code,{peer(p){...},state(s){...}})   waits in the room and answers anybody who knocks
      Link.join(code,{...})                           knocks until somebody answers. Both hand back {stop()}
    A peer: say(o) always gets there and in order. fast(o) is for things that are old news in a twentieth of a second: a lost one stays lost, and a late one gets thrown out.
@@ -13,6 +13,9 @@ const Link={
   ROOM:'wss://wpmszxagutnebunhlfte.supabase.co/realtime/v1/websocket?vsn=1.0.0&apikey=sb_publishable_to44_FFiKUN59F_DyKlIDg_Ad2z3UCQ',
   // only asked what this device looks like from outside. Two devices on one Wi-Fi hardly ever need it
   ICE:[{urls:'stun:stun.cloudflare.com:3478'}],
+  // the address of tools/relay.ts once that's running somewhere. It hands out passes that are good for a few hours, and only to somebody with an account. One end having one is enough
+  RELAY:'',pass:null,
+  async more(){if(!this.RELAY||!this.pass)return null;if(this.had&&Date.now()-this.had.at<36e5)return this.had.l;const stop=new AbortController(),t=setTimeout(()=>stop.abort(),3000);try{const r=await fetch(this.RELAY,{method:'POST',signal:stop.signal,credentials:'omit',headers:{Authorization:'Bearer '+await this.pass()}}),l=r.ok&&(await r.json()).iceServers;if(!Array.isArray(l))return null;this.had={at:Date.now(),l};return l}catch{return null}finally{clearTimeout(t)}},
   // eight of these, and none that look like each other. Six hundred billion codes, and a room's only there while somebody's waiting in it
   ABC:'23456789ABCDEFGHJKMNPQRSTVWXYZ',
   code(n=8){const o=[];while(o.length<n)for(const b of crypto.getRandomValues(new Uint8Array(16)))if(b<240&&o.length<n)o.push(this.ABC[b%30]);return o.join('')},
@@ -47,7 +50,7 @@ const Link={
     pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed')end()};
     // one note with everything in it, instead of a dozen as they turn up. A second's plenty on a home network
     const all=()=>new Promise(r=>{if(pc.iceGatheringState==='complete')return r();const t=setTimeout(r,1000);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);r()}})});
-    p.make=async sdp=>{if(sdp)await pc.setRemoteDescription({type:'offer',sdp});await pc.setLocalDescription(await(sdp?pc.createAnswer():pc.createOffer()));await all();return pc.localDescription.sdp};
+    p.make=async sdp=>{const l=await Link.more();if(l)pc.setConfiguration({iceServers:l});if(sdp)await pc.setRemoteDescription({type:'offer',sdp});await pc.setLocalDescription(await(sdp?pc.createAnswer():pc.createOffer()));await all();return pc.localDescription.sdp};
     p.take=sdp=>pc.setRemoteDescription({type:'answer',sdp});return p},
 
   /* ---------- waiting, and knocking ---------- */
