@@ -104,7 +104,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `coolroom.js` | The cooling bench. The radiator, the fan, the pump, the thermostat and the cap, on one stand with the near half sawn off. You pick each piece. |
 | `steerview.js` | The steering, on a stand. A front axle with both tires on it, the rods, the box with its top sawn off, the pump with its front off, the ram with its near side gone, and the wheel you'd be holding. |
 | `steerroom.js` | The steering bench. The box, the rods, the pump, the ram and the wheel, all hooked up to the front axle on a stand. You pick each piece. One chart shows what it can turn sitting on what. |
-| `controls.js` | Hands and feet. Touch, keys and a controller (pad.js) come in; steering, gas, brake and buttons go out. Two rules shape it: a thumb never has to look for anything, and nothing needs a third hand. |
+| `controls.js` | Hands and feet. Touch, keys, a controller (pad.js) and a phone across the room (phone.js) come in; steering, gas, brake and buttons go out. |
 | `foot.js` | On foot. Stop, get out, and walk around seeing what you'd see from there. |
 | `sawview.js` | What cutting down a tree looks like, from a foot away: the trunk with your cuts in it, the stump, logs with their rings, boughs, the saw with its chain going, gloves, an axe, wedges and the lines on the… |
 | `saw.js` | The chainsaw. Get it out of the truck, walk up to a tree, and drop it where you want it. Then limb it, cut it to length, or drag it off with the winch. timber.js knows what the wood does. |
@@ -145,10 +145,15 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `longcats.js` | The bodies that go on two long tracks: a two-track snowcat with a deck behind the cab, and a carrier in two pieces with a joint between them. What's under them is in longview.js. |
 | `longshop.js` | The garage's side of anything that runs on two long tracks (rigs.js has the rest of it). |
 | `trailers.js` | The Trailer page in Work on it: a picture of each trailer, and what's on the car hauler's deck. What's hooked on isn't part of the truck's build. |
+| `link.js` | Two devices talking straight to each other. The phone that's being the controls uses it now (phone.js, and ../steer/), and playing together can use it later: nothing in here knows what's being said. |
+| `phone.js` | Your phone as the controls. The game on a computer shows a code, the phone's camera reads it, and the phone turns into the pedals, the steering and the buttons. |
 | `pad.js` | A controller. Xbox, PlayStation, Switch, or the kind that clips onto a phone. Until one's plugged in and somebody presses something on it, none of this does anything. |
 | `lens.js` | The camera you're looking through. Everything else in the game is the place. |
 | `sunup.js` | Light worth stopping for: the sun coming up through fog, rays off the ridges and down through the trees, a rainbow when it rains with the sun out. Every bit of it's faked, and none of it's a filter. |
+| `murk.js` | Under the water. What it's like with the camera below the top of a creek or a lake, or with the water up over the glass of a cab. You see as far as the water lets you, and everything past that goes its color. |
 | `wild.js` | What's going on out there besides you: a real night sky, cloud shadows crossing the valleys, gusts of wind with leaves in them, fireflies, birds and elk, and peaks that go pink. Same rule as sunup.js. |
+| `billow.js` | The sea of clouds under one lookout in every world of open country (Atlas.crown picks the peak). Nothing in here goes by luck: if you're up there, so are they. |
+| `lookout.js` | The lookout above the clouds, for somebody going there (billow.js is the clouds, Atlas.crown is which peak). The way to it drawn on the map, signs at the forks, stairs you can climb, and a bed. |
 | `snap.js` | Taking a picture. The drive stops where it is, you walk the camera around it, and then it draws that one moment again, slowly. A frame out driving gets a sixtieth of a second. |
 | `feats.js` | Achievements, and the stickers that come with them. Eight of them, one a secret. Each one's a thing you did out there, and it's a sticker you can put on any truck. |
 | `dig.js` | A plugged pipe, and what happens when you dig it out: the dirt comes out a shovel at a time, the water that was backed up behind it goes through, and it comes out the other side and runs off down the hill. |
@@ -222,18 +227,21 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/lights.mjs` | the game in a Mac's Dock: nothing you press sits under the window's own three buttons, and nothing moves anywhere else. node dev/lights.mjs, or just the last part: node dev/lights.mjs tall |
 | `dev/lines.js` | lines across open ground for the test robot. Nobody playing ever sees one. The first spot on each is on a road |
 | `dev/listen.mjs` | node dev/listen.mjs OUT.wav SECONDS "setup js" "js run every frame, t is seconds" what the game actually plays, recorded without speakers. SOLO=worldorskyormusorui to hear one part. Prints loudness as it goes |
+| `dev/lookout.mjs` | node --import ./dev/quick.mjs dev/lookout.mjs the lookout above the clouds: it's the first place on a camping trip, there's a line to it on the map and signs at the forks, you can climb it and sleep in it, and… |
 | `dev/mends.mjs` | does a repair's button go away once you've done it? Breaks everything that can break in a job, presses each button in the Get out menu, and looks again. node dev/mends.mjs [DIR] |
 | `dev/menus.mjs` | the menus: Back, settings and Drive are in the same place on every screen, Back goes where you came from, and going in and out of the shop doesn't put the truck together again. |
 | `dev/meter.js` | What a frame asks the graphics chip for, counted at the chip's own door. dev/fast.mjs loads this before the page, so it's there when the game opens its 3D. |
 | `dev/mine.js` | how the game looks to somebody who's put the dev password in: all eleven of Corin's rigs in the garage. It only sets what lab.js already checks against |
 | `dev/mock.js` | tips out of the way so pictures are clean |
 | `dev/mud.mjs` | soft ground, checked against people who measured it: mud, muskeg, deep snow, and the ruts that get left. |
+| `dev/murk.mjs` | under the water (murk.js): it's only there when the camera is, it gets thicker with distance and with a flood, the line's where the top of the water is, the cab stays dry inside, and it's all gone the moment… |
 | `dev/odd.mjs` | sends the robot out on odd jobs, the way they'd come up on the board. |
 | `dev/onoff.mjs` | If it weighs something, it's on the truck. |
 | `dev/open.mjs` | Open country: does it all fit together, and does it hold up when you drive it? Only the last part needs a browser. For the rest, a page and a graphics chip that aren't there stand in (fake.mjs). |
 | `dev/pace.mjs` | The clock in the drive loop (PACE, game.js), against pretend phones. A frame costs so much however long it covers, and so much for every moment it does cover, and the screen turns over sixty times a second. |
 | `dev/pad.mjs` | can you play the whole game with a controller? Xbox on a phone, PlayStation on an SE 2, Switch on a computer, all pretend. About a minute. node dev/pad.mjs [DIR] ONLY=campfire for one part of it |
 | `dev/paint.mjs` | The shortcuts in the ground's paint. Skipping work is only free if nobody can see it, so this paints the same spot with them and without them and holds the two pictures together, dot for dot. |
+| `dev/phone.mjs` | driving the computer's game with a phone: the code, connecting, pedals, steering, tilt, the winch, menus, losing the phone and getting it back, and rubbish coming down the line. |
 | `dev/photokeep.mjs` | Goes through two updates the way a phone does, on a copy of the game. |
 | `dev/photos.mjs` | Truck photos stay on the phone through an update unless trucks look different (looks in tools/ship.py). |
 | `dev/picks.mjs` | finding your way around the benches: a long list starts with the one you've got, a choice that changes something else says so and can be undone right there, and the weather in Pause has room between the names. |

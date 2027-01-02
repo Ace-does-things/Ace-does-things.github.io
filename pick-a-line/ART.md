@@ -81,6 +81,14 @@ It should not look like *Over the Hill*: no bright cyan skies, no oversized blac
 - Headlights top out (`DAZE` in `art.js`). Past that, more light hardly shows, so nothing in front of the bumper goes white, and far down the trail it's as bright as it ever was.
 - It covers the ground, and the ground is the most work of anything on the screen, so thicker grass costs about nothing to paint.
 
+## Under the water
+
+- With the camera under, you see as far as the water lets you and the rest goes its color: clear and green in a creek, bluer and darker in a lake, brown in a flood, black at night with your headlights in it. It gets darker the deeper you go.
+- Sun comes down in ripples that lie on the bottom and on the truck. From above they show on the bottom of a clear creek too, faint. None on a gray day, at night or in a flood.
+- The top of the water from below is a window straight up and a mirror past that. Where it crosses the front of the lens there's a line, and from the driver's seat the line's on the glass and the cab stays dry until it isn't.
+- Tires stir up silt the color of the bottom. Bubbles come off the tires, out of a pipe that's still blowing, and out of a cab that's filling up. All of it's gone the moment you come up.
+- It's a few more numbers in the haze everything already gets (`sunk` in `art.js`), plus three small draws, and only with the camera in the water (`murk.js`). `node dev/murk.mjs` checks it.
+
 ## The camera
 
 - The game is a handmade place, filmed with a real camera. So the place never changes, and the lens in front of it is what's real: sun spilling in from the edge of the picture, a few faint six sided ghosts, dust on the glass, corners a shade dark, and specks floating where the sun comes down (`lens.js`).
@@ -102,6 +110,8 @@ It should not look like *Over the Hill*: no bright cyan skies, no oversized blac
 - Rays follow the real skyline, shafts come down where the real shadows leave a gap, and a sun shower puts a rainbow across from the sun. Dust, exhaust and campfire smoke light up where the sun gets to them, and dust hangs around longer when the sun's low.
 - All of it's strongest with the sun low and there's next to nothing at noon. If it's there all the time it's not worth stopping for.
 - On a camping trip about every other clear morning has the fog, burned off by noon (`Trek.misty`).
+- One thing out there never goes by luck. Every world of open country has one peak with a lookout on it above a sea of clouds (`billow.js`, `lookout.js`), and however you sleep there you wake up as the sun comes over them, with a clear sky and nothing on the screen for the first few seconds.
+- The clouds are lit by the same sun as everything else: lavender in the troughs, gold where they face it, and other hilltops stand out of them like islands. From below they're an overcast that lifts as you drive up, and there's a minute of fog going through.
 - A job keeps the hour it was written for. Only free roam gets the moving sun.
 - It has to stay cheap: two or three draws, nothing marched through, nothing read back. On Low there are no shadows, so no shafts either. Settings, Graphics, Sun rays turns it off. `node dev/sunup.mjs` checks it.
 
@@ -266,6 +276,7 @@ About how many triangles: a load 700 to 3,500, a trailer's body 9 to 11,000 with
 | Rigs, paint, dirt | `rigview.js`, and the shape of each kind of truck in `shapes.js` and `bodies.js` |
 | What holds a rig together | `bolts.js` |
 | People, machines, cabins, buses, mines and tanks | `things.js` |
+| The sea of clouds, from above, inside and below | `billow.js`, and `deck` in `art.js` for the fog in it |
 | Bridges, gates, culverts, the lookout, the power line | `works.js` |
 | The test yard | `yard.js`. The ground under it is in `terrain.js` |
 | Cabs: the tools for making one, the furniture, and which truck gets what | `cabin.js`, `cabfit.js`, `cabs.js` |

@@ -146,12 +146,33 @@ class Atlas{
   // the gates on all four sides of a sheet, each one pointing into it
   gates(I,J){const o=[];for(const[i,j,axis,f]of[[I,J,0,-1],[I-1,J,0,1],[I,J,1,-1],[I,J-1,1,1]])for(const g of this.edge(i,j,axis).gates)o.push({...g,ux:g.ux*f,uz:g.uz*f,g:g.g*f,axis});return o}
 
+  /* ---------- the lookout above the clouds ----------
+     One peak in every world, two to four sheets from the middle, that stands up over what's around it. There's always a lookout on it, and a sea of cloud lies below it (billow.js).
+     Goes by the atlas alone, so the crew and the game agree. Nothing about the ground changes for it: {I, J, x, z, y}, and top, how high the clouds come */
+  crown(){if(this.cr_)return this.cr_;const q=512,H=new Map(),was=this.rough;this.rough=true;const h=(i,j)=>{const k=i*4096+j;let v=H.get(k);if(v===undefined)H.set(k,v=this.coarse(i*q,j*q,0));return v},L=[];
+    for(let J=-4;J<=4;J++)for(let I=-4;I<=4;I++){const d=Math.hypot(I,J);if(d<1.9||d>4.2)continue;let b=-1e9,i0=0,j0=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const y=h(I*4+i,J*4+j);if(y>b){b=y;i0=I*4+i;j0=J*4+j}}
+      // how much of what's around it is well below it
+      const o=[];for(let a=0;a<8;a++)for(const r of[2.2,4.2])o.push(h(Math.round(i0+Math.cos(a*.7854)*r),Math.round(j0+Math.sin(a*.7854)*r)));o.sort((x,y)=>x-y);L.push({I,J,i0,j0,v:Math.min(b-o[8],260)+.9*Math.min(0,b-o[14]-60)-22*d})}
+    L.sort((a,b)=>b.v-a.v||a.I-b.I||a.J-b.J);let best=null;
+    for(const c of L.slice(0,3)){const X=c.I*ASPAN,Z=c.J*ASPAN,f=(x,z)=>this.at(x,z,1)-.06*Math.hypot(x-X,z-Z);let x=c.i0*q,z=c.j0*q,v=f(x,z);for(let s=128;s>15;s/=2)for(let go=true;go;){go=false;for(let k=0;k<8;k++){const a=x+Math.round(Math.cos(k*.7854))*s,b=z+Math.round(Math.sin(k*.7854))*s;if(Math.max(Math.abs(a-X),Math.abs(b-Z))>AHALF-240)continue;const e=f(a,b);if(e>v+.01){v=e;x=a;z=b;go=true}}}
+      const y=this.coarse(x,z,1),o=[];for(let a=0;a<12;a++)for(const r of[900,1600,2600])o.push(this.coarse(x+Math.cos(a*.5236)*r,z+Math.sin(a*.5236)*r,1));o.sort((p,q)=>p-q);const t={I:c.I,J:c.J,x,z,m:o[18],v:y-o[18]+1.2*Math.min(0,y-o[33]-70)-22*Math.hypot(c.I,c.J)};if(!best||t.v>best.v)best=t}
+    // then the very top of whatever's right there, with every draw in it
+    {const X=best.I*ASPAN,Z=best.J*ASPAN,M=AHALF-210;let v=-1e9,x0=best.x,z0=best.z;this.rough=false;for(const[R,s]of[[150,30],[20,10]]){const a0=best.x,b0=best.z;for(let b=-R;b<=R;b+=s)for(let a=-R;a<=R;a+=s){const x=a0+a,z=b0+b;if(Math.max(Math.abs(x-X),Math.abs(z-Z))>M)continue;const e=this.at(x,z);if(e>v){v=e;x0=x;z0=z}}best.x=x0;best.z=z0}}
+    best.y=this.at(best.x,best.z);best.top=best.y-clamp(.55*(best.y-best.m),75,120);this.rough=was;return this.cr_=best}
+
+  /* The way from one spot to another by road, over sheets nobody's built yet: [{x, z}, a gate, a gate, ..., {x, z}], each with the sheet you cross to get to it. It only knows where the gates are, so how the road
+     gets from one to the next is a guess. Nothing if it's too far to say. */
+  *route(x,z,tx,tz){const[I0,J0]=this.sheetOf(x,z),[I1,J1]=this.sheetOf(tx,tz),SLOW={main:1,good:1.05,rough:1.25,old:1.6,jeep:1.75},H=(a,b)=>Math.hypot(a-tx,b-tz)*1.2,open=[{x,z,I:I0,J:J0,g:0,f:H(x,z),from:null,on:[I0,J0]}],best=new Map();let n=0;
+    while(open.length){let k=0;for(let i=1;i<open.length;i++)if(open[i].f<open[k].f)k=i;const s=open.splice(k,1)[0];if(s.end){const o=[];for(let q=s;q;q=q.from)o.push({x:q.x,z:q.z,I:q.I,J:q.J});return o.reverse()}if(s.id&&best.get(s.id)<s.g)continue;if(++n>260)return null;
+      const[I,J]=s.on;if(I===I1&&J===J1){const g=s.g+Math.hypot(tx-s.x,tz-s.z)*1.35;open.push({x:tx,z:tz,I,J,g,f:g,from:s,end:1});continue}
+      for(const[i,j,a,di,dj]of[[I,J,0,1,0],[I-1,J,0,-1,0],[I,J,1,0,1],[I,J-1,1,0,-1]]){for(const q of this.edge(i,j,a).gates){if(q.id===s.id)continue;const g=s.g+Math.hypot(q.x-s.x,q.z-s.z)*1.35*(SLOW[q.kind]||1.5)+40;if(g>=(best.get(q.id)??1e18))continue;best.set(q.id,g);open.push({id:q.id,x:q.x,z:q.z,I,J,g,f:g+H(q.x,q.z),from:s,on:[I+di,J+dj]})}yield}}return null}
+
   /* ---------- reasons to go somewhere ----------
      What's worth finding on a sheet, as [{kind, at}]. The list turns as you go, so the thing next door is always a different thing. here: how much of each kind of country it is */
   places(I,J,here){const m=(a,n)=>((a%n)+n)%n,[wet,pine,burn,high,red,snow]=here,o=[],h=k=>aHash(I,J,this.s+90+k),woods=wet+pine+burn;
     // people settle where rivers meet and where one runs into a lake
     const D=this.D[0],cx=I*ASPAN,cz=J*ASPAN;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const n=this.node(Math.floor(cx/D)+a,Math.floor(cz/D)+b),end=!this.down(n);if(!end&&this.ups(n).length<2||this.h(n.i,n.j,20)>(end?.8:.5))continue;const[x,z]=this.straight(n.x,n.z);if(Math.max(Math.abs(x-cx),Math.abs(z-cz))<(end?AHALF:760)&&!o.length)o.push({kind:this.area(n)>4.5e7&&high+snow<.4?'town':'station',at:[clamp(x,cx-700,cx+700),clamp(z,cz-700,cz+700)]})}
-    if(m(I+2*J,3)===0&&red<.6&&h(1)<.9)o.push({kind:'lookout'});
+    const r=Math.hypot(I,J),C=r>1.8&&r<4.3?this.crown():null;if(C&&C.I===I&&C.J===J){o.length=0;o.push({kind:'lookout',crown:1})}else if(m(I+2*J,3)===0&&red<.6&&h(1)<.9)o.push({kind:'lookout'});
     const fits={cabin:1-red*.7,bus:1-snow,mine:pine+high+red+.3*wet,tank:red+pine+.4*burn,wagon:1-snow,spring:1-red*.6,grader:woods,windmill:red+pine-.2,plane:high+snow+burn+.6*wet,pumpkin:burn+pine+.3*wet,corral:red+pine-.1},F=Object.keys(fits),t=m(I*2+J*5+this.s%11,11);
     for(const k of o.length?[0]:[0,4]){const f=F[(t+k)%11];if(fits[f]>.45)o.push({kind:f})}return o}
   /* A power line runs straight over everything from one end of the world to the other, one every seventeen kilometres or so. The stretch that crosses a sheet: its towers, with the next one out on each side, or nothing.

@@ -61,5 +61,13 @@
   "High": {"draws": 169,"tris": 476000,"mb": 124,"garbage": 540000},
   "Max": {"draws": 168,"tris": 476000,"mb": 124,"garbage": 540000},
   "Ultra": {"draws": 168,"tris": 476000,"mb": 144,"garbage": 560000}
+ },
+ "open": {
+  "Low": {"draws": 78,"tris": 491000,"mb": 299,"garbage": 1570000},
+  "High": {"draws": 115,"tris": 1221000,"mb": 348,"garbage": 1290000}
+ },
+ "peak": {
+  "Low": {"draws": 112,"tris": 683000,"mb": 306,"garbage": 1860000},
+  "High": {"draws": 164,"tris": 1156000,"mb": 355,"garbage": 2060000}
  }
 }

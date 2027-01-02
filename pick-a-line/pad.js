@@ -9,7 +9,7 @@
    0 A  1 B  2 X  3 Y  4 LB  5 RB  6 LT  7 RT  8 View  9 Menu  10 left stick  11 right stick  12 up  13 down  14 left  15 right */
 const Pad={on:false,seen:false,kind:'xb',at:-1,was:[],going:0,t:0,idle:0,go:0,stop:0,x:0,y:0,rx:0,ry:0,ramp:[0,0],rep:null,rest:0,layer:'',kept:new Map(),row:false,sel:null,reel:null,slid:null,zoomed:false,told:false,opt:{flip:false,steer:1},
 
-  NAMES:{xb:['A','B','X','Y','LB','RB','LT','RT','View','Menu','LS','RS'],ps:['Cross','Circle','Square','Triangle','L1','R1','L2','R2','Create','Options','L3','R3'],ni:['B','A','Y','X','L','R','ZL','ZR','Minus','Plus','LS','RS']},
+  NAMES:{xb:['A','B','X','Y','LB','RB','LT','RT','View','Menu','LS','RS'],ps:['Cross','Circle','Square','Triangle','L1','R1','L2','R2','Create','Options','L3','R3'],ni:['B','A','Y','X','L','R','ZL','ZR','Minus','Plus','LS','RS'],ph:['OK','Back','X','Y','Prev','Next','LT','RT','Map','Menu','LS','RS']},
   SHAPE:{0:'<path d="M6 6l12 12M18 6L6 18"/>',1:'<circle cx="12" cy="12" r="7"/>',2:'<path d="M5.500 5.500h13v13h-13z"/>',3:'<path d="M12 4.500l8 14H4z"/>'},
   // the d-pad, with the end you'd press filled in
   CROSS:{12:'M9 3h6v6H9z',13:'M9 15h6v6H9z',14:'M3 9h6v6H3z',15:'M15 9h6v6h-6z'},
@@ -20,11 +20,11 @@ const Pad={on:false,seen:false,kind:'xb',at:-1,was:[],going:0,t:0,idle:0,go:0,st
   how(touch,keys,pad){return this.on?pad:Hands.touch?touch:keys},
 
   /* ---------- finding it ---------- */
-  all(){try{return[...navigator.getGamepads()].filter(q=>q&&q.connected&&q.buttons.length)}catch{return[]}},
+  all(){let l=[];try{l=[...navigator.getGamepads()].filter(q=>q&&q.connected&&q.buttons.length)}catch{}/* a phone, while there's a menu up (phone.js) */if(Phone.gp)l.push(Phone.gp);return l},
   val(p,i){const b=p.buttons[i];return b?b.value||(b.pressed?1:0):0},
   // some computers list things that aren't really controllers. The one somebody's pressing is the one
   find(){const l=this.all();if(l.length<2)return l[0];const b=l.find(p=>p.index!==this.at&&p.buttons.some(b=>b.pressed));if(b)this.at=b.index;return l.find(p=>p.index===this.at)||l[0]},
-  brand(p){return/dual ?(shock|sense)|playstation|054c|ps[345]\b/i.test(p.id)?'ps':/switch|joy-?con|057e|nintendo/i.test(p.id)?'ni':'xb'},
+  brand(p){return p===Phone.gp?'ph':/dual ?(shock|sense)|playstation|054c|ps[345]\b/i.test(p.id)?'ps':/switch|joy-?con|057e|nintendo/i.test(p.id)?'ni':'xb'},
   // a stick never quite comes back to the middle, and a trigger can rest a hair down
   stick(x=0,y=0){const l=Math.hypot(x,y);if(l<.14)return[0,0];const m=Math.min(1,(l-.14)/.82)/l;return[x*m,y*m]},
   sense(p){const t=i=>{const v=this.val(p,i);return v<.06?0:Math.min(1,(v-.06)/.9)};this.go=t(7);this.stop=t(6);[this.x,this.y]=this.stick(p.axes[0],p.axes[1]);[this.rx,this.ry]=this.stick(p.axes[2],p.axes[3]);this.lx=p.axes[0]||0},
@@ -74,7 +74,7 @@ const Pad={on:false,seen:false,kind:'xb',at:-1,was:[],going:0,t:0,idle:0,go:0,st
     const to=n*lim,at=sim.steer/max;c.quick=Math.sqrt(k)*((to-at)*at<0?lerp(2.1,1.5,fast):lerp(1.7,1,fast));return to},
   /* does the gas come from a real trigger? A thumb on the glass starts partway down, so the pedal does all its creeping there. A trigger starts at nothing, and with the same rule its first third did nothing and its middle was everything.
      So aim() in controls.js spreads it out, up to 60, which is about what these can do. Less in low, because that's what low's for. The last bit's still all the way down */
-  pulls(){return this.on&&this.kind!=='ni'},
+  pulls(){return this.on&&this.kind!=='ni'&&this.kind!=='ph'},
   // the buttons there are right now, and what they're on. A does whatever's most pressing, so only one of those can have it
   WHERE:[['H',3],['F',2],['V',4],['G',5],['Q',4],['E',5],['L',10],['T',12],['1',14],['2',15]],
   what(){const m=new Map(),l=Hands.btns.filter(q=>q.b.parentElement?.id==='tools'&&!q.b.hidden),at=k=>l.find(q=>q.o.key===k);for(const k of['X','Enter','J','N','B'])if(at(k)){m.set(0,at(k));break}for(const[k,i]of this.WHERE)if(at(k)&&!m.has(i))m.set(i,at(k));return m},
