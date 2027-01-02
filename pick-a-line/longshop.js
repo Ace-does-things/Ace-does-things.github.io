@@ -41,7 +41,9 @@ const LONGSLOTS=(()=>{
     dials:SLOTS.find(s=>s.id==='body').dials,words:[['door','On the doors',12,'NORTH LINE']]}]})();
 const LONGGROUPS=[['tires','Tracks',['tires'],'<path d="M7 7.500h10a4.750 4.750 0 0 1 0 9.500H7a4.750 4.750 0 0 1 0-9.500z"/><circle cx="7.200" cy="12.250" r="1.900"/><circle cx="12" cy="12.250" r="1.900"/><circle cx="16.800" cy="12.250" r="1.900"/>'],...Lay.GROUPS.filter(g=>!/frame|tires|axles/.test(g[0])).map(g=>g[0]==='susp'?[g[0],g[1],['susp-f'],g[3]]:g)];
 // whichever list fits what's in the shop
-const slotsOf=o=>isLong(o)?LONGSLOTS:SLOTS,groupsOf=o=>isLong(o)?LONGGROUPS:Lay.GROUPS;
+const TOWGROUP=['trailer','Trailer',['trailer'],'<path d="M2.500 14h4M6.500 6.500h15V16h-15z"/><circle cx="14" cy="17" r="2.600"/>'],
+  // a trailer (trailers.js) goes on anything that's finished, except in the campaign
+  tows_=o=>!Career.on&&!o.todo,slotsOf=o=>{const l=isLong(o)?LONGSLOTS:SLOTS;return tows_(o)?[...l,TRAILERPAGE]:l},groupsOf=o=>{const l=isLong(o)?LONGGROUPS:Lay.GROUPS;return tows_(o)?[...l,TOWGROUP]:l};
 
 /* ---------- what a swap does, and what it costs ---------- */
 // another motor doesn't bring a transfer case with it when there never was one. And on the carrier it sits between the seats, not up over the front sprockets
