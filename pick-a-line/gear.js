@@ -34,7 +34,7 @@ const GEAR={
 
 /* how much fits, and how much it can stand. Room comes from the body. Weight comes from the springs: it's what brings the back down two thirds of the way to the stops */
 const Hold={
-  room(o){const st=STYLES[o.body.style],span=o.axles.at(-1).position,base={pickup:36,wagon:33,suv:84,runner:47,flatfender:9,kei:28,cabover:260,buggy:3,cat:64,tub:14,bare:6,deckcat:120,jointed:190}[o.body.style],has=k=>o.body.parts.some(p=>p.includes(k));
+  room(o){const st=STYLES[o.body.style],span=o.axles.at(-1).position,base={pickup:36,wagon:33,suv:84,runner:47,van:44,flatfender:9,kei:28,cabover:260,buggy:3,cat:64,tub:14,bare:6,deckcat:120,jointed:190}[o.body.style],has=k=>o.body.parts.some(p=>p.includes(k));
     return Math.round(base*(o.body.width/st.width)*((span+o.body.tail)/(st.wb+st.tail))*(has('bed engine')?.4:1)+(has('roof rack')?12:0)+(has('toolbox')?3:0)+(has('basket')?8:0)+(o.body.back==='flatbed'?14:o.body.back==='tray'?18:o.body.back==='canopy'?9:0))},
   carry(o,P=toPhysics(o)){if(P.lanes)return Long.carry(P);const n=o.axles.length,back=P.axles.slice(Math.floor(n/2)),k=back.reduce((s,a)=>s+2*a.susp.k,0),sag=back.reduce((s,a)=>s+a.susp.up,0)/back.length*.66;return Math.round(Math.max(150,k*sag/.78/GRAV/LB)/25)*25},
   weigh(ids,tires){return ids.reduce((s,k)=>s+(k==='spare'&&tires?Math.round(wheelLb(tires)):GEAR[k]?.lb||0),0)},

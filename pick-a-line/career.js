@@ -10,7 +10,7 @@ const Price={
   tires(t){const l=RUBBER,i=clamp(l.findIndex(r=>r[0]>=t.size),0,l.length-1),b=l[i<0?l.length-1:i],a=l[Math.max(0,i-1)],k=b[0]===a[0]?1:clamp((t.size-a[0])/(b[0]-a[0]),0,1);return Math.round(lerp(a[2],b[2],k)*(t.size<29?.8:1)*(.6+.4*t.width/Math.max(8,b[1]))+(TREADMORE[t.tread]?.cost||0)+(t.beadlock?420:0)+(t.design?Tire.cost(t):0))},
   susp(a){const s=a.suspension;return s.parts?.length?s.parts.reduce((n,p)=>n+(PIECE[p.part]?.(p)||120),0):SUSPCOST[s.type]||400},
   /* everything on one page of a truck, bought by itself with nothing to trade in (bare.js) */
-  BODY:{pickup:560,wagon:520,suv:640,runner:760,flatfender:460,kei:480,cabover:1900,buggy:620,cat:1700,tub:380,bare:240},
+  BODY:{pickup:560,wagon:520,suv:640,runner:760,van:680,flatfender:460,kei:480,cabover:1900,buggy:620,cat:1700,tub:380,bare:240},
   whole(o,k){const N=o.axles.length,L=[],add=(n,v)=>L.push([n,v]),E=o.engine,mine=o.axles.filter((a,i)=>i<N/2===!k.endsWith('-r'));switch(k){
     case'engine':add(E.name,E.design?Forge.cost(E.design):ENGINES.find(e=>e[1].name===E.name)?.[2].cost??Math.round(300+E.hp*4));for(const m of E.mods||[])add(MODS[m].name,MODS[m].cost);add('Radiator, tank and lines',90+COOLING[o.cooling|0].cost);if(o.rad)for(const[n,v]of Cool.bill({...o,rad:undefined},o))add(n,v);break;
     case'gears':if(o.transmission.kind!=='none')add(o.transmission.name.replace(' automatic',''),BOXMORE[o.transmission.name]?.cost??300);o.transferCases.forEach((c,i)=>{if(!c.design)add(i?'Second transfer case':'Transfer case',(i?780:180)+(c.low>3?180:0))});for(const[n,v]of Box.parts(o))add(n,v);add('Driveshafts',90);break;

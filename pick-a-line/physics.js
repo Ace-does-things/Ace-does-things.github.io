@@ -97,7 +97,7 @@ const SOFT={fender:[7e3,2.1e5,.13],roof:[8e3,2.3e5,.15],door:[6e3,1.9e5,.12],'be
 const RAYS=21,RC=[],RS=[];for(let i=0;i<RAYS;i++){const a=(i-10)*10*Math.PI/180;RC.push(Math.cos(a));RS.push(Math.sin(a))}
 const ROWS=[-.4,0,.4],MAXC=RAYS*3;
 const cN=new Float64Array(MAXC),cM=new Float64Array(MAXC),cP=new Float64Array(MAXC*3),cT=new Float64Array(MAXC*3),cB=new Float64Array(MAXC*3);
-const A=[0,0,0],B=[0,0,0],C=[0,0,0],D=[0,0,0],E=[0,0,0];
+const A=[0,0,0],B=[0,0,0],C=[0,0,0],D=[0,0,0],E=[0,0,0],HUB_=[0,0,0];
 
 // how far a spot's gone into the side or the bottom of a bridge, and which way out is. d is the deck
 const SLAB=.62,slab=(d,x,y,z,eye)=>{const a=x-d.x,b=z-d.z,t=a*d.ux+b*d.uz,s=a*d.uz-b*d.ux,top=d.y+d.g*t;if(Math.abs(t)>d.l||eye>top||y<top-SLAB)return 0;const e=d.w+.15-Math.abs(s),up=y-top+SLAB;if(e<=0)return 0;if(up<e){d.nx=d.nz=0;d.ny=-1;return up}const m=s<0?-1:1;d.nx=m*d.uz;d.ny=0;d.nz=-m*d.ux;return Math.min(e,.3)};
@@ -321,7 +321,7 @@ class Sim{
     for(const e of this.units)if(e.crank>0){c={...c,park:true};break} // nobody lets it roll back while they're cranking it
     {const th=c.throttle;for(let i=0;i<this.units.length;i++){if(c.per)c.throttle=c.per[i];this.units[i].step(c)}c.throttle=th}
     if(this.P.skid)this.pivot(c);else if(this.P.levers)this.levers(c);
-    const cut=c.cut&&this.P.cutting?c.cut:0;for(const a of this.axles){if(!a.a.driven)a.T=0;for(const w of a.w){const wa=this.relSpin(w),cap=Math.max(w.stop&&!c.park?w.stop.cap*c.brake*this.brk:this.P.brake*(c.park?1.2:c.brake*this.brk*this.stop),cut?this.cuts(w,cut):0,this.P.tc?this.grab(w,c):0)+(a.sag?a.sag*2400:0)+(a.strip&&!a.free?170:0),b=w.brake;
+    const cut=c.cut&&this.P.cutting?c.cut:0;if(this.P.tc&&this.units[0].u.center){let s=1e9;for(const w of this.wheels)s=Math.min(s,this.sliding(w));this.spare=Math.max(0,s);this.trac=Math.max(0,(this.trac||0)-H)}for(const a of this.axles){if(!a.a.driven)a.T=0;for(const w of a.w){const wa=this.relSpin(w),cap=Math.max(w.stop&&!c.park?w.stop.cap*c.brake*this.brk:this.P.brake*(c.park?1.2:c.brake*this.brk*this.stop),cut?this.cuts(w,cut):0,this.P.tc?this.grab(w,c):0)+(a.sag?a.sag*2400:0)+(a.strip&&!a.free?170:0),b=w.brake;
       let Tb=0;if(cap>1)Tb=slip(b,wa,this.kBrake,this.kBrake*.004,cap);else b.u=0;if(w.stop)w.stop.J+=Math.abs(Tb*wa);const T=w.T-Tb+w.Tg;w.om+=T*H/w.ax.a.wheel.I;
       const S=w.b.R;w.b.spin(Tb*S[0],Tb*S[3],Tb*S[6]);if(!Number.isFinite(w.om))w.om=0;w.om=clamp(w.om,-400,400);w.roll+=w.om*H}}
     // metal on rock: skid plate, sliders, bumpers, roof, diffs
@@ -357,7 +357,11 @@ class Sim{
 
   /* cutting brakes. Pull while you're turning and the inside tires stop, so it pivots around them. Pull with the wheel straight and they grab whichever tire is spinning */
   /* traction control, the kind you build out of a box of old ABS parts. When one tire on an axle's spinning a lot faster than the other, it drags that brake, and the open diff sends the work across to the one that's holding */
-  grab(w,c){if(!(c.throttle>.05))return 0;const mate=w.ax.w[w===w.ax.w[0]?1:0],e=Math.abs(w.om)*w.ax.a.wheel.R-(mate?Math.abs(mate.om)*w.ax.a.wheel.R:0)-.5;return e>0?this.P.brake*.6*Math.min(1,e/1.2):0}
+  grab(w,c){if(!(c.throttle>.05))return 0;if(this.spare!=null)return this.nip(w);const mate=w.ax.w[w===w.ax.w[0]?1:0],e=Math.abs(w.om)*w.ax.a.wheel.R-(mate?Math.abs(mate.om)*w.ax.a.wheel.R:0)-.5;return e>0?this.P.brake*.6*Math.min(1,e/1.2):0}
+  /* with a center diff, one end of the truck can spin both its tires while the other end sits still, so every tire gets held up against whichever one's slipping least (spare). Sliding: how much faster the tread's
+     going by than the truck is. In a turn they all go different speeds and none of them's slipping, and it knows that. trac: it was working a moment ago, for the light on the dash */
+  sliding(w){const o=HUB_;w.b.vel(w.c,o);const a=w.a,l=Math.sqrt(a[0]*a[0]+a[2]*a[2])||1;return Math.abs(w.om)*w.ax.a.wheel.R-Math.abs(o[0]*a[2]-o[2]*a[0])/l}
+  nip(w){const e=this.sliding(w)-this.spare-.5;if(!(e>0))return 0;this.trac=.3;return this.P.brake*.6*Math.min(1,e/1.2)}
   cuts(w,pull){const P=this.P,rear=w.ax.i>=this.axles.length/2;if(P.cutting!=='both'&&!rear)return 0;const st=this.steer/P.steerMax,mate=w.ax.w[w===w.ax.w[0]?1:0];
     if(Math.abs(st)>.12)return Math.sign(st)===w.side?P.brake*1.7*pull:0;const d=Math.abs(w.om)-Math.abs(mate.om);return d>.8?P.brake*pull*Math.min(1,(d-.8)/2):0}
 
@@ -607,9 +611,9 @@ class Drive{
     // a new ratio lets go of the wheels, whoever changed it. The motor only meets them again through the clutch, never all at once
     if(G!==this.G){const w0=this.out*this.G;this.G=G;if(!u.servo)this.slipping=true;else if(Math.abs(this.out*G)>u.wR*1.1){const Jg=u.Jo/(G*G);this.out=(u.J*w0+Jg*this.out*G)/(u.J+Jg)/G}}
     // axles: shafts twist, diffs split, lockers couple
-    for(const a of this.ax){const A0=a.a,q=A0.gear,[L,R]=a.w,on=a.on!==false&&(a.front!==false)&&!a.strip&&!a.cut,wl=s.relSpin(L)+(a.solid?0:this.frameSpin(L)),wr=s.relSpin(R)+(a.solid?0:this.frameSpin(R)),K=A0.shaftK;
+    const mid=u.center?this.middle():0;for(const a of this.ax){const A0=a.a,q=A0.gear,[L,R]=a.w,on=a.on!==false&&(a.front!==false)&&!a.strip&&!a.cut,wl=s.relSpin(L)+(a.solid?0:this.frameSpin(L)),wr=s.relSpin(R)+(a.solid?0:this.frameSpin(R)),K=A0.shaftK;
       if(!on){a.twist=0;a.T=a.Td=0;L.T=R.T=0;const Tc=this.couple(a,wl-wr,0);L.T=-Tc;R.T=Tc;continue}
-      const inn=this.out/q;let TL=0,TR=0,T=0;
+      const inn=(mid?this.out+(a.i<s.axles.length/2?mid:-mid):this.out)/q;let TL=0,TR=0,T=0;
       if(!L.broke&&!R.broke){a.twist+=(inn-(wl+wr)/2)*H;T=2*K*a.twist+A0.shaftC*(inn-(wl+wr)/2);const Tc=this.couple(a,wl-wr,T);TL=T/2-Tc;TR=T/2+Tc}
       else if(L.broke&&R.broke){a.twist=0}
       else{const w=L.broke?R:L,ww=L.broke?wr:wl,cap=this.lockCap(a,0);a.twist+=(inn-ww)*H;T=K*a.twist+A0.shaftC*(inn-ww);if(Math.abs(T)>cap){T=clamp(T,-cap,cap);a.twist=T/K}if(L.broke)TR=T;else TL=T}
@@ -643,6 +647,18 @@ class Drive{
     const d=w-rpmOut,Tc=cap*Math.sign(d);this.we+=(T-Tc)*H/u.J;this.out+=(Tc*G-load)*H/u.Jo;
     if(cap>0&&(this.we-this.out*G)*d<=0){const Jg=u.Jo/(G*G),m=(u.J*this.we+Jg*this.out*G)/(u.J+Jg);this.we=m;this.out=m/G;this.slipping=false}
     this.guard();this.autoShift(c)}
+  /* ---------- a center diff ----------
+     For one that's always in all wheel drive. The front and the back get half each, the same way one open diff gives both its tires half, so whichever end turns easier sets how much there is for both of them.
+     All that holds it is a little friction. It gets worked out along with the shafts, since they'd ring if it came a step late: how fast does each end have to turn for both to push back the same? Comes back
+     as how much faster the front's going than the middle of the two. F, B: each end's push is a + b times how fast it's turning */
+  middle(){const s=this.sim,n=s.axles.length/2,O=this.out,keep=10+.06*Math.abs(this.load||0);let d=0;
+    for(let go=0;go<3;go++){let Fa=0,Fb=0,Ba=0,Bb=0,held=false;
+      for(const a of this.ax){const A0=a.a,q=A0.gear,[L,R]=a.w;if(a.on===false||a.front===false||a.strip||a.cut||L.broke&&R.broke)continue;const f=a.i<n,fl=w=>s.relSpin(w)+(a.solid?0:this.frameSpin(w)),one=L.broke||R.broke,K=one?A0.shaftK:2*A0.shaftK,at=one?fl(L.broke?R:L):(fl(L)+fl(R))/2,k=K*H+A0.shaftC;let x=(K*a.twist-k*at)/q,y=k/q/q;
+        // with one shaft broken, that end's diff only has its own friction to push with
+        if(one){const top=this.lockCap(a,0)/q,t=x+y*(O+(f?d:-d));if(Math.abs(t)>top){x=Math.sign(t)*top;y=0;held=true}}
+        if(f){Fa+=x;Fb+=y}else{Ba+=x;Bb+=y}}
+      const D=Fa+Fb*O-Ba-Bb*O,was=d;d=Math.abs(D)<=keep||Fb+Bb<1e-9?0:-(D-Math.sign(D)*keep)/(Fb+Bb);if(!held&&!go||Math.abs(d-was)<1e-6)break}
+    return Number.isFinite(d)?d:0}
   /* a clutch that's slipping turns all of it into heat. About a minute of that and you can smell it. Two and it won't hold. warm: 1 is when you'd notice, 2 is burnt */
   cooked(cap,d){if(this.slipping&&this.shiftT<=0)this.warm+=Math.min(cap,Math.abs(this.T)+40)*Math.abs(d)*H/(4.2e5*this.u.cook);this.warm=Math.min(2.6,this.warm*(1-H/70));if(this.warm>1&&!this.smelt){this.smelt=true;this.sim.events.push(['clutch',this])}else if(this.warm<.6)this.smelt=false;if(this.warm>2&&!this.lost?.c){(this.lost??={}).c=true;this.sim.events.push(['burnt',this])}return this.lost?.c?.38:1-.35*clamp(this.warm-1,0,1)}
   /* ---------- the motor itself ----------

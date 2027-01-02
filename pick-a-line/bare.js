@@ -5,13 +5,13 @@
 "use strict";
 /* about what a body weighs with the seats, the wiring and the glass in it, at the size it usually comes. Checked against the real trucks: add up everything on an '84 F-150 or an '85 Suburban and
    it lands within a tenth of what they weigh */
-const BODYLB={pickup:1000,wagon:1050,suv:2150,runner:1500,flatfender:480,kei:480,cabover:3300,buggy:170,cat:900,tub:330,bare:120},BODYAT={pickup:52,wagon:44,suv:42,runner:43,flatfender:42,kei:60,cabover:74,buggy:45,cat:50,tub:50,bare:48};
+const BODYLB={pickup:1000,wagon:1050,suv:2150,runner:1500,van:2050,flatfender:480,kei:480,cabover:3300,buggy:170,cat:900,tub:330,bare:120},BODYAT={pickup:52,wagon:44,suv:42,runner:43,van:46,flatfender:42,kei:60,cabover:74,buggy:45,cat:50,tub:50,bare:48};
 const Bare={
   /* what there is to pick, in the order that makes sense, and what to call one when it's missing */
   STEPS:{engine:'a motor',gears:'a gearbox','axle-f':'a front axle','axle-r':'a rear axle','susp-f':'front suspension','susp-r':'rear suspension',tires:'tires',control:'steering',body:'a body',name:'a name'},
   // what a page says when there's nothing on it yet
   ASK:{engine:'There’s room between the rails for about anything.',gears:'It has to hold whatever’s in front of it.','axle-f':'The front one steers, so there’s more of it to break.','axle-r':'This one does most of the pushing.','susp-f':'How the front’s held up, and how far it can drop.','susp-r':'The back end carries the load.',tires:'Bigger ones roll over more and break more.',control:'How hard you want to work.',body:'It only has to fit.'},
-  SAY:{pickup:'A cab and a bed.',wagon:'Four doors and a roof all the way back.',flatfender:'A tub, a windshield and no roof.',kei:'You sit on top of the front axle.',suv:'Room for nine. Weighs like it.',runner:'Four doors, a full frame, and a back window that rolls down.',cabover:'A big square cab with the motor under it.',buggy:'Tube, and not much else.',cat:'A small house with windows.',tub:'A steel hull. Seal it up and it floats.',bare:'Seats, a hoop and a firewall. Everything’s right there when it breaks.'},
+  SAY:{pickup:'A cab and a bed.',wagon:'Four doors and a roof all the way back.',flatfender:'A tub, a windshield and no roof.',kei:'You sit on top of the front axle.',suv:'Room for nine. Weighs like it.',runner:'Four doors, a full frame, and a back window that rolls down.',van:'Seven seats, two sliding doors, and no frame under any of it.',cabover:'A big square cab with the motor under it.',buggy:'Tube, and not much else.',cat:'A small house with windows.',tub:'A steel hull. Seal it up and it floats.',bare:'Seats, a hoop and a firewall. Everything’s right there when it breaks.'},
   tidy(l){return Array.isArray(l)?Object.keys(this.STEPS).filter(k=>l.includes(k)):[]},
   left(o){return o.todo||[]},
   needs(o,k){return!!o.todo&&o.todo.includes(k)},
@@ -46,7 +46,7 @@ const Bare={
   // a line about what got picked, for the shop bill
   told(a,b){const l=this.left(a).filter(k=>k!=='name'&&!this.left(b).includes(k)).map(k=>this.what(b,k)),bare=o=>{const q={...o};delete q.todo;return q};if(!l.length)return whatChanged(bare(a),bare(b));return(l.length>3?`${l.slice(0,2).join(', ')} and ${l.length-2} more`:l.join(', ')).slice(0,60)},
   // what to call it if you don't say, and what gets written down about it
-  called(o){const q={pickup:'Pickup',wagon:'Wagon',flatfender:'Flatfender',kei:'Kei truck',suv:'Suburban',runner:'Midsize SUV',cabover:'Cabover',buggy:'Buggy',cat:'Snowcat',tub:'Hull',bare:'Rolling chassis'}[o.body.style];return`${q} on ${o.tires.track?'tracks':+o.tires.size.toFixed(1)+'s'}`},
+  called(o){const q={pickup:'Pickup',wagon:'Wagon',flatfender:'Flatfender',kei:'Kei truck',suv:'Suburban',runner:'Midsize SUV',van:'Minivan',cabover:'Cabover',buggy:'Buggy',cat:'Snowcat',tub:'Hull',bare:'Rolling chassis'}[o.body.style];return`${q} on ${o.tires.track?'tracks':+o.tires.size.toFixed(1)+'s'}`},
   story(o){const F=Frame.of(o),ax=[...new Set(o.axles.map(a=>a.name.replace(/ (front|rear)$/,'')))];return`Built from a bare frame. ${{uni:'A unibody',chan:'Open channel rails',box:'Boxed rails',tube:'A tube chassis',big:'Big truck rails'}[F.kind]}, ${o.engine.name}, ${o.transmission.kind==='none'?'no gearbox':o.transmission.name.replace(' automatic','')}, and ${ax.length>1?`a ${ax[0]} in front of a ${ax.at(-1)}`:`${ax[0]}${/s$|bolt$/i.test(ax[0])?'':'s'} at both ends`}.`},
   // the part of a page somebody could have asked for out loud
   core(o,k){const N=o.axles.length,half=o.axles.filter((a,i)=>i<N/2===!k.endsWith('-r'));switch(k){case'engine':return[o.engine.name,o.engine.design||0];case'gears':return o.transmission.name;case'axle-f':case'axle-r':return half.map(a=>axleKind(a.name));case'susp-f':case'susp-r':return half.map(a=>[a.suspension.type,a.suspension.name||0]);case'tires':return[o.tires.size,o.tires.track||0];case'control':return o.steering;case'body':return o.body.style}return null},
