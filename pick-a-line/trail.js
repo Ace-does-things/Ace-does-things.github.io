@@ -164,7 +164,7 @@ class Trail{
 
   /* ---------- shadows ----------
      What throws one onto the ground around you, and a bit past it. Asked for just before the land's shadow picture gets drawn again. Gives back how to undo it */
-  casts(more){const p=this.mid,W=this.wood,undo=[],k=this.q.shade,lit=(this.lit||15)*SHADE.show/2048;this.ridges(p,[0,13,18][k]+more,undo);
+  casts(more,ax=0,az=0){const m=this.mid,p=[m[0]+ax,m[1],m[2]+az],W=this.wood,undo=[],k=this.q.shade,lit=(this.lit||15)*SHADE.show/2048;this.ridges(p,[0,13,18][k]+more,undo);
     if(W){for(const o of W.cast)o.count=0;this.crowns(p,lit+3.5+more,(o,t)=>{if(o.count<o.instanceMatrix.count)o.instanceMatrix.array.set(t.m,o.count++*16)});for(const f of this.felled||[]){const o=W.cast[f.k];if(Math.hypot(f.x-p[0],f.z-p[2])<lit+8&&o.count<o.instanceMatrix.count)o.instanceMatrix.array.set(f.m,o.count++*16)}for(const o of W.cast)touch(o.instanceMatrix,0,o.count*16)}
     for(const o of this.under){const n=o.count=k>1?this.plan.n[o.bed]:0;o.instanceMatrix.array.set(this.plan.m[o.bed].subarray(0,n*16));touch(o.instanceMatrix,0,n*16)}return()=>{for(const f of undo)f()}}
   // one square of ground, whole, for as long as it takes to draw its shadow
@@ -347,7 +347,7 @@ vSun=vec3(1.);if(beam.w>.02){float s=max(dot(normalize(vRay),air[0].xyz),0.),g=s
     for(let j=0;j<2;j++)for(let i=0;i<2;i++)visit(3,i,j)}
 
   update(dt,sim,view,cam){this.t+=dt;AIR[28]=this.t;if(this.went)this.went.value+=dt*(this.w.rise?Math.pow(1+this.w.rise/.45,.83):1)/* a creek that's up is in a hurry */;if(this.mist_)AIR.set(this.mist_,86);if(this.q.glow&&(this.lately=(this.lately||0)+dt)>2){this.lately=0;fine(this.scene,true)}{const L=this.L;AIR[80]+=clamp(L.wet-AIR[80],-dt/45,dt/12);AIR[81]+=clamp(L.white-AIR[81],-dt/45,dt/25);AIR[85]=this.w.ruts.deep}this.soil(dt,sim);const p=App.eyes||sim.ch.x,c=cam.position,L=this.light;this.mid=[p[0],p[1],p[2]];this.falling(dt);this.pick(p,cam);(this.cuts||this.dug()).tick(dt,p,cam);
-    L.follow({x:p[0],y:p[1],z:p[2]});L.cast??=m=>this.casts(m);L.live=App.cart?[view.root,App.cart.root,this.clods]:[view.root,this.clods];this.sky.position.set(c.x,0,c.z);this.scatter(p[0],p[2]);this.show(p,cam);this.sortTrees(p,cam);
+    L.follow({x:p[0],y:p[1],z:p[2]});L.cast??=(...m)=>this.casts(...m);L.live=App.cart?[view.root,App.cart.root,this.clods]:[view.root,this.clods];this.sky.position.set(c.x,0,c.z);this.scatter(p[0],p[2]);this.show(p,cam);this.sortTrees(p,cam);
     const all=sim.cart?sim.wheels.concat(sim.cart.wheels):sim.wheels;all.forEach((w,i)=>{if(!w.air&&!(w.b.v[0]===0&&w.b.v[2]===0)){this.track(i,w);this.crush(w.c[0]-w.n[0]*w.ax.a.wheel.R,w.c[2]-w.n[2]*w.ax.a.wheel.R,.34)}});this.reek(dt,sim);this.steam(dt,sim);this.singe(dt,sim);this.spray(dt,sim,cam,all);this.wakes(dt,sim);for(const f of this.flag){f.c.rotation.y=.35*Math.sin(this.t*1.3+f.s.x)+.6;f.c.scale.x=1+.06*Math.sin(this.t*4+f.s.z)}
     const w=sim.winch;this.rope.visible=w.on;if(w.on){const A=[0,0,0];sim.ch.at(sim.P.fairlead,A);const d=V3(w.at[0]-A[0],w.at[1]-A[1],w.at[2]-A[2]),L=d.length();this.rope.position.set(...A);this.rope.quaternion.setFromUnitVectors(V3(0,1,0),d.divideScalar(L));this.rope.scale.set(1,L,1)}
     if(view.hook){view.hook.visible=!w.on;if(!this.far){const h=this.far=new T.Group(),k=new Kit(-.2,.2);k.add(std(HUE.brick,.6),pipe([[0,.05,0],[.05,0,0],[.05,-.09,0],[0,-.13,0],[-.045,-.09,0],[-.04,-.05,0]],.016,6));k.into(h);this.scene.add(h)}this.far.visible=w.on;if(w.on)this.far.position.set(...w.at)}}

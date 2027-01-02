@@ -339,7 +339,10 @@ class Country{
      every metre you drive buys an eighth of it. That comes to the same little bit in every frame, and not one long one now and then */
   work_(x,z,ms){const t=performance.now();this.feel(x,z);if(!this.job)return false;const t1=performance.now(),far=Math.hypot(x-this.jobX,z-this.jobZ)/8;for(;;){const now=performance.now();if(now-t>=ms&&(this.jobP>=far||now-t1>=Math.min(20,8+6*(far-this.jobP))))return false;this.rush=ms>10;const r=this.job.next();this.rush=true;if(r.done){const m=this.jobOf;this.job=null;this.feel(x,z);return m}if(r.value<0)return false;this.jobP=r.value}}
   // the tires' own copy only gets made from ground that's really there
-  feel(x,z){const N=this.near;if(N.has(x-29,z-29)&&N.has(x+29,z+29))for(const _ of this.fine.move(x,z)){}else if(!N.has(x,z)){const f=this.fine;f.i0=f.i1=f.j0=f.j1=0}}
+  /* It reaches 26 metres each way, and a new strip's due every four. That comes in quarters, one a frame, and it's always in by the time you're six metres on. Going somewhere else altogether, it all comes at once.
+     A strip only counts once it's whole, so anything that changes the ground out there before that starts it over (again) */
+  feel(x,z){const N=this.near,F=this.fine;if(!N.has(x,z)){F.i0=F.i1=F.j0=F.j1=0;F.job=null;return}const off=Math.max(Math.abs(x*8-(F.i0+F.i1)/2),Math.abs(z*8-(F.j0+F.j1)/2))/8;if(F.again||F.i0===F.i1||off>12)F.job=null;F.again=false;
+    if(!F.job){if(!N.has(x-29,z-29)||!N.has(x+29,z+29))return;F.job=F.move(x,z)}for(;;){const q=F.job.next();if(q.done){F.job=null;return}if(q.value<0||q.value>=(off-2)/4)return}}
   /* A bridge is over some things and under others, so the answer depends on who's asking. eye is how high up they are: a deck above that isn't their ground, the creek is.
      Left alone it's as high as the sky, and you get whatever's on top */
   below(x,z){for(const d of this.fine.lids){const a=x-d.x,b=z-d.z,t=a*d.ux+b*d.uz;if(Math.abs(t)<d.l+.2&&Math.abs(a*d.uz-b*d.ux)<d.w+.2&&d.y+d.g*t>this.eye)return true}return false}
@@ -363,7 +366,7 @@ class Country{
   // what's been done to the ground. Made the first time anything asks
   get ruts(){return this.ruts_??=new Ruts(this)}
   // somebody pushed a spot down. Under a deck, the deck stays where it is
-  dent(i,j,d){const F=this.fine;if(!F||i<F.i0||j<F.j0||i>=F.i1||j>=F.j1)return;const k=(i&511)|((j&511)<<9);if(F.lid[k]>0)F.lid[k]+=d;else F.f[k]-=d}
+  dent(i,j,d){const F=this.fine;if(!F)return;if(i<F.i0||j<F.j0||i>=F.i1||j>=F.j1){if(F.job)F.again=true;return}const k=(i&511)|((j&511)<<9);if(F.lid[k]>0)F.lid[k]+=d;else F.f[k]-=d}
   // a tree that's down is a log, whatever it's lying on
   logged(x,z){for(const l of this.logs){const a=x-l.x,b=z-l.z;if(a*a+b*b<(l.l+l.r)**2&&Math.abs(a*l.ax+b*l.az)<l.l&&Math.abs(a*l.az-b*l.ax)<l.r)return true}return false}
 
@@ -402,7 +405,8 @@ const nudge=(i,j)=>{let h=Math.imul(i,374761393)+Math.imul(j,668265263)|0;h=Math
 /* The copy physics uses: the same triangles you see, sampled every 12.5 cm, plus the things you can drive on that aren't ground: bridge decks and logs.
    lid is how far a deck sits above the creek under it, so whatever's down there can still feel the creek */
 class Feel{constructor(C){this.C=C;this.f=new Float32Array(512*512);this.lid=new Float32Array(512*512);this.lids=[];this.i0=this.i1=this.j0=this.j1=0}
-  *move(x,z){const s=16,R=208,c=v=>Math.round(v*4/s)*s,ci=c(x),cj=c(z),a=ci*2-R,b=cj*2-R,e=ci*2+R,d=cj*2+R;if(a===this.i0&&b===this.j0&&this.i1)return;const I0=this.i0,J0=this.j0,I1=this.i1,J1=this.j1,go=(u,v,p,q)=>this.fill(u,v,p,q);if(a>=I1||e<=I0||b>=J1||d<=J0||I1===I0){this.C.slack=null;go(a,b,e,d)}else{if(a<I0)go(a,b,I0,d);if(e>I1)go(I1,b,e,d);const x0=Math.max(a,I0),x1=Math.min(e,I1);if(b<J0)go(x0,b,x1,J0);if(d>J1)go(x0,J1,x1,d)}this.i0=a;this.j0=b;this.i1=e;this.j1=d;this.lids=this.C.decks.filter(q=>{const r=q.l+q.w+1;return q.x+r>a/8&&q.x-r<e/8&&q.z+r>b/8&&q.z-r<d/8});yield 1}
+  *move(x,z){const s=16,R=208,c=v=>Math.round(v*4/s)*s,ci=c(x),cj=c(z),a=ci*2-R,b=cj*2-R,e=ci*2+R,d=cj*2+R;if(a===this.i0&&b===this.j0&&this.i1)return;const I0=this.i0,J0=this.j0,I1=this.i1,J1=this.j1,L=[];if(a>=I1||e<=I0||b>=J1||d<=J0||I1===I0){this.C.slack=null;this.fill(a,b,e,d)}else{const go=(u,v,p,q)=>{for(let k=0;k<4;k++)if(p-u>q-v)L.push([u+(p-u)*k/4,v,u+(p-u)*(k+1)/4,q]);else L.push([u,v+(q-v)*k/4,p,v+(q-v)*(k+1)/4])};if(a<I0)go(a,b,I0,d);if(e>I1)go(I1,b,e,d);const x0=Math.max(a,I0),x1=Math.min(e,I1);if(b<J0)go(x0,b,x1,J0);if(d>J1)go(x0,J1,x1,d);
+      for(let n=0;n<L.length;n++){const N=this.C.near;while(!N.has(a/8-1,b/8-1)||!N.has(e/8+1,d/8+1))yield-1;this.fill(...L[n]);if(n<L.length-1)yield(n+1)/L.length}}this.i0=a;this.j0=b;this.i1=e;this.j1=d;this.lids=this.C.decks.filter(q=>{const r=q.l+q.w+1;return q.x+r>a/8&&q.x-r<e/8&&q.z+r>b/8&&q.z-r<d/8})}
   fill(i0,j0,i1,j1){const f=this.f,lid=this.lid,W=this.C.near,h=W.h,m=W.m,n=W.bits,put=(x,z,v)=>{f[(x&511)|((z&511)<<9)]=v},tri=(ax,az,ah,bx,bz,bh,cx,cz,ch)=>{const d=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);if(Math.abs(d)<1e-9)return;const x0=Math.max(i0,Math.ceil(Math.min(ax,bx,cx)-1e-4)),x1=Math.min(i1-1,Math.floor(Math.max(ax,bx,cx)+1e-4)),z0=Math.max(j0,Math.ceil(Math.min(az,bz,cz)-1e-4)),z1=Math.min(j1-1,Math.floor(Math.max(az,bz,cz)+1e-4)),e=-1e-3;for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){const u=((bz-cz)*(x-cx)+(cx-bx)*(z-cz))/d,v=((cz-az)*(x-cx)+(ax-cx)*(z-cz))/d,w=1-u-v;if(u>=e&&v>=e&&w>=e)put(x,z,u*ah+v*bh+w*ch)}};
     const g=(i,j)=>h[(i&m)|((j&m)<<n)],P=[0,0,0,0,0,0,0,0,0,0,0,0];for(let j=(j0>>1)-1;j<=(j1>>1);j++)for(let i=(i0>>1)-1;i<=(i1>>1);i++){for(let c=0;c<4;c++){const a=i+(c===1||c===2),b=j+(c>1);nudge(a,b);P[c*3]=2*(a+nudge.x);P[c*3+1]=2*(b+nudge.z);P[c*3+2]=g(a,b)}const[ax,az,ah,bx,bz,bh,cx,cz,ch,dx,dz,dh]=P;if(i+j&1){tri(ax,az,ah,bx,bz,bh,cx,cz,ch);tri(ax,az,ah,cx,cz,ch,dx,dz,dh)}else{tri(ax,az,ah,bx,bz,bh,dx,dz,dh);tri(bx,bz,bh,cx,cz,ch,dx,dz,dh)}}
     // whatever you've done to it since

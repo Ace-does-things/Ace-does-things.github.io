@@ -10,10 +10,12 @@ Object.assign(Country.prototype,{
   on_(r,s){const P=r.pts;s=clamp(s,0,r.len);let i=clamp(Math.floor(s/4),1,P.length-1);while(i<P.length-1&&P[i].s<s)i++;while(i>1&&P[i-1].s>s)i--;const a=P[i-1],b=P[i],l=Math.hypot(b.x-a.x,b.z-a.z)||1,t=clamp((s-a.s)/(b.s-a.s||1),0,1);return{r,s,i,x:lerp(a.x,b.x,t),z:lerp(a.z,b.z,t),y:lerp(a.y,b.y,t),ux:(b.x-a.x)/l,uz:(b.z-a.z)/l}},
 
   /* ---------- the road map ---------- */
-  web(){if(this._web)return this._web;let n=0;for(const r of this.roads){r.w0=n;n+=r.pts.length}const W=this._web={n,r:new Int16Array(n),x:new Float32Array(n),z:new Float32Array(n),to:Array.from({length:n},()=>[])},link=(a,b,d)=>{W.to[a].push(b,d);W.to[b].push(a,d)};
+  web(){const g=this.webs();for(;;){const r=g.next();if(r.done)return r.value}},
+  // the same, a road at a time
+  *webs(){if(this._web)return this._web;let n=0;for(const r of this.roads){r.w0=n;n+=r.pts.length}const W={n,r:new Int16Array(n),x:new Float32Array(n),z:new Float32Array(n),to:Array.from({length:n},()=>[])},link=(a,b,d)=>{W.to[a].push(b,d);W.to[b].push(a,d)};
     for(const r of this.roads)r.pts.forEach((p,i)=>{const k=r.w0+i;W.r[k]=r.id;W.x[k]=p.x;W.z[k]=p.z;if(i)link(k-1,k,p.s-r.pts[i-1].s)});
     // anywhere two roads run close enough to drive off one and onto the other
-    for(const r of this.roads)r.pts.forEach((p,i)=>{const c=this.roadsAt(p.x,p.z);for(let q=0;q<c;q++){const Q=this.rq[q],o=Q[4];if(o===r||o.id>r.id&&i&&i<r.pts.length-1||Q[0]>ROADS[r.kind].w+ROADS[o.kind].w+.8)continue;let j=clamp(Math.round(Q[1]/4),0,o.pts.length-1);for(const t of[j-1,j+1])if(o.pts[t]&&Math.abs(o.pts[t].s-Q[1])<Math.abs(o.pts[j].s-Q[1]))j=t;link(r.w0+i,o.w0+j,Math.max(.5,Math.hypot(o.pts[j].x-p.x,o.pts[j].z-p.z)))}});return W},
+    for(const r of this.roads){r.pts.forEach((p,i)=>{const c=this.roadsAt(p.x,p.z);for(let q=0;q<c;q++){const Q=this.rq[q],o=Q[4];if(o===r||o.id>r.id&&i&&i<r.pts.length-1||Q[0]>ROADS[r.kind].w+ROADS[o.kind].w+.8)continue;let j=clamp(Math.round(Q[1]/4),0,o.pts.length-1);for(const t of[j-1,j+1])if(o.pts[t]&&Math.abs(o.pts[t].s-Q[1])<Math.abs(o.pts[j].s-Q[1]))j=t;link(r.w0+i,o.w0+j,Math.max(.5,Math.hypot(o.pts[j].x-p.x,o.pts[j].z-p.z)))}});yield}return this._web=W},
   // the road point closest to a spot
   nearest(x,z,only){const W=this.web();let b=0,d=1e9;for(let k=0;k<W.n;k++){if(only&&!only(this.roads[W.r[k]]))continue;const e=(W.x[k]-x)**2+(W.z[k]-z)**2;if(e<d){d=e;b=k}}return{k:b,d:Math.sqrt(d),r:this.roads[W.r[b]],i:b-this.roads[W.r[b]].w0}},
   /* the best way from here to there. no: (hit, road) => true when that spot can't be driven. only: (road, point) => false for what you don't know about. ride: what each kind of road costs. Gives back how far, how rough, and the points along it */
