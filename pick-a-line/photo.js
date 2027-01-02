@@ -28,7 +28,7 @@ const Photo={W:324,H:196,shots:new Map(),line:[],
   /* the room. Its own light and its own air, whatever the weather's doing outside.
      A picture's a lot of work, so it's done a piece at a time with a frame of the garage in between. The air gets traded for the room's own just for as long as a piece takes. Gives back nothing if you've gone off somewhere else in the middle of it */
   async take(b,how){const gl=App.gl,W=how?how.w*2:this.W,H=how?how.h*2:this.H,o=normalize(structuredClone(b)),P=toPhysics(o);let air=null,sun=SUN,s,light,flat,m,v,end,floor,cam,rt,L,all=null,own;
-    const inside=f=>{const a=AIR.slice(),q=SUN;if(air){AIR.set(air);SUN=sun}try{return f()}finally{air=AIR.slice();sun=SUN;AIR.set(a);SUN=q;SHADE.stale=2;SHADE.owner=null}},
+    const inside=f=>{const a=AIR.slice(),q=SUN,wet=MURK[3];MURK[3]=0;if(air){AIR.set(air);SUN=sun}try{return f()}finally{air=AIR.slice();sun=SUN;AIR.set(a);SUN=q;MURK[3]=wet;SHADE.stale=2;SHADE.owner=null}},
       breath=async()=>{do await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));while(App.mode==='garage'&&!this.free()&&await new Promise(r=>setTimeout(()=>r(true),150)));return App.mode==='garage'},
       done=()=>{rt?.dispose();v?.free();floor?.geometry.dispose();floor?.material.dispose()};
     try{
