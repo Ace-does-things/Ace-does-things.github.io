@@ -102,18 +102,23 @@ const Lab={on:false,tab:'drive',warp:1,past:[],t0_:0,tough:false,fuel:false,ghos
   judge(){const f=App.fps,l=this.lately??=[];l.push(f);if(l.length>12)l.shift();const q=this.trial;
     if(q){if(++q.n>3)q.sum+=f;if(q.n<9)return;this.trial=null;this.gap=performance.now();this.tries.push({k:q.k,by:q.by,was:Math.round(q.was),now:Math.round(q.sum/6)});if(this.tries.length>40)this.tries.shift();l.length=0;this.tray();return}
     // by itself: only after it's been running well, only once it's been slow for two seconds, and not over and over
-    if(f>52)this.ran=(this.ran||0)+1;if(!this.auto||l.length<4||performance.now()-(this.gap||0)<8e3)return;if(App.soft&&this.auto==='soft'){this.attempt('soft','itself');return}if((this.ran||0)>7&&l.slice(-4).every(v=>v<45)){this.ran=0;this.attempt(this.auto,'itself')}},
-  tried(q){return`${{rest:'Rest',soft:'Softer',sharp:'Sharp again',push:'Push'}[q.k]}${q.by==='itself'?' by itself':''}: ${q.was} to ${q.now}`},
+    // rest isn't in here. The game does that one for everybody (WAKE in game.js)
+    if(f>52)this.ran=(this.ran||0)+1;if(!/soft|push/.test(this.auto)||l.length<4||performance.now()-(this.gap||0)<8e3)return;if(App.soft&&this.auto==='soft'){this.attempt('soft','itself');return}if((this.ran||0)>7&&l.slice(-4).every(v=>v<45)){this.ran=0;this.attempt(this.auto,'itself')}},
+  // does the game get to rest by itself? Not while one of these is being tried, or if something else was picked on the dev screen
+  hands_off(){return!this.trial&&!(this.on&&/soft|push|none/.test(this.auto))},
+  rested(w,K){if(w==='rest'){const q=this.tries.at(-1);if(q&&q.by==='itself'&&q.k==='rest'&&K.held)q.held=Math.round(K.held);return}
+    this.tries.push({k:'rest',by:'itself',was:Math.round(K.last.was),now:Math.round(K.last.now)});if(this.tries.length>40)this.tries.shift();if(this.lately)this.lately.length=0;this.tray()},
+  tried(q){return`${{rest:'Rest',soft:'Softer',sharp:'Sharp again',push:'Push'}[q.k]}${q.by==='itself'?' by itself':''}: ${q.was} to ${q.now}${q.held?`, next one ${q.held} s later`:''}`},
   tray(){let b=$('labt');const on=this.on&&this.row&&App.mode==='drive';if(!on){if(b)b.hidden=true;return}
     if(!b){b=el('div',{id:'labt',class:'num'},el('span',{'aria-live':'off'}),Object.entries(this.TRY).map(([k,n])=>{const q=el('button',{type:'button',textContent:n});q.dataset.k=k;q.onpointerdown=e=>{e.preventDefault();this.attempt(k)};q.onclick=e=>{if(!e.detail)this.attempt(k)};return q}));document.body.append(b)}
     b.hidden=false;const z=this.trial,l=this.tries.at(-1);b.firstChild.textContent=z?'Checking…':l?this.tried(l):`${n0(App.fps)} fps`;for(const q of b.querySelectorAll('button')){q.disabled=!!z;q.setAttribute('aria-pressed',q.dataset.k==='soft'&&!!App.soft)}},
   unstick(){const keep=(k,v)=>{this[k]=v;this.pref('lab-'+k,v)};return[this.h('When the frame rate drops'),this.p('Put the buttons on the screen, drive until it drops, then press one without pausing. Each try gets written down here and in the bug report.'),
-    this.seg('Buttons while you drive',[[false,'Off'],[true,'On']],!!this.row,v=>keep('row',v)),this.seg('Or by itself',[['','No'],...Object.entries(this.TRY)],this.auto||'',v=>{keep('auto',v);if(!v)this.soften(false)}),
+    this.seg('Buttons while you drive',[[false,'Off'],[true,'On']],!!this.row,v=>keep('row',v)),this.seg('By itself',[...Object.entries(this.TRY),['none','Nothing']],this.auto||'rest',v=>{keep('auto',v);if(v!=='soft')this.soften(false)}),
     this.seg('Hold the last picture, for black frames',[[false,'Off'],[true,'On']],!!this.pref('holdpic'),v=>{this.pref('holdpic',v);this.say('Close the game and open it again for that one.')}),
     this.tries.length?el('p',{class:'say',id:'labtries',textContent:this.tries.slice(-12).map(q=>this.tried(q)).join(', ')}):null]},
 
   // twice a second: how fast it's going, kept as one number for every ten seconds of driving
   beat(driving){if(this.on&&(this.row||this.auto)){if(driving)this.judge();this.tray()}else if($('labt')||App.soft){this.tray();this.soften(false)}if(!driving)return;const l=this.ten??=[];l.push(App.fps);if(l.length>=20){this.past.push(Math.round(l.reduce((a,b)=>a+b)/l.length));if(this.past.length>90)this.past.shift();l.length=0}
-    if(!this.on||this.trial)return;const q=this.pace??={fast:0,slow:0,at:-99,k:''},t=performance.now()/1e3;App.fps>52?(q.fast++,q.slow=0):App.fps<40?(q.slow++,q.fast=0):q.fast=q.slow=0;const k=q.fast===10?'fast':q.slow===5?'slow':'';if(k&&k!==q.k&&(q.k===''||t-q.at>6)){q.k=k;q.at=t;this.note(k)}},
+    if(!this.on||this.trial||App.wake.trial)return;const q=this.pace??={fast:0,slow:0,at:-99,k:''},t=performance.now()/1e3;App.fps>52?(q.fast++,q.slow=0):App.fps<40?(q.slow++,q.fast=0):q.fast=q.slow=0;const k=q.fast===10?'fast':q.slow===5?'slow':'';if(k&&k!==q.k&&(q.k===''||t-q.at>6)){q.k=k;q.at=t;this.note(k)}},
   frame(dt){if((this.t_=(this.t_||0)+dt)<.4)return;this.t_=0;const I=App.gl.info,S=App.sim,x=S?.ch.x;$('labn').textContent=[`${n0(App.fps)} fps`,`${App.cost[0].toFixed(1)} + ${App.cost[1].toFixed(1)} ms`,`${Math.round((I.render.triangles+SHADE.tris)/1e3)}k tris`,`${I.render.calls+SHADE.calls} calls`,x&&x.map(v=>v.toFixed(0)).join(' '),S&&`${S.temp.toFixed(0)}°C`].filter(Boolean).join('   ')}
 };
