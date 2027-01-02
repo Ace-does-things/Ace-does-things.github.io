@@ -1,7 +1,7 @@
 // The clock in the drive loop (PACE, game.js), against pretend phones. A frame costs so much however long it covers, and so much for every moment it does cover, and the screen turns over sixty times a second.
 //   node dev/pace.mjs     a few seconds, no browser
 import fs from 'fs';
-const s=fs.readFileSync(new URL('../game.js',import.meta.url),'utf8'),src=s.slice(s.indexOf('const LIGHT='),s.indexOf('let fpsN=0')).replace(/^App\.glide=.*$/m,''),mk=()=>new Function('App','pref',src+';return App.pace')({},()=>null);
+const s=fs.readFileSync(new URL('../game.js',import.meta.url),'utf8'),src=s.slice(s.indexOf('const LIGHT='),s.indexOf('let fpsN=0')).replace(/^const GLIDE=[^]*?App\.glide=.*$/m,''),mk=()=>new Function('App','pref',src+';return App.pace')({},()=>null);
 let bad=0;const ok=(n,v,say='')=>{if(!v)bad++;console.log(`${v?'  ok  ':' FAIL '} ${n}  ${say}`)};
 // all: what a frame costs at sixty, in ms. A third of it or so goes by the time it covers. nz: how uneven it is. Every four seconds something else takes 25 ms
 const go=(all,nz,pace,secs=90,seed=1)=>{let a=seed;const rnd=()=>{a=(a*1664525+1013904223)>>>0;return a/4294967296},load=Array.from({length:400},()=>1+nz*(rnd()+rnd()+rnd()-1.5)),P=all*.35,R=all-P;let t=0,raw=1/60,n=0,g=0,most=0,big=0;
@@ -32,5 +32,9 @@ const learn=(works,lasts,secs=1200,D,more)=>{const A={mode:'drive',D,...more};ne
 {const glide=()=>{},a=learn(.15,()=>18,1200,null,{glide}),b=learn(.15,()=>18,1200,null,{glide,bad:1});ok('the glide stays when it does no harm',a.w.drift&&a.l.slice(-5).every(n=>n===.15));ok('and goes when it spoils the rest',!b.w.drift&&b.w.spoiled&&b.l.slice(-5).every(n=>n===.15)&&!b.w.miss,`${b.slow} s slow, ${b.l.slice(0,8).join(' ')}`)}
 {const go=w=>learn(.33,()=>18,200,{v:5},{sim:{ch:{w}}}).gaps.slice(2);ok('straight and level it goes two seconds early, and in a turn it waits',go([0,.01,0]).every(g=>g<=13.5)&&go([0,.5,0]).some(g=>g>=15))}
 {const u=nap(()=>59,1800);ok('a device that never drops never gets one',!u.at.length&&!u.w.timed&&!u.w.hold)}
+// the glide, looked at from the driver's seat: how fast the middle distance comes at you, frame by frame, before, during and after
+for(const[len,v]of[[.1,4],[.15,6],[.33,6]]){const g=s.slice(s.indexOf('const GLIDE='),s.indexOf('const LENS=')),A={};let clock=0,from=0,anim=null;const cv={style:{},animate(k,o){from=clock;const z=parseFloat(k[1].transform.slice(6))-1;return anim={get currentTime(){return(clock-from)*1e3},cancel(){anim=null},z}}};
+  new Function('App','cv','D','C','still','clamp',g)(A,cv,{v},{yaw:0},false,(v,a,b)=>Math.min(b,Math.max(a,v)));const G=A.gliding,seen=[];let x=0,was=null,rest=0;for(let i=0;i<120;i++){clock=i/60;if(clock>=rest-1e-9)x+=G.take(1/60)*v;if(i===20){G.start(len);rest=clock+len+1/60}const sc=anim?anim.z*(clock-from):cv.style.transform?parseFloat(cv.style.transform.slice(6))-1:0,at=x*.014+sc;if(was!==null)seen.push((at-was)/(v*.014/60));was=at}
+  ok(`${len} s at ${Math.round(v*2.24)} mph: no jerk, and no time lost`,Math.min(...seen)>.9&&Math.max(...seen)<1.1&&Math.abs(x-2*v)<v*.02&&!G.on&&!cv.style.transform,`speed stays between ${f(Math.min(...seen)*100)} and ${f(Math.max(...seen)*100)} percent`)}
 ok('thirty a second on purpose doesn’t get any',/WAKE\.beat\(App\.fps,on&&gfx\.cap!==30&&/.test(s));
 console.log(bad?`\n${bad} FAILED`:'\nall good');process.exit(bad?1:0);
