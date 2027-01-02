@@ -71,8 +71,10 @@ const Lab={on:false,tab:'drive',warp:1,past:[],t0_:0,tough:false,fuel:false,ghos
   // one of everything, then the same picture with one thing left out at a time
   async timed(){const t=App.trail,W=t.wood,G=App.gl,r=v=>Math.round(v*10)/10,rest=()=>new Promise(q=>setTimeout(q,60)),S=t.scene,still=()=>{SHADE.stale=0},o={},all=(this.clock(3),this.clock(9,still)),part=async(k,l)=>{await rest();o[k]=r(all-this.without(l,()=>this.clock(7,still)))};o.Everything=r(all);await rest();o['Nothing at all']=r(this.without([S],()=>this.clock(7)));
     await rest();{const v=G.getViewport(new T.Vector4());G.setViewport(0,0,4,4);o['Corners alone']=r(this.clock(7,still));G.setViewport(v)}
-    await part('Ground',t.ground0?[t.ground0]:t.land.level.flat().map(q=>q.m).filter(Boolean));await part('Trees',[...W.close,...W.near,...W.mid,...W.low,W.dots,...(W.far||[]).map(q=>q.o)]);await part('Grass, brush and stones',[...t.beds,...Object.values(t.plain_),...(W.brush?.at||[])]);await part('Your rig',[App.view.root,App.cart?.root]);await part('Sky and far hills',[t.sky]);
-    await rest();o['Shadows, the rig, every frame']=r(this.clock(7,()=>{SHADE.stale=0;SHADE.owner=null})-all);await rest();o['Shadows, the land, now and then']=r(this.clock(7,()=>{SHADE.stale=2})-all);return this.times=o},
+    await part('Ground',t.ground0?[t.ground0]:t.land.level.flat().map(q=>q.m).filter(Boolean));await part('Trees',[...W.close,...W.near,...W.mid,...W.low,W.dots,...(W.far||[]).map(q=>q.o),...(t.cards_?.all||[])]);await part('Grass, brush and stones',[...t.beds,...Object.values(t.plain_),...(W.brush?.at||[])]);await part('Your rig',[App.view.root,App.cart?.root]);await part('Sky and far hills',[t.sky]);
+    await rest();o['Shadows, the rig, every frame']=r(this.clock(7,()=>{SHADE.stale=0;SHADE.owner=null})-all);await rest();o['Shadows, the land, now and then']=r(this.clock(7,()=>{SHADE.stale=2})-all);
+    // the same view with the far trees as shapes and then as pictures, taking turns so that a chip that's slowing down slows both
+    if(W){const was=Decoy.want(),a=[],b=[],go=async(v,l)=>{Decoy.swap(v);t.sortTrees(t.mid||App.sim.ch.x,App.cam);this.clock(2);l.push(this.clock(7,still));await rest()};try{for(let i=0;i<3;i++){await go(false,a);await go(true,b)}}finally{Decoy.swap(was)}const mid=l=>r(l.sort((x,y)=>x-y)[1]);o['With tree shapes']=mid(a);o['With tree pictures']=mid(b)}return this.times=o},
   // when it slows down, write down what that looks like from in here
   note(k){const S=App.trail?.scene;if(!S||App.mode!=='drive')return;const r=v=>Math.round(v*10)/10,m=performance.now()/6e4,p=this.clock(3),e=this.without([S],()=>this.clock(3));this.notes.push(`${Math.floor(m)}:${String(Math.floor(m%1*60)).padStart(2,'0')} ${k}, ${Math.round(App.fps)} fps, picture ${r(p)} ms, empty one ${r(e)} ms, code ${App.cost.map(r).join(' + ')} ms, ${Math.round((App.gl.info.render.triangles+SHADE.tris)/1e3)}k triangles, ${App.gl.info.memory.geometries} shapes, ${App.gl.info.memory.textures} pictures, ${document.querySelectorAll('*').length} page pieces`);if(this.notes.length>14)this.notes.splice(1,1)},
 
@@ -118,6 +120,7 @@ const Lab={on:false,tab:'drive',warp:1,past:[],t0_:0,tough:false,fuel:false,ghos
     this.seg('Buttons while you drive',[[false,'Off'],[true,'On']],!!this.row,v=>keep('row',v)),this.seg('By itself',[...Object.entries(this.TRY),['none','Nothing']],this.auto||'rest',v=>{keep('auto',v);if(v!=='soft')this.soften(false)}),
     this.seg('While it rests',[[true,'Glide'],[false,'Hold still']],!!App.wake.drift,v=>{App.wake.drift=v;App.wake.spoiled=false;this.pref('lab-drift',v)}),
     this.seg('Hold the last picture, for black frames',[[false,'Off'],[true,'On']],!!this.pref('holdpic'),v=>{this.pref('holdpic',v);this.say('Close the game and open it again for that one.')}),
+    this.seg('Trees past about 150 feet',[[false,'Shapes'],[true,'Pictures']],Decoy.want(),v=>{this.pref('treepics',v);Decoy.swap(v)}),
     this.tries.length?el('p',{class:'say',id:'labtries',textContent:this.tries.slice(-12).map(q=>this.tried(q)).join(', ')}):null]},
 
   // twice a second: how fast it's going, kept as one number for every ten seconds of driving

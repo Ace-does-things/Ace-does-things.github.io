@@ -405,7 +405,7 @@ $('tidy').onclick=()=>{App.tidy();$('tidy').hidden=true;Lay.tight();toast('Strai
 if(document.fullscreenEnabled){$('fullb').hidden=false;$('fullb').onclick=()=>(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().then(()=>{if(innerWidth>innerHeight)window.screen.orientation?.lock?.('landscape')?.catch(()=>{})})).catch(()=>$('fullb').hidden=true);document.addEventListener('fullscreenchange',()=>{const b=$('fullb');b.title=document.fullscreenElement?'Exit full screen':'Full screen';b.setAttribute('aria-label',b.title)})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){App.pause(true);Sound.sleep();if(Shop.soon)Shop.stow()}else Sound.wake()});
 // phones throw away a page's 3D memory while you're in another app. Most of it comes back by itself; the sky reflections have to be made again
-cv.addEventListener('webglcontextlost',()=>{Lab.jotted('lost the graphics');App.pause(true)});cv.addEventListener('webglcontextrestored',()=>{Lab.jotted('got the graphics back');setupRenderer(gl);envs.clear();const S=App.stage;if(S?.L)S.scene.environment=env(S.L);if(trail)trail.scene.environment=env(trail.L,'hill');SHADE.stale=2});
+cv.addEventListener('webglcontextlost',()=>{Lab.jotted('lost the graphics');App.pause(true)});cv.addEventListener('webglcontextrestored',()=>{Lab.jotted('got the graphics back');setupRenderer(gl);envs.clear();const S=App.stage;if(S?.L)S.scene.environment=env(S.L);if(trail)trail.scene.environment=env(trail.L,'hill');SHADE.stale=2;Decoy.again()});
 
 /* ---------- the loop ---------- */
 let acc=0,nFrame=0;
@@ -467,7 +467,7 @@ App.env=env;{let pm=null;App.skyAt=L=>skyEnv(gl,L,pm??=skyPainter(gl));cv.addEve
 
 Smoke.hook();Stack.hook();
 
-Upclose.hook();
+Upclose.hook();Decoy.hook();
 /* ---------- open the doors ---------- */
 (async()=>{const t0=performance.now(),step=k=>[...$('boot').querySelectorAll('i')].forEach((e,i)=>e.classList.toggle('on',i<k*10));if(still)document.body.classList.add('still');screen('load');step(.15);await nap(60);Reel.init();await Promise.race([Promise.all([document.fonts.load('40px "Permanent Marker"'),document.fonts.load('700 20px Overpass'),document.fonts.load('650 condensed 20px Saira'),document.fonts.load('650 20px Saira')]),nap(2500)]).catch(()=>{});step(.35);await frame();
   Store.init();App.stage=new Stage();{const w=pref('where')||[],m=MAPS[w[0]]?w[0]:'idaho';App.setMap(m,w[1]||'cedar')}Shop.wire();Bench.wire();$('tobuild').onclick=()=>Bench.open();let back=null;try{back=JSON.parse(sessionStorage.getItem('line-head'))}catch{}
