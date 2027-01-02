@@ -55,6 +55,9 @@ const SHADE={show:2048,size:2688,small:512,depth:null,map:null,rig:null,rigMap:n
 if(air[20].x+air[20].y>.002){vec3 gN=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));float gU=dot(gN,viewMatrix[1].xyz);diffuseColor.rgb*=1.-.30*air[20].x;roughnessFactor*=1.-.45*air[20].x*smoothstep(-.2,.6,gU);
 #ifdef TUFT
 float gW=.5*air[20].y;
+#ifdef TAN
+diffuseColor.rgb=mix(diffuseColor.rgb,dot(diffuseColor.rgb,vec3(.3,.59,.11))*vec3(1.12,.82,.47),.8*air[20].y);gW*=.28;
+#endif
 #else
 float gW=.88*air[20].y*smoothstep(.30,.75,gU);
 #endif
