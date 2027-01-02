@@ -230,6 +230,8 @@ Contracts, easy to extreme: map a logging spur. Clear blowdown. Resupply a looko
 ## Someday
 
 - [ ] Friends
+  - [x] A rough test of two trucks hitting each other, on the dev screen under Two trucks: one you park or get chased by, or a friend on their own device (`meet.js`, `mates.js`). Each device works out both trucks, and the friend's is put right by what comes in from theirs
+  - [ ] Still to do: something in the middle for when two networks won't connect, more than two people, hearing their motor, trailers, the winch, a switch for the host to turn crashes off, and a real screen for it
 - [ ] A real map from real elevation data around Coeur d'Alene
 - [x] Ground that keeps your ruts (`ruts.js` draws and saves them, `Ruts` in `terrain.js` is what the tires feel). They're still there when you come back, on the last eight maps you were on. A job keeps its own until it's done, and the Test yard gets raked every time. Snow covers the old ones, and its own go when it melts. Smooth out the ruts is on the pause screen
 

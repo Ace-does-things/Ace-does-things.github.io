@@ -18,6 +18,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `ruts.js` | Draws what's been done to the ground: ruts, holes, the piles beside them, and the dirt it turned up. terrain.js keeps track of it, this only shows it. |
 | `wake.js` | The water around the truck, up close: the wave it pushes, what the current piles up against it, the foam and mud that go off downstream, what gets inside, and what gets thrown when you hit it too fast. |
 | `physics.js` | The wheeling simulation. Plain math: no drawing, no browser, so this file is the part that moves to a game engine. Units: metres, kilograms, seconds, newtons, radians. |
+| `meet.js` | Two trucks touching, and keeping somebody else's truck where it really is. No drawing and no network in here, so it runs in plain node. dev/meet.mjs checks it. |
 | `forge.js` | Building an engine out of choices. What you can pick, what each one's made of, and how a set of choices turns into the numbers a simulator needs: bore, stroke, ports, cam, pipes, boost. |
 | `axle.js` | Building an axle out of choices. What each housing is, what fits in it, and how much every piece takes before it lets go. |
 | `frame.js` | Frames. What everything else bolts to: what it weighs, how far it gives with one corner up on a rock, and what it takes to bend one. o.frame is { kind, deep, wall, steel, cross, plate }. |
@@ -146,6 +147,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `longshop.js` | The garage's side of anything that runs on two long tracks (rigs.js has the rest of it). |
 | `trailers.js` | The Trailer page in Work on it: a picture of each trailer, and what's on the car hauler's deck. What's hooked on isn't part of the truck's build. |
 | `link.js` | Two devices talking straight to each other. The phone that's being the controls uses it now (phone.js, and ../steer/), and playing together can use it later: nothing in here knows what's being said. |
+| `mates.js` | Other trucks out there with you. Either they're yours to run into, or one of them's a friend's, on a device of their own (link.js connects the two, meet.js does the hitting and keeps the copies honest). |
 | `phone.js` | Your phone as the controls. The game on a computer shows a code, the phone's camera reads it, and the phone turns into the pedals, the steering and the buttons. |
 | `pad.js` | A controller. Xbox, PlayStation, Switch, or the kind that clips onto a phone. Until one's plugged in and somebody presses something on it, none of this does anything. |
 | `lens.js` | The camera you're looking through. Everything else in the game is the place. |
@@ -228,6 +230,8 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/lines.js` | lines across open ground for the test robot. Nobody playing ever sees one. The first spot on each is on a road |
 | `dev/listen.mjs` | node dev/listen.mjs OUT.wav SECONDS "setup js" "js run every frame, t is seconds" what the game actually plays, recorded without speakers. SOLO=worldorskyormusorui to hear one part. Prints loudness as it goes |
 | `dev/lookout.mjs` | node --import ./dev/quick.mjs dev/lookout.mjs the lookout above the clouds: it's the first place on a camping trip, there's a line to it on the map and signs at the forks, you can climb it and sleep in it, and… |
+| `dev/mates.mjs` | two trucks in the game: one you put there, and one on another device. Two pretend devices and a pretend room to meet in, under a minute. node dev/mates.mjs [solo,pair] SHOT=dir keeps pictures |
+| `dev/meet.mjs` | two trucks hitting each other, and two devices agreeing about it, with no picture and no network: pretend devices with pretend delay between them. |
 | `dev/mends.mjs` | does a repair's button go away once you've done it? Breaks everything that can break in a job, presses each button in the Get out menu, and looks again. node dev/mends.mjs [DIR] |
 | `dev/menus.mjs` | the menus: Back, settings and Drive are in the same place on every screen, Back goes where you came from, and going in and out of the shop doesn't put the truck together again. |
 | `dev/meter.js` | What a frame asks the graphics chip for, counted at the chip's own door. dev/fast.mjs loads this before the page, so it's there when the game opens its 3D. |
