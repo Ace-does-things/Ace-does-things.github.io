@@ -61,6 +61,7 @@ A test opens a real browser with no graphics chip, and that's slow. Three at onc
 | Anything that draws | `fast`, which holds every quality level to a budget |
 | The loading picture (`reel.js`) | `reel`, `start` |
 | The graphics menu, or what a quality level changes | `quality`, and `fast` |
+| A rig on the car hauler (`haul.js`, `tow.js`, `carts.js`) | `haul` (on paper, a part at a time), `hauling` (in the game), `towed` |
 | Two trucks, or playing with a friend (`meet.js`, `mates.js`, `link.js`) | `meet` (the hitting, and staying in step with a delay, on paper), `mates` (two pretend devices, crashing). When `physics.js` changes, `meet` too |
 | Music and sounds | `score`, `songs` (what gets downloaded and when), `tape`, `grit`, `voices` |
 

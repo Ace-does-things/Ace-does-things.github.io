@@ -10,8 +10,9 @@ const Meet={
     put(P.half,P.rock,P.hood,-P.tail,P.nose);if(s)put(P.half*.9,P.hood,P.roof,Math.max(-P.tail,s[2]),Math.min(P.nose,s[0]));else put(P.half*.8,P.hood,P.roof,-P.tail*.7,P.nose*.25);
     if(P.boxTop>P.hood+.3&&s)put(P.half*.95,P.hood,P.boxTop,-P.tail,Math.min(s[0],s[1]+.2));put(Math.min(.45,P.half*.6),P.belly,P.rock,-P.tail+.2,P.nose-.2);
     // spots all over each one, about a foot apart, that can be inside of somebody else
-    for(const b of o){const n=b.h.map(h=>Math.max(1,Math.min(14,Math.ceil(h*2/.34)))),l=[];for(let i=0;i<=n[0];i++)for(let j=0;j<=n[1];j++)for(let k=0;k<=n[2];k++)if(!i||!j||!k||i===n[0]||j===n[1]||k===n[2])l.push(b.c[0]+b.h[0]*(2*i/n[0]-1),b.c[1]+b.h[1]*(2*j/n[1]-1),b.c[2]+b.h[2]*(2*k/n[2]-1));b.pts=new Float64Array(l)}
+    o.forEach(Meet.spots);
     return{o,r:Math.hypot(P.half+.4,Math.max(top,-P.belly)+P.hs*.5,Math.max(P.nose,P.tail))+.3}},
+  spots(b){const n=b.h.map(h=>Math.max(1,Math.min(14,Math.ceil(h*2/.34)))),l=[];for(let i=0;i<=n[0];i++)for(let j=0;j<=n[1];j++)for(let k=0;k<=n[2];k++)if(!i||!j||!k||i===n[0]||j===n[1]||k===n[2])l.push(b.c[0]+b.h[0]*(2*i/n[0]-1),b.c[1]+b.h[1]*(2*j/n[1]-1),b.c[2]+b.h[2]*(2*k/n[2]-1));b.pts=new Float64Array(l)},
   of(s){return s.hulls??=this.boxes(s.P)},
 
   /* ---------- one tick of two trucks ----------
