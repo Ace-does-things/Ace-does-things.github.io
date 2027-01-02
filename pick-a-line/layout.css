@@ -126,7 +126,7 @@ body:not(.atbench) #bslots{display:grid;grid-template-columns:repeat(var(--n,7),
 @media(orientation:portrait) and (max-width:480px){.pg{grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}.pg button{padding-inline:4px;font-size:14.5px;font-stretch:76%;text-wrap:balance}}
 
 /* ---------- big monitors: every panel grows by --z (Lay.big). Things placed on the 3D picture by the pixel don't, only what's written on them ---------- */
-:is(#garage,#trip,#camp,#book,#toast,#donebox,#chartbar,#chartshut,#labn,#filmx),.veil>*,#talk>.panel,#title>:not(#cover),#loading>:is(h2,#loads,#loadb),#build>:is(#btray,#dyno),#btop>*,#hud>:not(#ways,#helm,#feet,#lacts,#racts,#quick,#afoot),#afoot>:is(#fhand,#fin),.way>*{zoom:var(--z,1)}
+:is(#garage,#trip,#camp,#book,#toast,#donebox,#chartbar,#chartshut,#labn,#labt,#filmx),.veil>*,#talk>.panel,#title>:not(#cover),#loading>:is(h2,#loads,#loadb),#build>:is(#btray,#dyno),#btop>*,#hud>:not(#ways,#helm,#feet,#lacts,#racts,#quick,#afoot),#afoot>:is(#fhand,#fin),.way>*{zoom:var(--z,1)}
 #btop{padding:calc(max(12px,var(--st))*var(--z,1)) calc(max(12px,var(--sr))*var(--z,1)) calc(20px*var(--z,1)) calc(max(12px,var(--sl))*var(--z,1));gap:calc(8px*var(--z,1))}
 @media(orientation:landscape) and (min-width:600px){#btop{right:calc(min(400px,46vw)*var(--z,1))}}.running #btop{right:0}
 #btag b{left:calc(max(12px,var(--sl))*var(--z,1));padding:calc(5px*var(--z,1)) calc(10px*var(--z,1));font-size:calc(16px*var(--z,1))}#btag b small{font-size:calc(13px*var(--z,1))}
