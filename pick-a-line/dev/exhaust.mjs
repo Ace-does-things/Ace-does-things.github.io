@@ -1,0 +1,15 @@
+/* The plain exhaust starts at the motor. Every truck with a frame and a motor up front, two of them with every gas and diesel motor there is and the rest with every sixth one (EVERY=1 for all): does the pipe touch the motor where it starts, on both sides of a V, without a driveshaft through it? No browser.
+   node dev/exhaust.mjs [RIG ...]     no rigs: all of them, four at a time */
+import {createRequire} from 'module';import {spawn} from 'child_process';const {world}=createRequire(import.meta.url)('./soft.cjs'),one=process.env.ONE,X=world();X.run('Stack.hook()');
+if(one){X.id=one;X.every=/^(new:toyota|willys)$/.test(one)||!!process.env.EVERY;console.log(JSON.stringify(X.run(`(()=>{const o=Studio.build(id),out=[];let n=0,worst=0;Error.stackTraceLimit=0;
+  const tri=new T.Triangle(),p=new T.Vector3(),q=new T.Vector3();
+  const M0=RigView.prototype.motor,A0=RigView.prototype.toAxle;let block,lines;RigView.prototype.motor=function(...a){const r=M0.apply(this,a);block=[];for(const[,l]of this.K.b)block.push(...l);return r};RigView.prototype.toAxle=function(e,y,h){if(!this.has('stack')&&!this.no.has('engine')){lines={h,v:this}}return A0.call(this,e,y,h)};
+  const near=(a)=>{p.set(...a);let d=9;for(const g of block){const P=g.attributes.position.array;for(let i=0;i<P.length;i+=9){tri.a.fromArray(P,i);tri.b.fromArray(P,i+3);tri.c.fromArray(P,i+6);d=Math.min(d,tri.closestPointToPoint(p,q).distanceTo(p))}}return d};
+  for(const e of [null,...ENGINES.map(e=>e[1]).filter(e=>/^(gas|diesel)$/.test(e.kind)).filter((e,i)=>every||i%6===id.length%6)]){const d=structuredClone(o);if(e)d.engine=structuredClone(e);lines=null;const B=[],add=Kit.prototype.add;let v;try{v=Studio.stand(normalize(d)).v}catch(x){out.push([e?.name||'as it comes','broke '+x.message]);continue}if(!lines)continue;n++;
+    if(!lines.h){out.push([e?.name||'as it comes','starts in the air']);continue}
+    const c=near(lines.h[0]);worst=Math.max(worst,c);if(c>.03)out.push([e?.name||'as it comes',Math.round(c*1000)+' mm off the motor']);
+    for(let i=1;i<lines.h.length;i++)for(let k=0;k<5;k++){const a=lines.h[i-1],b=lines.h[i],w=a.map((x,j)=>x+(b[j]-x)*k/5),s=v.shaftAt(w[2]);if(s&&Math.hypot(s[0]-w[0],s[1]-w[1])<.055){out.push([e?.name||'as it comes','a driveshaft goes through it']);i=99;break}}}
+  return{n,worst,out}})()`)));process.exit()}
+const ids=process.argv.length>2?process.argv.slice(2):X.run('[...PLATFORMS.map(p=>"new:"+p.id),...GARAGE.map(g=>g.id)]'),q=[...ids];let bad=0,n=0;
+await Promise.all([1,2,3,4].map(async()=>{for(let id;id=q.shift();){const s=await new Promise(r=>{let t='';const p=spawn(process.execPath,[process.argv[1]],{env:{...process.env,ONE:id}});p.stdout.on('data',d=>t+=d);p.stderr.on('data',d=>t+=d);p.on('close',()=>r(t))});let l;try{l=JSON.parse(s)}catch{l={n:0,out:[['?',s.slice(0,300)]]}}n+=l.n;if(l.out.length){bad++;console.log('  NO  '+id+': '+l.out.map(a=>a.join(' ')).join('; '))}}}));
+console.log(bad?`${bad} of ${ids.length} trucks have a pipe that isn't hooked up`:`all ${n} pipes start at the motor`);process.exit(bad?1:0);

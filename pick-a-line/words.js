@@ -203,7 +203,7 @@ const RIGWORDS=[...TIREWORDS,...BOXWORDS,...BRAKEWORDS,...COOLWORDS,...STEERWORD
   {re:rx('#(?:~)? ?wide\\b|\\btrack(?: width)? (?:of |to )#~?'),go:(d,m,x)=>{if(x.n<50||x.n>110)return false;const t=x.n>=74?x.n-d.tires.width:x.n;d.axles.forEach(a=>a.track=Math.round(clamp(t,44,100)));return`${x.n} inches wide.`}},
   {re:rx('#\\s?(?:gal|gallons?)(?: tank)?\\b'),go:(d,m,x)=>{putWeight(d,(x.n-d.tank)*6.6,10,midway(d));d.tank=x.n;return`${x.n} gallon tank.`}},{re:rx('#\\s?kwh\\b'),go:(d,m,x)=>{putWeight(d,(x.n-d.tank)*13,50,midway(d));d.tank=x.n;return`${x.n} kWh battery.`}},
   {re:/\bhalf[- ]?doors?\b/,go:d=>{d.body.doors='half';return'Half doors.'}},{re:/\b(no doors|doors off|doorless|pull the doors)\b/,go:d=>{d.body.doors='none';return'Doors off.'}},{re:/\bfull doors\b/,go:d=>{d.body.doors='full';return'Full doors.'}},
-  ...EXTRAS.map(e=>({re:e.re,extra:e,go:(d,m,x)=>{if(e.fits&&e.fits!==d.body.style)return;SWAP.extra(d,e,!x.no);return x.no?`No ${e.name.toLowerCase()}.`:`${e.name}.`}})),
+  ...EXTRAS.map(e=>({re:e.re,extra:e,go:(d,m,x)=>{if(e.fits&&e.fits!==d.body.style)return;if(!x.no&&!goesOn(d,e)&&!d.body.parts.includes(e.part))return`${e.name}: ${NOWHERE[0].toLowerCase()+NOWHERE.slice(1)}`;SWAP.extra(d,e,!x.no);return x.no?`No ${e.name.toLowerCase()}.`:`${e.name}.`}})),
   ...HUES.map(([re,n])=>({re,hue:1,go:d=>{d.body.color=PAINT_.find(p=>p[0]===n)[1];return`Painted ${n.toLowerCase()}.`}}))];
 
 /* ---------- reading ---------- */

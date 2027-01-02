@@ -69,6 +69,9 @@ const join=(V,t)=>{if(!t?.over)return;const{K,m}=V;for(const[p,d]of t.ends)K.add
 /* The same start for a plain pipe on a motor in the back, with no stack: off the motor and out behind it. A turbo and a set of headers point at the cab back there, so from those it has to come around. c: where it's headed */
 Stack.back=(V,c)=>{const t=tap(V);if(!t)return c;join(V,t);const[x,y,z]=t.p.at(-1);return bent([...t.aft||[...t.p,[x+.075,y,z],[x+.075,y-.01,z-.09]],...c],.05)};
 
+/* And for a plain pipe on a motor up front: off the headers or the manifold, and down to where it runs along the frame. The body isn't on yet, so the only thing to stay clear of is a driveshaft */
+Stack.front=V=>{const t=tap(V,{in:([a,b,c,d,e,f])=>{const q=V.shaftAt((c+f)/2);return!!q&&q[0]>a-.05&&q[0]<d+.05&&q[1]>b-.05&&q[1]<e+.05}});if(!t)return;join(V,t);const[x,y,z]=t.p.at(-1),z1=Math.max(z-.14,(V.zf+V.zl)/2-.20);return bent([...t.p,...z1<z-.05?[[x,V.rb-.005,z1]]:[]],.085)};
+
 /* ---------- where it goes ---------- */
 // is there room for a pipe r thick along these corners?
 const room=(F,c,r)=>c.every((b,i)=>{const a=c[i-1]||b,n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/Math.min(.045,r*2));for(let k=i&&1;k<=n;k++){const[x,y,z]=mid3(a,b,n?k/n:0);if(F.in([x-r,y-r,z-r,x+r,y+r,z+r],0,0,true))return false}return true});
@@ -122,7 +125,7 @@ Stack.hook=()=>{const R=RigView.prototype,{bolt,deck,motor}=R;
   // a flatbed's deck sits higher than the bed it took the place of, and this is the only one who says how high
   R.deck=function(...a){return this.deck_=deck.apply(this,a)};
   // where the motor stood, and how tall it was before it got squeezed to fit under the hood
-  R.motor=function(y,z){const b=motor.call(this,y,z);if(this.has('stack')||/^(kei|buggy)$/.test(this.o.body.style)){let top=-9;for(const[,l]of this.K.b)for(const g of l){g.computeBoundingBox();top=Math.max(top,g.boundingBox.max.y)}this.cast_={y,z,top}}return b};
+  R.motor=function(y,z){const b=motor.call(this,y,z);let top=-9;for(const[,l]of this.K.b)for(const g of l){g.computeBoundingBox();top=Math.max(top,g.boundingBox.max.y)}this.cast_={y,z,top};return b};
   R.stack=stack};
 // q: what the body told fit. sim: see Feel. A body that draws a pipe up past its roof anyway can set riser_ instead of drawing it: the pipe from inside the motor to the spot where it turns straight up, as a list of points. The rest of it goes on from there
 function stack(q,sim){const{K,m,W,P,rx,rb}=this,E=this.o.engine,F=new Feel(this,sim),dirt={low:P.rock-.12,high:P.rock+Math.min(.72,this.tall*.42)},[roof,,back]=q.roof,M=m.exh,st=this.o.body.style,own=this.riser_,tub=!own&&st==='tub';
