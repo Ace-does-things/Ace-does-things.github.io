@@ -99,6 +99,8 @@ class Wilds extends Country{
     return this.work_(x,z,ms)}
   // is the ground here ready to be driven on?
   ready(x,z,r=60){return this.reach(x,z,r).every(([I,J])=>this.sheets.has(aKey(I,J)))}
+  /* Where a truck goes back down. There were camps and parked trucks out here before there were cliffs, and about one spot in a thousand off the road has a wall through it now. Anything parked there goes to the nearest good ground. Everywhere else it's right where it was */
+  footing(x,z,a){const t=this.tract(x,z),st=(x,z)=>Math.hypot(t.height(x+2,z)-t.height(x-2,z),t.height(x,z+2)-t.height(x,z-2))/4;if(!t||t.rim.at(x,z)<.2||st(x,z)<.9)return[x,z,a];for(let r=4;r<=80;r+=4)for(let i=0;i<r;i++){const k=i/r*TAU,X=x+Math.cos(k)*r,Z=z+Math.sin(k)*r;if(t.has(X,Z)&&st(X,Z)<.35&&Math.max(st(X+3,Z),st(X-3,Z),st(X,Z+3),st(X,Z-3))<.6&&!(t.creekNear(X,Z)&&t.cd<t.cw+2)&&!this.treesNear(X,Z,3).length)return[X,Z,a]}return[x,z,a]}
   free(){this.crew.free();this.sheets.clear();this.waiting.clear()}
 }
 if(typeof module!=='undefined')module.exports={Wilds};
