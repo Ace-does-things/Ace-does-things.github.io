@@ -365,13 +365,13 @@ What he asked for and the plan are in `CREATOR.md`. Then every 3D model brought 
 
 Corin: "we have like a start and a stop point. But as the day passes and turns to night we have to build a campfire." And: "make the chopping down trees with an axe or chainsaw part of the fire making process."
 
-**Picking.** Open country, Camping trip: one to three nights (about 5, 9 or 13 miles), and three places that far off in different directions, or your pin. They come off the big map before anything's built, so once that sheet is built Trek.find() moves the mark to where the place really is, or to the nearest other one.
+**Picking.** Camping trip is at the top of Where to, whatever place is picked, and takes you to Open country: one to three nights (about 5, 9 or 13 miles), and three places that far off in different directions, or your pin. They come off the big map before anything's built, so once that sheet is built Trek.find() moves the mark to where the place really is, or to the nearest other one.
 
 **The clock.** 30 game seconds a second at the wheel, 10 on foot, the slider sitting down, 2,400 asleep. It starts at ten in the morning and it's dark a little after eight, so a day is about twenty minutes. It only runs on a trip. The light is a blend of the same moods the Hour row picks from, changed a little at a time. The hills' shade follows a couple of degrees behind, a strip a frame. The headlights and the fire's light are in the scene from the start with nothing coming out of them, because adding a light makes the chip mix all the paint again.
 
 **The night.** Sleep by a fire that's going and you're up at six. If it burns out you get cold, and you wake up in the dark to get it going again. Wood stacked close by goes on while you sleep. In the truck you can always sleep, but you're up at nine. Nobody dies.
 
-**The axe.** saw.js with `axe` on: the same cuts, a swing at a time, slower, and it can't pinch. Only outside of jobs. Green rounds are 40% water now, so they burn on a fire that's hot and won't start one. Dead snags and burned trees are dry.
+**The axe.** saw.js with `axe` on: the same cuts, a swing at a time, slower, and it can't pinch. Only outside of jobs. A swing (Saw.swung) ends right where the next one starts, and anything else the axe does is eased into (g.swing). Green rounds are 40% water now, so they burn on a fire that's hot and won't start one. Dead snags and burned trees are dry.
 
 **Not built:** things that happen overnight, good and bad camps, friends, the roof tent.
 
