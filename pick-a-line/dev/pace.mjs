@@ -14,4 +14,14 @@ ok('everywhere else it’s no slower, and the truck’s never more than a sevent
 {const p=mk();let g=0;for(let i=0;i<600;i++)g+=p.take(1/120,i/120);ok('so does a hundred and twenty',Math.abs(g-5)<1e-9&&!p.tries)}
 {const p=mk();let t=0,g=0;for(let i=0;i<1800;i++){t+=1/30;g+=p.take(1/30,t)}ok('a phone that only does thirty keeps real time, and it stops asking so often',Math.abs(g-60)<.15&&p.tries<12&&p.lost<=p.tries,`${p.tries} tries in a minute`)}
 ok('thirty a second on purpose is left alone, and a pause starts it over',/App\.mode==='drive'&&gfx\.cap!==30\)dt=PACE\.take\(dt,t\/1e3\);else PACE\.rest\(\)/.test(s));
+// the rest it takes by itself when a phone's gone slow and stayed there (WAKE). fps(t,rests) is the pretend phone
+const nap=(fps,secs)=>{const A={mode:'drive'};new Function('App',src)(A);const w=A.wake,at=[];for(let t=0;t<secs;t+=.5)if(w.beat(fps(t,at),true,t)==='rest')at.push(t);return{at,w}};
+{const u=nap((t,at)=>at.length||t<30?59:19,120);ok('sixty that falls to nineteen: one rest, two seconds in, and no more once it’s back',u.at.length===1&&u.at[0]>=31&&u.at[0]<=32.5&&u.w.won===1,u.at.join(' '))}
+{const u=nap((t,at)=>t-(at.at(-1)??-30)<30?59:19,300);ok('one that falls again every half minute gets it every time',u.at.length>=8&&u.w.won>=8,`${u.at.length} in five minutes`)}
+{const u=nap(()=>25,600);ok('a phone that’s only ever slow gets two and then it’s left alone',u.at.length===2&&!u.w.won,u.at.join(' '))}
+{const u=nap(()=>30,600);ok('so does one saving its battery at thirty',u.at.length===2)}
+{const u=nap(t=>t%20<9?59:22,600);ok('thirty busy stretches in ten minutes that a rest can’t help get fewer than one a minute',u.at.length<10,u.at.join(' '))}
+{const u=nap(t=>t%10<1.5?30:59,600);ok('a short dip doesn’t set it off',!u.at.length)}
+{const A={mode:'drive'};new Function('App',src)(A);const w=A.wake;for(let t=0;t<9;t+=.5)w.beat(59,true,t);let t=9;while(w.beat(19,true,t)!=='rest')t+=.5;ok('it’s a third of a second, and a pause ends it',w.resting(t*1e3+300)&&!w.resting(t*1e3+340)&&(w.hold=1e9,A.mode='pause',!w.resting(0)&&!w.hold))}
+ok('thirty a second on purpose doesn’t get any',/WAKE\.beat\(App\.fps,on&&gfx\.cap!==30&&/.test(s));
 console.log(bad?`\n${bad} FAILED`:'\nall good');process.exit(bad?1:0);
