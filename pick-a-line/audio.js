@@ -14,6 +14,8 @@ const Sound={ac:null,lib:null,bufs:new Map(),loops:new Map(),vol:{music:.7,sound
   wake(){const a=this.ac;if(a&&a.state!=='running'&&!document.hidden)a.resume?.()?.catch?.(()=>{})},
   // the truck, the weather and the music step back while somebody's talking, and don't come up between one line and the next
   duck(on){if(!this.ac)return;const t=this.ac.currentTime;for(const[g,v]of[[this.low.gain,.5],[this.under.gain,.45]]){g.cancelScheduledValues(t);g.setTargetAtTime(on?v:1,on?t:t+.7,on?.08:.4)}},
+  // your ears are under (1), or only the truck is (something less). Everything out there goes through it, and it's only there while it's needed
+  dunk(k){const ac=this.ac;if(!ac||!this.low||k===0&&!this.wetted)return;let f=this.wetted;const t=ac.currentTime;if(!f){f=this.wetted=ac.createBiquadFilter();f.type='lowpass';f.Q.value=.5;f.frequency.value=18000;this.low.disconnect();this.low.connect(f);f.connect(this.fx);f.k=0}if(k===0){if(f.k!==0){f.k=0;f.frequency.cancelScheduledValues(t);f.frequency.setTargetAtTime(18000,t,.07);f.done=t+.7}else if(t>f.done){this.wetted=null;this.low.disconnect();f.disconnect();this.low.connect(this.fx)}return}if(Math.abs(k-f.k)>.02){f.k=k;f.frequency.cancelScheduledValues(t);f.frequency.setTargetAtTime(18000*Math.pow(.021,k),t,.06)}},
   sleep(){if(this.ac?.state==='running')this.ac.suspend?.()?.catch?.(()=>{})},
   // sliders run 0 to 1. Ears work in ratios, so the middle of the slider is a quarter of the power
   levels(k=.05){if(!this.ac)return;const t=this.ac.currentTime,v=this.vol;this.mus.gain.setTargetAtTime(v.music*v.music*1.25,t,k||.001);this.fx.gain.setTargetAtTime(v.sound*v.sound*1.05,t,k||.001)},

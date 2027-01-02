@@ -144,7 +144,7 @@ const Snap={on:false,mm:35,soft:.45,tip:0,
   sharp(){const c=App.cam,D=c.getWorldDirection(V3()),q=this.at||this.mid,d=(q[0]-c.position.x)*D.x+(q[1]-c.position.y)*D.y+(q[2]-c.position.z)*D.z;return Math.max(.4,this.at?d:d-Math.min(this.size*.45,d*.3))},
   blur(){return .05*this.soft*this.soft},
   // the world around the camera, caught up to where it is. No time goes by
-  settle(dt=1e-5){const t=App.trail;t.update(1e-5,App.sim,App.view,App.cam);Camp.frame(1e-5);Lens.tick(t,App.cam,App.gl);/* the sun only climbs while you're driving. This is the rays, finding the skyline from over here */Sunup.tick(t,App.cam,dt)},
+  settle(dt=1e-5){const t=App.trail;t.update(1e-5,App.sim,App.view,App.cam);Camp.frame(1e-5);Lens.tick(t,App.cam,App.gl);/* the sun only climbs while you're driving. This is the rays, finding the skyline from over here */Sunup.tick(t,App.cam,dt);Murk.tick(t,App.cam,0)},
   rays(){const t=App.trail;Sunup.survey(t,App.cam.position,65);Sunup.fresh=1;for(let i=0;i<2;i++)Sunup.tick(t,App.cam,1e-5)},
   reach(){return clamp(this.dist+9,App.trail.lit||15,38)},
   aim(o){const c=App.cam,D=c.getWorldDirection(V3()),k=this.dist*.72,m={x:c.position.x+D.x*k,y:this.mid[1],z:c.position.z+D.z*k},p=new Dark.Pile(App.gl,App.trail,c,{focus:this.sharp(),blur:this.blur(),mid:m,...o});return p},

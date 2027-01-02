@@ -17,7 +17,22 @@ const CLOUD=[[.0128,.0061],[-.0047,.0139],[.0231,-.0108],[.0092,.0203]];
    25 to 27 a trailer: where and is there one, its left and half width, its nose and half length
    28 where the rig is on the land's shadow picture, and how much bigger that is than what shows   29, 30 how to get from that picture to the rig's own small one
    31 where the clouds' shadows have gotten to   32 how dark they are, how hard it's gusting, how pink the peaks are */
-const DAZE=8,AIR=new Float32Array(136),air=(i,...v)=>AIR.set(v,i*4);air(0,0,1,0,.002);air(6,.2,.15,.1,.25);air(7,0,1,1,.5);
+const DAZE=8,AIR=new Float32Array(136),air=(i,...v)=>AIR.set(v,i*4);air(0,0,1,0,.002);/* and what it's like under water, see murk.js */const MURK=new Float32Array(16);air(6,.2,.15,.1,.25);air(7,0,1,1,.5);
+/* Water, for anything that wants to know if it's in some. Everything's measured from the camera, and MURK says what's what.
+   skin: how high the top of the water is out there. flat_: how far over it something is, never mind the waves. glass: how far off the front of the lens is, or the side of the cab. net: light that's come down through ripples.
+   sunk: put the water in front of something. v: which way, all the way out to it. l: how far. It says no if there's none in the way */
+const WADE=`uniform vec4 murk[4];
+float skin(vec2 p){float t=air[7].x;vec2 w=p+cameraPosition.xz;return murk[0].x+dot(p,murk[0].yz)+.012*sin(w.x*1.7+t*1.5)+.010*sin(w.y*2.3-t*1.8+w.x);}
+float flat_(vec3 v){return v.y-murk[0].x-dot(v.xz,murk[0].yz);}
+float glass(vec3 d){if(murk[0].w<1.5)return murk[2].x/max(-dot(d,vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z)),.2);vec3 o=cameraPosition-air[3].xyz;float a=dot(d,air[4].xyz),b=dot(d,air[5].xyz);a=abs(a)<1e-4?1e-4:a;b=abs(b)<1e-4?1e-4:b;return max(0.,min(((a>0.?murk[3].z:-murk[3].z)-dot(o,air[4].xyz))/a,((b>0.?murk[3].x:murk[3].y)-dot(o,air[5].xyz))/b));}
+float net(vec2 p,float t){p+=.32*sin(p.yx*2.1+t*vec2(.7,.9));vec2 a=1.-abs(sin(p*3.6+1.1*sin(p.yx*3.1-t*vec2(1.1,.8))));a*=a;vec2 b=a*a;return .34*(b.x+b.y)+.9*a.x*a.y;}
+bool sunk(inout vec3 c,vec3 v,float l){vec3 d=v/l;float t0=glass(d);if(l<t0)return false;vec3 g=d*t0;float h0=g.y-skin(g.xz),h1=flat_(v);if(murk[0].w>1.5)c=mix(c,vec3(.80,.86,.84)*murk[3].w,.30*smoothstep(.009,.002,abs(h0)));if(h0>0.)return false;
+float s=(h1>0.?h0/(h0-h1):1.)*(l-t0),t=air[7].x,k=murk[1].w;vec2 lean=air[0].xz/max(air[0].y,.35);vec3 m=murk[1].rgb;
+if(h1<0.)c*=(1.+murk[2].y*(1.5*net((v.xz+cameraPosition.xz-lean*h1)*.95,t)-.22)*exp(h1*.35))*exp(h1*murk[2].z);
+// shafts: the same ripples, caught partway out
+vec3 q=d*(t0+min(s,2.2));float hq=flat_(q);m*=exp(murk[2].z*max(hq,-7.))*(1.+murk[2].w*(net((q.xz+cameraPosition.xz-lean*hq)*.8,t*.7)-.25)*smoothstep(-.6,.5,d.y)*exp(max(hq,-7.)*.45));
+c=mix(m,c*exp(-k*1.1*s*(1.-m/max(m.r,max(m.g,m.b)))),exp(-k*s));return true;}
+`;
 /* Two shadow pictures. One is of the land and everything standing on it. It takes in more ground than shadows show on, so it's still good after you've driven
    a few metres, and it only gets drawn again when it isn't. The other's small and holds whatever moves, and it's the one that's drawn every frame.
    show: dots across the part that shows. size: dots across all of it. only: shapes that exist just to throw a shadow. whole: rigs that are all one shape, and only part of it throws one. stale: 0 fine, 1 soon, 2 now */
@@ -29,7 +44,7 @@ const SHADE={show:2048,size:2688,small:512,depth:null,map:null,rig:null,rigMap:n
   /* FINE is the top level of light: mist that lies in the low ground, sun that comes through the needles, and water that shows the sky. It's a define and not a setting the shader looks at,
      so nothing below that level carries any of it. fine() turns it on and off for everything in a scene.
      Tried and dropped: real sunbeams, sixteen looks at the shadow picture for every dot, and you couldn't tell they were there. Ripples on the water, which looked like corduroy */
-  for(const k of['basic','lambert','standard','physical'])Object.assign(T.ShaderLib[k].uniforms,{air:{value:AIR},sunDepth:{value:D},rigDepth:{value:R}});
+  for(const k of['basic','lambert','standard','physical'])Object.assign(T.ShaderLib[k].uniforms,{air:{value:AIR},sunDepth:{value:D},rigDepth:{value:R},murk:{value:MURK}});
   const C=T.ShaderChunk,swap=(k,a,b)=>{if(!C[k].includes(a))throw Error('shader piece moved: '+k);C[k]=C[k].replace(a,()=>b)};
   // flat-shaded shapes carry no normals; without this the shadow lookup would divide by one that isn't there
   swap('shadowmap_vertex','vec3 shadowWorldNormal = inverseTransformDirection( transformedNormal, viewMatrix );','vec3 shadowWorldNormal = dot(transformedNormal,transformedNormal)>1e-6?inverseTransformDirection(transformedNormal,viewMatrix):vec3(0.,1.,0.);');
@@ -64,7 +79,7 @@ vec3 air_(vec3 c,vec3 v,float l){return mix(c,hazeTint(v/l),1.-(1.-hazeAmount(v,
   C.corners='{vec2 q=gl_FragCoord.xy*vec2(air[22].w,air[23].w)-.5;gl_FragColor.rgb*=1.-air[24].w*dot(q,q);}\n';
   // is there a cloud between here and the sun? A few slow waves laid across each other, so there's nothing to look up and it's the same from any distance
   const v2=q=>`vec2(${q.join()})`,CLOUDY=`float cloudy(vec2 p){vec4 h=air[31];float a=sin(dot(p,${v2(CLOUD[0])})+h.x+1.4*sin(dot(p,${v2(CLOUD[1])})+h.y)),b=sin(dot(p,${v2(CLOUD[2])})+h.z+1.1*a+.9*sin(dot(p,${v2(CLOUD[3])})+h.w));return smoothstep(.18,.62,a*.72+b*.34);}\n`;
-  C.fog_pars_fragment='uniform vec4 air[34];\n#ifdef USE_FOG\nvarying vec3 vRay;\n#define HERE (vRay+cameraPosition)\n#endif\n'+CLOUDY+C.haze;C.fog_fragment='#ifdef USE_FOG\n{float l=length(vRay);\n#ifdef FINE\ngl_FragColor.rgb=air_(gl_FragColor.rgb,vRay,l);\n#else\ngl_FragColor.rgb=mix(gl_FragColor.rgb,hazeTint(vRay/l),hazeAmount(vRay,l));\n#endif\n}\n#endif\n'+C.corners;
+  C.fog_pars_fragment='uniform vec4 air[34];\n#ifdef USE_FOG\nvarying vec3 vRay;\n#define HERE (vRay+cameraPosition)\n#endif\n'+CLOUDY+C.haze+'#ifdef USE_FOG\n'+WADE+'#endif\n';C.fog_fragment='#ifdef USE_FOG\n{float l=length(vRay);if(murk[0].w<.5||!sunk(gl_FragColor.rgb,vRay,l)){\n#ifdef FINE\ngl_FragColor.rgb=air_(gl_FragColor.rgb,vRay,l);\n#else\ngl_FragColor.rgb=mix(gl_FragColor.rgb,hazeTint(vRay/l),hazeAmount(vRay,l));\n#endif\n}}\n#endif\n'+C.corners;
 
   // shadows with a soft edge that fade out before the map does
   {const s=C.shadowmap_pars_fragment,a=s.indexOf('float getShadow('),b=s.indexOf('vec2 cubeToUV(');C.shadowmap_pars_fragment=s.slice(0,a)+`uniform highp sampler2DShadow sunDepth,rigDepth;

@@ -81,6 +81,14 @@ It should not look like *Over the Hill*: no bright cyan skies, no oversized blac
 - Headlights top out (`DAZE` in `art.js`). Past that, more light hardly shows, so nothing in front of the bumper goes white, and far down the trail it's as bright as it ever was.
 - It covers the ground, and the ground is the most work of anything on the screen, so thicker grass costs about nothing to paint.
 
+## Under the water
+
+- With the camera under, you see as far as the water lets you and the rest goes its color: clear and green in a creek, bluer and darker in a lake, brown in a flood, black at night with your headlights in it. It gets darker the deeper you go.
+- Sun comes down in ripples that lie on the bottom and on the truck. From above they show on the bottom of a clear creek too, faint. None on a gray day, at night or in a flood.
+- The top of the water from below is a window straight up and a mirror past that. Where it crosses the front of the lens there's a line, and from the driver's seat the line's on the glass and the cab stays dry until it isn't.
+- Tires stir up silt the color of the bottom. Bubbles come off the tires, out of a pipe that's still blowing, and out of a cab that's filling up. All of it's gone the moment you come up.
+- It's a few more numbers in the haze everything already gets (`sunk` in `art.js`), plus three small draws, and only with the camera in the water (`murk.js`). `node dev/murk.mjs` checks it.
+
 ## The camera
 
 - The game is a handmade place, filmed with a real camera. So the place never changes, and the lens in front of it is what's real: sun spilling in from the edge of the picture, a few faint six sided ghosts, dust on the glass, corners a shade dark, and specks floating where the sun comes down (`lens.js`).
