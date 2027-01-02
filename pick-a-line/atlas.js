@@ -15,6 +15,7 @@ const aHash=(i,j,s)=>{let h=Math.imul(i,374761393)+Math.imul(j,668265263)+Math.i
 /* A stretch of channel is thirteen numbers: where it starts (x, z, height), how far it goes (x, z, height), one over its length squared, half the width of the flat bottom,
    how far downhill to look from beside it, how high the lake it runs to stands, how much country drains through it, which channel it is, and how much its flat bottom tips toward the water */
 const ANS=13,STEEP=.86;// STEEP: nothing in the big shape is steeper than this
+const CLIFF=15;// how tall the rimrock stands at its best, in metres
 // the kinds of country, in the order their shares are kept
 const LAND_=['forest','pine','burn','granite','red','snow'];
 
@@ -38,6 +39,20 @@ class Atlas{
   /* What kind of country, as shares that add up to one, in the order of LAND_: wet woods, dry pine, burned, high granite, red rock and sage, snow. y: how high the ground is right there */
   kinds(x,z,y,o=new Float32Array(6)){this.clim(x,z);const n=this.cn,m=this.cm_,up=y+90*n+60*m,snow=smooth(1560,1690,up),high=smooth(1190,1390,up)*(1-snow),low=1-snow-high,dry=this.cd,red=low*this.cr,left=low-red,fire=smooth(.27,.35,this.n(x/5200+9,z/5200+70)+.10*n+.05*m)*left*smooth(.16,.30,dry),pine=(left-fire)*(1-smooth(.42,.60,dry));
     o[0]=left-fire-pine;o[1]=pine;o[2]=fire;o[3]=high;o[4]=red;o[5]=snow;return o}
+
+  /* ---------- rimrock ----------
+     A long time ago lava ran down these valleys and set. Wherever a hillside has worn back into it there's a wall: dark columns, level along the top for a mile, and broken rock heaped up at the bottom.
+     There's one flow, and it stands at about the same height all over, so a cliff on one side of a valley has another straight across from it. Only in the woods and the dry pine, and only in stretches.
+     Nothing that gets planned ever hears about it. Creeks and roads go where they'd have gone anyway, and the cliff gets out of their way (Tract.cover), so a road drawn on somebody's map is still there */
+  // how high the flow stands around here. Goes by cb, so ask clim or kinds about the spot first
+  rim(x,z){return this.cb-50+26*this.n(x/2900+5,z/2900+61)}
+  /* what a cliff does to a hillside, in metres, for ground that stood u metres above where the flow is. It lets go again thirty metres up and down the hill, so past there the ground is what it always was.
+     Just under the wall is a pile of rock, steeper than the hill, and then it eases off. Just over it the top's close to flat */
+  static lift(u){if(u<=0){const v=-u/30;return v>=1?0:v<.23?-5-3*smooth(0,.23,v):-8*(1-smooth(.23,1,v))}const v=1-u/32;return v<=0?0:10*v*v}
+  // how much of a wall there could be at a spot, 0 to about 1.2. c: how much of it is woods and pine. Nothing right where two sheets meet, so neither one has to ask the other
+  wall(x,z,c){if(c<.55)return 0;const v=this.n(x/1250+17,z/1250+4)+.35*this.n(x/370,z/370+44);if(v<-.06)return 0;const e=x/ASPAN+.5,f=z/ASPAN+.5,a=Math.abs(e-Math.round(e)),b=Math.abs(f-Math.round(f));return smooth(-.06,.16,v)*smooth(.55,.85,c)*smooth(6,64,Math.min(a,b)*ASPAN)*(1+.22*this.n(x/210+70,z/210))}
+  // the same cliff for the far hills and the map, where there's no sheet to ask about slopes and roads. y: how high the ground is. o: room for the shares. Leaves how much of a face this spot is in face
+  bluff(x,z,y,o){this.face=0;const u=y-this.rim(x,z);if(u<-30||u>32)return y;this.kinds(x,z,y,o);const M=this.wall(x,z,o[0]+o[1]);if(!M)return y;const w=u/6,up=Atlas.lift(u);this.face=M*(w<0?smooth(-7,0,u):1-smooth(6,11,u));return y+M*(w<=0||w>=1?up:-5+(up+5)*w)}
 
   /* ---------- rivers ---------- */
   node(i,j){const K=aKey(i,j),M=this.N[0];let o=M.get(K);if(o)return o;const D=this.D[0],x=(i+.5+.72*(this.h(i,j,1)-.5))*D,z=(j+.5+.72*(this.h(i,j,2)-.5))*D,b=this.lie(x,z);M.set(K,o={K,i,j,x,z,b,p:b+60*(this.h(i,j,3)-.5),to:undefined,A:0,y:null});return o}

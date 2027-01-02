@@ -115,11 +115,26 @@ class Tract extends Country{
       d*=(1-P-B-H-D-S)+P*(.50-.30*smooth(-.1,.25,n1))+B*.66+H*(.62*(1-.8*smooth(.50,.86,y))*(1-.55*smooth(-.05,.3,this.n(x*.026+60,z*.026))))+D*(.16+.12*smooth(0,.3,n1)-.10*f)+S*.16;t*=1-B*.12-H*(.4*smooth(.3,.9,y))-D*.62-S*.45;
       for(const u of this.units){const dx=x-u.x,dz=z-u.z;if(dx*dx+dz*dz>u.r*u.r*2.6)continue;const c=Math.cos(u.a),e=Math.sin(u.a),r=Math.hypot((dx*c+dz*e)*u.s,(dz*c-dx*e)/u.s)/(u.r*(1+.28*this.n(x*.02+u.x,z*.02)));if(r<1.08){const v=1-smooth(.98,1.08,r);if(u.kind==='fresh'){d=lerp(d,.03,v);t=lerp(t,.35,v)}else if(u.kind==='seed'){d=lerp(d,.10,v);t=lerp(t,1.35,v)}else{d=lerp(d,1,v);t=lerp(t,.42+.1*this.n(u.x,u.z),v)}}}
       const w=this.lineAt?this.lineAt(x,z):99;if(w<24)d*=smooth(15,21,w);wo.a[k]=clamp(d,0,1);age.a[k]=clamp(t,.25,1.6)}if(j%4===3)yield .555+.02*j/n}
+    yield*this.clear_();
     this.pbin=new Map();for(const p of this.pads)for(let j=Math.floor((p.z-p.r-14)/32);j<=Math.floor((p.z+p.r+14)/32);j++)for(let i=Math.floor((p.x-p.r-14)/32);i<=Math.floor((p.x+p.r+14)/32);i++){const k=i*4096+j;this.pbin.has(k)||this.pbin.set(k,[]);this.pbin.get(k).push(p)}
     this.name=this.creeks[0]?.name||A_name(this);yield .58}
 
-  /* What the desert and the snow do to a spot of ground after everything else. Leaves the surface in ws */
-  wild(x,z,y,st,fl,wood,s,q){const D=this.share(4,x,z),S=this.share(5,x,z);if(D>.01){const e=D*(1-fl);if(q<3){// small ledges, and slickrock that rolls
+  /* How much of a cliff the rimrock makes, everywhere on the sheet, clear of anything people built and of running water. This comes last, after the roads are in, so they never know */
+  *clear_(){const L=this.land,{n,q}=L,N=n*n,A=this.atlas,d=new Float32Array(N).fill(1e9),rim=this.rim=new Sheet(n,q,null,L.lx,L.lz),M=this.mix,f=q*1.41421,put=(x,z,r)=>{const k=L.id(x,z),e=Math.hypot(x-L.x(k),z-L.z(k))-r;if(e<d[k])d[k]=e};
+    for(const r of this.roads){const w=ROADS[r.kind].w;for(const p of r.pts)put(p.x,p.z,w)}for(const p of this.pads)put(p.x,p.z,p.r);for(const p of this.spots)put(p.x,p.z,6);for(const p of this.finds||[])put(p.x,p.z,18);if(this.line)for(const p of this.line)put(p[0],p[1],10);
+    const spread=()=>{for(let j=1;j<n;j++)for(let i=1;i<n-1;i++){const k=i+j*n;d[k]=Math.min(d[k],d[k-1]+q,d[k-n]+q,d[k-n-1]+f,d[k-n+1]+f)}for(let j=n-2;j>=0;j--)for(let i=n-2;i>0;i--){const k=i+j*n;d[k]=Math.min(d[k],d[k+1]+q,d[k+n]+q,d[k+n+1]+f,d[k+n-1]+f)}},
+      row=j=>{for(let i=0;i<n;i++){const k=i+j*n,c=(M[k*6]+M[k*6+1])/255;if(c<.55||d[k]<16||this.reach[k]<8)continue;const x=L.x(k),z=L.z(k);A.clim(x,z);if(Math.abs(L.a[k]-A.rim(x,z))>60)continue;let v=A.wall(x,z,c);if(!v)continue;v*=smooth(16,46,d[k])*smooth(8,30,this.reach[k])*smooth(.09,.24,this.steep.a[k])*(1-.9*this.flat.a[k]);if(this.lineAt)v*=smooth(18,40,this.lineAt(x,z));rim.a[k]=v}};
+    spread();yield .578;for(let j=0;j<n;j++){row(j);if(j%32===31)yield .579}}
+  /* a spot on a hillside with a cliff in it. M: how much of one. b: the smooth lie of the hill there. The face stands on two and a half metres of ground, never less, because anything thinner is something a truck could push its nose through.
+     edge: 1 on the face and right at the lip, where nothing grows */
+  cliff(x,z,y,b,st,M,q){const s=Math.max(.16,st),A=this.atlas,C=M*CLIFF,F=Math.max(.5+.155*C,q*.9);let u=b-(this.lie.at(x,z)-50+26*this.n(x/2900+5,z/2900+61))+s*(3.4*this.n(x*.031+9,z*.031)+1.5*this.n(x*.12,z*.12+40));if(u<-34||u>40)return y;
+    // columns, a stride across. Some stand out from the rest, and some lost their tops
+    let top=0;if(q<3){const i=Math.floor(x/1.35+.3*this.n(x*.4,z*.4)),j=Math.floor(z/1.35+.3*this.n(x*.4+9,z*.4)),e=aHash(i,j,5);u+=s*(e-.5)*1.25;top=(aHash(i,j,6)-.5)*.10*C}
+    const w=u/(s*F),ro=M*(w<=0?smooth(-15,-3,u):w>=1?1-smooth(1,5.5,u/s-F):1);if(ro>this.ro)this.ro=ro;
+    if(w<=0)return y+M*Atlas.lift(u);const hi=M*Atlas.lift(Math.max(u,0));if(w>=1)return y+hi+top*(1-smooth(0,2.5,u/s-F));this.edge=1;const lo=-5*M;/* a ledge partway up */return y+lo+(hi+top*w-lo)*(w<.42?w*1.2:w<.56?.504+(w-.42)*.35:.553+(w-.56)*1.016)}
+  /* What the desert and the snow do to a spot of ground after everything else, and the rimrock. Leaves the surface in ws */
+  wild(x,z,y,st,fl,wood,s,q,b){this.edge=0;const M=this.rim?this.rim.at(x,z):0;if(M>.03){const r0=this.ro;y=this.cliff(x,z,y,b,st,M,q);if(this.ro>r0&&this.ro>.3)s=this.edge||this.ro>.55+.5*this.n(x*.21,z*.21+8)?ROCK:this.ro>.45?GRAVEL:s}
+    const D=this.share(4,x,z),S=this.share(5,x,z);if(D>.01){const e=D*(1-fl);if(q<3){// small ledges, and slickrock that rolls
         const lg=smooth(-.05,.3,this.n(x*.043,z*.043+50))*e*smooth(.05,.3,st+.2*D),dome=smooth(0,.3,this.n(x*.02+80,z*.02))*e;if(dome>0)y+=dome*1.5*Math.abs(this.n(x*.07,z*.07+7));if(lg>0){const T=.46+.16*this.n(x*.02,z*.02+30),w=.35*this.n(x*.11,z*.11),f=y/T+w,b=Math.floor(f),u=f-b;y+=lg*((b+smooth(.62,.93,u)-w)*T-y)*.85}}
       if(this.what(x,z)===4){const v=this.n(x*.055+20,z*.055)+.5*(st-.35)+.25*this.n(x*.17,z*.17);s=fl>.5?v>.18?GRAVEL:SAND:v>-.02?ROCK:v>-.10?GRAVEL:v>-.34?SAND:DIRT;if(s===SAND&&q<3)y+=.035*Math.sin(x*1.9+z*.7+4*this.n(x*.2,z*.2))*D}}
     if(S>.01){const v=S+.5*(this.n(x*.045+7,z*.045)+.3*this.n(x*.19,z*.19));if(v>.42&&(s!==ROCK||st<.72&&v>.62)){if(q<3)y+=.30*smooth(.42,.9,v)*(1-smooth(-.4,.2,this.n(x*.045+7,z*.045)));s=SNOW}}
@@ -128,7 +143,7 @@ class Tract extends Country{
   /* trees, a 32 m block at a time. Which ones depends on where you are */
   block(i,j){const K=i*4096+j;let b=this.blocks.get(K);if(b)return b;b=[];this.blocks.set(K,b);const R=rng(Math.imul(i+5000,83492791)^Math.imul(j+5000,27644437)^this.seedN);
     for(let v=0;v<8;v++)for(let u=0;u<8;u++){const x=i*32+(u+R())*4,z=j*32+(v+R())*4,a=R(),big=R(),tone=R(),turn=R()*6.28;if(a>this.woods.at(x,z)*.82)continue;const Q=this.roadHere(x,z);if(Q&&Q[0]<ROADS[Q[4].kind].w+1.1+.8*big||this.creekNear(x,z)&&this.cd<this.cw+.9)continue;const l=this.pbin.get(Math.floor(x/32)*4096+Math.floor(z/32));if(l&&l.some(p=>Math.hypot(p.x-x,p.z-z)<p.r+1.8))continue;
-      const y=this.height(x,z),age=this.stand.at(x,z),m=this.what(x,z);if(this.ro>.55&&tone<.8&&m!==4||this.pond&&y<this.pond.a[this.pond.id(x,z)]+.5)continue;const damp=this.flat.at(x,z),high=clamp(.42+(y-this.lie.at(x,z))/430,0,1);
+      const y=this.height(x,z),age=this.stand.at(x,z),m=this.what(x,z);if(this.edge||this.ro>.55&&tone<.8&&m!==4||this.pond&&y<this.pond.a[this.pond.id(x,z)]+.5)continue;const damp=this.flat.at(x,z),high=clamp(.42+(y-this.lie.at(x,z))/430,0,1);
       if(m===4){b.push({x,z,y,r:.13+.09*big,h:(3.1+2.6*big)*clamp(age*1.6,.6,1.1),kind:'juniper',k:5,tone,turn});continue}
       // cedar and fir in the bottoms, pine where it's dry, thin spires up top, and a few dead ones everywhere
       const h=(5.8+7*big*big+2*tone)*age;let k;if(m===2&&this.burnt(x,z)>.22+.5*((tone*31)%1))k=4;else if(tone>.955)k=4;else if(m===1)k=damp>.4&&tone<.4?0:tone<.82?2:0;else if(m===3||m===5)k=tone<.12?0:3;else k=high>.74?tone<.35?0:3:damp>.4?tone<.60?1:0:tone<.36?0:tone<.66?1:tone<.84?2:3;b.push({x,z,y,r:.07+.024*h,h,kind:'pine',k,tone,turn})}

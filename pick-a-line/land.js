@@ -273,7 +273,7 @@ class Country{
   shape(x,z,b,q){const st=this.steep.at(x,z),fl=this.flat.at(x,z),am=1-.82*fl,slab=this.stony?this.stony.at(x,z):this.brief.slab||0;let y=b+am*(1.0*this.n(x*.041,z*.041)+.42*this.n(x*.103+9,z*.103)),s=GRASS;this.wl=-1e9;this.on=0;if(q<3)y+=(.4+.6*am)*.15*this.n(x*.33,z*.33+4);if(q<.6)y+=.045*this.n(x*1.05,z*1.05+2);
     const wood=this.woods.at(x,z),ro=smooth(.10,.40,this.n(x*.026+60,z*.026)+.95*(st-.44)+.12*this.n(x*.11,z*.11)+.36*slab)*(1-fl);
     if(ro>0&&q<3){const g=1.25+.5*this.n(x*.02,z*.02+30)+.45*slab,w=.6*this.n(x*.075,z*.075)+.35*this.n(x*.19,z*.19+8),f=y/g+w,B=Math.floor(f),u=f-B;y+=ro*(.25+.75*smooth(-.22,.2,this.n(x*.13+3,z*.13)))*((B+smooth(.5,.95,u)*.8+u*.2-w)*g-y)*.75}
-    const g=this.n(x*.038,z*.038+20)+.35*this.n(x*.17,z*.17);s=ro>.62?ROCK:ro>.42?GRAVEL:wood>.42?(g>.33?DIRT:DUFF):fl>.5?(g>.42?DIRT:GRASS):g>.28?DIRT:GRASS;this.ro=ro;if(this.wild){y=this.wild(x,z,y,st,fl,wood,s,q);s=this.ws}
+    const g=this.n(x*.038,z*.038+20)+.35*this.n(x*.17,z*.17);s=ro>.62?ROCK:ro>.42?GRAVEL:wood>.42?(g>.33?DIRT:DUFF):fl>.5?(g>.42?DIRT:GRASS):g>.28?DIRT:GRASS;this.ro=ro;if(this.wild){y=this.wild(x,z,y,st,fl,wood,s,q,b);s=this.ws}
     // big clean slabs, where a sheet says there are some (bore.js)
     if(this.slabs&&(y=this.slab_(x,z,y,b,q))!=null&&this.sk>.5)s=this.sS.ice?ICE:ROCK;
     // creek: a bed with stones in it, wet edges, banks that run up to the grass
