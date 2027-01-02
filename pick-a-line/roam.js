@@ -7,7 +7,7 @@ const Roam={
   // where to put you down in this world, if you've been here. at: somewhere in particular
   was(word,at){if(at)return{x:at[0],z:at[1],a:at[2]||0};if(this.home===word){this.home=null;return null}const s=Folio.of(String(word).trim().toLowerCase()).at;return s&&Number.isFinite(s.x+s.z+s.a)?s:null},
   // forget the ground that's built and go somewhere else. Nothing on the map is lost
-  go(x,z,a){App.world.key=null;App.anew([x,z,a])},
+  go(x,z,a){App.world.key=null;return App.anew([x,z,a])},
   // once the truck's on the ground. If the game got closed in the middle of a drive, the tank and the tires are how you left them
   begin(sim,run,again){const f=App.trail.paper,s=Folio.of(f.word),k=s.at;App.pin=s.pin&&Number.isFinite(s.pin.x+s.pin.z)?s.pin:null;this.t=0;this.pump=null;this.here='';run.miles=0;if(again&&k?.live&&k.rig===run.rig&&k.v===run.v){if(k.burn>0){sim.burn=Math.min(k.burn,sim.had*.97)}if(k.psi)sim.setPsi(k.psi);run.psi=sim.psi}f.look(sim.ch.x[0],sim.ch.x[2]);this.tick(9)},
   // what to write down: the last place it stood on its own wheels

@@ -7,7 +7,7 @@
      1: what color, and how thick      2: how far out the glass is, how strong the ripples are, how fast it gets dark going down, how strong the shafts are      3: the cab: front, back, half its width, how bright the day is */
 "use strict";
 const Murk=(()=>{
-const HEAD='precision highp float;uniform vec4 air[33];\n'+WADE,U={air:{value:AIR},murk:{value:MURK}},paint=(name,vs,fs,order,o={})=>({m:new T.ShaderMaterial({name,transparent:true,depthWrite:false,fog:false,toneMapped:false,side:T.DoubleSide,uniforms:{...U,...o.u},vertexShader:HEAD+vs,fragmentShader:HEAD+fs,...o.m}),order}),
+const HEAD='precision highp float;uniform vec4 air[34];\n'+WADE,U={air:{value:AIR},murk:{value:MURK}},paint=(name,vs,fs,order,o={})=>({m:new T.ShaderMaterial({name,transparent:true,depthWrite:false,fog:false,toneMapped:false,side:T.DoubleSide,uniforms:{...U,...o.u},vertexShader:HEAD+vs,fragmentShader:HEAD+fs,...o.m}),order}),
   show=({m,order},g)=>{const o=new T.Mesh(g,m);o.frustumCulled=false;o.renderOrder=order;o.visible=false;return o};
 
 /* ---------- the top of it, from below ----------

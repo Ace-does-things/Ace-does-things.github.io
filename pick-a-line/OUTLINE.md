@@ -378,6 +378,20 @@ Corin: "we have like a start and a stop point. But as the day passes and turns t
 
 **Not built:** things that happen overnight, good and bad camps, friends, the roof tent.
 
+## The lookout above the clouds
+
+Corin: "it has to be floating above some very pretty clouds with a very pretty sunrise when you wake up." And: "a few destinations that are genuinely cool and gorgeous that you can actually follow some roads to with directions", with "more challenging smaller trails" for "legit wheelers". This is the first destination and the first hard trail. Corin drives this one before any more get built.
+
+**Where.** One peak in every world, 2 to 4 sheets from the start (`Atlas.crown`). The clouds sit 75 to 120 m under the top, out to about four miles. It's always the first place on a camping trip, however many nights.
+
+**Getting there.** Its name's on the map from the start. Put a pin on it, or pick it for a trip, and the way there gets drawn on the map: real roads on the sheets that are in, dots for the general idea past that (`Atlas.route`, `Peak.steer`). Within four sheets every fork on the way has a sign with the name, an arrow and the miles. No voice.
+
+**The hard way up.** Two tracks that leave the good road lower down and come out on top (`Tract.hard`, and `hard` in `wear`, land.js): ledges, rock gardens, twists that lift a tire, logs. Anything can take the road instead. `ONLY=hard RIG=monster node dev/open.mjs` has a robot drive it. In cedar the monster gets up in nine minutes with no tows, the Willys needs 2 and the 4Runner 15.
+
+**Waking up.** On foot you can climb the stairs and sleep in the cab, on a trip or not. On a trip the truck or a fire up there does it too. All of them wake you at six with a clear sky, facing the sun (`Peak.rise`). On a trip you get a quarter of a minute of it before the card comes up.
+
+`node --import ./dev/quick.mjs dev/lookout.mjs` checks all that. The dev screen has "The lookout at sunrise" for a look without the drive.
+
 ## Firewood and campfires
 
 A play tester asked to collect trees and brush as firewood, light fires and build fire pits out of rocks. All of it happens on foot: one big button for whatever you're looking at, up to three small ones beside it, and hold for anything that takes effort. A button you have to hold says Hold on it, and letting go early says so.
@@ -528,6 +542,7 @@ Keeping it smooth when nothing's happening (Dec 30, Corin: "make all screens whi
 - `node dev/world.mjs` the old mountains must come out exactly the same
 - `node dev/lamps.mjs` the light switches in Truck setup: Headlights (Auto, On, Off) and Rock lights (On, Off). Everything that lights up on the truck goes through `lamped` in game.js, and off is turned down to nothing, never taken out of the scene
 - `node dev/trek.mjs` camping trips: picking, the day going by, a night by the fire, closing the game, getting there, too little wood, sleeping in the truck, calling it off, and a tree chopped into firewood. `ONLY=night` and so on for one part
+- `node --import ./dev/quick.mjs dev/lookout.mjs` the lookout above the clouds: first on the list, the way there, signs, the stairs, and waking up to the sunrise all three ways. `ONLY=bed` and so on for one part
 - `node dev/wild.mjs` the night sky, cloud shadows, gusts, birds, elk, fireflies, dust devils: there when they should be, gone when they shouldn’t. Parts: sky life wind gone open sets
 - `node dev/feats.mjs paper|drive|climb|menu|save` achievements: what earns each one and what doesn't, the card and the page, and stickers on every truck
 - `node dev/camp.mjs` firewood and campfires: the fire on paper, then gathering to putting it out on a pretend phone, saving and coming back, and one left burning. `paper` for just the numbers, which is quick
