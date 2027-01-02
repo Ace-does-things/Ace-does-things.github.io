@@ -148,6 +148,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `pad.js` | A controller. Xbox, PlayStation, Switch, or the kind that clips onto a phone. Until one's plugged in and somebody presses something on it, none of this does anything. |
 | `lens.js` | The camera you're looking through. Everything else in the game is the place. |
 | `sunup.js` | Light worth stopping for: the sun coming up through fog, rays off the ridges and down through the trees, a rainbow when it rains with the sun out. Every bit of it's faked, and none of it's a filter. |
+| `murk.js` | Under the water. What it's like with the camera below the top of a creek or a lake, or with the water up over the glass of a cab. You see as far as the water lets you, and everything past that goes its color. |
 | `wild.js` | What's going on out there besides you: a real night sky, cloud shadows crossing the valleys, gusts of wind with leaves in them, fireflies, birds and elk, and peaks that go pink. Same rule as sunup.js. |
 | `snap.js` | Taking a picture. The drive stops where it is, you walk the camera around it, and then it draws that one moment again, slowly. A frame out driving gets a sixtieth of a second. |
 | `feats.js` | Achievements, and the stickers that come with them. Eight of them, one a secret. Each one's a thing you did out there, and it's a sticker you can put on any truck. |
@@ -208,7 +209,6 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/heave.mjs` | does the ground coming up under a parked truck throw it? Parks one in washouts, on berms and on logs, does the digging the way you would from the Get out menu, and drops a tree and a slide on it too. |
 | `dev/helpers.js` | things the test pictures need: park the rig part way up the line, let it settle, draw a frame |
 | `dev/high.mjs` | chapter three. node dev/high.mjs the story of all six jobs, both ways through each choice. The truck gets put down where it's headed, so nothing's driven node dev/high.mjs cache,board just those. |
-| `dev/unstick.mjs` | The three things to try on the dev screen when the frame rate falls and stays down (`Lab.TRY`), that each one writes down before and after, and that holding the last picture works once the game's been opened again. About 45 seconds. |
 | `dev/hitch.mjs` | Which frames of a drive take too long, and what they were doing. It drives a road by itself and lists the slow ones, longest first, with what each part took and what ran the most. |
 | `dev/inclaude.mjs` | node dev/inclaude.mjs the same files the way they run inside Claude: saved data, asking Claude for a rig, keys on a desktop |
 | `dev/joined.mjs` | Every truck and every trailer, drawn as one shape (joined.js) and drawn in pieces, laid on top of each other. They have to come out the same. |
@@ -227,6 +227,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/mine.js` | how the game looks to somebody who's put the dev password in: all eleven of Corin's rigs in the garage. It only sets what lab.js already checks against |
 | `dev/mock.js` | tips out of the way so pictures are clean |
 | `dev/mud.mjs` | soft ground, checked against people who measured it: mud, muskeg, deep snow, and the ruts that get left. |
+| `dev/murk.mjs` | under the water (murk.js): it's only there when the camera is, it gets thicker with distance and with a flood, the line's where the top of the water is, the cab stays dry inside, and it's all gone the moment… |
 | `dev/odd.mjs` | sends the robot out on odd jobs, the way they'd come up on the board. |
 | `dev/open.mjs` | Open country: does it all fit together, and does it hold up when you drive it? Only the last part needs a browser. For the rest, a page and a graphics chip that aren't there stand in (fake.mjs). |
 | `dev/pace.mjs` | The clock in the drive loop (PACE, game.js), against pretend phones. A frame costs so much however long it covers, and so much for every moment it does cover, and the screen turns over sixty times a second. |
@@ -277,6 +278,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/turn.sh` | Runs one test or picture tool when there's room for it: dev/turn.sh node dev/lab.mjs A test opens a whole browser with no graphics chip, and a small machine can only stand about three of those at once. |
 | `dev/under.mjs` | bridges: over them, off the side of them, and under them. A tire down in the creek used to feel the deck as a wall it could climb. node dev/under.mjs [DIR] [how many sheets] |
 | `dev/units.mjs` | a truck with a drive unit on every axle, and putting one motor in it instead: does it get everything it needs, does it drive, and can you go back. node dev/units.mjs [DIR]. OUT=folder keeps pictures |
+| `dev/unstick.mjs` | the buttons on the dev screen for a frame rate that's fallen and won't come back (Lab.TRY), and holding on to the last picture. node dev/unstick.mjs [PICTURES] |
 | `dev/upclose.mjs` | up close: the finer trees, plants, stones and ground near the camera (upclose.js). |
 | `dev/update.mjs` | Check for update, in settings: up to date, couldn't check, and a new one that comes down and goes in. Works on a throwaway copy. node dev/update.mjs [folder for pictures] |
 | `dev/voices.mjs` | do people talk when they should? node dev/voices.mjs The website copy on a pretend iPhone: the opening scene, a job's radio, pausing, a missing clip and no signal |

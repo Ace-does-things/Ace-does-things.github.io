@@ -25,7 +25,7 @@ HEAD = f'''<script>window.LINE_APP=1;document.documentElement.classList.add('app
 
 # Photos of the trucks stay on the phone from one version to the next for as long as this says the same thing (photo.js). It's made from every script that has a hand in how a truck looks.
 # NOT is the ones that don't. A new script counts until it's put in here, so the worst that happens is everybody's photos get taken again. dev/photos.mjs checks that nothing in here changes a photo
-NOT = set("""upclose grit tape driver ruts wake guess garage open parts bare words dash terrain land atlas tract survey wilds cutaway plumbing boost boxview
+NOT = set("""murk upclose grit tape driver ruts wake guess garage open parts bare words dash terrain land atlas tract survey wilds cutaway plumbing boost boxview
     campsite overlook stage timber trail country happen bore props fire paper folio chart audio voice wind score track store sketch shop bench scratch
     room axleroom boxroom tireroom brakeroom coolroom steerview steerroom controls foot sawview saw coach trouble story sheets jobs job deck odd dry high
     keep guide things works places frontier crags yard career intro figures ember wood flame trek camp manual lab account saves reel roam layout longshop trailers
