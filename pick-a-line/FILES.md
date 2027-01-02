@@ -296,7 +296,9 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/under.mjs` | bridges: over them, off the side of them, and under them. A tire down in the creek used to feel the deck as a wall it could climb. node dev/under.mjs [DIR] [how many sheets] |
 | `dev/units.mjs` | a truck with a drive unit on every axle, and putting one motor in it instead: does it get everything it needs, does it drive, and can you go back. node dev/units.mjs [DIR]. OUT=folder keeps pictures |
 | `dev/unstick.mjs` | the buttons on the dev screen for a frame rate that's fallen and won't come back (Lab.TRY), and holding on to the last picture. node dev/unstick.mjs [PICTURES] |
+| `dev/mac/trees.js` | on a Mac, hidden and silent: every part timed, tree shapes against pictures, and real drives with the late frames. |
 | `dev/shade.mjs` | the land's shadow picture goes down ahead of the rig: the shadows match ones drawn fresh, and get drawn less often. |
+| `dev/spare.mjs` | work that gets skipped, and you can't tell: the dice each bit of grass rolled (`sow` in trail.js), and both programs of a see-through pane (`bothSides`, the one change we've made inside lib/three-lib.js; put it back if that file's ever replaced). MAP=open or forest |
 | `dev/decoy.mjs` | tree pictures (decoy.js): walks the distances out from a parked camera, and nothing may jump. Counts triangles both ways. |
 | `dev/upclose.mjs` | up close: the finer trees, plants, stones and ground near the camera (upclose.js). |
 | `dev/update.mjs` | Check for update, in settings: up to date, couldn't check, and a new one that comes down and goes in. Works on a throwaway copy. node dev/update.mjs [folder for pictures] |
