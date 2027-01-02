@@ -428,13 +428,26 @@ const LIGHT=1/57,PACE=App.pace={owe:0,on:false,till:0,wait:1,since:0,tries:0,los
     if(this.owe>.1){this.on=false;this.lost++;this.wait=t-this.since>this.wait+4?1:Math.min(16,this.wait*2);this.since=t;this.till=t+this.wait}return use}};
 /* On Corin's iPhone the drive drops to twenty or so and stays there, with the page itself doing next to nothing, and stopping everything for a third of a second puts it back (19 to 59, Jan 2, 2027; fewer pixels only got 16 to 25). So when it's been slow for two seconds, the game takes that rest by itself. It's a short hitch in a drive that was already hitching.
    It checks whether that helped. If it didn't, the wait before the next one gets three times as long, and after two in a row it stops asking until the drive has run fast again, so a phone that's busy, or saving power, isn't left with a hitch every few seconds.
+   On that phone it only lasts about eighteen seconds. So once a rest has worked, the next ones come on a clock, every fifteen, before it can drop (Corin asked for that), or a few seconds early if the truck's standing still, where nobody sees it. A drop that gets in first still gets its own rest, after one slow second instead of two. Anything that never drops never gets any of this. Every five minutes or so the clock holds off to see if it's still needed, and stops if it isn't.
+   It also looks for the shortest rest that does the job (LENS, in seconds). Two in a row that hold, and it tries a shorter one. One that doesn't get it to the next rest is never tried again.
    beat comes twice a second. t is in seconds. dev/pace.mjs */
-const WAKE=App.wake={hold:0,slow:0,was:0,ran:0,wait:6,next:0,miss:0,tries:0,won:0,trial:null,at:0,
+const LENS=[.33,.22,.15,.1];
+const WAKE=App.wake={hold:0,slow:0,was:0,ran:0,wait:6,next:0,miss:0,tries:0,won:0,trial:null,at:0,k:0,most:3,good:0,clock:false,every:15,row:0,timed:0,
   resting(t){if(!this.hold)return false;if(App.mode==='drive'&&t<this.hold)return true;this.hold=0;return false},
-  beat(f,on,t){if(!on){this.slow=0;this.trial=null;return''}const q=this.trial;
-    if(q){if(++q.n>2)q.sum+=f;if(q.n<6)return'';const now=q.sum/4,win=now>=50||now>q.was*1.4;this.trial=null;if(win){this.won++;this.miss=0;this.wait=6}else{this.miss++;this.wait=Math.min(300,this.wait*3)}this.next=t+this.wait;q.now=now;this.last=q;return'done'}
-    if(f>52){if(++this.ran>7)this.miss=0}if(f>=45){this.slow=this.was=0;return''}this.slow++;this.was+=f;
-    if(this.slow<(this.ran>7?4:8)||t<this.next||this.miss>1)return'';this.trial={was:this.was/this.slow,n:0,sum:0};this.held=this.last?t-this.at:0;this.at=t;this.tries++;this.slow=this.was=this.ran=0;this.hold=(t+.33)*1e3;return'rest'}};
+  stop(t){this.held=t-this.at;this.at=t;this.slow=this.was=0;this.hold=(t+LENS[this.k])*1e3},
+  beat(f,on,t){if(!on){this.slow=0;this.trial=null;this.at=t;return''}const q=this.trial;
+    if(q){if(++q.n>2)q.sum+=f;if(q.n<6)return'';const now=q.sum/4,win=now>=50||now>q.was*1.4;this.trial=null;q.now=now;q.win=win;this.last=q;
+      if(!win&&this.k){this.most=--this.k;this.next=t;return'done'}
+      this.clock=win;if(win){this.won++;this.miss=0;this.wait=6}else{this.miss++;this.wait=Math.min(300,this.wait*3)}this.next=t+this.wait;return'done'}
+    if(f>52&&++this.ran>7)this.miss=0;const since=t-this.at;
+    if(f>=45){this.slow=this.was=0;if(!this.clock)return'';
+      if(this.row>=20){if(since>45){this.clock=false;this.row=0}return''}
+      if(since<this.every-(Math.abs(App.D?.v??9)<.5?4:0))return'';
+      if(++this.good>2){this.good=1;this.k=Math.min(this.k+1,this.most)}this.row++;this.timed++;this.stop(t);return''}
+    this.slow++;this.was+=f;if(this.slow<(this.won&&this.was<38*this.slow?2:this.ran>7?4:8)||t<this.next||this.miss>1)return'';
+    // it dropped with the clock running. Either the last rest was too short, or they have to come closer together
+    if(this.clock&&since<=this.every+1){if(this.k)this.most=--this.k;else this.every=Math.max(8,Math.round(since-2))}
+    this.trial={was:this.was/this.slow,n:0,sum:0,len:LENS[this.k]};this.tries++;this.ran=this.row=this.good=0;this.stop(t);return'rest'}};
 let fpsN=0,fpsT=0;App.fps=0;App.cost=[0,0];const tick=t=>{requestAnimationFrame(tick);if(App.frozen||busy||App.cover||Lab.resting(t)||WAKE.resting(t)){now=t;return}const raw=(t-now)/1e3;// half speed if you asked for it, and any time nobody's touching the garage. A phone that starts out hot gets slowed down that much sooner
   if(raw<.030&&App.mode!=='photo'&&(gfx.cap===30||App.mode!=='drive'&&App.mode!=='pause'&&(App.mode==='garage'?G.idle>2:t>25e3)))return;now=t;if(raw>.25&&raw<20&&App.mode==='drive')Lab.jotted('stopped for '+raw.toFixed(2)+' s');let dt=clamp(raw,.001,.05);if(App.mode==='drive'&&gfx.cap!==30)dt=PACE.take(dt,t/1e3);else PACE.rest();if(App.mode==='pause'&&nFrame++%12)return;const t0=performance.now();if(App.mode==='drive'&&!App.job?.over)App.step(dt);const t1=performance.now();App.draw(dt);const q=App.cost;q[0]+=(t1-t0-q[0])*.04;q[1]+=(performance.now()-t1-q[1])*.04;if(raw<1){fpsN++;fpsT+=raw;if(fpsT>.5){App.fps=fpsN/fpsT;if(gfx.fps&&App.mode==='drive')text('fps',Math.round(App.fps)+' fps');fpsN=fpsT=0;const on=App.mode==='drive',w=WAKE.beat(App.fps,on&&gfx.cap!==30&&Lab.hands_off(),performance.now()/1e3);if(w)Lab.rested(w,WAKE);Lab.beat(on)}}if(Lab.nums)Lab.frame(dt);if(Lab.pushing)Lab.push(t0)};App.resize=resize;
 Chart.wire();Camp.wire();Snap.wire();Trek.wire();Way.wire({pref});Coach.wire({pref});Book.wire({pref});Lab.wire({pref,say:t=>toast(t,'',2.6)});Acct.wire();Cloud.wire();App.drawMap=drawMap;App.mapped=()=>world.open_?drawMap($('bigmap').getContext('2d'),720,sim.ch.x[0],sim.ch.x[2],3600,true,{id:'page',ui:clamp(720/($('bigmap').clientWidth||420)/1.75,.8,1.5)}):drawMap($('bigmap').getContext('2d'),720,0,0,world.map==='yard'?150:world.size,true,{ui:clamp(720/($('bigmap').clientWidth||420)/1.75,.8,1.5)});Hands.wire({act,D,pref,say:t=>toast(t,'',2),driving:()=>App.mode==='drive',paused:()=>App.mode==='pause',resume:()=>App.pause(false)});
