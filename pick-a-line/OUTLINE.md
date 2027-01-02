@@ -565,6 +565,7 @@ Keeping it smooth when nothing's happening (Dec 30, Corin: "make all screens whi
 - `node dev/frame.mjs` frames, the same way
 - `node dev/bare.mjs` building a truck from a bare frame, the same way: 1,500 random ones on paper, one built by pressing things, and one paid for a piece at a time
 - `node dev/engine.mjs` engines you build, as numbers. `node dev/room.mjs` the engine room on a pretend phone, dyno and recording included
+- `node dev/murk.mjs` what it looks like under the water, from outside and from the seat, and that it's all off when you're dry. Under a minute
 - `node dev/deep.mjs` stuck in deep water, and the way out of it: driving, on foot, in open country and on a job. About half a minute with `dev/quick.mjs`
 - `node dev/smoke.mjs` engines that breathe, stall and get hurt, and what comes out the back: how black every diesel gets, that every truck's smoke starts at the end of a real pipe, that it doesn't flicker, and that it never costs more than it's allowed to. `ONLY=paper` for just the numbers
 - `node dev/pipes.mjs check` every pipe on 503 engines, about a minute: every layout with every header and every kind of boost, the rest picked at random. It lists pipes that go through each other or the engine, stop short, kink, stick out in front of the cut or touch the floor. About ten engines still come up, a few millimeters each or on sizes nobody builds. `node dev/pipes.mjs look OUT.jpg '{"d":"Jeep 4.0","v":"f34l"}'` takes a picture of one
