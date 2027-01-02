@@ -448,7 +448,7 @@ A play tester asked for large open world maps for free roam. Open country is the
 
 **Memory.** It can't pile up, because there's a most for everything: nine sheets, 330 squares of ground, 150 lots of trees, 90 squares of map. Carried three miles in a straight line at 45 with no browser (`ONLY=far node dev/open.mjs`), the land, the picture of it and what the second thread keeps came to 256 MB at the highest and 208 at the end. It goes up and down as sheets come and go. An old big map measured the same way is about 130.
 
-**Pipes and stumps.** A sheet's worth is one mesh (`many`), and only the ones within reach get drawn (`few`, frontier.js). Before that, standing by one culvert drew every culvert on the sheet, a quarter of everything in the picture. `node dev/few.mjs`.
+**Out of the picture.** A sheet's worth of pipes or stumps is one mesh (`many`), and only the ones within reach and in view get drawn (`few`, frontier.js). Anything within sixty metres stays whichever way you look, because its shadow could be in front of you. Trees on every map get asked as a pole with boughs on it (`sees`, trail.js), not as a ball as wide as the tree is tall, which used to let in most of the ones beside and behind you. Their shadows come off a separate set, so turning one away never takes its shadow. `node dev/few.mjs`.
 
 **Rough edges.** Past a kilometre only lakes are painted, not rivers. Where one road switches back close above itself the bank between can have a step in it of up to 4 or 5 m, same as on the other big maps. The windmill's fan doesn't turn.
 
