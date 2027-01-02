@@ -88,7 +88,7 @@ const Foot={on:false,p:[0,0,0],yaw:0,pitch:0,hands:null,why:'',tall:1.66,r:.26,v
     // thumbs, keys and a controller all come to the same thing: how hard ahead, how hard to the left, and where you're looking
     const k=q=>this.keys.has(q),run=k('ShiftLeft')||k('ShiftRight'),sw=Hands.opt.swap?-1:1;
     let mz=((k('KeyW')||k('ArrowUp')?1:0)-(k('KeyS')||k('ArrowDown')?1:0))*(run?1:.66)-this.stick[1]+(Hands.feet.go-Hands.feet.stop)-Pad.y,mx=((k('KeyA')?1:0)-(k('KeyD')?1:0))*(run?1:.66)-this.stick[0]-Pad.x;
-    this.yaw+=((k('ArrowLeft')?1:0)-(k('ArrowRight')?1:0)-Pad.rx*1.25)*1.9*dt;this.pitch=clamp(this.pitch-Pad.ry*(Pad.opt.flip?-1:1)*1.7*dt,-1.45,1.45);
+    this.yaw+=((k('ArrowLeft')?1:0)-(k('ArrowRight')?1:0)-Pad.rx*1.25+(Phone.on?Hands.wheel:0))*1.9*dt;this.pitch=clamp(this.pitch-Pad.ry*(Pad.opt.flip?-1:1)*1.7*dt,-1.45,1.45);
     {const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}}
     if(this.lead){if(this.lead(dt,mz,mx)===false)this.lead=null;else{mx=mz=0;this.v[0]=this.v[1]=0}}
     // how fast: an easy jog flat out. Slower backing up, loaded, climbing, wading, or in snow
