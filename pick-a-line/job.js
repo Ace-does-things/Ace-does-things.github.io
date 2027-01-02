@@ -80,7 +80,8 @@ class Job{
   // which ear it's in
   pan_(p){const R=this.sim.ch.R,dx=p.x-this.x[0],dz=p.z-this.x[2],d=Math.hypot(dx,dz)||1;return clamp(-(dx*R[8]-dz*R[2])/d,-1,1)*.7}
   // a culvert plugs, the creek goes over the top and takes the road with it
-  blowout(h){const r=this.W.roads[h.r],deep=clamp((h.h-(h.y??h.h-1.2))*.92,.85,1.55),g=this.W.harm(r,{t:'gully',s:h.s,a:deep,b:1.75+.35*(h.w||.3),k:0});this.T.redo(h.x,h.z,10);return g}
+  // far: and it's cut the creek down on both sides of the road, too deep to just drive around the hole
+  blowout(h,far){if(far&&h.c)this.T.gouge(h.x,h.z,far);const r=this.W.roads[h.r],deep=clamp((h.h-(h.y??h.h-1.2))*.92,.85,1.55),g=this.W.harm(r,{t:'gully',s:h.s,a:deep,b:1.75+.35*(h.w||.3),k:0});this.T.redo(h.x,h.z,10);return g}
   sign(h,text){this.T.board(h.x-h.ux*(h.l+5)+h.uz*4.2,h.z-h.uz*(h.l+5)-h.ux*4.2,Math.atan2(h.ux,h.uz),text)}
   // the line Walt cut: notches on the trees along it, and a brass cap somewhere with a view
   oldLine(r,cap){const p={pts:r.pts,len:r.len,road:r};p.top=r.pts.reduce((a,b)=>Math.hypot(b.x-cap[0],b.z-cap[1])<Math.hypot(a.x-cap[0],a.z-cap[1])?b:a);this.T.bareTrees(t=>{const d=Math.hypot(t.x-p.top.x,t.z-p.top.z);return d<34+16*((t.tone*7)%1)},p.top.x,p.top.z,52);this.T.blaze(p);this.T.cap(p.top.x,p.top.z);return p}

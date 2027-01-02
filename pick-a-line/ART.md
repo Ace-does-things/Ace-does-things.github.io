@@ -106,10 +106,10 @@ It should not look like *Over the Hill*: no bright cyan skies, no oversized blac
 ## Light in the air
 
 - The reason to be out there at six in the morning. Pick Sunrise and the sun really comes up: it starts behind the ridge, gets over it in a minute or two, and it's full morning about seven minutes later. The fog lies in the low ground and burns off as it goes (`sunup.js`).
-- Low fog sits at the bottom of whatever valley you're in, so climb and you come out on top of it. Some clear mornings have it and most don't, and nothing tells you ahead of time.
+- Low fog sits at the bottom of whatever valley you're in, so climb and you come out on top of it. Clear mornings have it nearly everywhere, and how much is different every day, so some are a wisp and some are socked in. Dry desert gets a thin one about one morning in five (`Sunup.mist`).
 - Rays follow the real skyline, shafts come down where the real shadows leave a gap, and a sun shower puts a rainbow across from the sun. Dust, exhaust and campfire smoke light up where the sun gets to them, and dust hangs around longer when the sun's low.
 - All of it's strongest with the sun low and there's next to nothing at noon. If it's there all the time it's not worth stopping for.
-- On a camping trip about every other clear morning has the fog, burned off by noon (`Trek.misty`).
+- Camping trips go by the same rule, burned off by noon (`Trek.misty`).
 - One thing out there never goes by luck. Every world of open country has one peak with a lookout on it above a sea of clouds (`billow.js`, `lookout.js`), and however you sleep there you wake up as the sun comes over them, with a clear sky and nothing on the screen for the first few seconds.
 - The clouds are lit by the same sun as everything else: lavender in the troughs, gold where they face it, and other hilltops stand out of them like islands. From below they're an overcast that lifts as you drive up, and there's a minute of fog going through.
 - A job keeps the hour it was written for. Only free roam gets the moving sun.

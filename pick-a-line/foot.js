@@ -104,7 +104,7 @@ const Foot={on:false,p:[0,0,0],yaw:0,pitch:0,hands:null,why:'',tall:1.66,r:.26,v
     this.gy=this.under(p[0],p[2],p[1]-.6);this.low+=(this.duck-this.low)*(1-Math.exp(-dt*7));{const y=this.gy+this.tall-this.low,d=y-p[1];p[1]+=Math.abs(d)>2.5?d:d*(1-Math.exp(-dt*(d<0?12:10)))}
     App.eyes[0]=p[0];App.eyes[1]=this.gy;App.eyes[2]=p[2];
     this.truck(dt);this.pick(dt);this.ears(true);
-    if(W.big&&App.run&&!(App.run.time<this.scan)){this.scan=App.run.time+.5;for(const[what,r]of App.trail.paper.look(p[0],p[2]))if(what!=='Ford'&&what!=='Bridge')App.tip(`${what} on ${r.no}. It’s on your map now.`)}},
+    if(W.big&&App.run&&!(App.run.time<this.scan)){this.scan=App.run.time+.5;for(const[what,r]of App.trail.paper.look(p[0],p[2]))if(what!=='Ford'&&what!=='Bridge')App.tip(`${what} on ${r.name||r.no}. It’s on your map now.`)}},
   /* the truck while you're away from it. Close by it's all still worked out, 960 times a second. Out past where the ground under it is kept sharp,
      it sleeps where it sat, and the ground comes back under it before it wakes up */
   truck(dt){const S=App.sim,W=App.world,x=S.ch.x,p=this.p,c=Hands.ctl,A=this.A_??=[0,0,0],B=this.B_??=[0,0,0],sp=Math.hypot(S.ch.v[0],S.ch.v[1],S.ch.v[2]),d=Math.hypot(x[0]-p[0],x[2]-p[2]);this.far=Math.max(this.far,d);

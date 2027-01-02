@@ -222,6 +222,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/joined.mjs` | Every truck and every trailer, drawn as one shape (joined.js) and drawn in pieces, laid on top of each other. They have to come out the same. |
 | `dev/keep.mjs` | close the game in the middle of a job, open it again, and see if anything's different. The robot plays each job once and keeps copies of the save along the way. |
 | `dev/lab.mjs` | the dev screen: the lock, every button on every page of it, and that your own save comes back. node dev/lab.mjs [DIR] |
+| `dev/lakes.mjs` | a creek that runs into a lake should quit being a creek: no creek water drawn on top of the lake or under it, nothing pushing on a truck, and the water coming right up to the shore before it stops. |
 | `dev/lamps.mjs` | the light switches in Truck setup: night, day, out of the truck, a job, a camping trip, broken lamps, and nothing for the chip to redo. |
 | `dev/land.mjs` | node dev/land.mjs OUT.png "maporseedorhour" "js" ... out in the real country with a camera that goes anywhere. Each js gives back {x,z,yaw,r,pitch,h}: look at that spot from r meters away. |
 | `dev/layers.mjs` | What the browser stacks up to make the screen while you drive. |
@@ -242,7 +243,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/odd.mjs` | sends the robot out on odd jobs, the way they'd come up on the board. |
 | `dev/onoff.mjs` | If it weighs something, it's on the truck. |
 | `dev/open.mjs` | Open country: does it all fit together, and does it hold up when you drive it? Only the last part needs a browser. For the rest, a page and a graphics chip that aren't there stand in (fake.mjs). |
-| `dev/pace.mjs` | The clock in the drive loop (PACE, game.js), against pretend phones. A frame costs so much however long it covers, and so much for every moment it does cover, and the screen turns over sixty times a second. And when the game stops for a third of a second by itself to get a slow phone going again, and when it doesn't (`WAKE`). |
+| `dev/pace.mjs` | The clock in the drive loop (PACE, game.js), against pretend phones. A frame costs so much however long it covers, and so much for every moment it does cover, and the screen turns over sixty times a second. |
 | `dev/pad.mjs` | can you play the whole game with a controller? Xbox on a phone, PlayStation on an SE 2, Switch on a computer, all pretend. About a minute. node dev/pad.mjs [DIR] ONLY=campfire for one part of it |
 | `dev/paint.mjs` | The shortcuts in the ground's paint. Skipping work is only free if nobody can see it, so this paints the same spot with them and without them and holds the two pictures together, dot for dot. |
 | `dev/phone.mjs` | driving the computer's game with a phone: the code, connecting, pedals, steering, tilt, the winch, menus, losing the phone and getting it back, and rubbish coming down the line. |
@@ -296,6 +297,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/update.mjs` | Check for update, in settings: up to date, couldn't check, and a new one that comes down and goes in. Works on a throwaway copy. node dev/update.mjs [folder for pictures] |
 | `dev/voices.mjs` | do people talk when they should? node dev/voices.mjs The website copy on a pretend iPhone: the opening scene, a job's radio, pausing, a missing clip and no signal |
 | `dev/wall.mjs` | node dev/wall.mjs draws all forty 1986 sheets small, the way they look before anybody's been out there, onto one picture for the wall in June's office: pics/wall.webp Eight across and five down, in order. |
+| `dev/washout.mjs` | Plugged, the washout at the end: is it really in the way? |
 | `dev/water.mjs` | deep water, checked against people who put real trucks in it: what floats, what the current does, how long it takes to fill, what stops a motor. |
 | `dev/weak.mjs` | what gives out first, on every bench but the motor's (dev/room.mjs has that one): does the line say it, does the tag point at it, does the right part light up, does pressing it take you where it says, and does… |
 | `dev/which.mjs` | which truck you take on a job: the last one, another one, one you change first, or a new one. node dev/which.mjs [DIR] |

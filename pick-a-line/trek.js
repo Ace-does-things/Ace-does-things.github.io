@@ -28,9 +28,9 @@ const Trek={
   // where the sun is, or the moon. The one hands over to the other when there's next to no light from either
   UP:5.4,DOWN:20.4,
   sun(h=this.h){if(h>=this.UP&&h<this.DOWN)return[Math.max(3,50*Math.sin(PI*clamp((h-6.1)/13.7,0,1))),60+160*(h-6.1)/13.7];const k=((h-this.DOWN+24)%24)/(this.UP+24-this.DOWN);return[20+24*Math.sin(PI*k),110+130*k]},
-  // about every other clear morning there's fog in the bottoms when you get up, and it burns off by noon (sunup.js)
-  misty(h=this.h){const s=this.s;/* up above the clouds it's the clouds you came for */if(Billow.k>.3)return false;return s.sky==='clear'&&h>4.9&&h<12&&h2(this.day,s.word.length*7+s.to.x*.01|0,91)<.55},
-  look(h=this.h){const f=this.misty(h),K=this.KEYS;let i=0;while(i<K.length-2&&K[i+1][0]<=h)i++;const[a,A]=K[i],[b,B]=K[i+1],t=smooth(0,1,(h-a)/(b-a)),sky=k=>k+'.'+(f&&/dawn|morning/.test(k)?'mist':this.s.sky),P=lookOf('open',sky(A)),Q=lookOf('open',sky(B));
+  // clear mornings there's fog in the bottoms when you get up, and it burns off by noon. How much of it, 0 to 1, goes by the day and by where you woke up (Sunup.mist)
+  misty(h=this.h){const s=this.s;/* up above the clouds it's the clouds you came for */if(Billow.k>.3)return 0;if(s.sky!=='clear'||h<=4.9||h>=12||!App.world)return 0;const k=s.word+s.to.x+'|'+this.day;if(this.fogs?.k!==k){const p=App.sim?.ch.x||[s.to.x,0,s.to.z];this.fogs={k,a:Sunup.mist(App.world,p[0],p[2],h2(this.day,s.word.length*7+s.to.x*.01|0,91))}}return this.fogs.a},
+  look(h=this.h){const f=this.misty(h),K=this.KEYS;let i=0;while(i<K.length-2&&K[i+1][0]<=h)i++;const[a,A]=K[i],[b,B]=K[i+1],t=smooth(0,1,(h-a)/(b-a)),sky=k=>f&&/dawn|morning/.test(k)?Sunup.foggy('open',k,f):lookOf('open',k+'.'+this.s.sky),P=sky(A),Q=sky(B);
     for(const k of['sun','over','under','top','mid','haze','glow','cl','cd'])P[k]=blend(P[k],Q[k],t);for(const k of['key','fill','ev','dens','fall','cover'])P[k]=lerp(P[k],Q[k],t);
     P.key*=smooth(.05,.8,Math.abs(h-this.UP))*smooth(.05,.8,Math.abs(h-this.DOWN));return P},
   // the whole picture, set to what time it is. turn: move the shadows too

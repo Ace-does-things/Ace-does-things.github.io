@@ -296,7 +296,7 @@ const measure=dt=>{const ch=sim.ch,R=ch.R,x=ch.x,P=sim.P,A=sim.all,v=ch.v[0]*R[2
   if(down>=n-1&&up>.35){s[0]+=(pit-s[0])*e;s[1]+=(rol-s[1])*e;if(v>.06)run.climb=Math.max(run.climb,s[0]);run.side=Math.max(run.side,Math.abs(s[1]));run.top=Math.max(run.top,Math.abs(v)*MPH)}
   for(const a of A.axles)if(a.w.every(w=>w.air<.03)&&up>.5)run.flex=Math.max(run.flex,sim.flexed(a)/IN);
   if(world.map==='yard'&&P.axles.length>1){const w=sim.axles[0].w.find(w=>w.c[0]>-29.3&&w.c[0]<-27.7&&w.c[2]>-22&&w.c[2]<-14.8);if(w&&down===n){const q=(w.c[2]+22)/Math.cos(20*DEG)/P.span*1000;if(q>run.rti){run.rti=q}}}
-  if(world.big&&!(run.time<D.look)){D.look=run.time+.6;const p=trail.paper;for(const[what,r]of p.look(x[0],x[2]))if(what!=='Ford'&&what!=='Bridge')toast(`${what} on ${r.no}. It’s on your map now.`);const q=world.roadHere(x[0],x[2]);D.road=q&&q[0]<ROADS[q[4].kind].w+2.5?q[4]:null;run.mapped=Math.round(p.done*1000)/10}if(world.open_)Roam.tick(dt);
+  if(world.big&&!(run.time<D.look)){D.look=run.time+.6;const p=trail.paper;for(const[what,r]of p.look(x[0],x[2]))if(what!=='Ford'&&what!=='Bridge')toast(`${what} on ${r.name||r.no}. It’s on your map now.`);const q=world.roadHere(x[0],x[2]);D.road=q&&q[0]<ROADS[q[4].kind].w+2.5?q[4]:null;run.mapped=Math.round(p.done*1000)/10}if(world.open_)Roam.tick(dt);
   Feats.tick(dt,down,up);
   // the line you drove
   const L0=D.lineAt,gap=(world.big?5:1.2)*(D.thin||1),most=world.big?3200:1600;if(!L0||Math.hypot(x[0]-L0[0],x[2]-L0[1])>gap){if(L0)D.dist+=Math.hypot(x[0]-L0[0],x[2]-L0[1]);D.lineAt=[x[0],x[2]];if(run.line.length<most)run.line.push(+x[0].toFixed(1),+x[2].toFixed(1));else if(world.open_){/* a long day. Keep every other bend and go on */run.line=run.line.filter((v,i)=>i%4<2);D.thin=(D.thin||1)*2}}
