@@ -15,7 +15,7 @@ const ICON={
   hook:'<path d="M12 3.5v7.2a4.6 4.6 0 1 1-4.6 4.6"/><path d="M9.2 3.5h5.6"/>',
   in:'<path d="M12 4v10.5M7.2 10l4.8 4.8L16.8 10M5 20h14"/>',out:'<path d="M12 15.5V5M7.2 9.5L12 4.7l4.8 4.8M5 20h14"/>',
   lever:'<path d="M6 20.5h12M9.6 20.5L7.6 7.4M14.4 20.5l2-13.1"/><circle cx="7.3" cy="5.2" r="2.1"/><circle cx="16.7" cy="5.2" r="2.1"/>',
-  hitch:'<circle cx="12" cy="7.4" r="3.4"/><path d="M12 10.8v3.4M7 14.2h10M5 20h14M12 14.2V20"/>',
+  garage:'<path d="M3.5 20V9.4L12 4l8.5 5.4V20"/><path d="M7 20v-7.6h10V20M7 15h10M7 17.5h10"/>',hitch:'<circle cx="12" cy="7.4" r="3.4"/><path d="M12 10.8v3.4M7 14.2h10M5 20h14M12 14.2V20"/>',
   camera:'<path d="M4 8.5h3.2L9 5.8h6l1.8 2.7H20v10H4z"/><circle cx="12" cy="13.2" r="3.2"/>',
   drone:'<circle cx="5.6" cy="6.4" r="2.7"/><circle cx="18.4" cy="6.4" r="2.7"/><circle cx="5.6" cy="17.6" r="2.7"/><circle cx="18.4" cy="17.6" r="2.7"/><path d="M7.6 8.4l2.6 2.4M16.4 8.4l-2.6 2.4M7.6 15.6l2.6-2.4M16.4 15.6l-2.6-2.4"/><rect x="9.6" y="9.8" width="4.8" height="4.4" rx=".6"/>',
   drop:'<path d="M12 3.2c3.6 4.3 6 7.4 6 10.6a6 6 0 0 1-12 0c0-3.2 2.4-6.3 6-10.6z"/><path d="M9.2 14.2a2.9 2.9 0 0 0 2.6 2.7"/>',
@@ -113,6 +113,9 @@ const Hands={
   reelDown(d){this.off=this.latched&&this.latch===d;this.latched=false;this.latch=this.off?0:d;this.reelT=performance.now();this.sync()},
   reelUp(d){if(this.reelT==null)return;const tap=performance.now()-this.reelT<300;this.reelT=null;if(!this.off&&this.latch===d){if(tap)this.latched=true;else this.latch=0}this.off=false;this.sync()},
 
+  // pulled up to the shop in the test yard, and about stopped
+  atShop(){const s=this.sim,g=s.world.shop;if(!g||App.job)return false;const[x,,z]=s.ch.x,v=s.ch.v;return Math.hypot(v[0],v[2])<2.5&&Math.hypot(x-clamp(x,g.x0,g.x1),z-clamp(z,g.z0,g.z1))<8},
+
   /* ---------- buttons ---------- */
   items(){const A=this.act,s=this.sim,u=s.units[0].u,half=f=>s.axles.filter(a=>a.a.diff==='selectable'&&(a.a.z>0)===f),on=f=>half(f).every(a=>a.locked),r=half(false).length,f=half(true).length;return[
     {side:'r',cta:1,icon:'wrench',name:()=>'Fix it',key:'B',show:()=>!App.job&&(s.dead||s.damp_||s.units.some(u=>u.bent||u.lost)||s.all.wheels.some(w=>w.broke||w.flat||w.bent)||s.all.axles.some(a=>a.strip||a.sag||a.cut)||s.bow>.12||s.cool<.9),tap:A.fix},
@@ -120,6 +123,7 @@ const Hands={
     {side:'r',cta:()=>App.job?.handy&&!App.job.hand_,icon:'boot',name:()=>'Get out',key:'H',show:()=>App.job&&(this.held||this.D.swamped)&&!App.walking&&!App.job.busy&&(this.D.dist>12||App.job.handy),tap:()=>App.job.out()},
     {side:'r',cta:1,icon:'cab',name:()=>'Bring it back',short:'Land it',key:'H',show:()=>!!App.flight,tap:()=>App.land()},
     {side:'r',icon:'cab',name:()=>'Put the truck here',short:'Put it here',key:'N',show:()=>!!App.flight?.free,tap:()=>Lab.dropIn()},
+    {side:'r',cta:1,icon:'garage',name:()=>Career.trying?Career.homeward:'Back to the garage',short:Career.trying?undefined:'Garage',key:'Enter',show:()=>this.atShop(),tap:()=>App.leave()},
     {side:'r',icon:'drone',name:()=>'Send up the drone',short:'Drone',key:'U',show:()=>!App.job&&s.world.big&&this.held&&!App.walking&&!App.flight&&!this.byHand&&!s.winch.on,tap:()=>App.fly()},
     {side:'r',icon:'boot',name:()=>'Get out',key:'H',show:()=>!App.job&&this.held&&!App.walking&&!App.flight&&!this.byHand,tap:()=>App.walk(true)},
     {side:'r',cta:1,icon:'hitch',name:()=>'Hook up',key:'J',show:()=>s.cart&&!s.ball.on&&this.D.near,tap:A.hitch},
@@ -196,7 +200,7 @@ const Hands={
     feet.addEventListener('pointerdown',e=>{grab(feet,e);const f={q:which(e.clientX),y:e.clientY};on.set(e.pointerId,f);if(f.q==='stop')this.again=true;this.tick();work(e,f)});feet.addEventListener('pointermove',e=>{const f=on.get(e.pointerId);if(f)work(e,f)});ends(feet,e=>{const f=on.get(e.pointerId);if(f){on.delete(e.pointerId);free(f.q)}});
     this.drop=()=>{hid=null;this.gripped=false;this.rim=0;rim.classList.remove('on');on.clear();pad.classList.remove('on');pad.style.transform=knob.style.transform='';show('go');show('stop')};
     // keys: everything within a finger's reach of W A S D. The older keys still work
-    const A=this.act,air=d=>App.job?this.say('Park and get out to change the tires.'):A.air(d),K={Enter:()=>{const h=App.job?.hand_;if(h&&this.held)App.job.do_(h)},KeyR:A.reverse,KeyE:A.up,KeyQ:A.down,KeyT:A.range,KeyY:A.drive,Digit1:A.rear,Digit2:A.front,Digit3:()=>air(-1),Digit4:()=>air(1),BracketLeft:()=>air(-1),BracketRight:()=>air(1),KeyC:A.view,KeyZ:A.steer,KeyF:A.hook,KeyB:A.fix,KeyH:()=>App.job?A.fix():this.held&&App.walk(true),KeyJ:A.hitch,Backquote:()=>Lab.on&&Lab.show(),KeyN:()=>App.flight?.free&&Lab.dropIn(),KeyX:A.recover,Backspace:A.recover,KeyO:()=>this.tray(),Escape:()=>$('tray').hidden?A.menu():this.tray(false),KeyP:A.menu,KeyM:A.menu,Tab:A.ahead},reel={KeyG:1,KeyV:-1};
+    const A=this.act,air=d=>App.job?this.say('Park and get out to change the tires.'):A.air(d),K={Enter:()=>{const h=App.job?.hand_;if(h&&this.held)App.job.do_(h);else if(this.atShop()&&!App.walking)App.leave()},KeyR:A.reverse,KeyE:A.up,KeyQ:A.down,KeyT:A.range,KeyY:A.drive,Digit1:A.rear,Digit2:A.front,Digit3:()=>air(-1),Digit4:()=>air(1),BracketLeft:()=>air(-1),BracketRight:()=>air(1),KeyC:A.view,KeyZ:A.steer,KeyF:A.hook,KeyB:A.fix,KeyH:()=>App.job?A.fix():this.held&&App.walk(true),KeyJ:A.hitch,Backquote:()=>Lab.on&&Lab.show(),KeyN:()=>App.flight?.free&&Lab.dropIn(),KeyX:A.recover,Backspace:A.recover,KeyO:()=>this.tray(),Escape:()=>$('tray').hidden?A.menu():this.tray(false),KeyP:A.menu,KeyM:A.menu,Tab:A.ahead},reel={KeyG:1,KeyV:-1};
     addEventListener('keydown',e=>{if(this.paused()){if(/^(Escape|KeyP|KeyM)$/.test(e.code)&&!e.repeat){e.preventDefault();this.resume()}return}if(!this.driving()||e.target.matches?.('input,textarea,select')||e.metaKey||e.ctrlKey||e.altKey)return;const hold=/^(Key[WASDL]|Arrow\w+|Space|Shift\w+)$/.test(e.code),r=reel[e.code];if(!hold&&!r&&!K[e.code])return;if(e.code==='Tab'&&!$('tray').hidden)return;e.preventDefault();this.use(false);if(hold)this.keys.add(e.code);if(e.repeat)return;if(e.code==='KeyS'||e.code==='ArrowDown')this.again=true;if(r){if(this.sim.winch.on)this.reelDown(r)}else K[e.code]?.()});
     addEventListener('keyup',e=>{this.keys.delete(e.code);if(reel[e.code])this.reelUp(reel[e.code])});addEventListener('blur',()=>this.release());this.layout()}
 };

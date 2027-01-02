@@ -74,13 +74,17 @@ const O={on:true,G,trail:null,L:null,line:new Float32Array(S_),next:0,power:0,ri
   /* ---------- the sun coming up ----------
      Only when you're out on your own. A job's hour is the hour it says. */
   mine(){return App.mode&&!App.job&&!Career.trying&&!(typeof Trek!=='undefined'&&Trek.on)},
+  // how much fog there is on a clear morning at a spot: 0 is none, 1 is all of it. Nearly everywhere gets some, and it's never the same two days running. Out in the desert it's one morning in five, and thin. r: the day's roll
+  mist(w,x,z,r){if(w.map==='yard'||r>=1)return 0;const A=w.atlas;let dry=w.map==='red'?1:0;if(A){A.clim(x,z);dry=smooth(.35,.65,A.cr)}const a=lerp(1-.55*r,r<.2?.4:0,dry);return a>.08?a:0},
+  // what the light's like with that much of it
+  foggy(kind,hour,a){const N=lookOf(kind,hour+'.mist');if(a>=1)return N;const P=lookOf(kind,hour+'.clear');for(const k of['sun','over','under','top','mid','haze','glow','cl','cd'])N[k]=blend(P[k],N[k],a);for(const k of['key','fill','ev','dens','fall','cover'])N[k]=lerp(P[k],N[k],a);return N},
   begin(tr,c,first){const L=tr.L;this.rise=null;if(!this.mine()||L.hour!=='dawn'&&!(first&&L.hour==='morning'))return;
-    // now and then you head out on a clear morning and there's fog lying in the bottoms. Nothing says so ahead of time
-    const luck=first&&L.sky==='clear'&&L.map!=='yard'&&(this.luck??Math.random())<(L.hour==='dawn'?.5:.25);if(L.hour==='morning'&&!luck)return;
-    const s=this.rise={sky:luck?'mist':L.sky,el:L.el,az:L.az,put:0,turn:0,hour:L.hour};if(luck){const N=lookOf(tr.kind,L.hour+'.mist');for(const k of['sky','dens','fall','wet'])L[k]=N[k]}
+    // head out on a clear morning and there's fog lying in the bottoms. Pick Clear once you're out there and you get clear
+    const p=App.sim?.ch.x||tr.mid||[0,0,0],luck=first&&L.sky==='clear'?this.mist(tr.w,p[0],p[2],this.luck??Math.random()):0;if(L.hour==='morning'&&!luck)return;
+    const s=this.rise={sky:luck?'mist':L.sky,mist:luck||1,el:L.el,az:L.az,put:0,turn:0,hour:L.hour};if(luck){const N=this.foggy(tr.kind,L.hour,luck);for(const k of['sky','dens','fall','wet'])L[k]=N[k]}
     if(L.hour==='dawn'){this.survey(tr,c,S_);s.el=clamp(this.line[32]-2.6,1.4,11)}this.put(tr,true);s.baked=[L.el,L.az];this.bake(tr)},
   // everything that has to know where the sun is and what color it's gotten to
-  put(tr,turn){const s=this.rise,L=tr.L,A=lookOf(tr.kind,s.hour+'.'+s.sky),B=lookOf(tr.kind,'morning.'+s.sky),t=smooth(7,23,s.el),low=1-smooth(1,8,s.el),D=tr.sky.children[0]?.material.uniforms,hc=(u,h)=>u.value.set(...hexy(h)),wet=AIR[80],white=AIR[81];
+  put(tr,turn){const s=this.rise,L=tr.L,look=h=>s.sky==='mist'?this.foggy(tr.kind,h,s.mist):lookOf(tr.kind,h+'.'+s.sky),A=look(s.hour),B=look('morning'),t=smooth(7,23,s.el),low=1-smooth(1,8,s.el),D=tr.sky.children[0]?.material.uniforms,hc=(u,h)=>u.value.set(...hexy(h)),wet=AIR[80],white=AIR[81];
     for(const k of['sun','over','under','top','mid','haze','glow','cl','cd'])L[k]=blend(A[k],B[k],t);for(const k of['key','fill','ev','dens','fall','cover'])L[k]=lerp(A[k],B[k],t);L.sun=blend(L.sun,'#ff9a5e',.5*low);L.key*=1-.3*low;L.fill*=1-.16*low;
     // it burns off
     s.off=s.sky==='mist'?smooth(13,30,s.el):0;if(s.sky==='mist')L.dens*=1-.80*s.off;if(turn){L.el=s.el;L.az=s.az}tr.breathe();AIR[80]=wet;AIR[81]=white;this.hue=L.haze;

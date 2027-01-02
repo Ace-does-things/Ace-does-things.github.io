@@ -33,8 +33,8 @@ class Drain{
     for(let j=Math.ceil((Z-r)*8);j<=(Z+r)*8;j++)for(let i=Math.ceil((X-r)*8);i<=(X+r)*8;i++){const x=i/8,z=j/8,[n,t]=Drain.nt(M,x,z),g=this.base(x,z),rough=.05*(h_(i>>1,j>>1)-.5)+.03*(h_(i,j)-.5);let y0=g,y1=g;
       // where the water's sitting, if there wasn't a creek there already
       const fade=wet?1:(1-smooth(1.3,2.5,n))*(1-smooth(2.5,3.3,Math.abs(t)));if(!wet&&n>-.4){const bowl=this.high-.30+.42*(t/2)**2+1*Math.max(0,Math.abs(n-.6)-.5)+rough;if(bowl<g)y0=y1=g-(g-bowl)*fade}
-      // silt and sticks, packed in front of the pipe
-      const silt=M.inv+(top-.10-M.inv)*(1-smooth(.5,1.9,n))*(1-smooth(.75,1.7,Math.abs(t)))+rough;if(n>-.5&&silt>y0)y0=silt;
+      // silt and sticks, packed in front of the pipe. Where the water can't back up very high it can't bury the pipe either
+      const silt=M.inv+((wet?top-.10:Math.min(top-.10,this.high-.20))-M.inv)*(1-smooth(.5,1.9,n))*(1-smooth(.75,1.7,Math.abs(t)))+rough;if(n>-.5&&silt>y0)y0=silt;
       // and what it looks like once somebody's been in there with a shovel
       const half=.46+.10*Math.max(0,n),cut=M.inv-.02+Math.max(0,-n-.05)*1.9+(wet?Math.max(0,n-2.5)*.55:Math.max(0,n-.9)*1.2)+Math.max(0,Math.abs(t)-half)*(.95+2*Math.abs(rough))+rough*.6;y1=Math.min(y0,g-(g-cut)*fade);if(n<-.75)y1=y0;/* the land under a hole only tucks down so far (TUCK, ruts.js) */y0=Math.max(y0,g-1.05);y1=Math.max(y1,g-1.05);
       // it all goes in a pile on each side

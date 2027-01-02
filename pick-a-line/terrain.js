@@ -318,6 +318,8 @@ class World{
        and whoever doesn't make it across ends up on the bar at the bottom end. You drive these across the yard instead of up it, so the signs are around on that side. x: the middle of it */
     const r=this.race={x0:27,x1:47,z0:30,z1:69,x:37},deep=(x,z)=>{const t=(z-36.75)/7.5,i=Math.floor(t),p=1-smooth(1,2.2,Math.abs(x-r.x));return z<33?lerp(lerp(-11,9,p),12,(z-30)/3):z>62.5?lerp(48,lerp(-12,9,p),(z-62.5)/6.5):12+12*clamp(i+smooth(.25,.75,t-i),0,3)},bed=(x,z)=>Math.min(0,-.28-deep(x,z)*IN+Math.max(0,Math.abs(x-r.x)-2.5)*.27+.05*this.n(x*.8,z*.8));
     for(let i=0;i<4;i++){const z0=33+i*7.5,n=`Running water, ${12+i*12} inches`;box(n,r.x0,r.x1,i?z0:r.z0,i<3?z0+7.5:r.z1,bed,GRAVEL);B[B.length-1].sign=[r.x0-1,z0+1.5,Math.PI/2,.36,1.3]}
+    // where the shop goes (yard.js). Pull up to it and there's a button to go back in (controls.js)
+    this.shop={x0:3,x1:15,z0:54.5,z1:62.5};
     // that's all the water there is. Anything else that gets dug that far down is just a hole
     this.isWater=(x,z)=>(x>-21&&x<-8&&z>-53&&z<-37||x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1)&&World.prototype.isWater.call(this,x,z);
     // two places to get stuck on purpose. The mud's a foot deep where you drive in and better than two at the far end, and softer the farther you go. The muskeg holds you up until it doesn't
