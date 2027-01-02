@@ -60,6 +60,7 @@ A test opens a real browser with no graphics chip, and that's slow. Three at onc
 | Anything that draws | `fast`, which holds every quality level to a budget |
 | The loading picture (`reel.js`) | `reel`, `start` |
 | The graphics menu, or what a quality level changes | `quality`, and `fast` |
+| Two trucks, or playing with a friend (`meet.js`, `mates.js`, `link.js`) | `meet` (the hitting, and staying in step with a delay, on paper), `mates` (two pretend devices, crashing). When `physics.js` changes, `meet` too |
 | Music and sounds | `score`, `songs` (what gets downloaded and when), `tape`, `grit`, `voices` |
 
 Looking at things: `dev/shot.mjs` for any screen, `dev/studio.mjs` for a truck, `dev/prop.mjs` for one object by itself, `dev/land.mjs` for a camera anywhere out in the country.
