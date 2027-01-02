@@ -243,6 +243,7 @@ In the order `page.html` loads them. They all share one set of names, so nothing
 | `dev/odd.mjs` | sends the robot out on odd jobs, the way they'd come up on the board. |
 | `dev/onoff.mjs` | If it weighs something, it's on the truck. |
 | `dev/open.mjs` | Open country: does it all fit together, and does it hold up when you drive it? Only the last part needs a browser. For the rest, a page and a graphics chip that aren't there stand in (fake.mjs). |
+| `dev/few.mjs` | Open country only draws the pipes and stumps within reach. Same picture, fewer triangles. |
 | `dev/pace.mjs` | The clock in the drive loop (PACE, game.js), against pretend phones. A frame costs so much however long it covers, and so much for every moment it does cover, and the screen turns over sixty times a second. |
 | `dev/pad.mjs` | can you play the whole game with a controller? Xbox on a phone, PlayStation on an SE 2, Switch on a computer, all pretend. About a minute. node dev/pad.mjs [DIR] ONLY=campfire for one part of it |
 | `dev/paint.mjs` | The shortcuts in the ground's paint. Skipping work is only free if nobody can see it, so this paints the same spot with them and without them and holds the two pictures together, dot for dot. |

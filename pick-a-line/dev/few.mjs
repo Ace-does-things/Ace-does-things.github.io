@@ -1,0 +1,19 @@
+/* Open country only draws the pipes and stumps within reach (Frontier.few), and you can't tell. Draws the same spot with and without that, in one page, counts the triangles and compares every dot.
+     node dev/few.mjs     about a minute */
+import {createRequire} from 'module';import {spawn} from 'child_process';import fs from 'fs';import {fileURLToPath} from 'url';
+let bad=0;const ok=(n,g,x='')=>{console.log((g?'  ok   ':' FAIL  ')+n+(x?'  '+x:''));if(!g)bad++};
+const site=fileURLToPath(new URL('..',import.meta.url)).replace(/\/$/,''),{chromium}=createRequire('/opt/npm-tools/')('playwright'),port=9200+Math.floor(Math.random()*300);
+const sv=spawn('python3',['-m','http.server',String(port),'-d',site],{stdio:'ignore'});await new Promise(r=>setTimeout(r,500));
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await(await b.newContext({viewport:{width:874,height:402},deviceScaleFactor:2})).newPage(),errs=[];p.setDefaultTimeout(110000);p.on('pageerror',e=>errs.push(e.message));
+await p.route(/googleapis|gstatic/,r=>r.abort());for(const f of['mock.js','mine.js'])await p.addInitScript(fs.readFileSync(site+'/dev/'+f,'utf8'));
+await p.goto(`http://localhost:${port}/page.html#garage`);await p.waitForFunction('typeof App!=="undefined"&&App.ready');
+await p.evaluate(async()=>{App.setGfx({...App.SETS.High,glow:0,sharp:.25});Shop.pick('monster');App.setMap('open','cedar');App.setHour('midday.clear');await App.drive();App.frozen=true;window.go_=async n=>{for(let i=0;i<n;i++){App.step(1/60,{throttle:0,brake:1,steer:0,park:true,reel:0});App.draw(1/60);if(i%4===0)await new Promise(r=>setTimeout(r,5))}}});
+const R=await p.evaluate(async()=>{const out=[],t=App.trail,x=App.sim.ch.x,G=App.gl,g=G.getContext(),pipes=[...t.views.values()].flatMap(v=>v.things.filter(q=>q.all&&q.far===200).flatMap(q=>{const l=[];for(let i=0;i<q.all.length;i+=16)l.push([q.all[i+12]+v.t.cx,q.all[i+14]+v.t.cz]);return l}));
+ const near=pipes.sort((a,b)=>Math.hypot(a[0]-x[0],a[1]-x[2])-Math.hypot(b[0]-x[0],b[1]-x[2])),spots=[null,[near[0][0]+9,near[0][1]+9,.5],[near[5][0]+40,near[5][1]-60,2]];
+ const few=t.few.bind(t),snap=()=>{SHADE.stale=2;G.render(t.scene,App.cam);const w=g.drawingBufferWidth,h=g.drawingBufferHeight,a=new Uint8Array(w*h*4);g.readPixels(0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,a);return[a,G.info.render.triangles,SHADE.tris]};
+ for(const s of spots){if(s)Lab.jump(...s);G.setPixelRatio(.25);await go_(60);G.setPixelRatio(1);G.render(t.scene,App.cam);const all=[...t.views.values()].flatMap(v=>v.things.filter(q=>q.all&&q.m.visible));const A=snap(),A2=snap(),kept=all.map(o=>[o.m.count,o.keep.slice()]);
+  for(const o of all){o.m.instanceMatrix.array.set(o.all);o.m.count=o.all.length/16;o.m.instanceMatrix.needsUpdate=true;o.m.computeBoundingSphere()}const B=snap();let d=0,m=0,same=0;for(let i=0;i<A[0].length;i++){const q=Math.abs(A[0][i]-B[0][i]);if(q){d++;m=Math.max(m,q)}if(A[0][i]!==A2[0][i])same++}
+  for(const o of all)o.keep.fill(-1);out.push({now:A[1]+A[2],was:B[1]+B[2],off:d/A[0].length,most:m,pipes:all.filter(o=>o.far===200).reduce((n,o)=>n+o.m.count,0),kept:kept.filter((q,i)=>all[i].far===200).reduce((n,q)=>n+q[0],0)})}return out});
+R.forEach((r,i)=>{const at=['at the start','next to a pipe','between two'][i];ok(at+', fewer of them drawn',r.kept<r.pipes/2&&r.now<r.was*.9,`${r.kept} of ${r.pipes} pipes, ${Math.round(r.now/1e3)}k triangles with the shadows, was ${Math.round(r.was/1e3)}k`);ok('  and the same picture',r.off<1e-4,`${(r.off*100).toFixed(4)}% of it differs, by ${r.most} at most`)});
+ok('standing by a pipe, it’s there',R[1].kept>0);
+ok('nothing went wrong on the page',!errs.length,errs[0]||'');await b.close();sv.kill();console.log(bad?bad+' FAILED':'all good');process.exit(bad?1:0);
