@@ -8,12 +8,12 @@ const Peak={
   name(c,A){return A.pick(ANAMES,c.I,c.J,70)+' Lookout'},
   // the peak in some world you might not be in yet. Nothing the first time you ask, and then f gets called once it's known. It's a second or two of work, so it goes to a crew of its own
   of(word,A,f){const K=this.known;if(K.has(word))return K.get(word);if(App.world?.atlas?.word===word&&App.world.atlas.cr_)return App.world.atlas.cr_;K.set(word,null);const C=new Crew(word,A),s=C.ask({do:'crown'}),look=()=>{C.tick(8);if(!s.ready){setTimeout(look,40);return}C.free();if(s.err){K.delete(word);return}K.set(word,A.cr_=s.o);f()};look();return K.get(word)},
-  leave(){this.was=this.route=this.slip=this.bed_=null;this.signs=[];this.tower=null;Foot.offer('loft');Foot.floor('loft');Foot.solid('loft');clearTimeout(this.hush);$('hud').classList.remove('hush')},
+  leave(){this.was=this.route=this.slip=this.bed_=this.up_=this.ask_=null;this.signs=[];this.tower=null;Foot.offer('loft');Foot.floor('loft');Foot.solid('loft');clearTimeout(this.hush);$('hud').classList.remove('hush')},
   // near enough to the top of it that it's where you'd say you were
   here(x=Foot.on?Foot.p:App.sim?.ch.x){const c=Billow.at;return!!c&&!!x&&this.on&&Math.hypot(x[0]-c.x,x[2]-c.z)<170},
 
   tick(dt){const W=App.world;if(!this.on)return;if(this.was!==W){this.leave();this.was=W;Foot.offer('loft',()=>this.offer());Foot.floor('loft',(x,z,y)=>this.floor(x,z,y));Foot.solid('loft',(q,r,y)=>this.rail(q,y))}
-    if(this.nap)this.napping(dt);if((this.t-=dt)>0)return;this.t=.4;const c=Billow.at;if(c&&W.atlas.cr_)this.mark(c);this.steer(W);this.post(W);
+    if(this.nap)this.napping(dt);if(this.up_?.next().done)this.up_=null;if((this.t-=dt)>0)return;this.t=.4;const c=Billow.at;if(c&&W.atlas.cr_)this.mark(c);this.steer(W);this.post(W);
     // which tower you could climb from here
     const x=Foot.on?Foot.p:App.sim.ch.x,t=W.tract(x[0],x[2]),p=t?.pads.find(p=>p.kind==='top');this.tower=null;if(p&&Foot.on&&Math.hypot(p.x-x[0],p.z-x[2])<30){const e=t.roads[p.road]?.pts.at(-6)||{x:p.x+1,z:p.z},a=Math.atan2(p.x-e.x,p.z-e.z);this.tower={x:p.x+Math.sin(a)*4.675,z:p.z+Math.cos(a)*4.675,y:p.y,s:Math.sin(a),c:Math.cos(a)}}},
   // it's on the map from the start, with its name. Anything else you have to go and find
@@ -34,15 +34,16 @@ const Peak={
 
   /* ---------- signs ----------
      Within a few sheets of it, every fork on the way has one: which way, and how far. They're always there, whether you're headed for it or not */
-  post(W){const c=Billow.at;if(!c)return;const q=this.ask_;if(q){if(!q.s.ready)return;this.ask_=null;const v=App.trail.views?.get(q.t.key);if(q.s.o&&v&&W.sheets.get(q.t.key)===q.t)this.forks(q.t,v,q.s.o);return}
-    for(const[K,t]of W.sheets){if(t.told||!App.trail.views?.get(K)||Math.max(Math.abs(t.I-c.I),Math.abs(t.J-c.J))>4)continue;t.told=1;if(t.I===c.I&&t.J===c.J){const p=t.pads.find(p=>p.kind==='top');if(p)this.forks(t,App.trail.views.get(K),[null,{x:p.x,z:p.z}])}else this.ask_={t,s:W.crew.ask({do:'route',x:t.cx,z:t.cz,tx:c.x,tz:c.z})};return}},
-  forks(t,v,o){const c=Billow.at,out=o[1],put=[],name=this.name(c,App.world.atlas);let rest=0;for(let i=2;i<o.length;i++)rest+=Math.hypot(o[i].x-o[i-1].x,o[i].z-o[i-1].z)*1.3;
-    for(const g of t.gates||App.world.atlas.gates(t.I,t.J)){if(Math.hypot(g.x-out.x,g.z-out.z)<60)continue;const w=t.way(g,out);if(!w)continue;let gone=0;for(let i=1;i<w.legs.length&&put.length<9;i++){const A=w.legs[i-1],B=w.legs[i],P=A.r.pts,Q=B.r.pts,da=Math.sign(A.b-A.a),db=Math.sign(B.b-B.a);if(!da||!db)continue;const at=(L,k)=>L[clamp(k,0,L.length-1)],p=at(P,A.b-da*4),p0=at(P,A.b-da*6),p1=at(P,A.b-da),q0=at(Q,B.a),q1=at(Q,B.a+db*5);
+  post(W){const c=Billow.at;if(!c||this.up_)return;const q=this.ask_;if(q){if(!q.s.ready)return;this.ask_=null;const v=App.trail.views?.get(q.t.key);if(q.s.o&&v&&W.sheets.get(q.t.key)===q.t)this.up_=this.forks(q.t,v,q.s.o);return}
+    for(const[K,t]of W.sheets){if(t.told||!App.trail.views?.get(K)||Math.max(Math.abs(t.I-c.I),Math.abs(t.J-c.J))>4)continue;t.told=1;if(t.I===c.I&&t.J===c.J){const p=t.pads.find(p=>p.kind==='top');if(p)this.up_=this.forks(t,App.trail.views.get(K),[null,{x:p.x,z:p.z}])}else this.ask_={t,s:W.crew.ask({do:'route',x:t.cx,z:t.cz,tx:c.x,tz:c.z})};return}},
+  // one thing a frame: working out a way through a sheet, or putting a sign up
+  *forks(t,v,o){yield*t.webs();const c=Billow.at,out=o[1],put=[],name=this.name(c,App.world.atlas);let rest=0;for(let i=2;i<o.length;i++)rest+=Math.hypot(o[i].x-o[i-1].x,o[i].z-o[i-1].z)*1.3;
+    for(const g of t.gates||App.world.atlas.gates(t.I,t.J)){if(Math.hypot(g.x-out.x,g.z-out.z)<60)continue;yield;if(v.gone)return;const w=t.way(g,out);if(!w)continue;for(let i=1;i<w.legs.length&&put.length<9;i++){const A=w.legs[i-1],B=w.legs[i],P=A.r.pts,Q=B.r.pts,da=Math.sign(A.b-A.a),db=Math.sign(B.b-B.a);if(!da||!db)continue;const at=(L,k)=>L[clamp(k,0,L.length-1)],p=at(P,A.b-da*4),p0=at(P,A.b-da*6),p1=at(P,A.b-da),q0=at(Q,B.a),q1=at(Q,B.a+db*5);
         // the first stretch of it says which way to lean
         const hx=p1.x-p0.x,hz=p1.z-p0.z,l=Math.hypot(hx,hz)||1,ux=hx/l,uz=hz/l,qx=q1.x-q0.x,qz=q1.z-q0.z,turn=Math.atan2(ux*qz-uz*qx,ux*qx+uz*qz);if(put.some(s=>Math.hypot(s[0]-p.x,s[1]-p.z)<30))continue;put.push([p.x,p.z]);
         let left=rest;for(let j=i;j<w.legs.length;j++)left+=Math.abs(w.legs[j].r.pts[w.legs[j].b].s-w.legs[j].r.pts[w.legs[j].a].s);const mi=left/1609.34,far=mi<.95?`${Math.max(1,Math.round(mi*10))/10} mi`:`${n1(mi)} mi`,k=ROADS[A.r.kind].w+1.5;
         // looking down +z, +x is on your left, so a turn to the left comes out below zero
-        App.trail.sign(v,turn<-.35?`←  ${name}  ${far}`:turn>.35?`${name}  ${far}  →`:`↑  ${name}  ${far}`,p.x-uz*k,p.z+ux*k,Math.atan2(ux,uz),true)}}
+        App.trail.sign(v,turn<-.35?`←  ${name}  ${far}`:turn>.35?`${name}  ${far}  →`:`↑  ${name}  ${far}`,p.x-uz*k,p.z+ux*k,Math.atan2(ux,uz),true);yield;if(v.gone)return}}
     // and the hard way up says what it is before you're on it
     const h=t.roads.find(r=>r.hard);if(h&&h.pts.length>8){const a=h.pts[4],b=h.pts[6],l=Math.hypot(b.x-a.x,b.z-a.z)||1,ux=(b.x-a.x)/l,uz=(b.z-a.z)/l,k=ROADS.jeep.w+1.9;App.trail.sign(v,`${h.name}.  The hard way up`,a.x-uz*k,a.z+ux*k,Math.atan2(ux,uz)-.15,true)}},
 
