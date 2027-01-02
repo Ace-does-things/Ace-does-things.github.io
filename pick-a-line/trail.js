@@ -158,9 +158,9 @@ class Trail{
   sees(F,t){const m=t.m,r=(this.wood.girth??=this.wood.near.map(o=>{const g=o.geometry;g.boundingBox||g.computeBoundingBox();const b=g.boundingBox;return[Math.max(b.max.x,-b.min.x,b.max.z,-b.min.z),b.max.y]}))[t.k],w=r[0]*Math.hypot(m[0],m[1],m[2])+1.6;for(const{normal:n,constant:c}of F.planes)if(n.x*m[12]+n.y*m[13]+n.z*m[14]+c+Math.max(0,(n.x*m[4]+n.y*m[5]+n.z*m[6])*r[1])<-w)return false;return true}
   sortTrees(p,cam){const W=this.wood;if(!W)return;const now=this.stance(p,cam);if(!this.shifted(W.at,now,1.5,.9994))return;W.at=now;const c=cam.position,F=this.lens(cam,.04),S=W.s??=new T.Sphere();
     const N=this.nigh_,[far,rim]=[[0,24],[16,42],[30.5,64],[56,300],/* a picture that's being taken */[91.5,300]][this.q.wood];const tiny=W.dots?[W.dots]:[];for(const l of[W.close,W.near,W.mid,W.low,tiny])for(const o of l)o.count=0;
-    N?.ask(p,cam);for(const t of W.all){if(!this.sees(F,t)||N?.takes(t))continue;const R=Math.hypot(t.x-p[0],t.z-p[2]);W.fill((R<far?W.near:R<rim?W.mid:W.dots&&R>170?tiny:W.low)[t.k],t)}
-    this.downed(F);N?.share();const at=t=>{S.center.set(t.x,t.y+t.h*.5,t.z);S.radius=t.h*.6+1.6;return F.intersectsSphere(S)?Math.hypot(t.x-c.x,t.z-c.z):-1},B=W.brush;for(const t of W.out){const d=at(t);if(d>=0)W.fill(d>170&&W.dots||W.low[t.k],t)}if(B){for(const o of B.at)o.count=0;for(const t of B.all){const d=at(t);if(d>=0)W.fill(B.at[d<17?0:d<48?1:2],t)}}
-    for(const l of[W.close,W.near,W.mid,W.low,tiny,B?.at||[]])for(const o of l){touch(o.instanceMatrix,0,o.count*16);touch(o.instanceColor,0,o.count*3)}}
+    N?.ask(p,cam);const P=this.cards_;P?.start();for(const t of W.all){if(!this.sees(F,t)||N?.takes(t))continue;const R=Math.hypot(t.x-p[0],t.z-p[2]);if(P)P.place(t,R);else W.fill((R<far?W.near:R<rim?W.mid:W.dots&&R>170?tiny:W.low)[t.k],t)}
+    this.downed(F);N?.share();const at=t=>{S.center.set(t.x,t.y+t.h*.5,t.z);S.radius=t.h*.6+1.6;return F.intersectsSphere(S)?Math.hypot(t.x-c.x,t.z-c.z):-1},B=W.brush;for(const t of W.out){const d=at(t);if(d>=0)if(P)P.place(t,Math.hypot(t.x-p[0],t.z-p[2]));else W.fill(d>170&&W.dots||W.low[t.k],t)}if(B){for(const o of B.at)o.count=0;for(const t of B.all){const d=at(t);if(d>=0)W.fill(B.at[d<17?0:d<48?1:2],t)}}
+    P?.done();for(const l of[W.close,W.near,W.mid,W.low,tiny,B?.at||[]])for(const o of l){touch(o.instanceMatrix,0,o.count*16);touch(o.instanceColor,0,o.count*3)}}
 
   /* ---------- shadows ----------
      What throws one onto the ground around you, and a bit past it. Asked for just before the land's shadow picture gets drawn again. Gives back how to undo it */
