@@ -12,7 +12,7 @@ const WAX='#c8452f',Chart={rim:22,open:false,pen:false,k:1,x:0,z:0,w:0,h:0,from:
   X(x){return this.w/2-(x-this.x)*this.k},Y(z){return this.h/2-(z-this.z)*this.k},
   at(px,py){return[this.x-(px-this.w/2)/this.k,this.z-(py-this.h/2)/this.k]},
   /* the pin and the pencil, on whichever map is asking. X and Y turn metres into its dots, s is how big a dot is */
-  marks(g,X,Y,s){const L=this.wax;g.lineCap=g.lineJoin='round';for(const[c,lw]of[['#e8dcc4b0',6],[WAX,3.2]]){g.strokeStyle=c;g.lineWidth=lw*s;for(const l of L){g.beginPath();for(let i=0;i<l.length;i+=2)i?g.lineTo(X(l[i]),Y(l[i+1])):g.moveTo(X(l[i]),Y(l[i+1]));if(l.length===2)g.lineTo(X(l[0])+.1,Y(l[1]));g.stroke()}}
+  marks(g,X,Y,s){Peak.draw(g,X,Y,s);const L=this.wax;g.lineCap=g.lineJoin='round';for(const[c,lw]of[['#e8dcc4b0',6],[WAX,3.2]]){g.strokeStyle=c;g.lineWidth=lw*s;for(const l of L){g.beginPath();for(let i=0;i<l.length;i+=2)i?g.lineTo(X(l[i]),Y(l[i+1])):g.moveTo(X(l[i]),Y(l[i+1]));if(l.length===2)g.lineTo(X(l[0])+.1,Y(l[1]));g.stroke()}}
     const p=App.pin;if(!p)return;const x=X(p.x),y=Y(p.z),r=6.4*s;g.beginPath();g.moveTo(x,y);g.lineTo(x,y-15*s);g.strokeStyle=INST.well;g.lineWidth=4.4*s;g.stroke();g.strokeStyle='#e8dcc4';g.lineWidth=1.8*s;g.stroke();g.beginPath();g.arc(x,y-19*s,r,0,7);g.fillStyle=INST.teal;g.fill();g.strokeStyle=INST.well;g.lineWidth=2*s;g.stroke();g.beginPath();g.arc(x-2*s,y-21*s,1.7*s,0,7);g.fillStyle='#ffffffb0';g.fill()},
   // letters across the top and numbers down the side, so a square has a name
   square(x,z){const n=8,q=App.world.size/n;return'ABCDEFGH'[clamp(Math.floor((App.world.half-x)/q),0,n-1)]+(clamp(Math.floor((App.world.half-z)/q),0,n-1)+1)},

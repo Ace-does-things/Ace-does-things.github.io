@@ -17,7 +17,7 @@ const CLOUD=[[.0128,.0061],[-.0047,.0139],[.0231,-.0108],[.0092,.0203]];
    25 to 27 a trailer: where and is there one, its left and half width, its nose and half length
    28 where the rig is on the land's shadow picture, and how much bigger that is than what shows   29, 30 how to get from that picture to the rig's own small one
    31 where the clouds' shadows have gotten to   32 how dark they are, how hard it's gusting, how pink the peaks are */
-const DAZE=8,AIR=new Float32Array(132),air=(i,...v)=>AIR.set(v,i*4);air(0,0,1,0,.002);air(6,.2,.15,.1,.25);air(7,0,1,1,.5);
+const DAZE=8,AIR=new Float32Array(136),air=(i,...v)=>AIR.set(v,i*4);air(0,0,1,0,.002);air(6,.2,.15,.1,.25);air(7,0,1,1,.5);
 /* Two shadow pictures. One is of the land and everything standing on it. It takes in more ground than shadows show on, so it's still good after you've driven
    a few metres, and it only gets drawn again when it isn't. The other's small and holds whatever moves, and it's the one that's drawn every frame.
    show: dots across the part that shows. size: dots across all of it. only: shapes that exist just to throw a shadow. whole: rigs that are all one shape, and only part of it throws one. stale: 0 fine, 1 soon, 2 now */
@@ -49,9 +49,11 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.70,.76,.82),gW);roughnessFactor=mix(
   // haze: thick down low, thin up high, warmer toward the sun
   // crowds of things go by way of where they really are. In open country the whole picture gets slid back toward zero before it's drawn, and this is what keeps that from shaking
   swap('project_vertex','mvPosition = modelViewMatrix * mvPosition;','#ifdef USE_INSTANCING\nmvPosition=viewMatrix*(modelMatrix*mvPosition);\n#else\nmvPosition = modelViewMatrix * mvPosition;\n#endif');
-  C.fog_pars_vertex='uniform vec4 air[33];\n#ifdef USE_FOG\nvarying vec3 vRay;\n#endif\n';C.fog_vertex='#ifdef USE_FOG\nvRay=mvPosition.xyz*mat3(viewMatrix);\n#endif\n';
+  C.fog_pars_vertex='uniform vec4 air[34];\n#ifdef USE_FOG\nvarying vec3 vRay;\n#endif\n';C.fog_vertex='#ifdef USE_FOG\nvRay=mvPosition.xyz*mat3(viewMatrix);\n#endif\n';
   C.haze=`vec3 hazeTint(vec3 r){float s=max(dot(r,air[0].xyz),0.);s*=s;return mix(air[1].rgb,air[2].rgb,.2*s+.8*s*s*s);}
-float hazeAmount(vec3 v,float l){float k=air[1].w,q=k*v.y,e=abs(q)<.004?1.-.5*q:(1.-exp(-q))/q;return 1.-exp(-air[0].w*l*exp(-k*max(cameraPosition.y-air[2].w,-9.))*e);}
+// a flat layer of cloud (billow.js): how much of the way from here to there is inside it. air[33]: its top, its bottom, and how thick it is to look through
+float deck(vec3 v,float l){vec4 k=air[33];if(k.z<=0.)return 0.;float a=cameraPosition.y,s=clamp(a,k.y,k.x),f=abs(v.y)<.02?(s==a?1.:0.):abs(clamp(a+v.y,k.y,k.x)-s)/abs(v.y);return 1.-exp(-k.z*l*f);}
+float hazeAmount(vec3 v,float l){float k=air[1].w,q=k*v.y,e=abs(q)<.004?1.-.5*q:(1.-exp(-q))/q;return 1.-exp(-air[0].w*l*exp(-k*max(cameraPosition.y-air[2].w,-9.))*e)*(1.-deck(v,l));}
 #ifdef FINE
 float mist(vec3 v,float l){const float k=.05;float q=k*v.y,e=abs(q)<.004?1.-.5*q:(1.-exp(-q))/q;return 1.-exp(-air[21].z*l*exp(-k*max(cameraPosition.y-air[21].w,-9.))*e);}
 // c: what's there. v: which way, all the way out to it. l: how far
@@ -62,7 +64,7 @@ vec3 air_(vec3 c,vec3 v,float l){return mix(c,hazeTint(v/l),1.-(1.-hazeAmount(v,
   C.corners='{vec2 q=gl_FragCoord.xy*vec2(air[22].w,air[23].w)-.5;gl_FragColor.rgb*=1.-air[24].w*dot(q,q);}\n';
   // is there a cloud between here and the sun? A few slow waves laid across each other, so there's nothing to look up and it's the same from any distance
   const v2=q=>`vec2(${q.join()})`,CLOUDY=`float cloudy(vec2 p){vec4 h=air[31];float a=sin(dot(p,${v2(CLOUD[0])})+h.x+1.4*sin(dot(p,${v2(CLOUD[1])})+h.y)),b=sin(dot(p,${v2(CLOUD[2])})+h.z+1.1*a+.9*sin(dot(p,${v2(CLOUD[3])})+h.w));return smoothstep(.18,.62,a*.72+b*.34);}\n`;
-  C.fog_pars_fragment='uniform vec4 air[33];\n#ifdef USE_FOG\nvarying vec3 vRay;\n#define HERE (vRay+cameraPosition)\n#endif\n'+CLOUDY+C.haze;C.fog_fragment='#ifdef USE_FOG\n{float l=length(vRay);\n#ifdef FINE\ngl_FragColor.rgb=air_(gl_FragColor.rgb,vRay,l);\n#else\ngl_FragColor.rgb=mix(gl_FragColor.rgb,hazeTint(vRay/l),hazeAmount(vRay,l));\n#endif\n}\n#endif\n'+C.corners;
+  C.fog_pars_fragment='uniform vec4 air[34];\n#ifdef USE_FOG\nvarying vec3 vRay;\n#define HERE (vRay+cameraPosition)\n#endif\n'+CLOUDY+C.haze;C.fog_fragment='#ifdef USE_FOG\n{float l=length(vRay);\n#ifdef FINE\ngl_FragColor.rgb=air_(gl_FragColor.rgb,vRay,l);\n#else\ngl_FragColor.rgb=mix(gl_FragColor.rgb,hazeTint(vRay/l),hazeAmount(vRay,l));\n#endif\n}\n#endif\n'+C.corners;
 
   // shadows with a soft edge that fade out before the map does
   {const s=C.shadowmap_pars_fragment,a=s.indexOf('float getShadow('),b=s.indexOf('vec2 cubeToUV(');C.shadowmap_pars_fragment=s.slice(0,a)+`uniform highp sampler2DShadow sunDepth,rigDepth;
@@ -360,7 +362,7 @@ const peaks=m=>{m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#in
 if(air[32].z>.01){vec3 d=normalize(position);float s=.5-.5*dot(normalize(d.xz),normalize(air[0].xz)),l=dot(vColor.rgb,vec3(.3,.6,.1));vColor.rgb=mix(vColor.rgb,vec3(1.22,.47,.46)*(l*.95+.08),air[32].z*(.25+.68*s)*smoothstep(.045,.15,d.y));}`)};m.customProgramCacheKey=()=>'peaks';return m};
 function makeSky(L,big){
   const g=new T.Group(),hc=h=>({value:new T.Vector3(...hexy(h))}),dome=new T.Mesh(new T.SphereGeometry(1900,32,20),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,name:'sky',uniforms:{air:{value:AIR},top:hc(L.top),mid:hc(L.mid),cl:hc(L.cl),cd:hc(L.cd),sc:hc(L.sun),cover:{value:L.cover},ks:{value:L.key/4},disc:{value:L.disc||0}},vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`uniform vec4 air[33];uniform vec3 top,mid,cl,cd,sc;uniform float cover,ks,disc;varying vec3 d;
+    fragmentShader:`uniform vec4 air[34];uniform vec3 top,mid,cl,cd,sc;uniform float cover,ks,disc;varying vec3 d;
 ${T.ShaderChunk.haze}
 float h(vec2 p){p=fract(p*vec2(.1031,.1137));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -436,7 +438,7 @@ function setupRenderer(gl){gl.outputColorSpace=T.SRGBColorSpace;gl.toneMapping=T
 /* Rain and snow: one box of drops that wraps around the camera. The graphics chip moves all of it, so it costs one draw */
 const makeFall=L=>{if(!L.rain&&!L.flakes&&!L.ash)return null;const ash=!L.rain&&!L.flakes,snow=!!L.flakes||ash,n=ash?340:snow?1500:1000,seed=new Float32Array(n*12),k=new Float32Array(n*8),ix=[];for(let i=0;i<n;i++){const a=[h2(i,1,7),h2(i,2,7),h2(i,3,7)];for(let v=0;v<4;v++){seed.set(a,(i*4+v)*3);k[(i*4+v)*2]=v&1?1:-1;k[(i*4+v)*2+1]=v&2?1:-1}ix.push(i*4,i*4+1,i*4+2,i*4+2,i*4+1,i*4+3)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*12),3));g.setAttribute('seed',new T.BufferAttribute(seed,3));g.setAttribute('k',new T.BufferAttribute(k,2));g.setIndex(ix);const c=lin(ash?blend(L.haze,'#f4ece2',.5):blend(L.haze,'#ffffff',snow?.62:.45));
-  const m=new T.ShaderMaterial({transparent:true,depthWrite:false,fog:false,uniforms:{air:{value:AIR},col:{value:new T.Vector3(...c)}},vertexShader:`attribute vec3 seed;attribute vec2 k;uniform vec4 air[33];varying float vA;varying vec2 vK;void main(){float t=air[7].x;vK=k;
+  const m=new T.ShaderMaterial({transparent:true,depthWrite:false,fog:false,uniforms:{air:{value:AIR},col:{value:new T.Vector3(...c)}},vertexShader:`attribute vec3 seed;attribute vec2 k;uniform vec4 air[34];varying float vA;varying vec2 vK;void main(){float t=air[7].x;vK=k;
 ${snow?`vec3 box=vec3(20.,11.,20.),vel=vec3(${ash?'1.5,-.42,.6':'.8,-1.35,.35'});vec3 p=mod(seed*box+vel*t+.35*vec3(sin(t*.9+seed.x*40.),0.,cos(t*.7+seed.y*37.))-cameraPosition+box*.5,box)-box*.5;
 vec3 w=p+cameraPosition+(vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])*k.x+vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1])*k.y)*(${ash?'.006+.012':'.011+.016'}*seed.z);`
 :`vec3 box=vec3(22.,13.,22.),vel=vec3(1.3,-9.4,.6);vec3 p=mod(seed*box+vel*t-cameraPosition+box*.5,box)-box*.5,d=normalize(vel),side=normalize(cross(p,d));vec3 w=p+cameraPosition+side*k.x*(.0035+.0012*length(p)*.5)+d*k.y*(.14+.13*seed.z);`}

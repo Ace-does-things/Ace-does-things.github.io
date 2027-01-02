@@ -102,6 +102,8 @@ It should not look like *Over the Hill*: no bright cyan skies, no oversized blac
 - Rays follow the real skyline, shafts come down where the real shadows leave a gap, and a sun shower puts a rainbow across from the sun. Dust, exhaust and campfire smoke light up where the sun gets to them, and dust hangs around longer when the sun's low.
 - All of it's strongest with the sun low and there's next to nothing at noon. If it's there all the time it's not worth stopping for.
 - On a camping trip about every other clear morning has the fog, burned off by noon (`Trek.misty`).
+- One thing out there never goes by luck. Every world of open country has one peak with a lookout on it above a sea of clouds (`billow.js`, `lookout.js`), and however you sleep there you wake up as the sun comes over them, with a clear sky and nothing on the screen for the first few seconds.
+- The clouds are lit by the same sun as everything else: lavender in the troughs, gold where they face it, and other hilltops stand out of them like islands. From below they're an overcast that lifts as you drive up, and there's a minute of fog going through.
 - A job keeps the hour it was written for. Only free roam gets the moving sun.
 - It has to stay cheap: two or three draws, nothing marched through, nothing read back. On Low there are no shadows, so no shafts either. Settings, Graphics, Sun rays turns it off. `node dev/sunup.mjs` checks it.
 
@@ -266,6 +268,7 @@ About how many triangles: a load 700 to 3,500, a trailer's body 9 to 11,000 with
 | Rigs, paint, dirt | `rigview.js`, and the shape of each kind of truck in `shapes.js` and `bodies.js` |
 | What holds a rig together | `bolts.js` |
 | People, machines, cabins, buses, mines and tanks | `things.js` |
+| The sea of clouds, from above, inside and below | `billow.js`, and `deck` in `art.js` for the fog in it |
 | Bridges, gates, culverts, the lookout, the power line | `works.js` |
 | The test yard | `yard.js`. The ground under it is in `terrain.js` |
 | Cabs: the tools for making one, the furniture, and which truck gets what | `cabin.js`, `cabfit.js`, `cabs.js` |
